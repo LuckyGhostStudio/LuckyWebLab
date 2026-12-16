@@ -1,0 +1,45 @@
+name: Check Koi Garden for Windows
+on:
+  push:
+    branches: [koi-windows-v1, main]
+    paths:
+      - 'windows/**'
+      - 'src/wallpapers/koi-garden/index.html'
+      - '.github/workflows/koi-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build Windows x64
+        shell: pwsh
+        run: |
+          dotnet restore windows/KoiGarden --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build windows/KoiGarden -c Release --no-restore -warnaserror
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/standalone"
+          Copy-Item windows/KoiGarden/bin/Release/net48/KoiGarden.exe "$env:RUNNER_TEMP/standalone/"
+      - name: Check single-file app in WebView2
+        shell: pwsh
+        run: |
+          $exe = "$env:RUNNER_TEMP/standalone/KoiGarden.exe"
+          Get-FileHash $exe -Algorithm SHA256
+          $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList '--smoke-test' -PassThru
+          if (!$process.WaitForExit(60000)) { throw "App failed to stop" }
+          if ($process.ExitCode -ne 0) {
+            Get-Content "$env:LOCALAPPDATA/LuckyWebLab/KoiGarden-Smoke/last-error.txt" -ErrorAction SilentlyContinue
+            throw "WebView2 smoke test failed, exit $($process.ExitCode)"
+          }
+      # Trial builds are not uploaded to this public repository.
