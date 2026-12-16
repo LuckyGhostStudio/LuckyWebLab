@@ -408,7 +408,23 @@ internal sealed class TrayApp : ApplicationContext
             if (stats?.Length == 2 && stats[0] > 0) break;
         }
         if (stats?.Length != 2 || !(stats[0] > 0) || stats[1] != 20)
-            throw new InvalidOperationException("启动和智能巡游帧率检查失败");
+        {
+            const string snapshot = @"(() => {
+              try {
+                return {visible:document.visibilityState, width:innerWidth, height:innerHeight,
+                  t, frame, lastFps, paused, adaptive:settings.adaptive, stats:window.koiFrameStats()}
+              } catch(e) { return String(e) }
+            })()";
+            var staged = await garden.Inspect(snapshot);
+            garden.Dispose();
+            garden = new GardenView();
+            await garden.Prepare(environment, preview.Handle, preview.ClientSize);
+            garden.ShowAt(preview.Handle, preview.ClientSize);
+            garden.Apply(options.State(false, false));
+            await Task.Delay(3000);
+            var direct = await garden.Inspect(snapshot);
+            throw new InvalidOperationException($"巡游帧率检查失败 staged={staged} direct={direct}");
+        }
         garden.Pointer("down", 0.5, 0.5, true);
         await Task.Delay(150);
         if (await garden.Inspect("targetFps(performance.now()) === 60") != "true")
