@@ -1,0 +1,4 @@
+# Keep files embedded into the standalone app identical across build hosts.
+src/wallpapers/koi-garden/index.html text eol=lf
+windows/KoiGarden/bridge.js text eol=lf
+windows/KoiGarden/app.manifest text eol=lf

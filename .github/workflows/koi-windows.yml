@@ -31,11 +31,25 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/standalone"
           Copy-Item windows/KoiGarden/bin/Release/net48/KoiGarden.exe "$env:RUNNER_TEMP/standalone/"
+      - name: Ensure the runner has the Evergreen WebView2 runtime
+        shell: pwsh
+        run: |
+          $installed = Test-Path "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe"
+          if (!$installed) {
+            $file = "$env:RUNNER_TEMP/webview-bootstrapper.exe"
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $file
+            $sig = Get-AuthenticodeSignature $file
+            if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation,') {
+              throw "Unexpected Microsoft installer signature"
+            }
+            $install = Start-Process $file -ArgumentList '/silent','/install' -Wait -PassThru
+            if ($install.ExitCode -ne 0) { throw "Runtime installation failed: $($install.ExitCode)" }
+          }
       - name: Check single-file app in WebView2
         shell: pwsh
         run: |
           $exe = "$env:RUNNER_TEMP/standalone/KoiGarden.exe"
-          Get-FileHash $exe -Algorithm SHA256
+          Write-Output (Get-FileHash $exe -Algorithm SHA256).Hash
           $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList '--smoke-test' -PassThru
           if (!$process.WaitForExit(60000)) { throw "App failed to stop" }
           if ($process.ExitCode -ne 0) {
