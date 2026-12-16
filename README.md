@@ -1,6 +1,6 @@
 # LuckyWebLab
 
-一个可以持续添加作品的中文创意网页集合。首页提供搜索、分类、随机探索、收藏和静音。六个首发作品使用 React、TypeScript、Vite、Canvas、SVG 和 Web Audio，无需后端、账号或第三方 API 密钥。
+一个可以持续添加作品的中文创意网页集合。首页提供搜索、分类、随机探索、收藏和静音，动态壁纸馆支持在线互动和下载。六个首发作品和壁纸馆使用 React、TypeScript、Vite、Canvas、SVG 和 Web Audio，无需后端、账号或第三方 API 密钥。
 
 ## 开发和验证
 
@@ -37,6 +37,17 @@ npm test
 | #/pixels | 方格画室 | 画 16 × 16 像素画，导出透明背景 512 × 512 PNG |
 | #/light | 彩虹制造所 | 比较不同入射角和玻璃材料造成的色散 |
 | #/focus | 番茄专注屋 | 专注 25 分钟，选择 5 分钟或 15 分钟休息 |
+| #/wallpapers | 动态壁纸馆 · 水庭 | 试着投喂、长按引鱼、画圈起舞，切换日夜并下载 Lively 壁纸 |
+
+## 动态壁纸馆
+
+[打开壁纸馆](https://luckyghoststudio.github.io/LuckyWebLab/#/wallpapers) · [查看备选创意](docs/wallpaper-ideas.md)
+
+在 Windows 上安装 [Lively Wallpaper](https://www.rocksdanister.com/lively/)，将壁纸馆下载的 ZIP 直接拖进壁纸库。鼠标互动需要 Lively 转发鼠标输入。预览里的光线和暂停只影响当前页面，桌面上的亮度、游速、帧率和互动选项在 Lively 中设置。
+
+每张壁纸在 `src/wallpapers/` 下使用一个独立目录。水庭的 `index.html` 可单独离线运行，也用作馆内实时预览。压缩包包含该目录里的壁纸页面、Lively 元数据、自定义设置、封面、动图和说明，勿将开发文件放入壁纸目录。新增作品时，在 `Gallery.tsx` 中接入预览和下载入口。
+
+开发、构建和离线打包前会自动运行 `npm run wallpapers`。在开发服务器运行期间修改了壁纸，请再运行一次此命令刷新下载包。生成的 ZIP 不纳入版本控制。网站离线版也内嵌了下载包。
 
 ## 下一件作品
 

@@ -1,0 +1,59 @@
+{
+  "lighting": {
+    "type": "dropdown",
+    "text": "池水光线",
+    "items": [
+      "跟随本地时间",
+      "晴昼",
+      "月夜"
+    ],
+    "value": 0
+  },
+  "brightness": {
+    "type": "slider",
+    "text": "画面亮度 (%)",
+    "min": 35,
+    "max": 100,
+    "step": 1,
+    "value": 94
+  },
+  "speed": {
+    "type": "slider",
+    "text": "游动速度 (%)",
+    "min": 40,
+    "max": 150,
+    "step": 5,
+    "value": 85
+  },
+  "rate": {
+    "type": "dropdown",
+    "text": "帧率上限",
+    "items": [
+      "15 FPS",
+      "24 FPS",
+      "30 FPS",
+      "60 FPS"
+    ],
+    "value": 2
+  },
+  "interact": {
+    "type": "checkbox",
+    "text": "鼠标互动",
+    "value": true
+  },
+  "ripples": {
+    "type": "checkbox",
+    "text": "鼠标移过水面时泛起涟漪",
+    "value": true
+  },
+  "flowers": {
+    "type": "checkbox",
+    "text": "飘落花瓣",
+    "value": true
+  },
+  "flies": {
+    "type": "checkbox",
+    "text": "夜间流萤",
+    "value": true
+  }
+}

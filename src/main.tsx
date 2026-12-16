@@ -1,18 +1,37 @@
 import { art } from './art'
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowLeft, Compass, Dice5, Heart, Info, Search, Volume2, VolumeX, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  Compass,
+  Dice5,
+  Heart,
+  Info,
+  Search,
+  Volume2,
+  VolumeX,
+  Wallpaper,
+  X,
+} from 'lucide-react'
 import { categories, labs, type Category, type Lab } from './catalog'
 import { read, setSound, tone, useSaved } from './shared'
 import './style.css'
 import { Share } from './Share'
+
+const Wallpapers = lazy(() => import('./wallpapers/Gallery'))
 
 function Hero() {
   const [message, say] = useState('')
   const timer = useRef<number>(0)
   useEffect(() => () => clearTimeout(timer.current), [])
   function greet() {
-    const words = ['今天也要开心！', '嘘，锦鲤在睡觉。', '要去摘星星吗？', '叮！灵感 +1', '我叫 Lucky！']
+    const words = [
+      '今天也要开心！',
+      '嘘，锦鲤在睡觉。',
+      '要去摘星星吗？',
+      '叮！灵感 +1',
+      '我叫 Lucky！',
+    ]
     say(words[Math.floor(Math.random() * words.length)])
     tone(660)
     tone(988, 0.32, 0.06, 'sine', 0.1)
@@ -70,6 +89,7 @@ function App() {
   const about = useRef<HTMLDialogElement>(null)
   const lab = labs.find((item) => '#/' + item.id === route.split('?')[0])
   const hearts = route === '#/favorites'
+  const gallery = route === '#/wallpapers'
   const visible = labs.filter(
     (item) =>
       (!hearts || favorites.includes(item.id)) &&
@@ -105,8 +125,10 @@ function App() {
     return () => window.removeEventListener('hashchange', routeChanged)
   }, [])
   useEffect(() => {
-    document.title = (lab?.title ?? (hearts ? '我的收藏' : '创意网页实验室')) + ' · Lucky Web Lab'
-  }, [lab, hearts])
+    document.title =
+      (lab?.title ?? (hearts ? '我的收藏' : gallery ? '动态壁纸馆' : '创意网页实验室')) +
+      ' · Lucky Web Lab'
+  }, [lab, hearts, gallery])
   return (
     <>
       <header>
@@ -119,11 +141,20 @@ function App() {
             <a
               href="#/"
               aria-label="探索"
-              aria-current={!lab && !hearts ? 'page' : undefined}
+              aria-current={!lab && !hearts && !gallery ? 'page' : undefined}
               onClick={reset}
             >
               <Compass />
               <span>探索</span>
+            </a>
+            <a
+              href="#/wallpapers"
+              aria-label="动态壁纸馆"
+              title="动态壁纸馆"
+              aria-current={gallery ? 'page' : undefined}
+            >
+              <Wallpaper />
+              <span>动态壁纸馆</span>
             </a>
             <a
               href="#/favorites"
@@ -155,7 +186,11 @@ function App() {
         </div>
       </header>
       <main>
-        {lab ? (
+        {gallery ? (
+          <Suspense fallback={<p className="wrap">正在加载壁纸…</p>}>
+            <Wallpapers />
+          </Suspense>
+        ) : lab ? (
           <div className="wrap detail">
             <div className="lab-bar">
               <a className="back" href="#/">

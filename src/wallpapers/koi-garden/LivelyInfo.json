@@ -1,0 +1,17 @@
+{
+  "AppVersion": "1.0.0.0",
+  "Title": "水庭 · Koi Garden 1.1.1",
+  "Thumbnail": "lively_t.jpg",
+  "Preview": "lively_p.gif",
+  "Desc": "随晨昏变换的莲池。轻点水面，锦鲤会先后游来，吃饱再散开。长按引鱼，画圈邀鱼共舞。",
+  "Author": "LuckyGhostStudio",
+  "License": null,
+  "Contact": "https://github.com/LuckyGhostStudio/LuckyWebLab",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "--wallpaper-pause-event",
+  "IsAbsolutePath": false,
+  "Id": null,
+  "Tags": null,
+  "Version": 3
+}
