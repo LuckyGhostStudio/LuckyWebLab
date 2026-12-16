@@ -400,30 +400,24 @@ internal sealed class TrayApp : ApplicationContext
         OpenPreview();
         garden.ShowAt(preview.Handle, preview.ClientSize);
         garden.Apply(options.State(false, false));
+        // A preview may open under the real cursor. Exercise the hover boost
+        // explicitly and wait for it to expire before checking the idle cap.
+        await Task.Delay(240);
+        garden.Pointer("move", 0.4, 0.5, false);
+        await Task.Delay(100);
+        if (await garden.Inspect("window.koiFrameStats()[1] === 30 && settings.adaptive") != "true")
+            throw new InvalidOperationException("悬停帧率检查失败");
         int?[] stats = null;
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 30; i++)
         {
             await Task.Delay(200);
             stats = new JavaScriptSerializer().Deserialize<int?[]>(await garden.Inspect("window.koiFrameStats()"));
-            if (stats?.Length == 2 && stats[0] > 0) break;
+            if (stats?.Length == 2 && stats[0] > 0 && stats[1] == 20) break;
         }
         if (stats?.Length != 2 || !(stats[0] > 0) || stats[1] != 20)
         {
-            const string snapshot = @"(() => {
-              try {
-                return {visible:document.visibilityState, width:innerWidth, height:innerHeight,
-                  t, frame, lastFps, paused, adaptive:settings.adaptive, stats:window.koiFrameStats()}
-              } catch(e) { return String(e) }
-            })()";
-            var staged = await garden.Inspect(snapshot);
-            garden.Dispose();
-            garden = new GardenView();
-            await garden.Prepare(environment, preview.Handle, preview.ClientSize);
-            garden.ShowAt(preview.Handle, preview.ClientSize);
-            garden.Apply(options.State(false, false));
-            await Task.Delay(3000);
-            var direct = await garden.Inspect(snapshot);
-            throw new InvalidOperationException($"巡游帧率检查失败 staged={staged} direct={direct}");
+            var snapshot = await garden.Inspect("({visible:document.visibilityState, t, lastFps, paused, stats:window.koiFrameStats()})");
+            throw new InvalidOperationException($"巡游帧率检查失败 {snapshot}");
         }
         garden.Pointer("down", 0.5, 0.5, true);
         await Task.Delay(150);
