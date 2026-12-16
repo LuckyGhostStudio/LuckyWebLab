@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Globalization;
+using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Core;
 
@@ -10,6 +11,9 @@ internal sealed class GardenView : IDisposable
 {
     CoreWebView2Controller controller;
     CoreWebView2 web;
+    readonly TaskCompletionSource<bool> firstFrame = new TaskCompletionSource<bool>(
+        TaskCreationOptions.RunContinuationsAsynchronously);
+    internal bool FrameConfirmed => firstFrame.Task.Status == TaskStatus.RanToCompletion && firstFrame.Task.Result;
     string lastState;
     bool disposed, ready, lowMemory;
     internal event Action Failed;
@@ -20,6 +24,7 @@ internal sealed class GardenView : IDisposable
         var next = await environment.CreateCoreWebView2ControllerAsync(stagingWindow);
         if (disposed) { next.Close(); return; }
         controller = next;
+        controller.DefaultBackgroundColor = Program.PondColor;
         controller.IsVisible = false;
         Resize(size);
         web = controller.CoreWebView2;
@@ -30,6 +35,10 @@ internal sealed class GardenView : IDisposable
         web.Settings.AreHostObjectsAllowed = false;
         web.Settings.IsStatusBarEnabled = false;
         web.Settings.IsWebMessageEnabled = true;
+        web.WebMessageReceived += (_, e) =>
+        {
+            if (e.WebMessageAsJson == "\"garden-painted\"") firstFrame.TrySetResult(true);
+        };
         web.NewWindowRequested += (_, e) => e.Handled = true;
         web.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
         web.DownloadStarting += (_, e) => e.Cancel = true;
@@ -65,6 +74,9 @@ internal sealed class GardenView : IDisposable
         controller.IsVisible = true;
         ready = true;
     }
+
+    // A hidden or covered desktop may suppress animation callbacks. Never wait indefinitely.
+    internal Task WaitForFrame() => Task.WhenAny(firstFrame.Task, Task.Delay(700));
 
     internal void ReduceMemory(bool value)
     {
@@ -102,9 +114,32 @@ internal sealed class GardenView : IDisposable
 
     internal Task<string> Inspect(string expression) => web.ExecuteScriptAsync(expression);
 
+    // Only used by --smoke-test. Capture our own WebView in memory, never the desktop.
+    internal async Task CheckPreview()
+    {
+        if (controller.DefaultBackgroundColor.ToArgb() != Program.PondColor.ToArgb())
+            throw new InvalidOperationException("WebView2 底色检查失败");
+        using var buffer = new MemoryStream();
+        await web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, buffer);
+        buffer.Position = 0;
+        using var image = new Bitmap(buffer);
+        var colors = new System.Collections.Generic.HashSet<int>();
+        int white = 0;
+        for (int y = 0; y < 16; y++)
+        for (int x = 0; x < 16; x++)
+        {
+            var pixel = image.GetPixel(x * image.Width / 16, y * image.Height / 16);
+            if (pixel.R > 245 && pixel.G > 245 && pixel.B > 245) white++;
+            colors.Add(pixel.ToArgb());
+        }
+        if (white > 128 || colors.Count < 24)
+            throw new InvalidOperationException($"鱼池画面异常，白色采样点 {white}，颜色数 {colors.Count}");
+    }
+
     public void Dispose()
     {
         disposed = true;
+        firstFrame.TrySetResult(false);
         ready = false;
         if (controller == null) return;
         try { controller.Close(); }

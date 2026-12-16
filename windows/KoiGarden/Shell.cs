@@ -16,6 +16,7 @@ internal sealed class Shell : IDisposable
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string name, string title);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string name, string title);
     [DllImport("user32.dll")] static extern bool EnumWindows(Visit callback, IntPtr data);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr result);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowLong(IntPtr hwnd, int index);
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr CreateWindowEx(
@@ -39,11 +40,13 @@ internal sealed class Shell : IDisposable
 
     const int ExStyle = -20, Layered = 0x80000, NoRedirectionBitmap = 0x200000;
     const int Child = 0x40000000, ClipChildren = 0x02000000, ClipSiblings = 0x04000000;
+    const int NoParentNotify = 0x4, BlackRectangle = 0x4;
     const uint NoActivate = 0x10, ShowWindow = 0x40;
     readonly IntPtr desktop, view, iconRoot, parent;
     readonly bool raised;
     internal IntPtr Surface { get; private set; }
     internal Rectangle Bounds { get; }
+    internal bool ReusedLayer { get; private set; }
     internal bool Valid => IsWindow(view) && IsWindow(Surface) && GetParent(Surface) == parent;
 
     private Shell(IntPtr desktop, IntPtr view, IntPtr parent, bool raised, Rectangle bounds)
@@ -56,46 +59,79 @@ internal sealed class Shell : IDisposable
         Bounds = bounds;
     }
 
-    internal static Shell Attach(Rectangle bounds)
+    static Shell Locate(IntPtr progman, Rectangle bounds)
     {
-        var progman = FindWindow("Progman", null);
-        if (progman == IntPtr.Zero) return null;
-
-        // Ask Explorer for the separate wallpaper layer. Abort on an unknown layout.
-        SendMessageTimeout(progman, 0x052C, (IntPtr)13, (IntPtr)1, 2, 1000, out _);
+        GetWindowThreadProcessId(progman, out uint explorer);
+        bool Owned(IntPtr window) => window != IntPtr.Zero &&
+            GetWindowThreadProcessId(window, out uint process) != 0 && process == explorer;
         var view = FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
         bool raised = (GetWindowLong(progman, ExStyle) & NoRedirectionBitmap) != 0 && view != IntPtr.Zero;
+        if (raised && !Owned(FindWindowEx(progman, IntPtr.Zero, "WorkerW", null))) return null;
         var parent = raised ? progman : IntPtr.Zero;
         if (!raised)
         {
             EnumWindows((hwnd, _) =>
             {
+                if (!Owned(hwnd)) return true;
                 var icons = FindWindowEx(hwnd, IntPtr.Zero, "SHELLDLL_DefView", null);
                 if (icons == IntPtr.Zero) return true;
                 var worker = FindWindowEx(IntPtr.Zero, hwnd, "WorkerW", null);
-                if (worker == IntPtr.Zero) return true;
+                if (!Owned(worker) || !IsWindowVisible(worker)) return true;
                 parent = worker;
                 view = icons;
                 return false;
             }, IntPtr.Zero);
         }
-        if (parent == IntPtr.Zero || view == IntPtr.Zero) return null;
-        var shell = new Shell(progman, view, parent, raised, bounds);
-        var pt = bounds.Location;
-        if (!ScreenToClient(parent, ref pt)) return null;
-        shell.Surface = CreateWindowEx(raised ? Layered : 0, "STATIC", "LuckyWebLab.KoiGarden",
-            Child | ClipChildren | ClipSiblings, pt.X, pt.Y, bounds.Width, bounds.Height,
-            parent, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-        if (shell.Surface == IntPtr.Zero) return null;
-        if (raised && !SetLayeredWindowAttributes(shell.Surface, 0, 255, 2))
+        return parent != IntPtr.Zero && Owned(view) ? new Shell(progman, view, parent, raised, bounds) : null;
+    }
+
+    internal static Shell Attach(Rectangle bounds, ref bool requested)
+    {
+        var progman = FindWindow("Progman", null);
+        if (progman == IntPtr.Zero) return null;
+        var shell = Locate(progman, bounds);
+        if (shell != null) shell.ReusedLayer = !requested;
+        else if (!requested)
         {
-            shell.Dispose();
-            return null;
+            // Reuse Explorer's existing wallpaper layer on subsequent launches.
+            // Ask at most once per connection, then only observe the new layout.
+            requested = true;
+            SendMessageTimeout(progman, 0x052C, (IntPtr)13, (IntPtr)1, 2, 1000, out _);
+            shell = Locate(progman, bounds);
         }
+        return shell != null && shell.CreateSurface() ? shell : null;
+    }
+
+    // Exercise both window styles with our own controls, without touching Explorer.
+    internal static Shell PreviewSurface(Form host, Control sibling, bool layered)
+    {
+        var shell = new Shell(host.Handle, sibling.Handle, host.Handle, layered,
+            host.RectangleToScreen(host.ClientRectangle));
+        if (!shell.CreateSurface()) throw new InvalidOperationException("无法创建测试壁纸层");
         return shell;
     }
 
-    internal bool Show()
+    bool CreateSurface()
+    {
+        var pt = Bounds.Location;
+        if (!ScreenToClient(parent, ref pt)) return false;
+        Surface = CreateWindowEx(NoParentNotify | (raised ? Layered : 0), "STATIC", "LuckyWebLab.KoiGarden",
+            Child | ClipChildren | ClipSiblings | BlackRectangle, pt.X, pt.Y, Bounds.Width, Bounds.Height,
+            parent, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        if (Surface == IntPtr.Zero) return false;
+        // The raised desktop can composite an almost transparent first frame.
+        // Classic desktops keep the child hidden until Reveal.
+        if (raised && (!SetLayeredWindowAttributes(Surface, 0, 1, 2) || !Show()))
+        {
+            Dispose();
+            return false;
+        }
+        return true;
+    }
+
+    internal bool Reveal() => Valid && (raised ? SetLayeredWindowAttributes(Surface, 0, 255, 2) : Show());
+
+    bool Show()
     {
         var pt = Bounds.Location;
         return Valid && ScreenToClient(parent, ref pt) &&

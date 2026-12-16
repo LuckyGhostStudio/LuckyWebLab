@@ -3,11 +3,17 @@
   const channel = window.chrome.webview
   // Count completed canvas draws, not display refresh callbacks. No timer or history.
   let start = null, count = 0, measured = null
+  let awaitingFirstDraw = false, configured = false
   function resetSample() {
     start = measured = null
     count = 0
   }
   window.koiFrameSample = (now) => {
+    // Allow the configured pond to reach the compositor before revealing the host.
+    if (awaitingFirstDraw) {
+      awaitingFirstDraw = false
+      requestAnimationFrame(() => channel.postMessage?.('garden-painted'))
+    }
     if (start === null) {
       start = now
     } else {
@@ -32,6 +38,9 @@
         window.livelyPropertyListener(key, value)
       }
       window.livelyWallpaperPlaybackChanged({IsPaused: data.paused})
+      if (!configured && !data.paused) {
+        configured = awaitingFirstDraw = true
+      }
       return
     }
     if (data.kind !== 'pointer') return

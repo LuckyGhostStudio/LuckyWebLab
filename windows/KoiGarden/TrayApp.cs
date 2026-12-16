@@ -27,6 +27,7 @@ internal sealed class TrayApp : ApplicationContext
     GardenView garden;
     Shell shell;
     Form preview;
+    string connection;
     bool paused, locked, asleep, covered, busy, closing, failed, reset, wasDown = true, pressed;
     Point previous;
     internal int Result { get; private set; } = 1;
@@ -88,16 +89,27 @@ internal sealed class TrayApp : ApplicationContext
             garden.Failed += () => failed = true;
             await garden.Prepare(environment, dispatcher.Handle, bounds.Size);
             if (closing) return;
+            bool requested = false;
+            var attach = new Stopwatch();
             for (int attempt = 0; attempt < 3 && shell == null && !closing; attempt++)
             {
                 if (attempt != 0) await Task.Delay(1100);
-                if (!closing) shell = Shell.Attach(bounds);
+                if (closing) return;
+                attach.Start();
+                shell = Shell.Attach(bounds, ref requested);
+                attach.Stop();
             }
             if (closing) return;
             if (shell != null)
             {
                 garden.ShowAt(shell.Surface, bounds.Size);
-                if (!shell.Show())
+                garden.Apply(options.State(Frozen, OnBattery));
+                await garden.WaitForFrame();
+                if (closing) return;
+                string path = shell.ReusedLayer ? "复用已有壁纸层" : "请求创建壁纸层";
+                string frame = garden.FrameConfirmed ? "收到绘制信号" : "等待超时，兼容显示";
+                connection = $"桌面连接　　　{path}（{attach.ElapsedMilliseconds} ms）\n首帧　　　　　{frame}";
+                if (!shell.Reveal())
                 {
                     garden.ShowAt(dispatcher.Handle, bounds.Size);
                     shell.Dispose();
@@ -106,6 +118,7 @@ internal sealed class TrayApp : ApplicationContext
             }
             if (shell == null)
             {
+                connection = "桌面连接　　　窗口预览";
                 OpenPreview();
                 garden.ShowAt(preview.Handle, preview.ClientSize);
                 tray.ShowBalloonTip(6000, "桌面暂不可用", "已切换为窗口预览。右键托盘锦鲤可重新连接桌面。", ToolTipIcon.Warning);
@@ -126,7 +139,7 @@ internal sealed class TrayApp : ApplicationContext
         preview = new Form
         {
             Text = "水庭 · 窗口预览（右键托盘图标重新连接桌面）", Icon = icon,
-            BackColor = Color.FromArgb(8, 52, 59), StartPosition = FormStartPosition.CenterScreen,
+            BackColor = Program.PondColor, StartPosition = FormStartPosition.CenterScreen,
             ClientSize = new Size(880, 500), MinimumSize = new Size(400, 300)
         };
         preview.ClientSizeChanged += (_, _) =>
@@ -194,10 +207,12 @@ internal sealed class TrayApp : ApplicationContext
         wasDown = true;
     }
 
+    static bool OnBattery => SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
+
     void Apply()
     {
         if (closing) return;
-        bool battery = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
+        bool battery = OnBattery;
         if (Frozen) inactive.Start();
         else inactive.Reset();
         // Avoid paging out the browser for a brief window switch.
@@ -226,9 +241,9 @@ internal sealed class TrayApp : ApplicationContext
             var stats = new JavaScriptSerializer().Deserialize<int?[]>(json);
             if (stats?.Length != 2) throw new InvalidOperationException("帧率暂不可用");
             var fps = stats[0].HasValue ? stats[0] + " FPS" : "正在采样";
-            bool limited = options.SaveBattery && SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
-            string mode = limited ? "电池节能" : options.UseAdaptive ? "智能" : "固定上限";
-            MessageBox.Show($"最近一秒绘制　{fps}\n当前目标上限　{stats[1]} FPS\n帧率模式　　　{mode}\n游速　　　　　{options.Speed}%\n\n这里统计鱼池实际绘制的帧数，显示器刷新率可能不同。",
+            bool limited = options.SaveBattery && OnBattery;
+            string mode = limited ? "电池节能" : options.UseAdaptive ? "智能节能" : "固定上限";
+            MessageBox.Show($"最近一秒绘制　{fps}\n当前目标上限　{stats[1]} FPS\n帧率模式　　　{mode}\n游速　　　　　{options.Speed}%\n{connection}\n\n帧数来自鱼池画布。连接耗时只计壁纸层操作。",
                 "水庭 · 运行状态", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception e) when (e is InvalidOperationException || e is System.Runtime.InteropServices.COMException)
@@ -290,7 +305,7 @@ internal sealed class TrayApp : ApplicationContext
         var speed = new[] { 40, 60, 85, 100, 125, 150 };
         Options("亮度", brightness.Select(n => n + "%").ToArray(), Array.IndexOf(brightness, options.Brightness), i => options.Brightness = brightness[i]);
         Options("游速", speed.Select(n => n + "%").ToArray(), Array.IndexOf(speed, options.Speed), i => options.Speed = speed[i]);
-        Options("帧率模式", new[] { "智能（20 / 30 / 60 FPS）", "15 FPS", "24 FPS", "30 FPS", "60 FPS" },
+        Options("帧率模式", new[] { "智能节能（20 / 30 / 60 FPS）", "15 FPS", "24 FPS", "30 FPS", "60 FPS（默认）" },
             options.UseAdaptive ? 0 : options.Rate + 1, i =>
             {
                 options.Adaptive = i == 0;
@@ -315,7 +330,7 @@ internal sealed class TrayApp : ApplicationContext
         catch (UnauthorizedAccessException) { }
         menu.Items.Add(new ToolStripSeparator());
         Item("动态壁纸馆", () => Program.Open(Program.Gallery));
-        Item("关于水庭", () => MessageBox.Show("水庭 1.0.1 · Windows x64 试用版\nLuckyGhostStudio\n\n轻点空白桌面撒食，长按引鱼，画圈邀鱼绕月起舞。\n桌面框选仍由 Windows 处理。\n\nWebView2 许可与本地设置\n" + Program.Data, Program.Title));
+        Item("关于水庭", () => MessageBox.Show("水庭 1.0.2 · Windows x64 试用版\nLuckyGhostStudio\n\n轻点空白桌面撒食，长按引鱼，画圈邀鱼绕月起舞。\n桌面框选仍由 Windows 处理。\n\nWebView2 许可与本地设置\n" + Program.Data, Program.Title));
         Item("退出水庭", Quit);
     }
 
@@ -395,10 +410,33 @@ internal sealed class TrayApp : ApplicationContext
     // It never changes the runner's wallpaper or login settings.
     async Task Smoke()
     {
-        garden = new GardenView();
-        await garden.Prepare(environment, dispatcher.Handle, new Size(880, 500));
+        if (options.UseAdaptive || options.Rate != 3 ||
+            Settings.Parse("{\"Rate\":2,\"Adaptive\":null}").Rate != 3 ||
+            Settings.Parse("{\"Rate\":2,\"Adaptive\":false}").Rate != 2 ||
+            !Settings.Parse("{\"Rate\":2,\"Adaptive\":true}").UseAdaptive)
+            throw new InvalidOperationException("旧帧率设置迁移失败");
         OpenPreview();
-        garden.ShowAt(preview.Handle, preview.ClientSize);
+        using var sibling = new Panel { Size = new Size(1, 1) };
+        preview.Controls.Add(sibling);
+        foreach (bool layered in new[] { false, true })
+        {
+            garden = new GardenView();
+            await garden.Prepare(environment, dispatcher.Handle, preview.ClientSize);
+            shell = Shell.PreviewSurface(preview, sibling, layered);
+            garden.ShowAt(shell.Surface, preview.ClientSize);
+            garden.Apply(options.State(false, false));
+            await garden.WaitForFrame();
+            if (!shell.Reveal()) throw new InvalidOperationException("测试壁纸层显示失败");
+            for (int i = 0; i < 20 && !garden.FrameConfirmed; i++) await Task.Delay(100);
+            if (!garden.FrameConfirmed || await garden.Inspect("!settings.adaptive && lastFps === 60") != "true")
+                throw new InvalidOperationException($"默认帧率或首帧确认失败 layered={layered}");
+            await garden.CheckPreview();
+            if (layered) break;
+            garden.Dispose();
+            shell.Dispose();
+        }
+        options.Adaptive = true;
+        options.Rate = 2;
         garden.Apply(options.State(false, false));
         // A preview may open under the real cursor. Exercise the hover boost
         // explicitly and wait for it to expire before checking the idle cap.

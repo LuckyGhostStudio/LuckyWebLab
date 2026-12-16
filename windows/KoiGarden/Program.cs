@@ -14,6 +14,7 @@ namespace LuckyWebLab.KoiGarden;
 internal static class Program
 {
     internal const string Title = "水庭 · Koi Garden";
+    internal static readonly System.Drawing.Color PondColor = System.Drawing.Color.FromArgb(7, 52, 64);
     internal const string Gallery = "https://luckyghoststudio.github.io/LuckyWebLab/#/wallpapers";
     internal static string Data { get; private set; }
     internal static bool SmokeTest { get; private set; }
@@ -61,6 +62,9 @@ internal static class Program
     [MethodImpl(MethodImplOptions.NoInlining)]
     static int Start(string sdk)
     {
+        // The controller property alone takes effect too late for WebView2's initial clear.
+        Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", PondColor.ToArgb().ToString("X8"),
+            EnvironmentVariableTarget.Process);
         CoreWebView2Environment.SetLoaderDllFolderPath(sdk);
         try { CoreWebView2Environment.GetAvailableBrowserVersionString(); }
         catch (WebView2RuntimeNotFoundException) when (!SmokeTest)

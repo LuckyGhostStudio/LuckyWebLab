@@ -108,3 +108,36 @@ test('巡游和互动帧率不同，同一秒内的鱼池时间一致', async ({
   })()`)
   expect(runs).toEqual([[20, 850], [30, 850], [60, 850]])
 })
+
+test('仅在按首批设置绘制鱼池后发出一次首帧信号', async ({ page }) => {
+  await page.context().setOffline(true)
+  await page.setContent(await readFile('src/wallpapers/koi-garden/index.html', 'utf8'))
+  await page.evaluate(`{
+    window.paintSignals = []
+    window.chrome.webview = new EventTarget()
+    window.chrome.webview.postMessage = message => {
+      window.paintSignals.push([message, settings.rate, lastFps, paused, fish.length])
+    }
+  }`)
+  await page.addScriptTag({ path: 'windows/KoiGarden/bridge.js' })
+  const apply = (paused: boolean, rate: number) =>
+    page.evaluate(`{
+      chrome.webview.dispatchEvent(new MessageEvent('message', {
+        data: {kind:'state', paused:${paused}, properties:{rate:${rate},adaptive:false}}
+      }))
+    }`)
+  const twoFrames = () =>
+    page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  await twoFrames()
+  await apply(true, 3)
+  await twoFrames()
+  expect(await page.evaluate('window.paintSignals')).toEqual([])
+  await apply(false, 3)
+  await expect.poll(() => page.evaluate('window.paintSignals')).toEqual([
+    ['garden-painted', 3, 60, false, 5],
+  ])
+  await apply(true, 3)
+  await apply(false, 0)
+  await twoFrames()
+  expect(await page.evaluate('window.paintSignals.length')).toBe(1)
+})

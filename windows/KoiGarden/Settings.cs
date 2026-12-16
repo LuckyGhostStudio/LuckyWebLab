@@ -11,10 +11,9 @@ internal sealed class Settings
     public int Lighting { get; set; }
     public int Brightness { get; set; } = 94;
     public int Speed { get; set; } = 85;
-    public int Rate { get; set; } = 2;
+    public int Rate { get; set; } = 3;
     public bool? Adaptive { get; set; }
-    // v1.0.0 saved 30 FPS on first launch. Keep other saved caps as explicit choices.
-    internal bool UseAdaptive => Adaptive ?? Rate == 2;
+    internal bool UseAdaptive => Adaptive == true;
     public bool Interact { get; set; } = true;
     public bool Ripples { get; set; } = true;
     public bool Flowers { get; set; } = true;
@@ -31,15 +30,23 @@ internal sealed class Settings
         if (Program.SmokeTest || !File.Exists(FileName)) return new Settings();
         try
         {
-            var settings = Json.Deserialize<Settings>(File.ReadAllText(FileName));
-            if (settings != null && settings.Lighting >= 0 && settings.Lighting <= 2 &&
-                settings.Brightness >= 35 && settings.Brightness <= 100 && settings.Speed >= 40 &&
-                settings.Speed <= 150 && settings.Rate >= 0 && settings.Rate <= 3) return settings;
+            return Parse(File.ReadAllText(FileName));
         }
         catch (Exception e) when (e is ArgumentException || e is IOException ||
             e is UnauthorizedAccessException || e is InvalidOperationException || e is FormatException ||
             e is OverflowException) { }
         return new Settings();
+    }
+
+    internal static Settings Parse(string data)
+    {
+        var settings = Json.Deserialize<Settings>(data);
+        if (settings == null || settings.Lighting < 0 || settings.Lighting > 2 ||
+            settings.Brightness < 35 || settings.Brightness > 100 || settings.Speed < 40 ||
+            settings.Speed > 150 || settings.Rate < 0 || settings.Rate > 3) return new Settings();
+        // The previous default had no explicit mode. Preserve every explicit tray choice.
+        if (settings.Adaptive == null && settings.Rate == 2) settings.Rate = 3;
+        return settings;
     }
 
     internal void Save()
