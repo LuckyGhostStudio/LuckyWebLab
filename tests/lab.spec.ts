@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
+// Retired labs run only on Vite's development server.
+test.use({ baseURL: 'http://127.0.0.1:4174' })
+
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => {
     throw error
@@ -11,7 +14,7 @@ test.afterEach(async ({ page }) => {
 })
 
 test('搜索、分类、收藏与随机访问', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/archive.html')
   const cards = page.getByRole('article')
   await expect(cards).toHaveCount(6)
   await expect
@@ -41,7 +44,7 @@ test('接星、暂停、完成一局并保存记录', async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.5
   })
-  await page.goto('/#/orbit')
+  await page.goto('/archive.html#/orbit')
   await page.getByText('开始游戏').click()
   await page.clock.runFor(2400)
   await expect(page.getByText(/星星 ★ [1-9]/)).toBeVisible()
@@ -54,13 +57,13 @@ test('接星、暂停、完成一局并保存记录', async ({ page }) => {
 })
 
 test('锦鲤找到并吃掉投喂的鱼食', async ({ page }) => {
-  await page.goto('/#/pond')
+  await page.goto('/archive.html#/pond')
   await page.locator('canvas').click()
   await expect(page.getByText(/吃掉了 [1-5] 粒/)).toBeVisible({ timeout: 8000 })
 })
 
 test('节拍开关、播放进度和本地存储', async ({ page }) => {
-  await page.goto('/#/beats')
+  await page.goto('/archive.html#/beats')
   await page.getByText('清空').click()
   const note = page.getByRole('button', { name: '高音 Do 第1格', exact: true })
   await note.click()
@@ -75,7 +78,7 @@ test('节拍开关、播放进度和本地存储', async ({ page }) => {
 })
 
 test('画布绘制、撤销、恢复草稿和导出透明 PNG', async ({ page }) => {
-  await page.goto('/#/pixels')
+  await page.goto('/archive.html#/pixels')
   const canvas = page.locator('canvas')
   const pixels = () =>
     canvas.evaluate(
@@ -102,7 +105,7 @@ test('画布绘制、撤销、恢复草稿和导出透明 PNG', async ({ page })
 })
 
 test('三棱镜入射角和材料改变色散', async ({ page }) => {
-  await page.goto('/#/light')
+  await page.goto('/archive.html#/light')
   const result = page.getByText(/红光偏向/)
   await expect(result).toContainText('47.7°')
   await page.getByRole('slider').press('End')
@@ -116,7 +119,7 @@ test('三棱镜入射角和材料改变色散', async ({ page }) => {
 
 test('倒计时暂停、刷新恢复及完成', async ({ page }) => {
   await page.clock.install()
-  await page.goto('/#/focus')
+  await page.goto('/archive.html#/focus')
   await page.getByText('短休息').click()
   await page.getByText('开始计时').click()
   await page.clock.fastForward(61000)
@@ -136,7 +139,7 @@ test('倒计时暂停、刷新恢复及完成', async ({ page }) => {
 
 test('复制旋律后可直接分享，不覆盖本机作品', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.goto('/#/beats')
+  await page.goto('/archive.html#/beats')
   await page.getByText('清空').click()
   const note = page.getByRole('button', { name: 'Mi 第1格', exact: true })
   await note.click()

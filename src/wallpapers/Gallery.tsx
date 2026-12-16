@@ -77,7 +77,7 @@ export default function Gallery() {
     <section className="wrap gallery">
       <div className="gallery-heading">
         <h1>动态壁纸馆</h1>
-        <Share label="复制页面链接" />
+        <Share label="复制页面链接" href={new URL('./#/wallpapers', location.href).href} />
       </div>
       <section className="garden" aria-label="水庭">
         <Preview />

@@ -10,8 +10,7 @@ test('壁纸馆可互动、暂停和切换光线，下载包使用同一份壁�
     throw error
   })
   await page.goto('/')
-  await page.getByRole('link', { name: '动态壁纸馆' }).click()
-  await expect(page).toHaveURL(/#\/wallpapers$/)
+  await expect(page.getByRole('heading', { name: '动态壁纸馆' })).toBeVisible()
   const preview = page.getByTitle('水庭互动预览')
   const canvas = preview.contentFrame().locator('canvas')
   await expect(canvas).toBeVisible()
@@ -55,8 +54,8 @@ test('壁纸馆可互动、暂停和切换光线，下载包使用同一份壁�
   expect(strFromU8(entries[info.FileName])).toBe(await preview.getAttribute('srcdoc'))
   await page.setViewportSize({ width: 320, height: 640 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-  await page.getByRole('link', { name: '探索', exact: true }).click()
-  await expect(preview).toHaveCount(0)
+  await page.getByRole('button', { name: '关于' }).click()
+  await expect(page.getByRole('dialog', { name: '关于 LuckyWebLab' })).toBeVisible()
 })
 
 test('独立版直接下载、备用包和本机校验使用同一份 Windows 文件', async ({ page }) => {

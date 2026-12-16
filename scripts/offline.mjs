@@ -1,7 +1,7 @@
 import { build } from 'vite'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 
-// Bundle the six lazy pages together only for the downloadable file.
+// Inline the public site and its assets for offline use.
 const result = await build({
   build: {
     assetsInlineLimit: Number.MAX_SAFE_INTEGER,
