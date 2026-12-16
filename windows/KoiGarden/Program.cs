@@ -43,7 +43,11 @@ internal static class Program
             InstallResource("WebView2-NOTICE.txt", Path.Combine(sdk, "NOTICE.txt"));
             var core = Path.Combine(sdk, "Microsoft.Web.WebView2.Core.dll");
             InstallResource("WebView2.Core.dll", core);
-            Assembly.LoadFrom(core);
+            // The SDK lives outside the executable's probing directory. Resolve
+            // only its exact assembly identity from the verified bundled copy.
+            var managed = Assembly.LoadFrom(core);
+            AppDomain.CurrentDomain.AssemblyResolve += (_, request) =>
+                request.Name == managed.FullName ? managed : null;
             return Start(sdk);
         }
         catch (Exception error)
