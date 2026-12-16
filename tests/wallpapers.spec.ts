@@ -28,7 +28,10 @@ test('壁纸馆可互动、暂停和切换光线，下载包使用同一份壁�
   await page.getByRole('button', { name: '暂停预览' }).click()
   const frozen = await frame.evaluate<number>('t')
   for (const [i, name] of ['月夜', '晴昼'].entries()) {
-    await page.getByRole('button', { name }).click()
+    const light = page.getByRole('button', { name })
+    await light.click()
+    await expect(light).toHaveAttribute('aria-pressed', 'true')
+    await expect(light).toHaveCSS('background-color', 'rgb(202, 239, 220)')
     await expect.poll(() => frame.evaluate<number>('light')).toBe(1 - i)
     expect(await frame.evaluate<number>('t')).toEqual(frozen)
   }

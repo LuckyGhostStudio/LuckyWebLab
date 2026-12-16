@@ -70,7 +70,7 @@
   width: 17px;
   height: 17px;
 }
-.preview-controls button:hover {
+.preview-controls button:not([aria-pressed='true']):hover {
   background: #ffffff20;
 }
 .preview-controls [aria-pressed='true'] {
