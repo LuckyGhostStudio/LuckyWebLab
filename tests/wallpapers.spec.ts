@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { strFromU8, unzipSync } from 'fflate'
+import release from '../src/wallpapers/windows.json' with { type: 'json' }
 
 test('壁纸馆可互动、暂停和切换光线，下载包使用同一份壁纸', async ({ page }) => {
   page.on('pageerror', (error) => {
@@ -33,8 +36,12 @@ test('壁纸馆可互动、暂停和切换光线，下载包使用同一份壁�
   await expect.poll(() => frame.evaluate<number>('t')).toBeGreaterThan(frozen)
 
   const waiting = page.waitForEvent('download')
-  await page.getByRole('link', { name: /下载动态壁纸/ }).click()
+  await page.getByRole('link', { name: /下载 Lively 版/ }).click()
   const zip = await waiting
+  const guide = page.getByRole('dialog', { name: '导入 Lively 壁纸库' })
+  await expect(guide).toContainText('无需解压')
+  await expect(guide.getByRole('link', { name: 'Lively Wallpaper' })).toHaveAttribute('href', 'https://www.rocksdanister.com/lively/')
+  await guide.getByRole('button', { name: '关闭使用说明' }).click()
   expect(zip.suggestedFilename()).toBe('Koi-Garden-Lively-1.1.1.zip')
   const entries = unzipSync(await readFile(await zip.path()))
   const info = JSON.parse(strFromU8(entries['LivelyInfo.json']))
@@ -47,6 +54,58 @@ test('壁纸馆可互动、暂停和切换光线，下载包使用同一份壁�
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await page.getByRole('link', { name: '探索', exact: true }).click()
   await expect(preview).toHaveCount(0)
+})
+
+test('独立版直接下载、备用包和本机校验使用同一份 Windows 文件', async ({ page }) => {
+  await page.goto('/#/wallpapers')
+  const main = page.getByRole('link', { name: /下载 Windows 版/ })
+  await expect(main).toHaveAttribute('download', release.file)
+  await expect(page.getByText(/未签名，系统/)).toBeVisible()
+  const guide = page.getByRole('dialog', { name: '让水庭出现在桌面上' })
+  await page.getByRole('button', { name: '使用与校验' }).click()
+  await expect(guide).toContainText('退出水庭')
+  await expect(guide).not.toContainText('已请求下载')
+  await guide.getByText('如何核对下载文件？').click()
+  await expect(guide.locator('code')).toHaveText(release.sha256)
+  const backup = guide.getByRole('link', { name: '独立版备用 ZIP' })
+  const path = '/downloads/koi-garden/' + release.version + '/'
+  if (!existsSync('windows/releases/' + release.file)) {
+    const published = 'https://luckyghoststudio.github.io/LuckyWebLab' + path
+    await expect(main).toHaveAttribute('href', published + release.file)
+    await expect(backup).toHaveAttribute('href', published + 'KoiGarden.zip')
+    return
+  }
+  await page.keyboard.press('Escape')
+  await expect(guide).not.toBeVisible()
+  await expect(main).toHaveAttribute('href', new RegExp(path + 'KoiGarden[.]exe$'))
+  const [download] = await Promise.all([page.waitForEvent('download'), main.click()])
+  expect(download.suggestedFilename()).toBe(release.file)
+  const exe = await readFile(await download.path())
+  expect(exe.byteLength).toBe(release.bytes)
+  expect(createHash('sha256').update(exe).digest('hex')).toBe(release.sha256)
+  await expect(guide).toContainText('已请求下载')
+  await expect(guide.locator('code')).not.toBeVisible()
+  await guide.getByText('如何核对下载文件？').click()
+  await page.context().setOffline(true)
+  const picker = guide.locator('input[type=file]')
+  await picker.setInputFiles(await download.path())
+  await expect(guide.getByText(/发布文件一致/)).toBeVisible()
+  const changed = Buffer.from(exe)
+  changed[5] ^= 1
+  await picker.setInputFiles({ name: release.file, mimeType: 'application/octet-stream', buffer: changed })
+  await expect(guide.getByText(/文件不匹配/)).toBeVisible()
+  await page.context().setOffline(false)
+  const [zip] = await Promise.all([page.waitForEvent('download'), backup.click()])
+  expect(zip.suggestedFilename()).toBe('KoiGarden.zip')
+  const entries = unzipSync(await readFile(await zip.path()))
+  expect(Buffer.from(entries[release.file]).equals(exe)).toBe(true)
+  expect(strFromU8(entries['KoiGarden.exe.sha256'])).toContain(release.sha256)
+  expect(strFromU8(entries['KoiGarden-Guide.txt'])).toContain('退出水庭')
+  await expect(guide).toContainText('解压 KoiGarden.zip')
+  await expect(guide.getByRole('link', { name: '直接下载 EXE' })).toHaveAttribute('download', release.file)
+  await guide.getByRole('button', { name: '关闭使用说明' }).click()
+  await page.setViewportSize({ width: 320, height: 680 })
+  expect(await main.evaluate((link) => link.scrollWidth <= link.clientWidth && link.clientHeight < 60)).toBe(true)
 })
 
 test('连续投喂时分批接近，不争抢同一粒，鱼食散尽后恢复巡游', async ({ page }) => {

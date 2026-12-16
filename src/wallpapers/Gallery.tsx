@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Clock3,
-  Download,
   Hand,
   Maximize,
   Moon,
@@ -13,7 +12,7 @@ import {
 } from 'lucide-react'
 import { Share } from '../Share'
 import garden from './koi-garden/index.html?raw'
-import archive from './koi-garden.zip?url'
+import { Downloads } from './Downloads'
 import './gallery.css'
 
 type LivelyWindow = Window & {
@@ -78,7 +77,7 @@ export default function Gallery() {
     <section className="wrap gallery">
       <div className="gallery-heading">
         <h1>动态壁纸馆</h1>
-        <Share />
+        <Share label="复制页面链接" />
       </div>
       <section className="garden" aria-label="水庭">
         <Preview />
@@ -92,28 +91,18 @@ export default function Gallery() {
           <ul>
             <li>
               <MousePointerClick />
-              轻点水面，撒一把鱼食
+              轻点投喂
             </li>
             <li>
               <Hand />
-              按住慢移，带丹顶锦鲤游一段
+              长按引鱼
             </li>
             <li>
               <Orbit />
-              画个大圈再松开，邀鱼绕月起舞
+              画圈唤月
             </li>
           </ul>
-          <a className="garden-download" download="Koi-Garden-Lively-1.1.1.zip" href={archive}>
-            <Download size={20} />
-            下载动态壁纸 <span>ZIP · v1.1.1</span>
-          </a>
-          <p className="garden-install">
-            在 Windows 上安装免费的{' '}
-            <a href="https://www.rocksdanister.com/lively/" target="_blank" rel="noreferrer">
-              Lively Wallpaper
-            </a>
-            ，把 ZIP 拖入壁纸库即可，无需解压。
-          </p>
+          <Downloads />
         </div>
       </section>
     </section>

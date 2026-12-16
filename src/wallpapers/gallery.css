@@ -3,7 +3,7 @@
 }
 .gallery-heading,
 .garden-title,
-.garden-info li,
+.garden-info ul li,
 .garden-download,
 .preview-controls,
 .preview-controls > div,
@@ -25,7 +25,7 @@
 }
 .garden {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
+  grid-template-columns: minmax(0, 1.8fr) minmax(365px, 1fr);
   border: 3px solid var(--ink);
   border-radius: 22px;
   box-shadow: 0 4px var(--ink);
@@ -82,7 +82,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 17px;
+  gap: 16px;
 }
 .garden-title {
   gap: 10px;
@@ -117,54 +117,6 @@
   color: #445c5f;
   font-size: 15px;
 }
-.garden-info ul {
-  list-style: none;
-  padding: 19px 0 5px;
-  display: grid;
-  margin: 0;
-  gap: 15px;
-  border-top: 1px solid #dce4db;
-}
-.garden-info li {
-  gap: 11px;
-  font-size: 15px;
-  font-weight: 600;
-}
-.garden-info li svg {
-  width: 18px;
-  height: 18px;
-  color: #127468;
-}
-.garden-download {
-  justify-content: center;
-  gap: 9px;
-  background: #0d625c;
-  color: white;
-  border-radius: 12px;
-  font-weight: 800;
-  padding: 14px 10px;
-  transition: background 0.15s;
-}
-.garden-download:hover {
-  background: #144643;
-}
-.garden-download span {
-  font-size: 13px;
-  color: #bce6db;
-  letter-spacing: 0.03em;
-}
-.garden-info .garden-install {
-  font-size: 13px;
-  line-height: 1.85;
-  margin-top: -4px;
-}
-.garden-install a {
-  white-space: nowrap;
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  color: #076459;
-}
 @media (max-width: 900px) {
   .garden {
     grid-template-columns: 100%;
@@ -175,10 +127,7 @@
   .garden-info {
     gap: 13px;
   }
-  .garden-info ul {
-    padding-top: 15px;
-    gap: 10px;
-  }
+
 }
 @media (max-width: 580px) {
   .gallery-heading {
@@ -207,13 +156,269 @@
   .garden-title h2 {
     font-size: 34px;
   }
-  .garden-info li {
-    font-size: 14px;
-    gap: 8px;
-  }
+
 }
 @media (max-width: 350px) {
   .preview-controls button {
     padding: 0 6px;
   }
+}
+.garden-info ul,
+.garden-release,
+.garden-alternatives,
+.garden-alternatives > *,
+.garden-sign,
+.garden-file,
+.garden-help summary,
+.garden-verify,
+.garden-retry,
+.garden-retry a,
+.verify-result {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.garden-info ul {
+  list-style: none;
+  padding: 2px 0 5px;
+  justify-content: space-between;
+  max-width: 355px;
+  margin: 0;
+  color: #215953;
+}
+.garden-info ul li {
+  font-size: 14px;
+  font-weight: 700;
+  gap: 6px;
+}
+.garden-info ul svg,
+.garden-alternatives svg {
+  width: 17px;
+  height: 17px;
+  color: #127468;
+}
+.garden-files {
+  border-top: 1px solid #d7e1d9;
+  padding-top: 20px;
+}
+.garden-release,
+.garden-alternatives,
+.garden-retry {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.garden-release {
+  color: #45625e;
+  font-size: 13px;
+  font-weight: 700;
+}
+.garden-download {
+  white-space: nowrap;
+  gap: 9px;
+  background: #09675f;
+  color: white;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 17px;
+  padding: 16px 18px;
+  margin: 10px 0 12px;
+  transition: background 0.15s;
+}
+.garden-download:hover {
+  background: #084943;
+}
+.garden-download span {
+  font-size: 13px;
+  color: #d2efe7;
+  margin-left: auto;
+  font-weight: 700;
+}
+.garden-files p {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.garden-files .garden-sign {
+  color: #745438;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.garden-alternatives {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid #d7e1d9;
+  color: #116359;
+  font-size: 14px;
+  font-weight: 800;
+}
+.garden-alternatives > * { min-height: 35px; }
+.garden-alternatives span { font-size: 12px; }
+.garden-alternatives > *:hover,
+.garden-guide a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.garden-dialog {
+  width: min(94vw, 490px);
+  max-height: 88dvh;
+  overscroll-behavior: contain;
+  border: 2px solid #163e40;
+  border-radius: 20px;
+  background: #fffef8;
+  box-shadow: 0 14px 60px #04252b44;
+  color: #143f41;
+}
+.garden-dialog::backdrop { background: #06202ab3; }
+body:has(.garden-dialog[open]) { overflow: hidden; }
+.garden-guide {
+  padding: 28px;
+  overflow-wrap: anywhere;
+}
+.garden-close {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e8f2eb;
+}
+.garden-close:hover { background: #ceebdd; }
+.garden-guide h2 {
+  font-size: 23px;
+  margin-right: 32px;
+}
+.garden-file {
+  margin: 13px 0 17px;
+  background: #e6f4ec;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 14px;
+  color: #0a685c;
+}
+.garden-guide ol {
+  display: grid;
+  gap: 13px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: steps;
+}
+.garden-guide li {
+  counter-increment: steps;
+  position: relative;
+  padding-left: 34px;
+  line-height: 1.7;
+  font-size: 15px;
+}
+.garden-guide li::before {
+  content: counter(steps);
+  position: absolute;
+  top: 2px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #82ab9e;
+  color: #09675f;
+  border-radius: 50%;
+  font: 800 13px 'Nunito Variable', sans-serif;
+}
+.garden-guide p {
+  font-size: 14px;
+  margin-top: 10px;
+  line-height: 1.65;
+}
+.garden-guide > p {
+  margin: 15px 0;
+  color: #536d6b;
+  font-size: 13px;
+}
+.garden-guide a { color: #076459; font-weight: 800; }
+.garden-guide li a,
+.garden-help a { text-decoration: underline; text-underline-offset: 3px; }
+.garden-help {
+  padding: 0;
+  border-top: 1px solid #d7e1d9;
+}
+.garden-help summary {
+  list-style: none;
+  cursor: pointer;
+  justify-content: space-between;
+  font-size: 14px;
+  min-height: 46px;
+  font-weight: 700;
+}
+.garden-help summary::-webkit-details-marker { display: none; }
+.garden-help summary svg { width: 17px; }
+.garden-help[open] { padding-bottom: 15px; }
+.garden-help[open] summary svg { transform: rotate(180deg); }
+.garden-help summary + p { margin-top: 0; }
+.garden-help code {
+  display: block;
+  user-select: all;
+  padding: 8px;
+  margin-top: 6px;
+  font-size: 13px;
+  border-radius: 6px;
+  color: #0c4441;
+  background: #f0f2e9;
+  letter-spacing: 0.03em;
+}
+.garden-verify {
+  position: relative;
+  width: fit-content;
+  border: 1px solid;
+  padding: 7px 12px;
+  border-radius: 7px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: #13655d;
+  font-weight: 700;
+}
+.garden-verify input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.garden-verify:focus-within { outline: 3px solid #0b6ee8; outline-offset: 3px; }
+.verify-result:empty { display: none; }
+.verify-result.match { color: #076658; }
+.verify-result.different, .verify-result.error { color: #a6321e; }
+.garden-retry {
+  border-top: 1px solid #d7e1d9;
+  padding-top: 16px;
+  font-size: 14px;
+}
+.garden-retry a:first-child {
+  padding: 10px 16px;
+  background: #09675f;
+  color: white;
+  border-radius: 8px;
+}
+@media (max-width: 580px) {
+  .gallery-heading .compact { padding: 0 9px; font-size: 13px; gap: 5px; }
+  .garden-info ul { justify-content: space-between; }
+  .garden-files { padding-top: 14px; }
+  .garden-download { padding: 14px; font-size: 16px; }
+  .garden-alternatives { margin-top: 14px; padding-top: 8px; }
+  .garden-guide { padding: 19px; }
+  .garden-guide h2 { font-size: 20px; }
+  .garden-close { top: 12px; right: 10px; }
+}
+@media (max-width: 370px) {
+  .gallery-heading h1 { font-size: 21px; }
+  .garden-info ul li { gap: 4px; font-size: 13px; }
+  .garden-release, .garden-files .garden-sign { font-size: 12px; }
+  .garden-download { padding: 13px 9px; gap: 5px; font-size: 14px; }
+  .garden-download svg { width: 17px; }
+  .garden-download span { font-size: 12px; }
+  .garden-alternatives { font-size: 13px; }
+  .garden-alternatives > * { gap: 4px; }
 }

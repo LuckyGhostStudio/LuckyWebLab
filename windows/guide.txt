@@ -1,0 +1,33 @@
+水庭 · Koi Garden  |  LuckyGhostStudio
+
+一池莲叶，五尾锦鲤。白天有树影，入夜有流萤。
+
+在 Windows 上打开
+  1. 适用于 Windows 10 22H2 或 Windows 11 的 x64 电脑。
+     如同一屏幕正在播放其他动态壁纸，请先停用那张壁纸。
+  2. 解压独立版 ZIP 后，双击 KoiGarden.exe。无需安装 Lively 或申请管理员权限。
+     如果下载的是单独的 EXE，直接双击即可。可离线运行。
+  3. 点击桌面空白处投喂，按住慢移引鱼，画一个大圈再松开，邀鱼绕月起舞。
+     Windows 仍处理图标和框选，拖动时会看到桌面选框。
+
+如何设置和退出
+  在任务栏右下角或隐藏图标中找到锦鲤。双击暂停或继续，右键可改光线、游速、
+  帧率、互动和显示器。选择「退出水庭」即可恢复原来的桌面。
+  默认在主屏显示，每次使用一台显示器。接电时默认上限 60 FPS，电池供电时
+  默认上限 15 FPS。桌面被遮挡、锁屏或睡眠时会自动暂停。
+
+常见问题
+  此版未签名，Windows 可能提示“未知发布者”。请从 LuckyWebLab 官方壁纸馆
+  或 GitHub 发布页下载，核对 SHA-256。如果安全软件拦截，请保持防护开启。
+  需要 .NET Framework 4.8 或更高版本和 Microsoft Edge WebView2 Evergreen 运行时。
+  若系统缺少 WebView2，水庭会询问是否打开微软下载页。安装后再运行水庭。
+  如仅看到窗口预览，请右键任务栏锦鲤，选择「重新连接桌面」。
+  部分电脑启动时会短暂显示水色，首次打开桌面右键菜单可能稍慢。
+
+更新和移除
+  更新前先退出水庭，再替换原位置的 KoiGarden.exe。已有设置会保留。
+  「登录时启动」默认关闭。若开启过，请先关闭该选项，再退出并删除 EXE。
+  如需清除设置和浏览器缓存，可删除 %LOCALAPPDATA%\LuckyWebLab\KoiGarden 。
+
+壁纸馆  https://luckyghoststudio.github.io/LuckyWebLab/#/wallpapers
+源码    https://github.com/LuckyGhostStudio/LuckyWebLab

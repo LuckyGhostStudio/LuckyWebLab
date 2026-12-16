@@ -11,3 +11,4 @@ src/wallpapers/*.zip
 
 windows/**/bin/
 windows/**/obj/
+windows/releases/

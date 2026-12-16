@@ -1,6 +1,8 @@
 # 水庭 · Windows 试用版 1.0.2
 
-这是单显示器的 Windows x64 独立壁纸。网页预览和 Lively 的发布流程保持独立。试用分支上的工作流只核验构建与运行结果，不向公众提供可执行文件。
+这是单显示器的 Windows x64 独立壁纸。可在[动态壁纸馆](https://luckyghoststudio.github.io/LuckyWebLab/#/wallpapers)下载。独立版备用 ZIP 需解压，Lively 专用 ZIP 则直接拖入 Lively 壁纸库。两个版本任选其一。
+
+1.0.2 的[发布源码](https://github.com/LuckyGhostStudio/LuckyWebLab/tree/d44657514736c779f5a788e9e9f6d605ba9cc29b/windows)和 [Windows 运行检查](https://github.com/LuckyGhostStudio/LuckyWebLab/actions/runs/49830597553)对应同一份 EXE。SHA-256 为 `60ba4633b3a59c0441773af8140bed5bb21652499b6d09e02d5aa51ed1dd7bb2`。工作流仅做验证，发布文件单独随站点部署。
 
 ## 开始试用
 

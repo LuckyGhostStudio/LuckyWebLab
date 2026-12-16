@@ -37,17 +37,32 @@ npm test
 | #/pixels | 方格画室 | 画 16 × 16 像素画，导出透明背景 512 × 512 PNG |
 | #/light | 彩虹制造所 | 比较不同入射角和玻璃材料造成的色散 |
 | #/focus | 番茄专注屋 | 专注 25 分钟，选择 5 分钟或 15 分钟休息 |
-| #/wallpapers | 动态壁纸馆 · 水庭 | 试着投喂、长按引鱼、画圈起舞，切换日夜并下载 Lively 壁纸 |
+| #/wallpapers | 动态壁纸馆 · 水庭 | 投喂、长按引鱼、画圈唤月，下载 Windows 独立版或 Lively 导入包 |
 
 ## 动态壁纸馆
 
 [打开壁纸馆](https://luckyghoststudio.github.io/LuckyWebLab/#/wallpapers) · [查看备选创意](docs/wallpaper-ideas.md)
 
-在 Windows 上安装 [Lively Wallpaper](https://www.rocksdanister.com/lively/)，将壁纸馆下载的 ZIP 直接拖进壁纸库。鼠标互动需要 Lively 转发鼠标输入。预览里的光线和暂停只影响当前页面，桌面上的亮度、游速、帧率和互动选项在 Lively 中设置。
+**Windows 独立版**　适用于 Windows 10 22H2 或 11 的 x64 电脑。点击「下载 Windows 版」，双击 KoiGarden.exe 后即可在桌面互动。右键任务栏锦鲤图标可更改设置或退出。此版未签名，可在「使用与校验」中选择 EXE，在本机比对 SHA-256。独立版的备用 KoiGarden.zip 需要先解压。[使用说明和系统要求](windows/README.md)
+
+**Lively 导入包**　已经使用 [Lively Wallpaper](https://www.rocksdanister.com/lively/) 的用户可选「下载 Lively 版」，将下载的 Koi-Garden-Lively ZIP 直接拖进壁纸库，不用解压。鼠标互动需要 Lively 转发鼠标输入。同一块屏幕上只运行一种壁纸。
 
 每张壁纸在 `src/wallpapers/` 下使用一个独立目录。水庭的 `index.html` 可单独离线运行，也用作馆内实时预览。压缩包包含该目录里的壁纸页面、Lively 元数据、自定义设置、封面、动图和说明，勿将开发文件放入壁纸目录。新增作品时，在 `Gallery.tsx` 中接入预览和下载入口。
 
-开发、构建和离线打包前会自动运行 `npm run wallpapers`。在开发服务器运行期间修改了壁纸，请再运行一次此命令刷新下载包。生成的 ZIP 不纳入版本控制。网站离线版也内嵌了下载包。
+开发、构建和离线打包前会自动运行 `npm run wallpapers`。在开发服务器运行期间修改了壁纸，请再运行一次此命令刷新下载包。Lively 的 ZIP 从网页生成，独立版的版本号、大小和 SHA-256 则记录在 `src/wallpapers/windows.json`。
+
+源码分支不存放 EXE。普通检出构建会直接链接到壁纸馆已发布的 Windows 文件。要更新 GitHub Pages 或制作包含 Windows 文件的离线版，请先将通过 Windows 测试的 KoiGarden.exe 放在 `windows/releases/`。以下命令可以从站点分支取回现有版本。
+
+```sh
+git fetch origin gh-pages
+mkdir -p windows/releases
+git show FETCH_HEAD:downloads/koi-garden/1.0.2/KoiGarden.exe > windows/releases/KoiGarden.exe
+npm run build
+npm test
+npm run offline
+```
+
+脚本会核对 EXE 的大小和摘要，再生成独立版备用 ZIP。发布时保留站点的 `downloads/` 历史版本，并检查本次 `dist/downloads/koi-garden/<版本号>/` 下的 EXE 和 ZIP。版本升级时先核对 Windows 构建产物，再更新版本清单和相应文档。
 
 ## 下一件作品
 
