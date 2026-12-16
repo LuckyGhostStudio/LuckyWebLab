@@ -487,12 +487,12 @@
         )
         c.fill()
         c.clip()
+        c.beginPath()
         for (let n = 1; n < 10; n++) {
-          c.beginPath()
           c.moveTo(-0.02, 0)
           c.quadraticCurveTo(-0.23 * l, -0.08 * n * flare, -l * 1.2, -0.115 * n * flare)
-          stroke(c, '#fffff699', 0.004)
         }
+        stroke(c, '#fffff699', 0.004)
         c.restore()
       }
       function renderFish(c, f, shadow = false) {
@@ -524,32 +524,22 @@
         c.clip()
         for (let [j, off, r, col] of f.marks) ellipse(c, ...at(f, j, off), r * f.L, r * f.L, col)
         if (f.i === 1) ellipse(c, ...at(f, 2.26), f.L * 0.066, f.L * 0.062, f.red)
+        // One stroke per fish. Start each scale on its arc to avoid joining rows.
+        c.beginPath()
+        const r = f.L * 0.018
         for (let i = 3; i < 14; i += 0.5) {
-          const w = widths[Math.floor(i)]
+          const w = widths[Math.floor(i)],
+            joint = f.spine[Math.floor(i)],
+            j = atan2(joint.dy, joint.dx) + PI,
+            dx = r * cos(j - 0.97),
+            dy = r * sin(j - 0.97)
           for (let m = -4; m <= 4; m++) {
-            const a = at(f, i + (m % 2) * 0.25, m * w * 0.21)
-            const angle = f.spine[Math.floor(i)]
-            const j = atan2(angle.dy, angle.dx) + PI
-            arc(
-              c,
-              ...a,
-              f.L * 0.018,
-              dark ? '#d0ebed6c' : gold ? '#96501940' : '#8e634320',
-              f.L * 0.003,
-              j - 0.97,
-              j + 0.97,
-            )
+            const [x, y] = at(f, i + (m % 2) * 0.25, m * w * 0.21)
+            c.moveTo(x + dx, y + dy)
+            c.arc(x, y, r, j - 0.97, j + 0.97)
           }
         }
-        const shading = grad(c.createLinearGradient(...at(f, 4, 0.114), ...at(f, 4, -0.114)), [
-          '#02425270',
-          '#07475f1f',
-          '#ffffe11a',
-          '#ffffff29',
-          '#13565e60',
-        ])
-        c.fillStyle = shading
-        c.fill()
+        stroke(c, dark ? '#d0ebed6c' : gold ? '#96501940' : '#8e634320', f.L * 0.003)
         c.beginPath()
         c.moveTo(...at(f, 3, 0.022))
         for (let j = 4; j < 13; j++) c.lineTo(...at(f, j, 0.016))
@@ -903,6 +893,7 @@
         brightness: 94,
         speed: 85,
         rate: 2,
+        adaptive: false,
         interact: true,
         ripples: true,
         flowers: true,
@@ -913,6 +904,9 @@
         paused = false,
         lastTime = 0,
         deadline = 0,
+        lastFps = 0,
+        activeUntil = 0,
+        fastUntil = 0,
         frame = 0,
         light = null
       function release() {
@@ -922,6 +916,13 @@
       }
       function interactive() {
         return settings.interact && !paused && !document.hidden
+      }
+      // The Windows host can opt in. Only change the drawing cadence, never pond time.
+      function targetFps(now) {
+        if (!settings.adaptive) return [15, 24, 30, 60][settings.rate]
+        if (tip || now < fastUntil) return 60
+        if (dance || feed.length || now < activeUntil) return 30
+        return 20
       }
       canvas.onpointerdown = (e) => {
         if (!interactive() || e.button !== 0) return
@@ -960,6 +961,7 @@
         if (!interactive()) return
         if (!tip) {
           if (settings.ripples) {
+            if (settings.adaptive) activeUntil = performance.now() + 1500
             const p = eventPoint(e)
             if (!lastHover || (t - lastHover.time > 0.15 && dist(lastHover, p) > 66)) {
               ripple(p.x, p.y, 28, '#bdf8f765', 1.25)
@@ -1031,6 +1033,7 @@
 
       canvas.onpointerup = (e) => {
         if (!tip || tip.id !== e.pointerId) return
+        if (settings.adaptive) fastUntil = performance.now() + 2000
         if (!closeCircle() && tip.travel < 27 && !tip.held) {
           endDance()
           food(tip.x, tip.y)
@@ -1192,21 +1195,29 @@
       function loop(now) {
         frame = 0
         if (paused || document.hidden) return
-        const interval = 1000 / [15, 24, 30, 60][settings.rate]
+        const fps = targetFps(now)
+        const interval = 1000 / fps
+        if (fps !== lastFps) {
+          lastFps = fps
+          deadline = 0
+        }
         if (now >= deadline - 0.75) {
           dt = lastTime ? (cap((now - lastTime) / 1000, 0, 0.106) * settings.speed) / 100 : 0
           lastTime = now
           deadline = now - deadline >= interval ? now + interval : deadline + interval
           t += dt
           draw()
+          window.koiFrameSample?.(now)
         }
         frame = requestAnimationFrame(loop)
       }
       function syncPlayback() {
         if (frame) cancelAnimationFrame(frame)
         lastTime = deadline = frame = 0
-        if (paused || document.hidden) release()
-        else frame = requestAnimationFrame(loop)
+        if (paused || document.hidden) {
+          fastUntil = activeUntil = 0
+          release()
+        } else frame = requestAnimationFrame(loop)
       }
       window.livelyWallpaperPlaybackChanged = (data) => {
         try {
@@ -1227,6 +1238,7 @@
           settings[name] = cap(Math.round(Number(value)), ...bounds[name])
         }
         if (!settings.interact) release()
+        if (!settings.adaptive || !settings.interact) fastUntil = activeUntil = 0
         if (name === 'rate') deadline = 0
         if (paused && name === 'lighting') {
           light = sky()

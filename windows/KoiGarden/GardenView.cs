@@ -11,14 +11,16 @@ internal sealed class GardenView : IDisposable
     CoreWebView2Controller controller;
     CoreWebView2 web;
     string lastState;
-    bool disposed, ready;
+    bool disposed, ready, lowMemory;
     internal event Action Failed;
 
-    internal async Task Load(CoreWebView2Environment environment, IntPtr window, Size size)
+    // Keep WebView2 startup and the expensive initial canvas draw off Explorer's window tree.
+    internal async Task Prepare(CoreWebView2Environment environment, IntPtr stagingWindow, Size size)
     {
-        var next = await environment.CreateCoreWebView2ControllerAsync(window);
+        var next = await environment.CreateCoreWebView2ControllerAsync(stagingWindow);
         if (disposed) { next.Close(); return; }
         controller = next;
+        controller.IsVisible = false;
         Resize(size);
         web = controller.CoreWebView2;
         web.Settings.AreDefaultContextMenusEnabled = false;
@@ -54,9 +56,26 @@ internal sealed class GardenView : IDisposable
         web.NavigateToString(Program.Read("garden.html").Replace("<head>", "<head>" + policy));
         if (await Task.WhenAny(loaded.Task, Task.Delay(20000)) != loaded.Task || !loaded.Task.Result)
             throw new InvalidOperationException("无法载入内置的水庭页面。");
-        if (disposed) return;
+    }
+
+    internal void ShowAt(IntPtr parent, Size size)
+    {
+        controller.ParentWindow = parent;
+        Resize(size);
         controller.IsVisible = true;
         ready = true;
+    }
+
+    internal void ReduceMemory(bool value)
+    {
+        if (!ready || value == lowMemory) return;
+        try
+        {
+            web.MemoryUsageTargetLevel = value ? CoreWebView2MemoryUsageTargetLevel.Low
+                                               : CoreWebView2MemoryUsageTargetLevel.Normal;
+        }
+        catch (NotImplementedException) { /* Older WebView2 runtimes. */ }
+        lowMemory = value;
     }
 
     internal void Resize(Size size)

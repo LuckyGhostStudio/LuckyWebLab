@@ -1,8 +1,33 @@
 // This script is only injected by the standalone host, into the bundled garden.
 (() => {
   const channel = window.chrome.webview
+  // Count completed canvas draws, not display refresh callbacks. No timer or history.
+  let start = null, count = 0, measured = null
+  function resetSample() {
+    start = measured = null
+    count = 0
+  }
+  window.koiFrameSample = (now) => {
+    if (start === null) {
+      start = now
+    } else {
+      count++
+      if (now - start >= 1000) {
+        measured = Math.round(count * 1000 / (now - start))
+        count = 0
+        start = now
+      }
+    }
+  }
+  document.addEventListener('visibilitychange', resetSample)
+  window.koiFrameStats = () => {
+    if (paused || document.hidden) return [0, 0]
+    const now = performance.now()
+    return [start === null || now - start > 2000 ? null : measured, targetFps(now)]
+  }
   channel.addEventListener('message', ({data}) => {
     if (data.kind === 'state') {
+      if (data.paused) resetSample()
       for (const [key, value] of Object.entries(data.properties)) {
         window.livelyPropertyListener(key, value)
       }

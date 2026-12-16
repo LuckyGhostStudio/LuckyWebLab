@@ -1,8 +1,10 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
@@ -15,7 +17,9 @@ internal sealed class TrayApp : ApplicationContext
     readonly Settings options = Settings.Load();
     readonly Control dispatcher = new Control();
     readonly Timer monitor = new Timer { Interval = 1100 };
-    readonly Timer pointer = new Timer { Interval = 24 };
+    readonly Timer pointer = new Timer { Interval = 15 };
+    readonly Stopwatch inactive = new Stopwatch();
+    readonly Stopwatch hover = new Stopwatch();
     readonly ContextMenuStrip menu = new ContextMenuStrip();
     readonly NotifyIcon tray = new NotifyIcon();
     readonly Icon icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -80,29 +84,31 @@ internal sealed class TrayApp : ApplicationContext
             DropSurface();
             reset = failed = covered = false;
             var bounds = Display.Bounds;
+            garden = new GardenView();
+            garden.Failed += () => failed = true;
+            await garden.Prepare(environment, dispatcher.Handle, bounds.Size);
+            if (closing) return;
             for (int attempt = 0; attempt < 3 && shell == null && !closing; attempt++)
             {
                 if (attempt != 0) await Task.Delay(1100);
                 if (!closing) shell = Shell.Attach(bounds);
             }
             if (closing) return;
+            if (shell != null)
+            {
+                garden.ShowAt(shell.Surface, bounds.Size);
+                if (!shell.Show())
+                {
+                    garden.ShowAt(dispatcher.Handle, bounds.Size);
+                    shell.Dispose();
+                    shell = null;
+                }
+            }
             if (shell == null)
             {
                 OpenPreview();
+                garden.ShowAt(preview.Handle, preview.ClientSize);
                 tray.ShowBalloonTip(6000, "桌面暂不可用", "已切换为窗口预览。右键托盘锦鲤可重新连接桌面。", ToolTipIcon.Warning);
-            }
-
-            garden = new GardenView();
-            garden.Failed += () => failed = true;
-            await garden.Load(environment, shell?.Surface ?? preview.Handle, shell?.Bounds.Size ?? preview.ClientSize);
-            if (closing) return;
-            if (shell != null && !shell.Show())
-            {
-                DropSurface();
-                OpenPreview();
-                garden = new GardenView();
-                garden.Failed += () => failed = true;
-                await garden.Load(environment, preview.Handle, preview.ClientSize);
             }
             if (closing) return;
             Apply();
@@ -153,11 +159,19 @@ internal sealed class TrayApp : ApplicationContext
     void TrackPointer()
     {
         if (closing || busy || shell == null || garden == null) return;
-        if (!Shell.GetCursorPos(out var point)) return;
         bool down = (Shell.GetAsyncKeyState(1) & 0x8000) != 0;
         bool start = down && !wasDown;
         wasDown = down;
         if (!start && down && !pressed) return;
+        // Keep button transitions responsive. Hover ripples only need sparse samples,
+        // and a desktop context click is entirely Explorer's to handle.
+        if (!down && !pressed)
+        {
+            if (!options.Ripples || (hover.IsRunning && hover.ElapsedMilliseconds < 66)) return;
+            hover.Restart();
+            if ((Shell.GetAsyncKeyState(2) & 0x8000) != 0) return;
+        }
+        if (!Shell.GetCursorPos(out var point)) return;
         if (!start && down == pressed && point == previous) return;
         previous = point;
         bool over = shell.OverDesktop(point, start);
@@ -184,6 +198,10 @@ internal sealed class TrayApp : ApplicationContext
     {
         if (closing) return;
         bool battery = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
+        if (Frozen) inactive.Start();
+        else inactive.Reset();
+        // Avoid paging out the browser for a brief window switch.
+        garden?.ReduceMemory(locked || asleep || inactive.Elapsed.TotalSeconds >= 30);
         garden?.Apply(options.State(Frozen, battery));
         if (options.Interact && !Frozen && shell != null) pointer.Start();
         else StopPointer();
@@ -195,6 +213,28 @@ internal sealed class TrayApp : ApplicationContext
     {
         paused = !paused;
         Apply();
+    }
+
+    async void ShowStatus()
+    {
+        var view = garden;
+        if (busy || closing || view == null) return;
+        try
+        {
+            var json = await view.Inspect("window.koiFrameStats()");
+            if (closing || busy || view != garden) return;
+            var stats = new JavaScriptSerializer().Deserialize<int?[]>(json);
+            if (stats?.Length != 2) throw new InvalidOperationException("帧率暂不可用");
+            var fps = stats[0].HasValue ? stats[0] + " FPS" : "正在采样";
+            bool limited = options.SaveBattery && SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
+            string mode = limited ? "电池节能" : options.UseAdaptive ? "智能" : "固定上限";
+            MessageBox.Show($"最近一秒绘制　{fps}\n当前目标上限　{stats[1]} FPS\n帧率模式　　　{mode}\n游速　　　　　{options.Speed}%\n\n这里统计鱼池实际绘制的帧数，显示器刷新率可能不同。",
+                "水庭 · 运行状态", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception e) when (e is InvalidOperationException || e is System.Runtime.InteropServices.COMException)
+        {
+            if (!closing) tray.ShowBalloonTip(3000, "水庭", "暂时无法读取帧率，请稍后重试。", ToolTipIcon.Info);
+        }
     }
 
     void Save()
@@ -237,7 +277,8 @@ internal sealed class TrayApp : ApplicationContext
             }
         }
         Item(paused ? "继续播放" : "暂停壁纸", TogglePause);
-        Item("重新连接桌面", () => { reset = true; CheckDisplay(); }).Enabled = !busy;
+        Item("运行状态", ShowStatus).Enabled = !busy && garden != null;
+        Item("重新连接桌面", () => { reset = true; CheckDisplay(); }).Enabled = environment != null && !busy;
         menu.Items.Add(new ToolStripSeparator());
         var screens = Screen.AllScreens;
         string[] displays = new[] { "跟随主显示器" }.Concat(screens.Select((s, i) =>
@@ -249,7 +290,12 @@ internal sealed class TrayApp : ApplicationContext
         var speed = new[] { 40, 60, 85, 100, 125, 150 };
         Options("亮度", brightness.Select(n => n + "%").ToArray(), Array.IndexOf(brightness, options.Brightness), i => options.Brightness = brightness[i]);
         Options("游速", speed.Select(n => n + "%").ToArray(), Array.IndexOf(speed, options.Speed), i => options.Speed = speed[i]);
-        Options("帧率上限", new[] { "15 FPS", "24 FPS", "30 FPS", "60 FPS" }, options.Rate, i => options.Rate = i);
+        Options("帧率模式", new[] { "智能（20 / 30 / 60 FPS）", "15 FPS", "24 FPS", "30 FPS", "60 FPS" },
+            options.UseAdaptive ? 0 : options.Rate + 1, i =>
+            {
+                options.Adaptive = i == 0;
+                options.Rate = i == 0 ? 2 : i - 1;
+            });
         Toggle("鼠标互动", options.Interact, v => options.Interact = v);
         Toggle("鼠标涟漪", options.Ripples, v => options.Ripples = v);
         Toggle("飘落花瓣", options.Flowers, v => options.Flowers = v);
@@ -269,7 +315,7 @@ internal sealed class TrayApp : ApplicationContext
         catch (UnauthorizedAccessException) { }
         menu.Items.Add(new ToolStripSeparator());
         Item("动态壁纸馆", () => Program.Open(Program.Gallery));
-        Item("关于水庭", () => MessageBox.Show("水庭 1.0.0 · Windows x64 试用版\nLuckyGhostStudio\n\n轻点空白桌面撒食，长按引鱼，画圈邀鱼绕月起舞。\n桌面框选仍由 Windows 处理。\n\nWebView2 许可与本地设置\n" + Program.Data, Program.Title));
+        Item("关于水庭", () => MessageBox.Show("水庭 1.0.1 · Windows x64 试用版\nLuckyGhostStudio\n\n轻点空白桌面撒食，长按引鱼，画圈邀鱼绕月起舞。\n桌面框选仍由 Windows 处理。\n\nWebView2 许可与本地设置\n" + Program.Data, Program.Title));
         Item("退出水庭", Quit);
     }
 
@@ -349,19 +395,37 @@ internal sealed class TrayApp : ApplicationContext
     // It never changes the runner's wallpaper or login settings.
     async Task Smoke()
     {
-        OpenPreview();
         garden = new GardenView();
-        await garden.Load(environment, preview.Handle, preview.ClientSize);
+        await garden.Prepare(environment, dispatcher.Handle, new Size(880, 500));
+        OpenPreview();
+        garden.ShowAt(preview.Handle, preview.ClientSize);
+        garden.Apply(options.State(false, false));
+        int?[] stats = null;
+        for (int i = 0; i < 20; i++)
+        {
+            await Task.Delay(200);
+            stats = new JavaScriptSerializer().Deserialize<int?[]>(await garden.Inspect("window.koiFrameStats()"));
+            if (stats?.Length == 2 && stats[0] > 0) break;
+        }
+        if (stats?.Length != 2 || !(stats[0] > 0) || stats[1] != 20)
+            throw new InvalidOperationException("启动和智能巡游帧率检查失败");
+        garden.Pointer("down", 0.5, 0.5, true);
+        await Task.Delay(150);
+        if (await garden.Inspect("targetFps(performance.now()) === 60") != "true")
+            throw new InvalidOperationException("互动帧率检查失败");
+        garden.Pointer("cancel", 0.5, 0.5, false);
         garden.Apply(options.State(false, true));
         garden.Pointer("down", 0.5, 0.5, true);
         garden.Pointer("up", 0.5, 0.5, false);
         await Task.Delay(280);
-        var result = await garden.Inspect("!!(document.querySelector('#pool')?.width && fish.length === 5 && settings.rate === 0 && feed.length > 0)");
+        var result = await garden.Inspect("!!(document.querySelector('#pool')?.width && fish.length === 5 && targetFps(performance.now()) === 15 && feed.length > 0)");
         if (result != "true") throw new InvalidOperationException("WebView2 载入或投喂检查失败");
         garden.Apply(options.State(true, false));
+        garden.ReduceMemory(true);
         await Task.Delay(250);
-        if (await garden.Inspect("paused && settings.rate === 2") != "true")
+        if (await garden.Inspect("paused && settings.rate === 2 && window.koiFrameStats()[0] === 0") != "true")
             throw new InvalidOperationException("暂停与恢复帧率检查失败");
+        garden.ReduceMemory(false);
         garden.Apply(options.State(false, false));
         await Task.Delay(200);
         if (await garden.Inspect("!paused") != "true") throw new InvalidOperationException("恢复播放检查失败");

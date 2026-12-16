@@ -12,6 +12,9 @@ internal sealed class Settings
     public int Brightness { get; set; } = 94;
     public int Speed { get; set; } = 85;
     public int Rate { get; set; } = 2;
+    public bool? Adaptive { get; set; }
+    // v1.0.0 saved 30 FPS on first launch. Keep other saved caps as explicit choices.
+    internal bool UseAdaptive => Adaptive ?? Rate == 2;
     public bool Interact { get; set; } = true;
     public bool Ripples { get; set; } = true;
     public bool Flowers { get; set; } = true;
@@ -55,6 +58,7 @@ internal sealed class Settings
         {
             lighting = Lighting, brightness = Brightness, speed = Speed,
             rate = SaveBattery && battery ? 0 : Rate,
+            adaptive = UseAdaptive && !(SaveBattery && battery),
             interact = Interact, ripples = Ripples, flowers = Flowers, flies = Flies
         }
     });
