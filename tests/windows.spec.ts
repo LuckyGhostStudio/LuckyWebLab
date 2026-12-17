@@ -6,7 +6,12 @@ test('Windows 壁纸接收托盘设置、节能暂停和桌面手势', async ({ 
     throw error
   })
   await page.context().setOffline(true)
+  await page.clock.install()
   await page.setContent(await readFile('src/wallpapers/koi-garden/index.html', 'utf8'))
+  // Applying the viewport meta tag can schedule a resize on mobile. Let the
+  // pond's 140 ms resize handler finish before dispatching desktop gestures.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)))
+  await page.clock.fastForward(150)
   await page.evaluate('window.chrome.webview = new EventTarget()')
   await page.addScriptTag({ path: 'windows/KoiGarden/bridge.js' })
 
