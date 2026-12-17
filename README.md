@@ -2,6 +2,10 @@
 
 中文创意网页实验室。目前[公开首页](https://luckyghoststudio.github.io/LuckyWebLab/)直接展示《水庭》动态壁纸馆。早期六个作品已下架，仅保留在源码和开发预览中。旧作品链接会显示下架提示，浏览器里的旧数据不受影响。
 
+## 新版工作室
+
+本分支保存[工作室预览](docs/studio.md)和[纸团品牌素材](brand/README.md)。页头、页脚、浏览器图标、关于页和首页插画均采用纸团 P6。可直接查看[七张表情原稿](brand/expressions/)和[标志尺寸对照](brand/Paper-P6.png)。
+
 ## 开发和验证
 
 使用 Node.js 24 和 npm，在线版使用相对资源路径与哈希路由，支持部署到子目录。
@@ -10,6 +14,8 @@
 npm ci
 npm run dev -- --host 0.0.0.0 --port 5173 --strictPort
 ```
+
+开发首页为[新版工作室本地预览](docs/studio.md)，运行 `npm run offline:studio` 可生成独立预览文件。原动态壁纸馆仍可通过 `/index.html` 查看，常规生产构建只发布壁纸馆。
 
 在另一个终端验证生产构建。Playwright 优先使用系统的 /usr/bin/chromium，如果本机没有，先执行 npx playwright install chromium。
 
@@ -52,7 +58,7 @@ Service Worker 只处理当前站点目录和 index.html 的页面导航，所�
 
 ## 本地原型存档
 
-用上面的开发命令启动 Vite，访问 `http://localhost:5173/archive.html`。原型、收藏和原有分享机制仅供开发调试。原型索引中的片段接在 `archive.html` 后面。线上和离线构建都只使用 `index.html`，不包含存档入口。部署时仅上传 dist 里的文件，保留历史下载包。不要把开发目录作为正式站点发布。
+用上面的开发命令启动 Vite，访问 `http://localhost:5173/archive.html`。原型、收藏和原有分享机制仅供开发调试。原型索引中的片段接在 `archive.html` 后面。生产构建和两个离线版本均不包含存档入口。部署时仅上传 dist 里的文件，保留历史下载包。不要把开发目录作为正式站点发布。
 
 | 存档片段 | 作品 | 可尝试的操作 |
 | --- | --- | --- |

@@ -12,7 +12,8 @@
     "build": "npm run wallpapers && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "playwright test",
-    "offline": "npm run wallpapers && node scripts/offline.mjs"
+    "offline": "npm run wallpapers && node scripts/offline.mjs",
+    "offline:studio": "npm run wallpapers && node scripts/offline.mjs --studio"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.2.7",

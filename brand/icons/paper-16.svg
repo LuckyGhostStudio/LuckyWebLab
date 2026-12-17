@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" aria-label="纸团">
+  <g stroke="#110e0c" stroke-linejoin="round" stroke-width="1.08" fill="#fff9ef">
+    <path d="M.59 12.5Q1.35 6.92 4.05 2.48L5.74 4.18Q8.01 3.97 10.56 4.13L12.09 2.5Q14.35 6.19 15.42 12.31L12.69 11.81 11.63 13.16 9.26 12.02 6.52 13.08 4.25 11.87 3.24 13.37 2.94 11.95Z"/>
+  </g>
+  <path d="M4 6.96h3v1.01h-.3a.86.86 0 0 1-1.71 0H4Z" fill="#110e0c"/>
+  <circle cx="10.02" cy="7.57" r="1"/>
+  <path d="M7.19 9.57q.79.85 1.73-.02" fill="none" stroke="#110e0c" stroke-linecap="round" stroke-width=".86"/>
+  <path d="m11.64 9.81 1.4.95m-.09-1.12-1.2 1.42" stroke="#d44010" stroke-width=".8"/>
+</svg>

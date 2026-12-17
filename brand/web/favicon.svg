@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="纸团">
+  <title>纸团</title>
+  <style>#tab{display:none}@media(max-width:22px){#full{display:none}#tab{display:inline}}</style>
+  <g id="tab" transform="scale(3)">
+  <g stroke="#110e0c" stroke-linejoin="round" stroke-width="1.08" fill="#fff9ef">
+    <path d="M.59 12.5Q1.35 6.92 4.05 2.48L5.74 4.18Q8.01 3.97 10.56 4.13L12.09 2.5Q14.35 6.19 15.42 12.31L12.69 11.81 11.63 13.16 9.26 12.02 6.52 13.08 4.25 11.87 3.24 13.37 2.94 11.95Z"/>
+  </g>
+  <path d="M4 6.96h3v1.01h-.3a.86.86 0 0 1-1.71 0H4Z" fill="#110e0c"/>
+  <circle cx="10.02" cy="7.57" r="1"/>
+  <path d="M7.19 9.57q.79.85 1.73-.02" fill="none" stroke="#110e0c" stroke-linecap="round" stroke-width=".86"/>
+  <path d="m11.64 9.81 1.4.95m-.09-1.12-1.2 1.42" stroke="#d44010" stroke-width=".8"/>
+  </g>
+  <g id="full" transform="translate(0 8)">
+  <g stroke="#15110f" fill="#fff9ef" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">
+    <path d="m10.5 24.6-.35 5.95 8.5-3.03m12.1.01 4.35 3.15 5.8-3.92"/>
+    <path d="M1.36 27.8Q3.26 16.1 9.4 5.48L11.84 1.5Q12.25.94 12.78 1.5L16.25 5.3Q23.64 4.86 32.28 5.21L36.1 1.47Q36.72.99 37.17 1.8L40.1 7.48Q44.27 15.28 46.75 27.1L44.02 26.54 42.34 28.03 37.37 26.15 32.88 26.95 28.57 29.15 25.03 26.59 19.43 29.29 15.92 27.26 11.42 25.12 6.87 27.23 4.61 26.05Z"/>
+  </g>
+  <g fill="#15110f">
+    <path d="M13.74 12.52Q13.57 11.59 14.6 11.56L20.61 11.42Q21.53 11.4 21.54 12.24 21.56 12.97 20.87 13.13 20.57 15.1 18.83 15.02 17.1 15 16.96 13.29L14.67 13.34Q13.8 13.32 13.74 12.52Z"/>
+    <circle cx="30.04" cy="12" r="2.12"/>
+  </g>
+  <g fill="none" stroke="#15110f" stroke-linecap="round">
+    <path d="M21.92 16.45Q23.84 18.21 26.06 16.28" stroke-width="1.56"/>
+    <path d="m34.93 15.25-1.12 1.4m3.22-1.08-1.1 1.37" stroke-width="1.02"/>
+  </g>
+  <path d="M38.86 20.35 41.99 21.24M41.34 19.5 39.69 22.08M39.74 23.41 42.83 24.31M42.19 22.63 40.52 25.07" fill="none" stroke="#d94317" stroke-width="1.07" stroke-linecap="round"/>
+  </g>
+</svg>

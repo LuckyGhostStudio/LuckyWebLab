@@ -32,7 +32,7 @@ function inlineEntry(): Plugin {
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
-        const html = bundle['index.html']
+        const html = bundle['studio.html'] ?? bundle['index.html']
         const files = Object.values(bundle)
         const js = files.find(file => file.type === 'chunk' && file.isEntry)
         const css = files.find(file => file.fileName.endsWith('.css'))
@@ -54,9 +54,22 @@ function inlineEntry(): Plugin {
   }
 }
 
+// Let the local development root open the studio without changing either
+// public build. The live gallery is still available locally at /index.html.
+const studioPreview: Plugin = {
+  name: 'studio-preview',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url?.split('?')[0] === '/') req.url = '/studio.html' + req.url.slice(1)
+      next()
+    })
+  },
+}
+
 export default defineConfig({
   base: './',
-  plugins: [react(), shareCard(), inlineEntry()],
+  plugins: [react(), studioPreview, shareCard(), inlineEntry()],
   build: {
     modulePreload: false,
     cssCodeSplit: false,
