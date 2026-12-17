@@ -23,7 +23,23 @@
     <link rel="icon" href="./src/art/ghost.png?inline" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <style>
+        #arriving { margin: 25vh auto; text-align: center; color: #202442; font: 16px/1.8 system-ui, sans-serif; }
+        #arriving a { color: #165840; text-decoration: underline; }
+        @media (scripting: enabled) {
+          #arriving { animation: appear .2s .25s both; }
+          #arriving a { animation: appear .2s 5s both; }
+          @keyframes appear { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
+        }
+      </style>
+      <div id="arriving" role="status">
+        <img src="./src/art/ghost.png?inline" alt="" width="56" height="56" style="margin:auto" />
+        <p>水庭 · 正在唤醒锦鲤…</p>
+        <noscript><p>请在浏览器中启用 JavaScript 后重新打开水庭。</p></noscript>
+        <a href="">重新载入</a>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

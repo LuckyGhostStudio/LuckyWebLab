@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Info, X } from 'lucide-react'
 import ghost from './art/ghost.png'
 import './style.css'
+import { Statistics } from './wallpapers/Statistics'
 import Gallery from './wallpapers/Gallery'
 
 function isGallery() {
@@ -11,6 +12,7 @@ function isGallery() {
 
 function App() {
   const [gallery, showGallery] = useState(isGallery)
+  const frame = useRef<HTMLIFrameElement>(null)
   const about = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -43,7 +45,7 @@ function App() {
       </header>
       <main>
         {gallery ? (
-          <Gallery />
+          <Gallery frame={frame} />
         ) : (
           <section className="wrap empty">
             <img src={ghost} alt="" />
@@ -72,6 +74,7 @@ function App() {
           <h2>关于 LuckyWebLab</h2>
           <p>这里是 Lucky 的创意网页实验室。你可以在浏览器里和锦鲤互动，也可以把《水庭》设为电脑的动态壁纸。</p>
           <p>预览和下载文件校验都在你的设备上进行。</p>
+          {gallery && <Statistics frame={frame} />}
           <button className="button" onClick={() => about.current?.close()}>
             知道了
           </button>
@@ -82,3 +85,12 @@ function App() {
 }
 
 createRoot(document.getElementById('root')!).render(<App />)
+
+// Keep local HTML exports and development builds independent of the web cache.
+if (import.meta.env.PROD && location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // Offline access is optional, e.g. in a private browser session.
+    })
+  }, { once: true })
+}

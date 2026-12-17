@@ -100,8 +100,13 @@ function Instructions({ kind }: { kind: Guide }) {
 export function Downloads() {
   const dialog = useRef<HTMLDialogElement>(null)
   const [guide, setGuide] = useState<{ kind: Guide; requested: boolean } | null>(null)
-  function open(kind: Guide, requested = true) {
-    track(requested ? `download_${kind}` : 'guide')
+  const [offline, setOffline] = useState(false)
+  function open(kind: Guide, event?: React.MouseEvent<HTMLAnchorElement>) {
+    const blocked = !!event && !navigator.onLine && event.currentTarget.protocol !== 'data:'
+    if (blocked) event.preventDefault()
+    setOffline(blocked)
+    const requested = !!event && !blocked
+    if (!blocked) track(requested ? `download_${kind}` : 'guide')
     setGuide({ kind, requested })
     const box = dialog.current!
     if (!box.open) box.showModal()
@@ -116,15 +121,15 @@ export function Downloads() {
           <span>Windows 10 22H2 / 11 · x64</span>
           <span>试用版 v{release.version}</span>
         </div>
-        <a className="garden-download" download={windows.name} href={windows.href} onClick={() => open('windows')}>
+        <a className="garden-download" download={windows.name} href={windows.href} onClick={e => open('windows', e)}>
           <Download size={21} /> 下载 Windows 版
           <span>EXE · {(release.bytes / 1000000).toFixed(2)} MB</span>
         </a>
         <p>双击即可使用，无需安装 Lively。</p>
         <p className="garden-sign"><Info size={15} />未签名，系统可能提示“未知发布者”，浏览器也可能提示文件不常下载。可先在线体验。</p>
         <div className="garden-alternatives">
-          <button type="button" onClick={() => open('windows', false)}><BookOpen />使用与校验</button>
-          <a href={pack.href} download={pack.name} onClick={() => open('lively')}><FileArchive />下载 Lively 版 <span>ZIP</span></a>
+          <button type="button" onClick={() => open('windows')}><BookOpen />使用与校验</button>
+          <a href={pack.href} download={pack.name} onClick={e => open('lively', e)}><FileArchive />下载 Lively 版 <span>ZIP</span></a>
         </div>
       </div>
       <dialog ref={dialog} aria-labelledby="garden-help-title" className="garden-dialog" onClose={() => setGuide(null)}
@@ -134,15 +139,15 @@ export function Downloads() {
           <h2 id="garden-help-title">{kind === 'lively' ? '导入 Lively 壁纸库' : '让水庭出现在桌面上'}</h2>
           <div className="garden-file" role="status">
             <Download size={17} />
-            <span>{requested ? '已请求下载' : '独立版'} · {current.name}</span>
+            <span>{offline ? '当前离线，联网后可重试下载' : requested ? '已请求下载' : '独立版'} · {current.name}</span>
           </div>
           {guide && <Instructions key={kind} kind={kind} />}
           <div className="garden-retry">
-            <a download={current.name} href={current.href} onClick={() => open(kind)}>
-              <Download size={17} />{requested ? '重新下载' : '下载 EXE'}
+            <a download={current.name} href={current.href} onClick={e => open(kind, e)}>
+              <Download size={17} />{requested || offline ? '重新下载' : '下载 EXE'}
             </a>
-            {kind === 'windows' && <a download={backup.name} href={backup.href} onClick={() => open('zip')}>独立版备用 ZIP</a>}
-            {kind === 'zip' && <a download={windows.name} href={windows.href} onClick={() => open('windows')}>直接下载 EXE</a>}
+            {kind === 'windows' && <a download={backup.name} href={backup.href} onClick={e => open('zip', e)}>独立版备用 ZIP</a>}
+            {kind === 'zip' && <a download={windows.name} href={windows.href} onClick={e => open('windows', e)}>直接下载 EXE</a>}
           </div>
         </div>
       </dialog>

@@ -425,52 +425,23 @@ body:has(.garden-dialog[open]) { overflow: hidden; }
   .garden-alternatives > * { gap: 4px; }
 }
 
-.stats-notice,
-.stats-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.stats-notice {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
-  padding: 10px 15px;
-  background: #edf6ef;
-  border: 1px solid #bbd5c4;
-  border-radius: 14px;
-  color: #204d46;
+.stats-settings {
+  text-align: left;
   font-size: 14px;
-  line-height: 1.65;
+  margin: 18px 0 24px;
 }
-.stats-more,
-.stats-settings {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.stats-settings summary {
+  cursor: pointer;
+  font-weight: 800;
 }
-.stats-settings {
-  display: block;
-  margin: 18px 0 0 auto;
-  order: 1;
-  color: #386258;
-  font-size: 13px;
-  min-height: 32px;
-}
-.stats-actions {
-  margin-left: auto;
-  justify-content: flex-end;
-}
-.stats-actions button {
-  min-width: 78px;
-  min-height: 36px;
-  padding: 5px 15px;
-  border: 1px solid #91b6ac;
-  color: #10564d;
-  background: #fffef8;
+.stats-settings p { margin: 10px 0; }
+.stats-settings a { text-decoration: underline; }
+.stats-settings button {
+  border: 1px solid currentColor;
   border-radius: 10px;
-  font-weight: 700;
-  font-size: 14px;
+  background: #edf6ee;
+  padding: 8px 14px;
 }
-.stats-actions button:hover { background: #d9eee4; }
+.stats-settings button:hover { background: #d9eee4; }
 .garden-sign { align-items: flex-start; }
 .garden-sign svg { margin-top: 3px; }

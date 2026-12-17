@@ -1,5 +1,18 @@
 import { test, expect, type Page } from '@playwright/test'
 
+test.use({ serviceWorkers: 'block' })
+
+async function toggleStats(page: Page, enable = true) {
+  await page.getByRole('button', { name: '关于', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '关于 LuckyWebLab' })
+  if (!await dialog.locator('details').evaluate(el => el.hasAttribute('open'))) {
+    await dialog.getByText('隐私设置', { exact: true }).click()
+  }
+  await expect(dialog).toContainText('不含这项统计')
+  await dialog.getByRole('button', { name: enable ? '开启访问统计' : '停止访问统计' }).click()
+  await dialog.getByRole('button', { name: '知道了' }).click()
+}
+
 const live = 'https://luckyghoststudio.github.io/LuckyWebLab/'
 type Hit = { name?: string; url: string; website: string; data?: { visible_s: number; active_s: number; gestures: number } }
 
@@ -34,15 +47,17 @@ test('先同意再统计，真实手势分类、再次互动、导引和复制�
   const events = () => hits.map(hit => hit.name)
   const canvas = page.frameLocator('iframe').locator('canvas')
   await canvas.click()
-  await page.getByRole('button', { name: '了解详情' }).click()
-  await expect(page.getByRole('dialog')).toContainText('不含这项统计')
-  await page.getByRole('dialog').getByText('不同意', { exact: true }).click()
+  await expect(page.getByText('隐私设置')).toBeHidden()
+  await expect(page.locator('main')).not.toContainText(/统计|同意|Umami/)
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('lucky.koi.analytics.v1'))).toBeNull()
+  expect(hits).toEqual([])
+  await page.evaluate(() => localStorage.setItem('lucky.koi.analytics.v1', 'no'))
   await page.reload()
   await expect(canvas).toBeVisible()
   await canvas.click()
   expect(hits).toEqual([])
-  await page.getByRole('button', { name: /统计设置 · 已关闭/ }).click()
-  await page.getByRole('dialog').getByText('同意', { exact: true }).click()
+  await toggleStats(page)
   await expect.poll(() => hits.length).toBe(1)
   expect(hits[0]).toMatchObject({ website: '42a4ce00-791d-44da-a68e-8b61b8d17a96', url: '/LuckyWebLab/?utm_source=friends' })
   expect(hits[0].name).toBeUndefined()
@@ -82,22 +97,23 @@ test('先同意再统计，真实手势分类、再次互动、导引和复制�
   expect(events()).toEqual(expect.arrayContaining(['light_night', 'guide']))
   expect(events().filter(name => name?.startsWith('download'))).toHaveLength(0)
   for (const event of ['feed', 'pond_start', 'pond_again']) expect(events().filter(name => name === event)).toHaveLength(1)
-  await page.getByRole('button', { name: /统计设置 · 已开启/ }).click()
-  await page.getByRole('button', { name: '停止统计' }).click()
+  await toggleStats(page, false)
   const count = hits.length
   await canvas.click()
   await page.getByRole('button', { name: '晴昼' }).click()
   await page.reload()
-  await expect(page.getByRole('button', { name: /统计设置 · 已关闭/ })).toBeVisible()
+  await expect(canvas).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('lucky.koi.analytics.v1'))).toBe('no')
   expect(hits).toHaveLength(count)
 })
 
 test('同意后刷新和下载只统计有效访问和请求，不透传参数或校验文件', async ({ page }) => {
   const hits = await simulate(page, '?utm_source=PRIVATE&token=PRIVATE')
-  await page.getByRole('button', { name: '同意', exact: true }).click()
+  await toggleStats(page)
   await expect.poll(() => hits.length).toBe(1)
   await page.reload()
   await expect.poll(() => hits.length).toBe(2)
+  await expect(page.getByText('隐私设置')).toBeHidden()
   await page.frameLocator('iframe').locator('canvas').click()
   await expect.poll(() => hits.map(hit => hit.name)).toContain('feed')
   // Keep downloads local to this test, even in a checkout without a staged Windows binary.
@@ -120,7 +136,7 @@ test('可见时间排除后台，互动间隔过长或切后台不算活跃', as
   await page.clock.install()
   const hits = await simulate(page)
   await page.getByRole('button', { name: '暂停预览' }).click()
-  await page.getByRole('button', { name: '同意', exact: true }).click()
+  await toggleStats(page)
   await page.getByRole('button', { name: '月夜' }).click()
   await page.clock.fastForward(11200)
   await page.getByRole('button', { name: '晴昼' }).click()
@@ -149,9 +165,9 @@ test('可见时间排除后台，互动间隔过长或切后台不算活跃', as
 
 test('自测链接和隐私信号禁用统计，统计服务不可用时仍能玩', async ({ page }) => {
   const hits = await simulate(page, '?stats=off', true)
-  await expect(page.locator('.stats-notice')).toHaveCount(0)
+  await expect(page.locator('.stats-settings')).toHaveCount(0)
   await page.goto(live)
-  await page.getByRole('button', { name: '同意', exact: true }).click()
+  await toggleStats(page)
   await expect.poll(() => hits.length).toBe(1)
   await page.frameLocator('iframe').locator('canvas').click()
   expect(await page.frame({ url: 'about:srcdoc' })!.evaluate('feed.length')).toBeGreaterThan(0)

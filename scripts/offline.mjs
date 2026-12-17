@@ -1,38 +1,11 @@
 import { build } from 'vite'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 
-// Inline the public site and its assets for offline use.
-const result = await build({
-  build: {
-    assetsInlineLimit: Number.MAX_SAFE_INTEGER,
-    write: false,
-    modulePreload: false,
-    cssCodeSplit: false,
-    rolldownOptions: { output: { codeSplitting: false } },
-  },
-})
+// The shared gallery build inlines JS and CSS. Include fonts and downloads too.
+const result = await build({ build: { assetsInlineLimit: Number.MAX_SAFE_INTEGER, write: false } })
 const files = result.output ?? result[0].output
-const script = files.find((f) => f.type === 'chunk' && f.isEntry).code
-const css = files.find((f) => f.fileName.endsWith('.css')).source
-const html = files.find((f) => f.fileName === 'index.html').source
+const html = files.find(file => file.fileName === 'index.html').source
 const licenses = await readFile('public/third-party.txt', 'utf8')
-const page = html
-  .replace(
-    /<link rel="icon"[^>]*>/,
-    '<link rel="icon" href="data:image/png;base64,' +
-      (await readFile('src/art/ghost.png')).toString('base64') +
-      '">',
-  )
-  .replace(/<script [^>]+src="[^"]+"[^>]*><\/script>/, '')
-  .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + css + '</style>')
-  .replace(
-    '</body>',
-    () =>
-      '<script type="module">' +
-      script.replace(/<\/script/gi, '<\\/script') +
-      '</script>\n<!--\n' +
-      licenses +
-      '\n-->\n</body>',
-  )
+const page = html.replace(/<\/body>\s*<\/html>\s*$/, end => '<!--\n' + licenses + '\n-->\n' + end)
 await mkdir('offline', { recursive: true })
 await writeFile('offline/LuckyWebLab.html', page)

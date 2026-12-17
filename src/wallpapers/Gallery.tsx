@@ -13,7 +13,6 @@ import {
 import { Share } from '../Share'
 import garden from './koi-garden/index.html?raw'
 import { Downloads } from './Downloads'
-import { Statistics } from './Statistics'
 import { track } from './analytics'
 import './gallery.css'
 
@@ -79,8 +78,8 @@ function Preview({ frame }: { frame: React.RefObject<HTMLIFrameElement | null> }
   )
 }
 
-export default function Gallery() {
-  const frame = useRef<HTMLIFrameElement>(null)
+export default function Gallery({ frame }: { frame?: React.RefObject<HTMLIFrameElement | null> }) {
+  const localFrame = useRef<HTMLIFrameElement>(null)
   const shareUrl = new URL('./?utm_source=share#/wallpapers', location.href)
   return (
     <section className="wrap gallery">
@@ -88,9 +87,8 @@ export default function Gallery() {
         <h1>动态壁纸馆</h1>
         <Share label="复制页面链接" href={shareUrl.href} onCopy={() => track('copy_link')} />
       </div>
-      <Statistics frame={frame} />
       <section className="garden" aria-label="水庭">
-        <Preview frame={frame} />
+        <Preview frame={frame ?? localFrame} />
         <div className="garden-info">
           <div className="garden-title">
             <h2>水庭</h2>
