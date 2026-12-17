@@ -72,8 +72,9 @@ function App() {
           </button>
           <img src={ghost} alt="" />
           <h2>关于 LuckyWebLab</h2>
-          <p>这里是 Lucky 的创意网页实验室。你可以在浏览器里和锦鲤互动，也可以把《水庭》设为电脑的动态壁纸。</p>
-          <p>预览和下载文件校验都在你的设备上进行。</p>
+          <p>你好，我是<strong>秦线线</strong>。这里是我的创意网页实验室 LuckyWebLab。</p>
+          <p>《水庭》里住着五尾锦鲤。你可以在这里喂鱼、画圈唤月，也可以让它们游上你的 Windows 桌面。</p>
+          <p>预览和文件校验均在本机完成。</p>
           {gallery && <Statistics frame={frame} />}
           <button className="button" onClick={() => about.current?.close()}>
             知道了

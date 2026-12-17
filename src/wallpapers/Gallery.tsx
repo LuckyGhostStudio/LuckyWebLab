@@ -70,6 +70,7 @@ function Preview({ frame }: { frame: React.RefObject<HTMLIFrameElement | null> }
               onClick={() => frame.current?.requestFullscreen().then(() => track('fullscreen')).catch(() => {})}
             >
               <Maximize />
+              <span className="fullscreen-label">全屏预览</span>
             </button>
           )}
         </div>
