@@ -88,7 +88,7 @@ test('关于页面展示作者署名并保留项目名', async ({ page }) => {
   await page.goto('/?utm_source=x')
   await page.getByRole('button', { name: '关于' }).click()
   const dialog = page.getByRole('dialog', { name: '关于 LuckyWebLab' })
-  await expect(dialog).toContainText('你好，我是秦线线。这里是我的创意网页实验室 LuckyWebLab。')
+  await expect(dialog).toContainText('你好，这里是秦线线的创意网页实验室 LuckyWebLab。')
   await dialog.getByRole('button', { name: '知道了' }).click()
   await expect(dialog).toBeHidden()
 })

@@ -72,7 +72,7 @@ function App() {
           </button>
           <img src={ghost} alt="" />
           <h2>关于 LuckyWebLab</h2>
-          <p>你好，我是<strong>秦线线</strong>。这里是我的创意网页实验室 LuckyWebLab。</p>
+          <p>你好，这里是<strong>秦线线</strong>的创意网页实验室 LuckyWebLab。</p>
           <p>《水庭》里住着五尾锦鲤。你可以在这里喂鱼、画圈唤月，也可以让它们游上你的 Windows 桌面。</p>
           <p>预览和文件校验均在本机完成。</p>
           {gallery && <Statistics frame={frame} />}
