@@ -2,6 +2,27 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import garden from './src/wallpapers/windows.json' with { type: 'json' }
 
+// Cloudflare gives each preview a deployment subdomain. Shared cards should
+// point at the permanent project URL, even when a preview becomes production.
+function publicSite() {
+  const deployment = process.env.CF_PAGES_URL
+  if (!deployment) return 'https://luckyghoststudio.github.io/LuckyWebLab/'
+  const site = new URL(deployment)
+  const project = site.hostname.match(/^(?:[a-z0-9-]+\.)?([a-z0-9-]+)\.pages\.dev$/)
+  if (site.protocol !== 'https:' || !project) throw new Error('Invalid CF_PAGES_URL')
+  return 'https://' + project[1] + '.pages.dev/'
+}
+
+function shareCard(): Plugin {
+  const site = publicSite()
+  return {
+    name: 'gallery-share-card',
+    transformIndexHtml(html) {
+      return html.replaceAll('__GALLERY_URL__', site)
+    },
+  }
+}
+
 // Keep the first interactive view in the HTML. Leave large downloads on demand.
 function inlineEntry(): Plugin {
   return {
@@ -35,7 +56,7 @@ function inlineEntry(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [react(), inlineEntry()],
+  plugins: [react(), shareCard(), inlineEntry()],
   build: {
     modulePreload: false,
     cssCodeSplit: false,

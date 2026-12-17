@@ -22,8 +22,27 @@ npm test
 
 ## 两种交付方式
 
-- **公开网站**　将 dist 目录的内容部署到 HTTPS 静态托管。使用 Cloudflare Pages 时，长期维护建议连接 GitHub 仓库，选择 main 分支，构建命令填 npm run build，输出目录填 dist，Node 版本选 24。也可以用独立的 Direct Upload 项目上传部署包，压缩包根目录应直接包含 index.html。
+- **公开网站**　将 dist 目录的内容部署到 HTTPS 静态托管。GitHub Pages 从 gh-pages 分支根目录发布。另一个入口可使用下面的 Cloudflare Pages 配置。
 - **离线试玩**　运行 npm run offline 生成 offline/LuckyWebLab.html，下载后用浏览器打开。它把公开作品、字体和图像嵌入一个文件。离线版隐藏链接分享，浏览器对本地文件的存储支持可能不同。
+
+## Cloudflare Pages 备用站
+
+在 Workers & Pages 中选择 Pages 的 Git 集成，选择 LuckyGhostStudio/LuckyWebLab。使用免费计划和默认 pages.dev 地址即可。
+
+| 构建项 | 值 |
+| --- | --- |
+| Production branch | `main` |
+| Framework preset | None |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Root directory | 保持仓库根目录 |
+| Environment variables | `NODE_VERSION=24` |
+
+Cloudflare 提供 [CF_PAGES 和 CF_PAGES_URL](https://developers.cloudflare.com/pages/configuration/build-configuration/)。构建会取回已发布的水庭 EXE，核对 windows.json 中的大小和 SHA-256 后再生成备用 ZIP。下载失败或校验不符会终止构建。新版本先把通过验证的 EXE 发布到 GitHub Pages 对应的版本目录，再更新 main 上的版本清单。已有本地文件时同样要通过校验。访客的预览、分享图、Windows 和 Lively 下载均使用备用站自己的域名。
+
+部署后用正式的项目域名打开 `/?utm_source=x`，不要分享带提交哈希的预览域名。确认分享图片、复制链接和三个下载入口使用项目域名，核对 EXE 摘要。再用同一组国内外节点比较两个站点。不要把 pages.dev 当成国内连通性保证。GitHub Pages 在测试期间保留。
+
+手动上传可用独立的 Direct Upload 项目。压缩包根目录应包含 index.html 和 sw.js。已知项目域名时，可在构建时指定 `CF_PAGES_URL=https://实际项目名.pages.dev` 来生成该域名的分享卡。未指定时，分享卡指向 GitHub Pages。两种项目的[部署方式](https://developers.cloudflare.com/pages/get-started/direct-upload/)不能直接互换。
 
 ## 弱网和断网
 

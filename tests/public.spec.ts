@@ -65,3 +65,20 @@ test('缓存只存一份首页，换分享链接也能离线喂鱼，恢复联�
   expect(await download.failure()).toBeNull()
   expect(download.suggestedFilename()).toContain('Lively')
 })
+
+test('分享卡在运行脚本前就有标题、说明和可访问的同站大图', async ({ request }) => {
+  const response = await request.get('/?utm_source=x')
+  const head = (await response.text()).split('</head>')[0]
+  const meta = (name: string) => head.match(new RegExp(`(?:name|property)="${name}" content="([^"]+)"`))?.[1]
+  expect(meta('twitter:card')).toBe('summary_large_image')
+  for (const key of ['title', 'description', 'image', 'image:alt']) {
+    expect(meta('twitter:' + key)).toBeTruthy()
+    expect(meta('twitter:' + key)).toEqual(meta('og:' + key))
+  }
+  const site = new URL(meta('og:url')!)
+  expect(site.protocol).toBe('https:')
+  expect(meta('twitter:image')).toBe(new URL('koi-garden.jpg', site).href)
+  const image = await request.get('/koi-garden.jpg')
+  expect(image.status()).toBe(200)
+  expect(image.headers()['content-type']).toMatch(/^image\/jpeg/)
+})

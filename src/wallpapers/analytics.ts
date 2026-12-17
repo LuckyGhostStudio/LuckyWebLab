@@ -1,7 +1,7 @@
 // Only the public web gallery participates. Never imported by the wallpaper itself.
 const website = document.querySelector<HTMLMetaElement>('meta[name="umami-website-id"]')?.content
 const parameters = new URLSearchParams(location.search)
-const channels = ['friends', 'community', 'share', 'wechat', 'qq', 'xiaohongshu', 'bilibili', 'weibo', 'qa']
+const channels = ['x', 'friends', 'community', 'share', 'wechat', 'qq', 'xiaohongshu', 'bilibili', 'weibo', 'qa']
 const source = parameters.get('utm_source') ?? ''
 const url = '/LuckyWebLab/' + (channels.includes(source) ? '?utm_source=' + source : '')
 

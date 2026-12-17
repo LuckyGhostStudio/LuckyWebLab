@@ -180,3 +180,12 @@ test('自测链接和隐私信号禁用统计，统计服务不可用时仍能�
   await expect(page.locator('.stats-settings')).toHaveCount(0)
   expect(hits).toHaveLength(1)
 })
+
+test('X 分享链接可直接试玩，仅在开启统计后保留来源并丢弃其他参数', async ({ page }) => {
+  const hits = await simulate(page, '?utm_source=x&ref=PRIVATE')
+  await page.frameLocator('iframe').locator('canvas').click()
+  expect(hits).toEqual([])
+  await toggleStats(page)
+  await expect.poll(() => hits.length).toBe(1)
+  expect(hits[0].url).toBe('/LuckyWebLab/?utm_source=x')
+})

@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { zipSync } from 'fflate'
 
@@ -23,14 +23,30 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
 // Only stage the tested binary. A clean source checkout links to the published Pages copy.
 const release = JSON.parse(await readFile(new URL('windows.json', root), 'utf8'))
 const folder = new URL('../windows/releases/', import.meta.url)
-const files = await readdir(folder).catch((error) => {
-  if (error.code === 'ENOENT') return []
-  throw error
+const target = new URL(release.file, folder)
+const local = await readFile(target).catch(error => {
+  if (error.code !== 'ENOENT') throw error
 })
-if (files.includes(release.file)) {
-  const exe = await readFile(new URL(release.file, folder))
+
+// Stage the published Windows release on Cloudflare's build host, so visitors
+// only need to reach the mirror. Never execute it or publish an unverified copy.
+async function publishedRelease() {
+  const path = 'downloads/koi-garden/' + release.version + '/' + release.file
+  const response = await fetch('https://luckyghoststudio.github.io/LuckyWebLab/' + path, {
+    signal: AbortSignal.timeout(30000), redirect: 'error',
+  })
+  if (!response.ok) throw new Error('Windows release fetch failed: ' + response.status)
+  return Buffer.from(await response.arrayBuffer())
+}
+
+if (local || process.env.CF_PAGES === '1' || process.env.CF_PAGES_URL) {
+  const exe = local ?? await publishedRelease()
   if (exe.length !== release.bytes || createHash('sha256').update(exe).digest('hex') !== release.sha256)
     throw new Error('Unexpected Windows binary for Koi Garden ' + release.version)
+  if (!local) {
+    await mkdir(folder, { recursive: true })
+    await writeFile(target, exe, { flag: 'wx' })
+  }
   const checksum = release.sha256 + '  ' + release.file + '\n'
   const guide = await readFile(new URL('../guide.txt', folder), 'utf8')
   const zip = zipSync({

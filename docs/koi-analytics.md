@@ -2,14 +2,21 @@
 
 ## 第一次分享
 
+- [发到 X](https://luckyghoststudio.github.io/LuckyWebLab/?utm_source=x)
 - [发给朋友](https://luckyghoststudio.github.io/LuckyWebLab/?utm_source=friends#/wallpapers)
 - [发到社区](https://luckyghoststudio.github.io/LuckyWebLab/?utm_source=community#/wallpapers)
 - [微信](https://luckyghoststudio.github.io/LuckyWebLab/?utm_source=wechat#/wallpapers)
 - [自己测试，不计入](https://luckyghoststudio.github.io/LuckyWebLab/?stats=off#/wallpapers)
 
-统计来源填在 # 前面。只接受 friends、community、wechat、qq、xiaohongshu、bilibili、weibo、share 和 qa。网页内复制的链接统一标为 share。qa 用于上线检查。不要在链接中放个人名字。转发原链接会沿用原有来源，渠道数据只能估计。
+统计来源填在 # 前面。只接受 x、friends、community、wechat、qq、xiaohongshu、bilibili、weibo、share 和 qa。网页内复制的链接统一标为 share。qa 用于上线检查。不要在链接中放个人名字。转发原链接会沿用原有来源，渠道数据只能估计。
 
 分享文案可用「做了一池小锦鲤。点水面能喂鱼，按住慢慢拖，试试看能不能带走一条。画个大圈再松手，还有个小彩蛋。手机浏览器直接玩，Windows 也能设成桌面壁纸。」
+
+## X 首轮试验
+
+第一条帖子只放一条网站链接，保留 `?utm_source=x`。落地页会直接打开鱼池。X 和 Open Graph 的大图、标题和说明已写入静态 HTML。站内复制链接使用 share 标签，便于区分后续分享。直接转发原帖的点击仍会带 x 标签。
+
+发布后在 24 小时和 72 小时各记录一次展示量、链接点击次数（如 X 提供）、回复中遇到的问题和 Umami 中来源为 x 的样本。链接点击率用同一时点的点击次数除以展示量。若看不到点击次数就留空，不能用 Umami 的访问数代替。两期都是累计值，不要相加。
 
 ## 统计范围
 
@@ -37,6 +44,8 @@
 
 ## 接入范围
 
-正式域名下的网站入口使用 [Umami 的公开上报接口](https://docs.umami.is/docs/api/sending-stats)，站点 ID 在 index.html，不需要私钥，也不加载第三方页面脚本。限定上报字段，不传原始查询参数、网址片段、来源网址、手势轨迹、校验文件或本地存档。浏览器请求仍会包含网络和浏览器信息。Umami 利用 IP 和浏览器信息等[估算访客](https://docs.umami.is/docs/metric-definitions)，并非精确去重的真人数。
+只有 GitHub Pages 正式域名下的网站入口使用 [Umami 的公开上报接口](https://docs.umami.is/docs/api/sending-stats)，站点 ID 在 index.html，不需要私钥，也不加载第三方页面脚本。限定上报字段，不传原始查询参数、网址片段、来源网址、手势轨迹、校验文件或本地存档。浏览器请求仍会包含网络和浏览器信息。Umami 利用 IP 和浏览器信息等[估算访客](https://docs.umami.is/docs/metric-definitions)，并非精确去重的真人数。
 
 选择只保存在浏览器。在「关于 → 隐私设置」可随时撤回，已发送的数据按服务保留规则处理。未发起网络请求的本地测试使用 Playwright 拦截上报接口。Windows 独立版和 Lively 导入包均未加入统计。
+
+Cloudflare 备用站不向 GitHub Pages 的 Umami 项目发送数据。Cloudflare 的 [Web Analytics](https://developers.cloudflare.com/pages/how-to/web-analytics/) 需要额外的浏览器脚本，本次不启用。托管平台的请求量可能包含资源请求、抓取和测试流量，不能直接解读为访客人数。
