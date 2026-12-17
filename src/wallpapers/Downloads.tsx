@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { BookOpen, Check, ChevronDown, Download, FileArchive, FileSearch, Info, X } from 'lucide-react'
 import release from './windows.json'
+import { track } from './analytics'
 import lively from './koi-garden.zip?url'
 
 // Pages and the offline edition are built with a verified local copy. Other builds
@@ -100,6 +101,7 @@ export function Downloads() {
   const dialog = useRef<HTMLDialogElement>(null)
   const [guide, setGuide] = useState<{ kind: Guide; requested: boolean } | null>(null)
   function open(kind: Guide, requested = true) {
+    track(requested ? `download_${kind}` : 'guide')
     setGuide({ kind, requested })
     const box = dialog.current!
     if (!box.open) box.showModal()
@@ -119,7 +121,7 @@ export function Downloads() {
           <span>EXE · {(release.bytes / 1000000).toFixed(2)} MB</span>
         </a>
         <p>双击即可使用，无需安装 Lively。</p>
-        <p className="garden-sign"><Info size={15} />未签名，系统可能提示“未知发布者”。</p>
+        <p className="garden-sign"><Info size={15} />未签名，系统可能提示“未知发布者”，浏览器也可能提示文件不常下载。可先在线体验。</p>
         <div className="garden-alternatives">
           <button type="button" onClick={() => open('windows', false)}><BookOpen />使用与校验</button>
           <a href={pack.href} download={pack.name} onClick={() => open('lively')}><FileArchive />下载 Lively 版 <span>ZIP</span></a>

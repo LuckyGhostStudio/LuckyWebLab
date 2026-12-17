@@ -1,0 +1,36 @@
+# 水庭分享和数据读法
+
+## 第一次分享
+
+- [发给朋友](https://luckyghoststudio.github.io/LuckyWebLab/?utm_source=friends#/wallpapers)
+- [发到社区](https://luckyghoststudio.github.io/LuckyWebLab/?utm_source=community#/wallpapers)
+- [微信](https://luckyghoststudio.github.io/LuckyWebLab/?utm_source=wechat#/wallpapers)
+- [自己测试，不计入](https://luckyghoststudio.github.io/LuckyWebLab/?stats=off#/wallpapers)
+
+统计来源填在 # 前面。只接受 friends、community、wechat、qq、xiaohongshu、bilibili、weibo、share 和 qa。网页内复制的链接统一标为 share。qa 用于上线检查。不要在链接中放个人名字。转发原链接会沿用原有来源，渠道数据只能估计。
+
+分享文案可用「做了一池小锦鲤。点水面能喂鱼，按住慢慢拖，试试看能不能带走一条。画个大圈再松手，还有个小彩蛋。手机浏览器直接玩，Windows 也能设成桌面壁纸。」
+
+## 看板
+
+打开 [Umami Cloud](https://cloud.umami.is/)，选择 LuckyWebLab，先看实时，再按当天和来源筛选。排除 qa 或只选自己的投放渠道。记录人数时区分访客估算、访问次数和页面浏览量。主动同意前不会补记任何动作，没有选择、拒绝、启用 DNT 或 GPC、统计服务连接受阻等情况都会造成少计。不能用这些样本推算全部访问者的偏好。
+
+| 想了解什么 | 在 Umami 看什么 |
+| --- | --- |
+| 打开后是否愿意动手 | 页面 /LuckyWebLab/ → pond_start |
+| 会不会再试一次 | pond_start → pond_again，第二次可以是重复投喂 |
+| 三种手势哪些被发现 | feed 投喂、hold 非快速划过的长按、moon 成功唤月。pond_all 表示三种均完成过 |
+| 偏好何种预览 | light_day、light_night、light_auto、play、pause、fullscreen |
+| 对桌面版是否有兴趣 | guide 主动打开使用与校验、download_windows 点击 EXE、download_zip 点击备用 ZIP、download_lively 点击 Lively 包 |
+| 是否有传播迹象 | copy_link 写入剪贴板成功，另看 utm_source=share 的访问和 pond_start |
+| 待了多久 | view_10s、view_30s、view_60s、view_120s 是前台停留门槛。active_10s 等同档位是估算的互动时长门槛 |
+
+在漏斗中按顺序选页面和事件，允许中间穿插其他操作。事件按本次页面加载去重，刷新可再触发。看同一来源的原始人数和比例，尤其注意手机和 Windows 的差别。下载按钮点击不能证明已下载、安装或使用。复制链接也无法确认已经分享。
+
+页面隐藏或离开时会尽力提交 pond_time，附累计前台秒数 visible_s、估算互动秒数 active_s 和池内有效手势数 gestures。前台排除失焦和后台时间，互动只累计相邻两次明确操作间不超过 30 秒且未中断的间隔。一次投喂后静静看鱼一分钟，前台约一分钟，互动可能为零。多次切后台会产生同一页的多份累计快照，不能相加。浏览器强关也可能漏报。优先看门槛事件的覆盖率，Umami 默认的访问时长有自己的计算口径。
+
+## 接入范围
+
+正式域名下的网站入口使用 [Umami 的公开上报接口](https://docs.umami.is/docs/api/sending-stats)，站点 ID 在 index.html，不需要私钥，也不加载第三方页面脚本。限定上报字段，不传原始查询参数、网址片段、来源网址、手势轨迹、校验文件或本地存档。浏览器请求仍会包含网络和浏览器信息。Umami 利用 IP 和浏览器信息等[估算访客](https://docs.umami.is/docs/metric-definitions)，并非精确去重的真人数。
+
+选择只保存在浏览器。页面下方的“统计设置”可随时撤回，已发送的数据按服务保留规则处理。未发起网络请求的本地测试使用 Playwright 拦截上报接口。Windows 独立版和 Lively 导入包均未加入统计。

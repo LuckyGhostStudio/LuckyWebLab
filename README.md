@@ -40,6 +40,8 @@ npm test
 
 ## 动态壁纸馆
 
+[分享链接与 Umami 统计说明](docs/koi-analytics.md)
+
 [打开壁纸馆](https://luckyghoststudio.github.io/LuckyWebLab/#/wallpapers) · [查看备选创意](docs/wallpaper-ideas.md)
 
 **Windows 独立版**　适用于 Windows 10 22H2 或 11 的 x64 电脑。点击「下载 Windows 版」，双击 KoiGarden.exe 后即可在桌面互动。右键任务栏锦鲤图标可更改设置或退出。此版未签名，可在「使用与校验」中选择 EXE，在本机比对 SHA-256。独立版的备用 KoiGarden.zip 需要先解压。[使用说明和系统要求](windows/README.md)

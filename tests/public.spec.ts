@@ -21,5 +21,5 @@ test('公开构建只发布壁纸馆，旧链接不会启动原型或清除存�
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.getByRole('button', { name: '复制页面链接' }).click()
   await expect(page.getByText('已复制')).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL('/#/wallpapers', page.url()).href)
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL('/?utm_source=share#/wallpapers', page.url()).href)
 })

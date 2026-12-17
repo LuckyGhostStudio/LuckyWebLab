@@ -13,6 +13,8 @@ import {
 import { Share } from '../Share'
 import garden from './koi-garden/index.html?raw'
 import { Downloads } from './Downloads'
+import { Statistics } from './Statistics'
+import { track } from './analytics'
 import './gallery.css'
 
 type LivelyWindow = Window & {
@@ -21,13 +23,12 @@ type LivelyWindow = Window & {
 }
 
 const lights = [
-  { label: '自动', icon: Clock3 },
-  { label: '晴昼', icon: Sun },
-  { label: '月夜', icon: Moon },
-]
+  { label: '自动', icon: Clock3, event: 'light_auto' },
+  { label: '晴昼', icon: Sun, event: 'light_day' },
+  { label: '月夜', icon: Moon, event: 'light_night' },
+] as const
 
-function Preview() {
-  const frame = useRef<HTMLIFrameElement>(null)
+function Preview({ frame }: { frame: React.RefObject<HTMLIFrameElement | null> }) {
   const [light, setLight] = useState(0)
   const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   function sync() {
@@ -41,8 +42,11 @@ function Preview() {
       <iframe ref={frame} title="水庭互动预览" srcDoc={garden} onLoad={sync} allowFullScreen />
       <div className="preview-controls">
         <div role="group" aria-label="预览光线">
-          {lights.map(({ label, icon: Icon }, i) => (
-            <button key={label} aria-pressed={light === i} onClick={() => setLight(i)}>
+          {lights.map(({ label, icon: Icon, event }, i) => (
+            <button key={label} aria-pressed={light === i} onClick={() => {
+              if (i !== light) track(event)
+              setLight(i)
+            }}>
               <Icon />
               {label}
             </button>
@@ -53,7 +57,10 @@ function Preview() {
             type="button"
             aria-label={paused ? '继续播放' : '暂停预览'}
             title={paused ? '继续播放' : '暂停预览'}
-            onClick={() => setPaused(!paused)}
+            onClick={() => {
+              track(paused ? 'play' : 'pause')
+              setPaused(!paused)
+            }}
           >
             {paused ? <Play /> : <Pause />}
           </button>
@@ -61,7 +68,7 @@ function Preview() {
             <button
               aria-label="全屏预览"
               title="全屏预览"
-              onClick={() => frame.current?.requestFullscreen()}
+              onClick={() => frame.current?.requestFullscreen().then(() => track('fullscreen')).catch(() => {})}
             >
               <Maximize />
             </button>
@@ -73,14 +80,17 @@ function Preview() {
 }
 
 export default function Gallery() {
+  const frame = useRef<HTMLIFrameElement>(null)
+  const shareUrl = new URL('./?utm_source=share#/wallpapers', location.href)
   return (
     <section className="wrap gallery">
       <div className="gallery-heading">
         <h1>动态壁纸馆</h1>
-        <Share label="复制页面链接" href={new URL('./#/wallpapers', location.href).href} />
+        <Share label="复制页面链接" href={shareUrl.href} onCopy={() => track('copy_link')} />
       </div>
+      <Statistics frame={frame} />
       <section className="garden" aria-label="水庭">
-        <Preview />
+        <Preview frame={frame} />
         <div className="garden-info">
           <div className="garden-title">
             <h2>水庭</h2>

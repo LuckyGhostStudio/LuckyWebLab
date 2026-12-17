@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Check, Link2 } from 'lucide-react'
 
-export function Share({ href = location.href, label = '复制链接' }: { href?: string; label?: string }) {
+export function Share({ href = location.href, label = '复制链接', onCopy }: {
+  href?: string; label?: string; onCopy?: () => void
+}) {
   const [state, set] = useState<'ready' | 'copied' | 'manual'>('ready')
   useEffect(() => {
     if (state !== 'copied') return
@@ -17,6 +19,7 @@ export function Share({ href = location.href, label = '复制链接' }: { href?:
           try {
             await navigator.clipboard.writeText(href)
             set('copied')
+            onCopy?.()
           } catch {
             set('manual')
           }
