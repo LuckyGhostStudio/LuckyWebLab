@@ -4,7 +4,20 @@
 
 在仓库根目录运行 `npm run dev`。本地开发服务的首页打开新版，也可以直接访问 `/studio.html`。原壁纸馆在 `/index.html`，六个早期原型保留在开发入口 `/archive.html`，也能[单独导出](standalone.md)。
 
-运行 `npm run offline:studio` 会把工作室、《退潮以后》试玩版、概念图、字体、壁纸预览和 Lively 包打包为 `offline/LuckyWebLab-Studio.html`。若需要内嵌 Windows 下载文件，先按[仓库说明](../README.md#动态壁纸馆)取回已发布的 EXE，否则使用线上下载链接。本地预览不加载统计服务。常规 `npm run build` 和 `npm run offline` 继续使用原有壁纸馆。新版没有发布流程。
+运行 `npm run offline:studio` 会把工作室、《退潮以后》试玩版、概念图、字体、壁纸预览和 Lively 包打包为 `offline/LuckyWebLab-Studio.html`。若需要内嵌 Windows 下载文件，先按[仓库说明](../README.md#动态壁纸馆)取回已发布的 EXE，否则使用线上下载链接。本地预览不加载统计服务。常规 `npm run build` 和 `npm run offline` 继续使用原有壁纸馆。
+
+## 私有开发站
+
+| 入口 | 用途 | 访问范围 |
+| --- | --- | --- |
+| ChatGPT Sites 里的「LuckyWebLab · 私有开发站」 | 新版工作室和《退潮以后》八关试玩 | 仅站点所有者 |
+| [GitHub Pages](https://luckyghoststudio.github.io/LuckyWebLab/) | 正式站，展示《水庭》 | 公开 |
+| [Cloudflare Pages](https://luckyweblab.pages.dev/) | 备用正式站，展示《水庭》 | 公开 |
+| [Umami Cloud](https://cloud.umami.is/) → LuckyWebLab | 查看 GitHub Pages 主动开启统计的样本，详见[统计口径](koi-analytics.md) | 需登录统计账号 |
+
+使用 Node.js 24，在 `studio-paper` 执行 `npm ci` 和 `npm run build:studio`。[构建脚本](../scripts/studio-site.mjs)从 `studio.html` 生成 `dist-studio/index.html` 和带内容哈希的资源。概念图、字体和下载包单独加载，保留原有路由。工作室不注册正式站的 Service Worker，也不向 Umami 上报。
+
+更新试玩版时，在 Sites 核对已有项目和仅所有者访问的设置。把本次 `dist-studio/` 的内容同步到该项目的静态目录 `dist/`，保留项目自己的托管配置。只更新私有版本，核对部署状态、匿名访问限制、登录后的首页和 `/#/arcade/low-tide`。私有站网址只在交付时提供。仓库里的 `dist/` 仍属于公开壁纸馆，两个构建目录分开使用。
 
 ## 栏目和路由
 

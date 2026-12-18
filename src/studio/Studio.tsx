@@ -9,7 +9,7 @@ import { areas, shortlist, route, sky } from './catalog'
 import { Arcade, Compare, Concepts } from './Arcade'
 import { Palette } from './Palette'
 import { PaperBox, Wordmark } from '../Paper'
-import garden from '/koi-garden.jpg?url&inline'
+import garden from '../../public/koi-garden.jpg?url'
 import './studio.css'
 
 const links = [{ route: '', title: '首页' }, ...areas]
@@ -59,7 +59,7 @@ function Header({ section }: { section: string }) {
         <h2>关于 LuckyWebLab</h2>
         <p>你好，这里是<strong>秦线线</strong>的创意网页实验室 LuckyWebLab。</p>
         <p>我把小时候爱玩的游戏、想放在桌面上的风景，还有偶尔冒出来的点子，做成可以分享的网页。</p>
-        <p>这份本地预览不收集访问数据。你选取的图片只在当前浏览器中处理。</p>
+        <p>工作室预览未启用 Umami 访问统计。你选取的图片只在当前浏览器中处理。</p>
         <button className="action" onClick={() => about.current?.close()}>知道了</button>
       </div>
     </dialog>

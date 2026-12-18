@@ -10,6 +10,7 @@
     "wallpapers": "node scripts/wallpapers.mjs",
     "dev": "npm run wallpapers && vite",
     "build": "npm run wallpapers && tsc --noEmit && vite build",
+    "build:studio": "npm run wallpapers && tsc --noEmit && node scripts/studio-site.mjs",
     "preview": "vite preview",
     "test": "playwright test",
     "test:works": "npm run offline:works && node scripts/check-works.mjs",

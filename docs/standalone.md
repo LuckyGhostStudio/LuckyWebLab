@@ -22,7 +22,7 @@ LuckyWebLab 提供作品入口。每件作品都要能单独启动，保留正�
 
 ### 会话中交付试玩页面
 
-秦线线希望直接点击 HTML 文件在 Codex 右侧预览。默认用 `npm run offline:studio` 生成 `offline/LuckyWebLab-Studio.html`。需要单独试玩游戏时用上面的 `offline:tide`。检查导出文件后，直接给出会话中可点击的 HTML 文件。不要用仓库根目录下依赖开发服务的源码页代替，也无需另开服务或部署。
+工作室在线试玩可用[私有开发站](studio.md#私有开发站)。离线版用 `npm run offline:studio` 生成 `offline/LuckyWebLab-Studio.html`。需要独立游戏时用上面的 `offline:tide`。检查导出文件后，直接给出会话中可点击的 HTML 文件。不要用依赖开发服务的源码页代替。
 
 ### 开发分支自动检查与归档
 
