@@ -434,10 +434,16 @@ dialog::backdrop {
   text-align: center;
   padding: 30px;
 }
-.intro img,
+.intro > img,
 .empty img {
   width: 70px;
   margin: 0 auto 20px;
+}
+img.paper-badge {
+  image-rendering: auto;
+}
+.intro .paper-box {
+  margin-bottom: 12px;
 }
 .intro h2 {
   justify-content: center;

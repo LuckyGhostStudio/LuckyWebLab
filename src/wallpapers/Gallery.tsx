@@ -81,12 +81,11 @@ function Preview({ frame }: { frame: React.RefObject<HTMLIFrameElement | null> }
 
 export default function Gallery({ frame }: { frame?: React.RefObject<HTMLIFrameElement | null> }) {
   const localFrame = useRef<HTMLIFrameElement>(null)
-  const shareUrl = new URL('./?utm_source=share#/wallpapers', location.href)
   return (
     <section className="wrap gallery">
       <div className="gallery-heading">
         <h1>动态壁纸馆</h1>
-        <Share label="复制页面链接" href={shareUrl.href} onCopy={() => track('copy_link')} />
+        <Share label="复制页面链接" href="./?utm_source=share#/wallpapers" onCopy={() => track('copy_link')} />
       </div>
       <section className="garden" aria-label="水庭">
         <Preview frame={frame ?? localFrame} />

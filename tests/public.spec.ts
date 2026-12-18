@@ -86,9 +86,13 @@ test('分享卡在运行脚本前就有标题、说明和可访问的同站大�
 
 test('关于页面展示作者署名并保留项目名', async ({ page }) => {
   await page.goto('/?utm_source=x')
+  await expect(page.locator('header .paper-logo')).toHaveAttribute('src', /^data:image\/svg\+xml/)
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /^data:image\/svg\+xml/)
   await page.getByRole('button', { name: '关于' }).click()
   const dialog = page.getByRole('dialog', { name: '关于 LuckyWebLab' })
   await expect(dialog).toContainText('你好，这里是秦线线的创意网页实验室 LuckyWebLab。')
+  await dialog.getByRole('button', { name: '让纸团躲进纸箱' }).click()
+  await dialog.getByRole('button', { name: '叫纸团出来' }).click()
   await dialog.getByRole('button', { name: '知道了' }).click()
   await expect(dialog).toBeHidden()
 })

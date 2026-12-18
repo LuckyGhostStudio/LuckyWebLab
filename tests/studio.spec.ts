@@ -16,14 +16,22 @@ test('工作室的纸团标志在页头、页脚和关于页保持一致', async
   await expect(logos).toHaveCount(2)
   for (const link of await logos.all()) {
     const mark = link.getByRole('img')
-    await expect(mark).toHaveAttribute('src', /brand\/web\/LuckyWebLab\.svg/)
-    await mark.evaluate((img: HTMLImageElement) => img.decode())
+    await expect(mark).toHaveAttribute('src', /^data:image\/svg\+xml/)
+    const svg = await mark.evaluate(async (img: HTMLImageElement) => {
+      await img.decode()
+      return (await fetch(img.src)).text()
+    })
+    expect(svg).toContain('<title>LuckyWebLab</title>')
+    expect(svg).toMatch(/id=["']paper["']/)
   }
   await expect(page.locator('.sky')).toHaveAttribute('src', /brand\/web\/sky-p6\.webp/)
   await page.getByRole('button', { name: '关于' }).click()
   const paper = page.getByRole('img', { name: '纸团' })
   await expect(paper).toBeVisible()
   await paper.evaluate((img: HTMLImageElement) => img.decode())
+  await page.getByRole('button', { name: '让纸团躲进纸箱' }).click()
+  await page.getByRole('button', { name: '叫纸团出来' }).press('Enter')
+  await expect(page.locator('.paper-box')).toHaveAttribute('data-hiding', 'false')
   await page.keyboard.press('Escape')
   await page.locator('.portal.tools').click()
   await expect(page.locator('canvas')).toHaveAttribute('width', '1774')
@@ -34,7 +42,7 @@ test('工作室的纸团标志在页头、页脚和关于页保持一致', async
 test('工作室与线上入口独立，旧分享地址直达水庭', async ({ page, isMobile }) => {
   expect(existsSync('dist/studio.html')).toBe(false)
   expect(existsSync('dist/brand')).toBe(false)
-  expect(readFileSync('dist/index.html', 'utf8')).not.toMatch(/童年游戏厅|淘金时代|纸团/)
+  expect(readFileSync('dist/index.html', 'utf8')).not.toMatch(/童年游戏厅|淘金时代|鼹鼠失物所/)
   await page.goto('/')
   await expect(page.getByRole('heading', { name: '好奇心，未完待续' })).toBeVisible()
   await expect(page.locator('.portals a')).toHaveCount(4)
@@ -58,9 +66,37 @@ test('工作室与线上入口独立，旧分享地址直达水庭', async ({ pa
   }
 })
 
-test('概念图切换、放大、跨页对照与四张总览', async ({ page }) => {
+test('第二轮总览保留三种原图比例，放大、对照与取色共用同一组稿件', async ({ page }) => {
   await page.goto('/studio.html#/arcade')
-  await page.getByText('看四套概念图').click()
+  await page.getByText('对比三张概念图').click()
+  const images = page.locator('.overview img')
+  await expect(images).toHaveCount(3)
+  const sizes = await images.evaluateAll(async imgs => Promise.all(imgs.map(async el => {
+    const img = el as HTMLImageElement
+    await img.decode()
+    return [img.naturalWidth, img.naturalHeight]
+  })))
+  expect(sizes).toEqual([[1448, 1086], [1586, 992], [1536, 1024]])
+  await page.getByText('F · 鼹鼠失物所').click()
+  await page.getByRole('button', { name: '放大概念图' }).click()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('dialog')).toContainText('G · 发条金矿')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('dialog')).toContainText('E · 退潮以后')
+  await page.keyboard.press('Escape')
+  await page.getByText('对比画风').click()
+  await expect(page.locator('.parallel img')).toHaveCount(2)
+  await page.getByLabel('右侧画风').selectOption({ label: 'G · 发条金矿' })
+  await page.getByRole('button', { name: '滑动' }).click()
+  await expect(page.locator('.slider img').last()).toHaveCSS('object-fit', 'contain')
+  await page.goBack()
+  await page.getByRole('link', { name: '取色' }).click()
+  await expect(page.locator('canvas')).toHaveAttribute('width', '1448')
+})
+
+test('首轮概念图切换、放大、跨页对照与四张总览', async ({ page }) => {
+  await page.goto('/studio.html#/arcade')
+  await page.getByText('回看首轮四稿').click()
   await page.getByRole('button', { name: /现代动画/ }).click()
   await page.getByRole('button', { name: '放大概念图' }).click()
   const viewer = page.getByRole('dialog')

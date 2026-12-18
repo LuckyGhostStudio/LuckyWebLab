@@ -3,7 +3,7 @@ import {
   ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CircleDot, Columns2, Eraser, Grid2X2, Images,
   Layers, Maximize2, MoveHorizontal, Pipette, X,
 } from 'lucide-react'
-import { conceptIndex, concepts } from './catalog'
+import { collection, shortlist } from './catalog'
 import { SectionTitle } from './Shared'
 
 const tabs = [
@@ -39,15 +39,15 @@ export function Arcade({ page }: { page?: string }) {
         <dt>2022</dt><dd><h3>单人 H5 版</h3>浏览器里的新版本。关卡和摆钩手感是否延续了早期版本，还需要逐一对照。</dd>
       </dl>
     </article> : <article className="panel spotlight">
-      <a href="#/arcade/gold/B"><img src={concepts[1].image} alt="查看淘金时代现代动画概念图"/></a>
+      <a href="#/arcade/gold/E"><img src={shortlist[0].image} alt="查看淘金时代退潮以后概念图"/></a>
       <div>
-        <span className="label">概念设计 · 01</span>
+        <span className="label">概念设计 · 第二轮</span>
         <h2>淘金时代</h2>
-        <p>还剩几秒，钩子在摇摆。稳稳收下眼前的小金块，还是赌一把深处的钻石？</p>
-        <p>这款新作还在挑选画风，目前可以看图和对比。</p>
+        <p>在退潮的海边捡金子，骑着自行车挖失物，或是给老式抓钩机上发条。</p>
+        <p>三张概念稿，哪一张最让你想伸手试一把？</p>
         <div className="actions">
-          <a className="action" href="#/arcade/gold"><Images/>看四套概念图</a>
-          <a className="text-link" href="#/lab">对比画风<ArrowRight/></a>
+          <a className="action" href="#/lab"><Images/>对比三张概念图</a>
+          <a className="text-link" href="#/arcade/gold/A">回看首轮四稿<ArrowRight/></a>
         </div>
       </div>
     </article>}
@@ -57,7 +57,8 @@ export function Arcade({ page }: { page?: string }) {
 type Initial = { initial?: string }
 
 export function Concepts({ initial }: Initial) {
-  const [index, setIndex] = useState(() => conceptIndex(initial))
+  const { concepts, start, original } = collection(initial)
+  const [index, setIndex] = useState(start)
   const modal = useRef<HTMLDialogElement>(null)
   const art = concepts[index]
   function step(delta: number) {
@@ -82,25 +83,28 @@ export function Concepts({ initial }: Initial) {
   return <section className="shell page concept">
     <a className="text-link back" href="#/arcade"><ArrowLeft/>童年游戏厅<span> / 概念设计</span></a>
     <div className="page-title">
-      <h1>淘金时代 <span className="label">概念设计</span></h1>
+      <h1>淘金时代 <span className="label">{original ? '首轮' : '第二轮'}概念稿</span></h1>
       <div className="actions">
         <a className="text-link" href={'#/tools/' + art.id}><Pipette/>取色</a>
         <a className="action" href={'#/lab/' + art.id}><Columns2/>对比画风</a>
       </div>
     </div>
     <div className="art-layout">
-      <div className="choices" role="group" aria-label="选择画风">
+      <div className={original ? 'choices' : 'choices trio'} role="group" aria-label="选择画风">
         {concepts.map(({ id, name, image }, i) =>
           <button key={id} onClick={() => setIndex(i)} aria-pressed={index === i}>
             <img src={image} alt=""/><span><b>{id}</b>{name}</span>
           </button>)}
       </div>
       <div className="current">
-        <button className="art-frame panel" onClick={() => modal.current?.showModal()} aria-label="放大概念图">
-          <img src={art.image} alt={'淘金时代 · ' + caption}/>
+        <button className="art-frame" onClick={() => modal.current?.showModal()} aria-label="放大概念图">
+          <img className="panel" src={art.image} alt={'淘金时代 · ' + caption}/>
           <span><Maximize2/>放大</span>
         </button>
         <div aria-live="polite"><h2>{caption}</h2><p>{art.note}</p></div>
+        <a className="text-link collection-link" href={original ? '#/arcade/gold/E' : '#/arcade/gold/A'}>
+          {original ? '看第二轮三稿' : '回看首轮四稿'}<ArrowRight/>
+        </a>
       </div>
     </div>
     <dialog className="lightbox" ref={modal} aria-label="浏览概念图"
@@ -116,10 +120,10 @@ export function Concepts({ initial }: Initial) {
 }
 
 export function Compare({ initial }: Initial) {
-  const start = conceptIndex(initial)
+  const { concepts, start, original } = collection(initial)
   const [pair, setPair] = useState([start, start === 0 ? 1 : 0])
   const [split, setSplit] = useState(50)
-  const [mode, setMode] = useState<'slide' | 'pair' | 'all'>('slide')
+  const [mode, setMode] = useState<'slide' | 'pair' | 'all'>(!initial ? 'all' : original ? 'slide' : 'pair')
   const parallel = mode === 'pair'
   function choose(side: number, value: number) {
     const next = [...pair]
@@ -137,10 +141,11 @@ export function Compare({ initial }: Initial) {
         <button aria-pressed={mode === 'all'} onClick={() => setMode('all')}><Grid2X2/>总览</button>
       </div>
     </div>
-    {mode === 'all' ? <div className="overview">
+    {mode === 'all' ? <div className={original ? 'overview' : 'overview trio'}>
       {concepts.map(art => <a className="panel" href={'#/arcade/gold/' + art.id} key={art.id}>
         <img src={art.image} alt={'淘金时代 · ' + art.name}/>
         <h3>{art.id} · {art.name}<Maximize2/></h3>
+        {!original && <p>{art.note}</p>}
       </a>)}
     </div> : <>
       <div className="pair-options">
@@ -158,9 +163,12 @@ export function Compare({ initial }: Initial) {
         </>}
       </div>
       <div className="compare-notes">
-        <p>{parallel ? '看看哪一张更容易分清金块、石头和钩尖。' : '在图上左右拖动，对比两种画风。矿物位置略有差别。'}</p>
-        <a href={'#/arcade/gold/' + concepts[pair[0]].id} className="text-link">淘金时代 · 全部概念图<ArrowRight/></a>
+        <p>{parallel ? '看看哪一张更容易分清金块、石头和钩尖。' : '在图上左右拖动，对比两种画风。'}</p>
+        <a href={'#/arcade/gold/' + concepts[pair[0]].id} className="text-link">淘金时代 · 看大图<ArrowRight/></a>
       </div>
     </>}
+    <a className="text-link collection-link" href={original ? '#/lab' : '#/lab/A'}>
+      {original ? '看第二轮三稿' : '回看首轮四稿'}<ArrowRight/>
+    </a>
   </section>
 }

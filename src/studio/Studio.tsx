@@ -4,17 +4,12 @@ import {
   FlaskConical, Gamepad2, House, Images, Info, Menu, Sparkles, Toolbox, X,
 } from 'lucide-react'
 import Gallery from '../wallpapers/Gallery'
-import { areas, concepts, route, sky } from './catalog'
+import { areas, shortlist, route, sky } from './catalog'
 import { Arcade, Compare, Concepts } from './Arcade'
 import { Palette } from './Palette'
-import paper from '../../brand/web/paper-p6.webp'
-import wordmark from '../../brand/web/LuckyWebLab.svg'
+import { PaperBox, Wordmark } from '../Paper'
 import garden from '/koi-garden.jpg?url&inline'
 import './studio.css'
-
-function Wordmark() {
-  return <img src={wordmark} width={883} height={124} alt="LuckyWebLab" />
-}
 
 const links = [{ route: '', title: '首页' }, ...areas]
 const navIcons = [House, Gamepad2, Images, FlaskConical, Toolbox]
@@ -59,7 +54,7 @@ function Header({ section }: { section: string }) {
       onClick={e => { if (e.currentTarget === e.target) about.current?.close() }}>
       <div>
         <button className="close" onClick={() => about.current?.close()} aria-label="关闭"><X/></button>
-        <img className="mascot" src={paper} width={1591} height={989} alt="纸团" />
+        <PaperBox/>
         <h2>关于 LuckyWebLab</h2>
         <p>你好，这里是<strong>秦线线</strong>的创意网页实验室 LuckyWebLab。</p>
         <p>我把小时候爱玩的游戏、想放在桌面上的风景，还有偶尔冒出来的点子，做成可以分享的网页。</p>
@@ -96,10 +91,10 @@ function Home() {
       </div>
       <div className="shelf-title"><Sparkles aria-hidden="true"/><h2>最近上新</h2><i/></div>
       <section aria-label="最近上新" className="shelf">
-        <a href="#/arcade/gold" className="feature arcade">
-          <div><img src={concepts[1].image} loading="lazy" alt="淘金人摇动绞盘，机械爪正要抓住金块"/>
+        <a href="#/arcade/gold/F" className="feature arcade">
+          <div><img src={shortlist[1].image} loading="lazy" alt="鼹鼠踩着脚踏绞盘，用勺子夹金牙"/>
             <span><Gamepad2/>概念设计</span></div>
-          <aside><div><h3>淘金时代</h3><p>同一座矿山，四种画风。你最想玩哪一版？</p></div><ArrowUpRight/></aside>
+          <aside><div><h3>淘金时代</h3><p>栈桥、失物所、发条金矿。你想在哪儿下第一钩？</p></div><ArrowUpRight/></aside>
         </a>
         <a className="feature wallpapers" href="#/wallpapers">
           <div><img src={garden} loading="lazy" alt="睡莲环绕的碧绿锦鲤池"/><span><Images/>互动壁纸</span></div>

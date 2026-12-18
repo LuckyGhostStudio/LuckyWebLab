@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Info, X } from 'lucide-react'
-import ghost from './art/ghost.png'
+import { PaperBox, Wordmark } from './Paper'
+import badge from '../brand/web/favicon.svg?inline'
 import './style.css'
 import { Statistics } from './wallpapers/Statistics'
 import Gallery from './wallpapers/Gallery'
@@ -32,8 +33,7 @@ function App() {
       <header>
         <div className="wrap bar">
           <a className="brand" href="#/">
-            <img src={ghost} alt="" />
-            LuckyWebLab
+            <Wordmark />
           </a>
           <nav>
             <button aria-label="关于" onClick={() => about.current?.showModal()}>
@@ -48,7 +48,7 @@ function App() {
           <Gallery frame={frame} />
         ) : (
           <section className="wrap empty">
-            <img src={ghost} alt="" />
+            <img className="paper-badge" src={badge} alt="" />
             <h1>作品暂未开放</h1>
             <p>旧版作品已下架。原有的草稿和记录仍保留在你的浏览器中。</p>
             <a className="button" href="#/wallpapers">去动态壁纸馆</a>
@@ -56,7 +56,7 @@ function App() {
         )}
       </main>
       <footer>
-        <img src={ghost} alt="" />
+        <img className="paper-badge" src={badge} alt="" />
         LuckyWebLab <span>·</span> 好奇心未完待续
       </footer>
       <dialog
@@ -70,7 +70,7 @@ function App() {
           <button className="close" aria-label="关闭" onClick={() => about.current?.close()}>
             <X />
           </button>
-          <img src={ghost} alt="" />
+          <PaperBox />
           <h2>关于 LuckyWebLab</h2>
           <p>你好，这里是<strong>秦线线</strong>的创意网页实验室 LuckyWebLab。</p>
           <p>《水庭》里住着五尾锦鲤。你可以在这里喂鱼、画圈唤月，也可以让它们游上你的 Windows 桌面。</p>

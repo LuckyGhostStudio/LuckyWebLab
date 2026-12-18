@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Link2 } from 'lucide-react'
 
-export function Share({ href = location.href, label = '复制链接', onCopy }: {
+export function Share({ href: target = location.href, label = '复制链接', onCopy }: {
   href?: string; label?: string; onCopy?: () => void
 }) {
   const [state, set] = useState<'ready' | 'copied' | 'manual'>('ready')
@@ -10,7 +10,8 @@ export function Share({ href = location.href, label = '复制链接', onCopy }: 
     const t = setTimeout(() => set('ready'), 2200)
     return () => clearTimeout(t)
   }, [state])
-  if (location.protocol === 'file:') return <span title="部署到网站后即可分享链接">离线版</span>
+  if (!/^https?:$/.test(location.protocol)) return <span title="部署到网站后即可分享链接">离线版</span>
+  const href = new URL(target, location.href).href
   return (
     <>
       <button
