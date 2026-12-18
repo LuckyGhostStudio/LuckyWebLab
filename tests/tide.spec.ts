@@ -334,3 +334,28 @@ test('站点弹窗独占按键，关闭后继续本局，不会误发一钩', as
   await page.getByRole('button', { name: '继续' }).click()
   await expect(page.locator('canvas')).toBeFocused()
 })
+
+test('完整八关走同一入口，商店按货单陈列，末关直接重新开始', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 6, 1, 12) })
+  await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
+  await page.goto('/tide.html')
+  await openRound(page)
+  for (const [i, route] of routes.entries()) {
+    await page.clock.fastForward(16)
+    let last = 0
+    for (const frame of route) {
+      await page.clock.fastForward((frame - last) * 16)
+      await page.keyboard.press('Space')
+      last = frame
+    }
+    await page.clock.fastForward(40000)
+    await expect(page.getByRole('dialog', { name: '过关啦' })).toBeVisible()
+    if (i === stages.length - 1) break
+    await page.getByRole('button', { name: '去小卖部' }).press('Enter')
+    const shop = page.getByRole('dialog', { name: '关间小卖部' })
+    await expect(shop.getByRole('button', { name: /放大镜/ })).toHaveCount(i < 2 ? 0 : 1)
+    await shop.getByRole('button', { name: '下一关' }).press('Enter')
+  }
+  await page.getByRole('button', { name: '从头再玩' }).press('Enter')
+  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 800，剩余 30 秒/)
+})

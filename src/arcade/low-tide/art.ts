@@ -44,7 +44,7 @@ function line(c: Ctx, x: number, y: number, u: number, v: number, w: number, col
 function sea(c: Ctx, r: Round) {
   const light = [0,1,2,0,1,2,0,2][r.index]
   c.fillStyle = ['#afd6f8', '#a4dfe8', '#ffc9aa'][light]
-  c.fillRect(-100, 0, width + 200, height)
+  c.fillRect(-155, 0, width + 310, height)
   if (light === 2) dot(c, 1160, 184, 61, 60, '#ffebaf')
   for (const [x, y, size] of [[773, 56, .93], [1126, 125, .8]]) {
     c.save()
@@ -53,14 +53,14 @@ function sea(c: Ctx, r: Round) {
     path(c, 'M0 18Q1 7 24 4Q30-12 49-11C61-40 102-31 112-18Q133-27 149-10C175-11 209 8 194 22Q183 33 157 32C144 43 111 42 97 40Q59 50 38 36Q-1 36 0 18Z', '#fffcfa', 2.6)
     c.restore()
   }
-  path(c, 'M-100 232L0 235Q107 222 204 231T593 242Q674 245 758 211T908 202Q974 219 1045 200T1201 204Q1299 223 1365 201T1460 202L1550 201V274H-100Z', ['#96bba7','#91b8a2','#ba9e8f'][light], 2)
-  path(c, 'M-100 240L0 241Q701 237 835 234T1195 233L1550 231V300H-100Z', light === 2 ? '#dfad92' : '#81aec0', 1.65)
+  path(c, 'M-155 232L0 235Q107 222 204 231T593 242Q674 245 758 211T908 202Q974 219 1045 200T1201 204Q1299 223 1365 201T1460 202L1603 201V274H-155Z', ['#96bba7','#91b8a2','#ba9e8f'][light], 2)
+  path(c, 'M-155 240L0 241Q701 237 835 234T1195 233L1603 231V300H-155Z', light === 2 ? '#dfad92' : '#81aec0', 1.65)
   for (let i = 0; i < 9; i++) {
     const x = 611 + i * 98 + 11 * Math.sin(r.time + i)
     line(c, x, 240 + (i % 3) * 6, x + 18 + (i * 17 % 31), 240 + (i % 3) * 6, 2.5, '#ffffff99')
   }
-  path(c, 'M-100 255L0 255Q125 249 310 256Q519 250 705 257T1045 254Q1225 249 1550 254V1090H-100Z', '#c3a37c', 0)
-  path(c, 'M-100 613L-2 610Q137 586 238 600T419 606Q503 594 598 601T797 588Q886 570 998 588T1190 592Q1329 581 1550 595V1090H-100Z', '#b7885c', 0)
+  path(c, 'M-155 255L0 255Q125 249 310 256Q519 250 705 257T1045 254Q1225 249 1603 254V1090H-155Z', '#c3a37c', 0)
+  path(c, 'M-155 613L-2 610Q137 586 238 600T419 606Q503 594 598 601T797 588Q886 570 998 588T1190 592Q1329 581 1603 595V1090H-155Z', '#b7885c', 0)
   // A few quiet sand marks, deliberately much fainter than any target.
   for (let i = 0; i < 14; i++) {
     const x = (i * 461 + 37) % width, y = 327 + i * 211 % 746
@@ -78,8 +78,8 @@ function pier(c: Ctx, gullOffset: number) {
     path(c, 'M8 255L7 277M20 292L19 299', undefined, 2, '#665549')
     c.restore()
   }
-  path(c, 'M-100 204L77 208L156 204L345 206L487 209L567 211L632 212L631 232L550 234L321 231L138 229L-100 231Z', '#baa99a')
-  path(c, 'M103 208L102 226M186 210L208 210M334 209L332 223L335 228M425 224L477 226M293 212L302 211M-100 306L0 302L33 306L72 304L100 308L183 306L285 308L369 304L457 306L567 304L582 307', undefined, 2.5)
+  path(c, 'M-155 204L77 208L156 204L345 206L487 209L567 211L632 212L631 232L550 234L321 231L138 229L-155 231Z', '#baa99a')
+  path(c, 'M103 208L102 226M186 210L208 210M334 209L332 223L335 228M425 224L477 226M293 212L302 211M-155 306L0 302L33 306L72 304L100 308L183 306L285 308L369 304L457 306L567 304L582 307', undefined, 2.5)
   for (const x of [73, 177, 266, 394, 543, 618]) dot(c, x, 218 + x % 7, 2.6, 3.3, '#897769', 1.8)
   for (const x of [20, 230 + gullOffset]) {
     c.save()
@@ -285,11 +285,11 @@ function grain(c: Ctx) {
     paper.set(c, pattern)
   }
   c.fillStyle = pattern
-  c.fillRect(-100, 0, width + 200, height)
+  c.fillRect(-155, 0, width + 310, height)
 }
 
 export function paint(c: Ctx, r: Round, compact: boolean) {
-  // Reserve a separate 106px rail. Expand only the scenery at either
+  // The controls have a separate rail below the canvas. Expand only the scenery at either
   // side of the 4:3 world, keeping angles, hitboxes and distances intact.
   const scale = c.canvas.height / height
   c.setTransform(scale, 0, 0, scale, (c.canvas.width - width * scale) / 2, 0)

@@ -97,12 +97,23 @@ export default function LowTide() {
   // the site's navigation and About dialog must retain Space and Escape.
   function key(e: KeyboardEvent<HTMLDivElement>) {
     if (e.metaKey || e.ctrlKey || e.altKey || e.nativeEvent.isComposing) return
+    const target = e.target as HTMLElement
+    if (!stop && (menu === 'title' || (!menu && ticket)) && target.hasAttribute('data-entry') &&
+      (e.code === 'Enter' || e.code === 'Space')) {
+      e.preventDefault()
+      if (!e.repeat) {
+        if (menu) start(0)
+        else if (state.paused) togglePause()
+        else advance()
+      }
+      return
+    }
     if (menu) {
       if (menu === 'help' && e.code === 'Escape') setMenu('title')
       return
     }
     if (stop) return
-    if (e.code === 'Space' && (e.target as HTMLElement).closest('button')) {
+    if (e.code === 'Space' && target.closest('button')) {
       if (e.repeat) e.preventDefault()
       return
     }
@@ -126,9 +137,10 @@ export default function LowTide() {
     const node = canvas.current!
     const ctx = node.getContext('2d', { alpha: false })!
     function resize() {
-      const w = node.getBoundingClientRect().width
-      node.width = Math.round(w * Math.min(devicePixelRatio || 1, 2.5))
-      node.height = Math.round(node.width * 980 / 1448)
+      const { width: w, height: h } = node.getBoundingClientRect()
+      const ratio = Math.min(devicePixelRatio || 1, 2.5)
+      node.width = Math.round(w * ratio)
+      node.height = Math.round(h * ratio)
       paint(ctx, round.current, w < 600)
     }
     resize()
