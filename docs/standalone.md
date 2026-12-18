@@ -20,9 +20,13 @@ LuckyWebLab 提供作品入口。每件作品都要能单独启动，保留正�
 
 《退潮以后》也可用 `npm run offline:tide` 单独导出到 `offline/LowTide.html`。游戏自带图标、WebP 素材、画布绘制和合成音效。工作室负责页头、标题和返回链接。独立入口没有路由参数或站点资源依赖。重新打包美术的方法见[定稿目录](design/README.md)。
 
-### 开发分支试玩包
+### 会话中交付试玩页面
 
-[Low Tide playtest](../.github/workflows/low-tide.yml) 只在 `studio-paper` 的游戏、站内承载和相关检查发生改动时运行。提交使用 `[CF-Pages-Skip]` 前缀可跳过 Cloudflare 部署并保留测试。工作流不发布网站，检查构建、全套 Playwright、独立作品与断网打开本地文件后，把 `LowTide.html` 和 `LuckyWebLab-Studio.html` 放到同一份试玩 ZIP 中，保留 30 天。解压后可任取一个 HTML 打开，过期后仍可用仓库脚本重新导出。
+秦线线希望直接点击 HTML 文件在 Codex 右侧预览。默认用 `npm run offline:studio` 生成 `offline/LuckyWebLab-Studio.html`。需要单独试玩游戏时用上面的 `offline:tide`。检查导出文件后，直接给出会话中可点击的 HTML 文件。不要用仓库根目录下依赖开发服务的源码页代替，也无需另开服务或部署。
+
+### 开发分支自动检查与归档
+
+[Low Tide playtest](../.github/workflows/low-tide.yml) 只在 `studio-paper` 的游戏、站内承载和相关检查发生改动时运行。提交使用 `[CF-Pages-Skip]` 前缀可跳过 Cloudflare 部署并保留测试。工作流不发布网站，检查构建、全套 Playwright、独立作品与断网打开本地文件后，把 `LowTide.html` 和 `LuckyWebLab-Studio.html` 放到同一份 ZIP 中，作为自动检查产物保留 30 天。会话中不发送 ZIP 或 Actions 下载链接。
 
 ## 每次新增或变更作品
 

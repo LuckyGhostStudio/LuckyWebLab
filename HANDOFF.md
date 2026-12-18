@@ -6,7 +6,19 @@
 
 当前重点是童年游戏厅首作 **《退潮以后》**。秦线线已确认[六张界面图](docs/design/README.md)，无需再选稿。已按[原 E](docs/design/origins/Taojin-E.png)和定稿做成可玩的开场、操作、暂停、过关、失败和小卖部。站内版保留工作室页头和返回入口，独立版只带作品。两版使用同一套八关、输入、计时、音效和购买逻辑。
 
-**下一步等秦线线试玩。** 先看木牌、钩尖、倒计时、触屏按钮和选购反馈，特别关注手机小屏。关卡难度、近处矿物、价格和收益本轮都未改。不要按概念图里的物品位置或数字改规则。保留[历史试玩观察](docs/arcade-plans.md)供讨论。
+## 云端会话的第一件事
+
+**先交付可点击的工作室 HTML，等秦线线试玩后再改游戏。** 上次已完成开发和自动化验证，但本地 Windows 沙箱登录失败（1385），未能将网页单文件交付到会话。切换云端后直接从源码生成，无需继续排查上一台机器，也无需依赖旧压缩包。
+
+1. 检查工作区和远端，保留未提交改动。云端可能默认检出 `main`，先取回并切换到最新 `origin/studio-paper` 对应的开发分支。不要把分支重置到历史提交。
+2. 用 Node.js 24，在仓库根目录运行 `npm ci` 和 `npm run offline:studio`。确认生成的 `offline/LuckyWebLab-Studio.html` 能打开，进入童年游戏厅 → 退潮以后，检查开场、出钩、暂停和返回。站内游戏路由为 `#/arcade/low-tide`。
+3. 将实际生成的 **LuckyWebLab-Studio.html** 作为当前会话可点击的文件交付，秦线线自行点击在 Codex 右侧预览。不要给 ZIP、Actions 页面、源代码入口或外部预览网址，不用启动预览服务、自动打开页面或部署。若明确要求独立游戏，可用 `npm run offline:tide` 生成 `offline/LowTide.html` 并直接交付。
+
+### 已验证与待试玩
+
+[实现提交 bb8a2d1](https://github.com/LuckyGhostStudio/LuckyWebLab/commit/bb8a2d1f7da853e2824ec81cd4ed26aa016f215a) 的[验证记录](https://github.com/LuckyGhostStudio/LuckyWebLab/actions/runs/50268063863)显示构建、104 项 Playwright 测试和 12 件独立作品断网检查均通过。工作室和独立游戏均在断网 Chromium 中直接从磁盘打开过。已覆盖桌面、手机模拟视口和八关回放，真机触摸和秦线线的试玩反馈仍待确认。
+
+试玩时先看木牌、钩尖、倒计时、触屏按钮和选购反馈，特别关注手机小屏。关卡难度、近处矿物、价格和收益本轮都未改。不要按概念图里的物品位置或数字改规则。保留[历史试玩观察](docs/arcade-plans.md)供讨论。
 
 ## 项目约定
 
