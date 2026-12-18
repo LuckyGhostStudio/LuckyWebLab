@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>退潮以后 · 声音小样</title>
+<style>
+@font-face{font-family:hand;src:url(data:font/woff2;base64,STUDY_FONT)}
+*{box-sizing:border-box}
+:root{color:#2b2421;--ink:#2b2421;--yellow:#ffda60;--paper:#fff9e9}
+body{margin:0;background:#fff9e9 radial-gradient(#d6be8b40 1px,transparent 1.2px) 0 0 / 21px 21px;font:18px/1.42 hand,sans-serif}
+main{max-width:854px;width:94%;margin:clamp(12px,3vh,36px) auto}
+button,input{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{position:relative;isolation:isolate;background:none;border:0;padding:.3em .7em;min-height:40px}
+button:focus-visible,input:focus-visible{outline:2px dashed #8f4529;outline-offset:3px}
+button:hover{color:#843919}
+button:active{scale:.97}
+button:disabled{color:#756756;cursor:default}
+header,.row,.buttons,.modes,footer,.tracks,.mix{display:flex;align-items:center;gap:14px}
+header,.row,footer{justify-content:space-between}
+header{margin-bottom:13px}
+h1,h2,p{margin:0;font:inherit}
+h1{font-size:clamp(26px,4.3vw,39px);line-height:1.25;letter-spacing:.03em}
+h1 small{font-size:.52em;letter-spacing:.14em;color:#8c492d;margin-left:.6em;white-space:nowrap}
+h2{font-size:22px;white-space:nowrap}
+header button{font-size:16px}
+em{font-style:normal;color:#914725}
+button.on:before,.wash:before{content:"";position:absolute;inset:6% 1%;z-index:-1;background:var(--yellow);border-radius:12% 15% 17% 10% / 42% 54% 45% 50%;transform:rotate(-1.2deg);clip-path:polygon(0 9%,16% 5%,34% 7%,58% 2%,77% 6%,100% 3%,99% 43%,100% 83%,94% 95%,64% 96%,49% 92%,31% 96%,3% 96%,1% 73%)}
+.scene{position:relative;overflow:hidden;border:2px solid var(--ink);border-radius:15px 19px 16px 21px;box-shadow:0 3px var(--ink);background:#c49f76;container-type:inline-size}
+canvas{display:block;width:100%;height:auto}
+.sign{position:absolute;left:62%;top:12%;translate:-50% 0;opacity:0;pointer-events:none;text-align:center;background:#fff4e0;padding:1cqw 3cqw;border:2px solid;border-radius:6% 4% 7% 3%;rotate:-1deg;font-size:3.3cqw;white-space:nowrap}
+.sign em{display:block;font-size:1.19em}
+.rail{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;align-items:center;justify-items:center;height:clamp(50px,8.1cqw,70px);position:relative}
+.rail>svg{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.rail button{width:83%;height:100%;font-size:clamp(18px,3.4cqw,30px);padding:0;line-height:1}
+.rail button.playing{color:#753217}
+.rail button svg{position:absolute;inset:11% 0;width:100%;height:78%;z-index:-1;transition:translate .1s}
+.rail button:hover svg path:first-child{fill:#ffbf3d}
+.rail button:active svg{translate:0 2px}
+.rail #cast{width:76%;font-size:clamp(20px,4cqw,36px)}
+.rail #cast svg{height:83%;inset-block:8%}
+.line{padding:14px 0 13px}
+.line+.line{border-top:1.5px solid #a38b6c}
+.buttons{gap:4px}
+.buttons button{font-size:17px}
+.note{font-size:16px;color:#695543;margin-top:4px}
+.tracks{margin-top:7px;align-items:stretch;gap:10px}
+.tracks button{flex:1;display:flex;align-items:center;justify-content:center;text-align:left;padding:9px 0;gap:10px;line-height:1.5}
+.tracks b{font-weight:400;font-size:22px;white-space:nowrap;display:block}
+.tracks i{display:block;font-size:15px;font-style:normal;white-space:nowrap;color:#5b4b3d}
+.disc{border-radius:48% 53%;height:36px;width:37px;display:grid;place-items:center;border:2px solid var(--ink);background:#fff8e4;font:600 17px system-ui}
+.tracks .on .disc{color:var(--yellow);background:var(--ink)}
+.mix{gap:32px;justify-content:space-between;margin-top:14px}
+.mix label{display:flex;flex:1;align-items:center;gap:10px;white-space:nowrap}
+.mix output{min-width:46px;text-align:right;font-size:17px}
+input[type=range]{min-width:30px;flex:1;width:100%;height:25px;accent-color:#ac512c;margin:0}
+footer{color:#68503a;font-size:16px}
+footer .buttons button{font-size:16px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:640px){
+ body{font-size:16px}main{width:94%}header{gap:0;margin:0 0 9px}header button{padding:0 .3em;font-size:15px}
+ .line{padding:10px 0 9px}h2{font-size:19px}.buttons button{font-size:16px;padding:.28em .6em}
+ .tracks{gap:0}.tracks button{flex-direction:column;gap:5px;text-align:center}
+ .tracks b{font-size:17px}.tracks i{font-size:13px}.disc{width:29px;height:29px;font-size:15px}
+ .mix{display:grid;grid-template-columns:1fr;gap:8px;margin-top:5px}
+ footer{flex-wrap:wrap;gap:1px;font-size:15px}.row{gap:2px}.note{font-size:14px;min-height:2.84em}
+ .sign{font-size:4.5cqw}.rail button{width:93%}.rail #cast{width:85%}
+}
+</style>
+<main>
+<header><h1>退潮以后<small>声音小样</small></h1><button id="stop" class="wash">全部停止</button></header>
+<section class="scene" aria-label="动作试听">
+<canvas width="1700" height="508" aria-hidden="true"></canvas>
+<div class="sign">第 2 关 · 碎石滩<em>目标金额 1900</em></div>
+<div class="rail">
+<svg viewBox="0 0 850 64" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#cbb19a" stroke="#302520" stroke-width="2.3" d="M-4 4Q67 2 97 4L153 5L215 4Q236 3 318 5T453 4L494 5L582 3Q600 5 659 4L733 5Q763 2 854 4V71H-4Z"/>
+<path stroke="#7c5a47" stroke-width="1.3" fill="none" d="M0 24L36 23L20 26M117 12Q157 15 194 12M142 54L190 53M169 33Q208 31 239 34L220 37L252 35M384 16L462 15M372 47L451 45M578 33L632 32L606 36M666 56Q700 58 744 55M805 15L850 18M815 46L852 46"/>
+<g stroke="#241e1a" stroke-width="2" fill="#99948c"><circle cx="16" cy="36" r="5"/><circle cx="840" cy="33" r="4.5"/></g>
+</svg>
+<button data-fx="blast">炸药</button><button data-fx="rock">石头</button><button data-fx="miss">空钩</button>
+<button data-fx="gold" id="cast"><svg viewBox="0 0 170 54" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#ffda5c" stroke="#2a231d" stroke-width="2.4" vector-effect="non-scaling-stroke" d="M10 6Q21 3 33 4L62 5Q109 2 138 4L161 5Q166 5 165 14L167 24L163 26L166 28L165 42Q167 49 155 49L102 50L70 49Q37 51 12 49Q5 49 5 42L4 34L9 32L4 30L5 16Q4 6 10 6Z"/>
+<path fill="none" stroke="#bd7621" stroke-width="1.6" d="M12 44Q26 46 61 45M111 44L157 43M14 12L38 11M137 10L152 11"/>
+</svg>出钩</button>
+</div>
+</section>
+<div class="line">
+ <div class="row"><h2>动作音效</h2><div class="buttons" id="fx"><button data-index="0">游戏现版</button><button data-index="1" class="on">新小样</button></div></div>
+ <p id="status" role="status" class="note">点木条上的动作试听。切换音效，会用同一个动作再演一遍。</p>
+</div>
+<div class="line">
+ <div class="row"><h2>关卡配乐</h2><div class="buttons"><button id="off">只听音效</button></div></div>
+ <div class="tracks">
+ <button data-index="0"><span class="disc">A</span><span><b>旧栈桥</b><i>现版 · 拨弦</i></span></button>
+ <button data-index="1"><span class="disc">B</span><span><b>晒网午后</b><i>六拍 · 轻吹奏</i></span></button>
+ <button data-index="2"><span class="disc">C</span><span><b>咸汽水</b><i>切分 · 木琴</i></span></button>
+ </div>
+ <div class="mix">
+ <label>音乐<input id="music" type="range" value="65" aria-label="音乐音量"><output>65%</output></label>
+ <label>音效<input id="effects" type="range" value="80" aria-label="音效音量"><output>80%</output></label>
+ </div>
+</div>
+<footer class="line"><span>比较开局提示的停留时间</span><div class="buttons">
+<button data-duration="1150">现版 1.15 秒</button><button data-duration="2400">试看 2.4 秒</button>
+</div></footer>
+</main>
+<script>
+const girl=new Image()
+girl.src='data:image/webp;base64,GIRL_SPRITE'
+STUDY_SCRIPT
+</script>
+</html>
