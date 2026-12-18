@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
-import { castPath, pivot, Round, shopAfter, stages, type Piece } from '../src/arcade/low-tide/game'
+import { castPath, pivot, reach, rest, Round, shopAfter, stages, type Piece } from '../src/arcade/low-tide/game'
 
 import { levelMusic, sceneMusic } from '../src/arcade/low-tide/music'
 import { checkout } from '../src/arcade/low-tide/supplies'
@@ -98,17 +98,31 @@ test('空钩收回时张开，不影响下一次抓取', () => {
   expect(r.score).toBe(piece.points)
 })
 
+test('八关所有物品离静止钩尖都留有至少 0.1 秒的伸绳空间', () => {
+  for (const i of stages.keys()) {
+    const r = new Round(i)
+    // The ellipse support along its centre line bounds the first contact
+    // from below, even for an off-centre shot or a previously hidden piece.
+    for (const p of r.pieces) {
+      const x = p.x - pivot.x, y = p.y - pivot.y
+      const d = Math.hypot(x, y)
+      const edge = Math.hypot(x * (p.radius + 12), y * (p.radius * .63 + 10)) / d
+      expect(d - edge - rest - reach, r.stage.name + ' x=' + p.x).toBeGreaterThanOrEqual(114)
+    }
+  }
+})
+
 // Frame numbers at 16 ms per frame. Only elapsed time and the cast button
 // are supplied, without changing the pieces, the aim or the clock limit.
 const routes = [
   [35, 232, 340, 630],
-  [75, 190, 292, 485, 645, 718, 817, 1092],
-  [14, 362, 555, 666, 826, 965, 1072, 1345],
-  [3, 127, 331, 453, 561, 679, 837, 903],
-  [97, 203, 307, 433, 582, 855],
-  [29, 227, 352, 490, 615, 831, 1105],
-  [122, 231, 341, 490, 599, 731, 1081],
-  [5, 99, 196, 398, 626, 722, 829, 986],
+  [19, 215, 529, 789, 1010, 1317, 1530, 1709],
+  [12, 417, 667, 803, 1001, 1219, 1511, 1662],
+  [154, 348, 519, 723, 1149, 1529, 1838],
+  [239, 362, 572, 785, 1198, 1549, 1785],
+  [20, 153, 327, 533, 759, 1134, 1261, 1622],
+  [152, 290, 495, 629, 867, 1283, 1601],
+  [193, 331, 463, 703, 1156, 1611, 1867],
 ]
 
 for (const [index, stage] of stages.entries()) {
