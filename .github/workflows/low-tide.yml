@@ -10,6 +10,7 @@ on:
       - 'tests/tide.spec.ts'
       - 'scripts/*works.mjs'
       - 'scripts/offline.mjs'
+      - 'scripts/tide-art.mjs'
       - '.github/workflows/low-tide.yml'
 
 permissions:
@@ -31,7 +32,7 @@ jobs:
       - run: node scripts/tide-art.mjs
       - name: Review packed game textures
         run: |
-          for file in src/arcade/low-tide/art/*.webp; do
+          for file in src/arcade/low-tide/art/{goods,shop,tickets}.webp; do
             echo "::group::$file"
             base64 -w 3500 "$file" | sed "s/^/texture $(basename "$file") /"
             echo "::endgroup::"
