@@ -1,5 +1,13 @@
 # 设计原稿索引
 
+## 《退潮以后》通关结尾 · 待选稿
+
+[三张完整界面、无字原画与独立试听选稿页](low-tide/ending/README.md) · [创作与开发工作流](../creative-workflow.md)。仅用于第八关成功时的设计评审，未接入 V7。原六张界面均保留。
+
+| A 当场抓包 | B 收工合影 | C 一起看海 |
+| --- | --- | --- |
+| [![当场抓包](low-tide/ending/proof-A.jpg)](low-tide/ending/proof-A.jpg) | [![收工合影](low-tide/ending/proof-B.jpg)](low-tide/ending/proof-B.jpg) | [![一起看海](low-tide/ending/proof-C.jpg)](low-tide/ending/proof-C.jpg) |
+
 ## 《退潮以后》界面定稿 · 已确认并用于八关试玩
 
 [打开离线图册源文件](review.html)。下载该目录后用浏览器打开 review.html，支持左右方向键、原尺寸查看和保存单张。点击下方图片也可查看原尺寸。
