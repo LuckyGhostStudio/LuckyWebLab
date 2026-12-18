@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
-import { castPath, pivot, Round, stages, type Piece } from '../src/arcade/low-tide/game'
+import { castPath, pivot, Round, shopAfter, stages, type Piece } from '../src/arcade/low-tide/game'
+
+import { checkout } from '../src/arcade/low-tide/supplies'
 
 test.use({ baseURL: 'http://127.0.0.1:4174' })
 
@@ -96,19 +98,99 @@ test('空钩收回时张开，提示轨迹不影响下一次判定', () => {
   expect(r.score).toBe(piece.points)
 })
 
+// Frame numbers at 16 ms per frame. Only elapsed time and the cast button
+// are supplied, without changing the pieces, the aim or the clock limit.
+const routes = [
+  [35, 232, 340, 630],
+  [75, 190, 292, 485, 645, 718, 817, 1092],
+  [14, 362, 555, 666, 826, 965, 1072, 1345],
+  [3, 127, 331, 453, 561, 679, 837, 903],
+  [97, 203, 307, 433, 582, 855],
+  [29, 227, 352, 490, 615, 831, 1105],
+  [122, 231, 341, 490, 599, 731, 1081],
+  [5, 99, 196, 398, 626, 722, 829, 986],
+]
+
 for (const [index, stage] of stages.entries()) {
-  test(stage.name + '可以只用等候和出钩过关', () => {
-    const r = new Round(index)
-    while (!r.done) {
-      aim(r, p => !p.rock)
-      r.fire()
-      reel(r)
-      r.advance(.35)
-    }
-    expect(r.phase).toBe('won')
-    expect(r.score).toBeGreaterThanOrEqual(stage.target)
+  test(stage.name + '最低开局余额也能无道具过关，分帧不影响结果', () => {
+    const cash = index ? shopAfter(index - 1, stages[index - 1].target, 0).reserve : 0
+    const totals = [16, 32, 1000].map(step => {
+      const r = new Round(index, undefined, { cash, powder: 0 })
+      let now = 0
+      for (const frame of routes[index]) {
+        const until = frame * 16
+        while (now < until) {
+          const advance = Math.min(step, until - now)
+          r.advance(advance / 1000)
+          now += advance
+        }
+        expect(r.phase).toBe('aim')
+        r.fire()
+      }
+      r.advance(40)
+      expect(r.phase).toBe('won')
+      expect(r.score).toBeGreaterThanOrEqual(stage.target)
+      return r.score
+    })
+    expect(new Set(totals).size).toBe(1)
   })
 }
+
+test('达标后继续赚钱，计时结束前不弹结算', () => {
+  const r = new Round(0)
+  for (const x of [1145, 779, 564, 207]) {
+    aim(r, p => p.x === x)
+    r.fire()
+    reel(r)
+  }
+  expect(r.score).toBe(895)
+  expect(r.phase).toBe('aim')
+  aim(r, p => p.kind === 'small')
+  r.fire()
+  reel(r)
+  expect(r.score).toBe(1010)
+  expect(r.done).toBe(false)
+  r.advance(r.remaining)
+  expect(r.phase).toBe('won')
+  r.fire()
+  expect(r.throws).toBe(5)
+})
+
+test('结账有最低余额，临时道具只用一关，剩余炸药可带走', () => {
+  const first = shopAfter(0, 800, 1)
+  expect(checkout(first, ['gear', 'powder'])).toBeNull()
+  expect(checkout(first, ['powder', 'powder'])).toBeNull()
+  expect(checkout(first, ['glass'])).toBeNull()
+  const shop = shopAfter(2, 3700, 1)
+  const kit = checkout(shop, ['powder', 'gear', 'ore', 'glass'])!
+  const plain = new Round(3), r = new Round(3, undefined, kit)
+  expect(r.score).toBe(3320)
+  expect(r.powder).toBe(2)
+  expect(kit.cash).toBe(3320)
+  r.pieces.forEach((p, i) => {
+    expect(p.points - plain.pieces[i].points).toBe(p.rock ? 95 : p.kind === 'gem' ? 135 : 0)
+    expect(p.speed).toBeCloseTo(plain.pieces[i].speed * 1.4)
+  })
+  r.detonate()
+  expect(r.powder).toBe(2)
+  aim(r, p => p.rock)
+  r.fire()
+  while (r.phase === 'out') r.advance(.016)
+  expect(r.canBlast).toBe(true)
+  r.paused = true
+  r.detonate()
+  expect(r.powder).toBe(2)
+  r.paused = false
+  r.detonate()
+  r.detonate()
+  reel(r)
+  expect(r.powder).toBe(1)
+  expect(r.score).toBe(3320)
+  expect(r.landed).toBe(0)
+  expect(kit.powder).toBe(2)
+  const reopened = checkout(shopAfter(3, 4900, r.powder), [])!
+  expect(reopened).toEqual({ cash: 4900, powder: 1, glass: false, gear: false, ore: false })
+})
 
 test('游戏厅能进入试玩，触摸或键盘均可暂停、重来和返回', async ({ page, isMobile }) => {
   expect(existsSync('dist/tide.html')).toBe(false)
@@ -125,7 +207,7 @@ test('游戏厅能进入试玩，触摸或键盘均可暂停、重来和返回',
   await page.keyboard.press('p')
   await expect(page.getByText('歇一会儿')).toBeVisible()
   await page.getByRole('button', { name: '重试本关' }).click()
-  await expect(canvas).toHaveAttribute('aria-label', /得分 0，目标 800，剩余 30 秒/)
+  await expect(canvas).toHaveAttribute('aria-label', /余额 0，目标 800，剩余 30 秒/)
   if (isMobile) await canvas.tap()
   else await canvas.click()
   await expect(button).toBeDisabled()
@@ -154,5 +236,42 @@ test('独立页首钩计时，时间耗尽后可以一键重试', async ({ page 
   await expect(page.getByText('再来一次')).toBeVisible()
   await page.keyboard.press('Space')
   await expect(canvas).toHaveAttribute('data-phase', 'aim')
-  await expect(canvas).toHaveAttribute('aria-label', /得分 0，目标 800，剩余 30 秒/)
+  await expect(canvas).toHaveAttribute('aria-label', /余额 0，目标 800，剩余 30 秒/)
+})
+
+test('商城扣款一次，重试沿用本关开局，失败可重新分配预算', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 6, 1, 12) })
+  await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
+  await page.goto('/tide.html')
+  const canvas = page.locator('canvas')
+  await expect(canvas).toBeVisible()
+  await page.clock.fastForward(16)
+  let last = 0
+  for (const frame of routes[0]) {
+    await page.clock.fastForward((frame - last) * 16)
+    await page.keyboard.press('Space')
+    last = frame
+  }
+  await page.clock.fastForward(5000)
+  await expect(canvas).toHaveAttribute('aria-label', /余额 895/)
+  await expect(canvas).toHaveAttribute('data-phase', 'aim')
+  await page.clock.fastForward(25000)
+  await page.keyboard.press('Space')
+  const shop = page.getByRole('dialog')
+  await expect(shop).toBeVisible()
+  await shop.getByRole('button', { name: /炸药/ }).press('Enter')
+  await expect(shop).toContainText('下关还需 1060 元')
+  await shop.getByText('买好出发').press('Enter')
+  await expect(canvas).toHaveAttribute('aria-label', /余额 840，目标 1900/)
+  await page.keyboard.press('r')
+  await expect(canvas).toHaveAttribute('aria-label', /余额 840，目标 1900/)
+  await expect(page.locator('.tide-powder')).toContainText('×1')
+  await page.clock.fastForward(16)
+  await page.keyboard.press('ArrowDown')
+  await page.clock.fastForward(38000)
+  await page.getByText('重选道具').press('Enter')
+  await expect(shop).toContainText('余额 895 元')
+  await shop.getByText('不买，直接去下一关').press('Enter')
+  await expect(canvas).toHaveAttribute('aria-label', /余额 895，目标 1900/)
+  await expect(page.locator('.tide-powder')).toHaveCount(0)
 })

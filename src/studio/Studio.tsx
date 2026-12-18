@@ -94,7 +94,7 @@ function Home() {
       <section aria-label="最近上新" className="shelf">
         <a href="#/arcade/low-tide" className="feature arcade">
           <div><img src={shortlist[0].image} loading="lazy" alt="女孩在木栈桥上转动绞盘"/>
-            <span><Gamepad2/>三关试玩</span></div>
+            <span><Gamepad2/>八关试玩</span></div>
           <aside><div><h3>退潮以后</h3><p>看准了再出钩，别把石头捞上来。</p></div><ArrowUpRight/></aside>
         </a>
         <a className="feature wallpapers" href="#/wallpapers">

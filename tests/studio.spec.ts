@@ -142,3 +142,16 @@ test('工具箱支持从概念图、用户本地图片取色，坏文件可恢�
   await select.selectOption('sky')
   await expect(canvas).toHaveAttribute('width', '1774')
 })
+
+test('外层预览设为深色后，首页和四个栏目仍自带不透明纸面', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/studio.html')
+  await page.addStyleTag({ content: 'html, body { background-color: #0d1117 !important; color-scheme: dark }' })
+  for (const route of ['', 'arcade', 'wallpapers', 'tools', 'lab']) {
+    await page.goto('/studio.html#/' + route)
+    await expect(page.getByRole('navigation', { name: '主导航', includeHidden: true })
+      .locator('a[aria-current="page"]')).toHaveAttribute('href', '#/' + route)
+    await expect(page.locator('#root')).toHaveCSS('background-color', 'rgb(255, 251, 239)')
+    await expect(page.locator('footer.shell')).toHaveCSS('color', 'rgb(78, 89, 112)')
+  }
+})

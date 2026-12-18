@@ -33,6 +33,8 @@ export class Sound {
       osc.stop(start + duration + .005)
     }
     switch (cue) {
+      case 'blast': note(147, 27, .32, .21, 0, 'triangle'); note(960, 76, .12, .055, 0, 'sawtooth'); break
+      case 'goal': [659, 830, 1046].forEach((v, i) => note(v, v, .34, .08, .09 * i)); break
       case 'cast': note(550, 120, .25, .11, 0, 'triangle'); break
       case 'miss': note(211, 124, .23, .10); break
       case 'clink': note(1220, 1180, .17, .065); note(1810, 1780, .1, .032, .04); break

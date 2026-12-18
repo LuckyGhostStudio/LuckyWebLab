@@ -20,7 +20,8 @@
   --heavy: 'Nunito Variable', 'Studio Heavy', 'Microsoft YaHei', sans-serif;
   font-family: 'Nunito Variable', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   color: var(--ink);
-  background: radial-gradient(#eadfc565 1px,transparent 1.5px) center/21px 21px #fffbef;
+  color-scheme: only light;
+  background-color: #fffbef;
   -webkit-tap-highlight-color: transparent;
 }
 * { box-sizing: border-box }
@@ -38,7 +39,19 @@ h1, h2, h3, .brand, .action, .tabs, .choices, .bar nav, .byline, .label {
 }
 :focus-visible { outline: 3px solid #1575d9; outline-offset: 4px }
 main:focus { outline: none }
-#root { min-height: 100dvh; display: flex; flex-direction: column }
+/* The viewer may supply its own html/body background. Keep ink and paper together. */
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color-scheme: only light;
+  color: var(--ink);
+  background-color: #fffbef;
+  background-image: radial-gradient(#eadfc565 1px, transparent 1.5px);
+  background-position: center;
+  background-size: 21px 21px;
+}
 main { flex: 1 }
 .shell { width: min(90%, 1560px); margin-inline: auto }
 .bar, .brand, .bar nav, .bar nav a, .about, .action, .text-link, .button, .byline,

@@ -41,9 +41,9 @@ export function Arcade({ page }: { page?: string }) {
     </article> : <article className="panel spotlight">
       <a href="#/arcade/low-tide"><img src={shortlist[0].image} alt="进入退潮以后，栈桥上的女孩正在捞金块"/></a>
       <div>
-        <span className="label">单人 · 三关试玩</span>
+        <span className="label">单人 · 八关试玩</span>
         <h2>退潮以后</h2>
-        <p>一只海鸥、一架旧绞盘，还有半分钟。海滩最深处那块金子，来得及捞上来吗？</p>
+        <p>一只海鸥、一架旧绞盘，第一关有半分钟。海滩最深处那块金子，来得及捞上来吗？</p>
         <p>轻点画面或按空格出钩。第一钩才开始计时。</p>
         <div className="actions">
           <a className="action" href="#/arcade/low-tide">开始试玩<ArrowRight/></a>

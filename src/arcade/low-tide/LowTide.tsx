@@ -1,26 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowDown, RotateCcw, Play, Pause, Volume2, VolumeX, Waves } from 'lucide-react'
-import { Round, stages, type Phase } from './game'
+import { Round, stages, shopAfter, type Phase } from './game'
+import { Shop, type Stop } from './Shop'
+import type { Loadout } from './supplies'
 import { paint } from './art'
 import { Sound } from './sound'
 import './low-tide.css'
 
-function best(index: number, time?: number) {
-  const key = 'lucky.tide.1.' + index
+function best(index: number, earnings?: number) {
+  const key = 'lucky.tide.earnings.' + index
   try {
     const old = Number(localStorage.getItem(key))
-    if (time && (!old || time < old)) {
-      localStorage.setItem(key, String(time))
-      return time
+    if (earnings && earnings > old) {
+      localStorage.setItem(key, String(earnings))
+      return earnings
     }
     return old
-  } catch { return time ?? 0 }
+  } catch { return earnings ?? 0 }
 }
 
 function snapshot(r: Round) {
   return {
     level: r.index, score: r.score, phase: r.phase, paused: r.paused, shots: r.throws,
     seconds: Math.ceil(r.remaining), landed: r.landed,
+    powder: r.powder, canBlast: r.canBlast, met: r.qualified,
+    earned: r.score - r.loadout.cash,
   }
 }
 
@@ -40,6 +44,8 @@ export default function LowTide({ inStudio = false }: { inStudio?: boolean }) {
   const [state, setState] = useState(() => snapshot(round.current))
   const [muted, setMuted] = useState(false)
   const [record, setRecord] = useState(0)
+  const [stop, setStop] = useState<Stop | null>(null)
+  const previous = useRef<Stop | null>(null)
   const lastFrame = useRef(0)
   const current = stages[state.level]
   const won = state.phase === 'won'
@@ -49,10 +55,26 @@ export default function LowTide({ inStudio = false }: { inStudio?: boolean }) {
   function sync() {
     setState(snapshot(round.current))
   }
-  function start(index: number) {
-    round.current = new Round(index, cue => audio.play(cue))
+  function start(index: number, loadout?: Loadout) {
+    setStop(null)
+    if (index === 0) previous.current = null
+    round.current = new Round(index, cue => audio.play(cue), loadout)
     lastFrame.current = 0
     setRecord(best(index))
+    sync()
+    canvas.current?.focus({ preventScroll: true })
+  }
+  function retry() {
+    start(round.current.index, round.current.loadout)
+  }
+  function advance() {
+    const r = round.current
+    if (r.phase === 'lost') retry()
+    else if (r.index === stages.length - 1) start(0)
+    else setStop({ index: r.index + 1, shop: shopAfter(r.index, r.score, r.powder) })
+  }
+  function blast() {
+    round.current.detonate()
     sync()
     canvas.current?.focus({ preventScroll: true })
   }
@@ -95,7 +117,7 @@ export default function LowTide({ inStudio = false }: { inStudio?: boolean }) {
         const time = Math.ceil(r.remaining)
         if (lastFrame.current) r.advance((now - lastFrame.current) / 1000)
         paint(ctx, r, node.clientWidth < 600)
-        if (r.phase === 'won') setRecord(best(r.index, r.elapsed))
+        if (r.done) setRecord(best(r.index, r.score - r.loadout.cash))
         if (before !== r.phase || time !== Math.ceil(r.remaining)) sync()
       }
       lastFrame.current = now
@@ -106,14 +128,16 @@ export default function LowTide({ inStudio = false }: { inStudio?: boolean }) {
       if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
       const r = round.current
       const target = e.target as HTMLElement
+      if (target.closest('.tide-shop')) return
       if (e.code === 'Space' && target.closest('button,a')) return
-      if (!['Space', 'ArrowDown', 'Escape', 'KeyP', 'KeyR'].includes(e.code)) return
+      if (!['Space', 'ArrowDown', 'ArrowUp', 'Escape', 'KeyP', 'KeyR'].includes(e.code)) return
       e.preventDefault()
       if (e.repeat) return
-      if (e.code === 'KeyR') start(r.index)
+      if (e.code === 'KeyR') retry()
+      else if (e.code === 'ArrowUp') blast()
       else if (e.code === 'Escape' || e.code === 'KeyP') togglePause()
       else if (r.paused) togglePause()
-      else if (r.done) start(r.phase === 'won' ? (r.index + 1) % stages.length : r.index)
+      else if (r.done) advance()
       else fire()
     }
     function hide() {
@@ -133,8 +157,15 @@ export default function LowTide({ inStudio = false }: { inStudio?: boolean }) {
   }, [])
 
   const unavailable = state.phase !== 'aim' || state.paused
-  const status = '得分 ' + state.score + '，目标 ' + current.target + '，剩余 ' + state.seconds + ' 秒'
-  const summary = won ? (final ? '三关全过！' : '达标啦！') : '还差 ' + (current.target - state.score) + ' 分'
+  const status = '余额 ' + state.score + '，目标 ' + current.target + '，剩余 ' + state.seconds + ' 秒'
+  const summary = won ? (final ? '八关全过！' : '顺利过关！') : '还差 ' + (current.target - state.score) + ' 元'
+  const extras = [round.current.loadout.gear && '快卷轴', round.current.loadout.ore && '选矿册',
+    round.current.loadout.glass && '放大镜'].filter(Boolean).join(' · ')
+  const feedback = state.paused ? '计时已暂停。' : finished ? summary :
+    state.met && state.seconds ? final ? '已达标！继续捞，争取更高收入。' : '已达标！继续捞，钱能留到下关。' :
+    state.canBlast && round.current.held?.rock ? '按 ↑ 或点炸药，丢掉这块石头。' :
+    state.phase === 'aim' && round.current.miss ? '空钩了，换个时机再试一次。' :
+    hint(state.phase, state.shots, state.seconds)
   return <div className="tide">
     <div className="tide-game">
       <div className="tide-top">
@@ -151,7 +182,7 @@ export default function LowTide({ inStudio = false }: { inStudio?: boolean }) {
             }}>{muted ? <VolumeX/> : <Volume2/>}</button>
           <button type="button" aria-label={state.paused ? '继续' : '暂停'} title="暂停或继续 (P)"
             disabled={finished} onClick={togglePause}>{state.paused ? <Play/> : <Pause/>}</button>
-          <button type="button" title="重来 (R)" aria-label="重来" onClick={() => start(state.level)}><RotateCcw/></button>
+          <button type="button" title="重来 (R)" aria-label="重来" onClick={retry}><RotateCcw/></button>
         </div>
       </div>
       <div className="tide-board">
@@ -165,27 +196,30 @@ export default function LowTide({ inStudio = false }: { inStudio?: boolean }) {
           <section className="tide-ticket" aria-live="polite">
             <span>{current.name}　/　{state.paused ? '已暂停' : won ? '过关' : '时间到'}</span>
             <h2>{state.paused ? '歇一会儿' : summary}</h2>
-            <p>得分 <strong>{state.score}</strong>　目标 {current.target}</p>
-            <p>{state.paused ? '剩余 ' + state.seconds + ' 秒' : won ?
-              '用时 ' + round.current.elapsed.toFixed(1) + ' 秒　最快 ' + record.toFixed(1) + ' 秒' :
-              '出钩 ' + state.shots + ' 次　捞回 ' + state.landed + ' 件'}</p>
+            <p>余额 <strong>{state.score}</strong>　目标 {current.target}</p>
+            <p>本关赚了 {state.earned} 元　{state.paused ? '剩余 ' + state.seconds + ' 秒' :
+              '捞回 ' + state.landed + ' 件'}</p>
             <div>
               {state.paused || won ? <>
-                <button onClick={() => start(state.level)}>重试本关</button>
-                <button className="tide-primary" onClick={state.paused ? togglePause : () => start(final ? 0 : state.level + 1)}>
-                  {state.paused ? '继续' : final ? '从头再玩' : '下一关'} <ArrowRight/>
+                <button onClick={retry}>重试本关</button>
+                <button className="tide-primary" onClick={state.paused ? togglePause : advance}>
+                  {state.paused ? '继续' : final ? '从头再玩' : '去小卖部'} <ArrowRight/>
                 </button>
-              </> : <button className="tide-primary" onClick={() => start(state.level)}><RotateCcw/>再来一次</button>}
+              </> : <>
+                {previous.current && <button onClick={() => setStop(previous.current)}>重选道具</button>}
+                <button className="tide-primary" onClick={retry}><RotateCcw/>再来一次</button>
+              </>}
             </div>
           </section>
         </div>}
       </div>
       <div className="tide-controls">
         <div>
-          <p>{state.paused ? '计时已暂停。' : finished ? summary :
-            state.phase === 'aim' && round.current.miss ? '空钩了，换个时机再试一次。' : hint(state.phase, state.shots, state.seconds)}</p>
-          <small>{record ? '本关最快 ' + record.toFixed(1) + ' 秒' : '抓金块，避开石头'}<span> · 点画面或按空格、↓ 出钩</span></small>
+          <p className={state.met ? 'tide-met' : undefined}>{feedback}</p>
+          <small>{extras || (record ? '本关最高收入 ' + record + ' 元' : '抓金块，避开石头')}<span> · 点画面或按空格、↓ 出钩</span></small>
         </div>
+        {state.powder > 0 && <button className="tide-powder" disabled={!state.canBlast}
+          title="炸掉钩上的物品 (↑)" onClick={blast}>炸药 ×{state.powder}</button>}
         <button className="tide-primary" disabled={unavailable}
           onPointerDown={e => { if (e.isPrimary && e.button === 0) { e.preventDefault(); fire() } }}
           onClick={e => { if (e.detail === 0) fire() }}>
@@ -193,5 +227,9 @@ export default function LowTide({ inStudio = false }: { inStudio?: boolean }) {
         </button>
       </div>
     </div>
+    {stop && <Shop {...stop} depart={loadout => {
+      previous.current = stop
+      start(stop.index, loadout)
+    }}/>}
   </div>
 }

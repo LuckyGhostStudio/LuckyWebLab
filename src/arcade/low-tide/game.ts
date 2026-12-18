@@ -1,3 +1,5 @@
+import type { Loadout, Offer } from './supplies'
+
 // Logical coordinates follow the 4:3 E concept. Both the sweep and the art
 // share this pivot. Distances below are measured to the claw's hinge.
 export const width = 1448, height = 1086
@@ -11,6 +13,8 @@ const weights = {
   large: { radius: 118, points: 380, speed: 216 },
   rock:  { radius: 45, points: 10, speed: 207 },
   slab:  { radius: 64, points: 15, speed: 173 },
+  gem:   { radius: 31, points: 285, speed: 645 },
+  bag:   { radius: 36, points: 0, speed: 395 },
 }
 type Kind = keyof typeof weights
 export type Piece = {
@@ -34,7 +38,7 @@ export const stages: Stage[] = [
     ],
   },
   {
-    name: '碎石滩', target: 900, seconds: 30, period: 4.15,
+    name: '碎石滩', target: 1900, seconds: 30, period: 4.15,
     pieces: [
       ['small', 155, 557], ['gold', 321, 901], ['chip', 434, 481],
       ['large', 795, 962], ['small', 714, 613], ['chip', 541, 714],
@@ -45,7 +49,7 @@ export const stages: Stage[] = [
     ],
   },
   {
-    name: '落日湾', target: 1240, seconds: 27, period: 4.0,
+    name: '落日湾', target: 3310, seconds: 27, period: 4.0,
     pieces: [
       ['large', 232, 932], ['large', 1262, 942], ['gold', 650, 816],
       ['small', 229, 492], ['chip', 382, 660], ['small', 560, 533],
@@ -56,10 +60,83 @@ export const stages: Stage[] = [
       ['rock', 607, 992], ['rock', 911, 794],
     ],
   },
+  {
+    name: '白石坡', target: 4590, seconds: 27, period: 4.1,
+    pieces: [
+      ['gold', 290, 460], ['chip', 550, 427], ['bag', 725, 520],
+      ['small', 1062, 446], ['gold', 1336, 553], ['small', 384, 677],
+      ['large', 718, 934], ['gold', 1038, 765], ['large', 232, 940],
+      ['gem', 894, 670], ['gem', 1278, 914], ['small', 442, 861],
+      ['slab', 186, 633], ['rock', 484, 591], ['rock', 851, 448],
+      ['rock', 640, 663], ['rock', 573, 774], ['slab', 1196, 653],
+      ['rock', 945, 966], ['rock', 1130, 949],
+    ],
+  },
+  {
+    name: '双子礁', target: 6020, seconds: 26, period: 3.95,
+    pieces: [
+      ['gold', 185, 525], ['gold', 1154, 466], ['small', 400, 540],
+      ['gem', 530, 710], ['gem', 757, 694], ['bag', 1069, 700],
+      ['large', 368, 938], ['large', 981, 959], ['gold', 1337, 748],
+      ['chip', 636, 838], ['gold', 131, 802], ['small', 1204, 944],
+      ['rock', 636, 459], ['rock', 846, 570], ['rock', 473, 532],
+      ['slab', 290, 700], ['slab', 935, 717], ['rock', 1108, 578],
+      ['rock', 558, 975], ['rock', 788, 951], ['rock', 1338, 991],
+    ],
+  },
+  {
+    name: '旧灯塔', target: 7480, seconds: 27, period: 3.95,
+    pieces: [
+      ['small', 267, 488], ['chip', 447, 546], ['bag', 581, 542],
+      ['gem', 952, 450], ['gold', 1236, 568], ['gem', 301, 711],
+      ['small', 675, 748], ['gold', 859, 642], ['small', 1142, 812],
+      ['large', 167, 955], ['gold', 483, 956], ['large', 780, 964],
+      ['gem', 1314, 970], ['rock', 376, 434], ['slab', 146, 642],
+      ['rock', 747, 439], ['slab', 1002, 694], ['rock', 494, 746],
+      ['rock', 388, 813], ['rock', 1320, 742], ['rock', 1090, 546],
+      ['rock', 1003, 965],
+    ],
+  },
+  {
+    name: '金砂岬', target: 9030, seconds: 27, period: 3.9,
+    pieces: [
+      ['gem', 179, 489], ['small', 539, 426], ['small', 785, 472],
+      ['bag', 987, 546], ['gem', 1218, 490], ['gold', 408, 652],
+      ['gold', 647, 696], ['gold', 945, 830], ['gold', 1320, 707],
+      ['large', 274, 950], ['gem', 523, 912], ['large', 1178, 979],
+      ['small', 770, 958], ['slab', 316, 550], ['rock', 660, 540],
+      ['rock', 1110, 473], ['slab', 201, 721], ['rock', 517, 638],
+      ['slab', 825, 711], ['rock', 1136, 664], ['rock', 1325, 868],
+      ['rock', 651, 894], ['rock', 404, 802],
+    ],
+  },
+  {
+    name: '远帆岛', target: 10680, seconds: 28, period: 3.85,
+    pieces: [
+      ['gold', 190, 492], ['gem', 394, 490], ['bag', 673, 478],
+      ['gem', 995, 441], ['gold', 1327, 525], ['small', 570, 638],
+      ['small', 849, 554], ['gold', 275, 756], ['gem', 679, 807],
+      ['large', 1043, 752], ['large', 453, 962], ['large', 1289, 963],
+      ['gold', 800, 979], ['rock', 335, 616], ['rock', 500, 447],
+      ['rock', 166, 659], ['rock', 1151, 553], ['rock', 1227, 709],
+      ['slab', 771, 687], ['slab', 456, 779], ['rock', 174, 956],
+      ['rock', 953, 942], ['rock', 1086, 939],
+    ],
+  },
 ]
 
+export function shopAfter(index: number, cash: number, powder: number): Offer {
+  const next = stages[index + 1]
+  const gems = next.pieces.some(([kind]) => kind === 'gem')
+  return {
+    wallet: { cash, powder }, target: next.target,
+    reserve: stages[index].target - 150,
+    items: gems ? ['powder', 'gear', 'ore', 'glass'] : ['powder', 'gear', 'ore'],
+  }
+}
+
 export type Phase = 'aim' | 'out' | 'grip' | 'reel' | 'reset' | 'won' | 'lost'
-export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'won' | 'lost' | 'crank'
+export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'won' | 'lost' | 'crank' | 'blast' | 'goal'
 
 // Find the first contact along the ray. Even at low refresh rates, a claw
 // cannot tunnel through a small target. The middle of the mouth has a small
@@ -90,7 +167,8 @@ export class Round {
   readonly stage: Stage
   readonly pieces: Piece[]
   phase: Phase = 'aim'
-  score = 0
+  score: number
+  powder: number
   throws = 0
   landed = 0
   elapsed = 0
@@ -100,29 +178,47 @@ export class Round {
   held?: Piece
   reward?: { at: number; points: number; rock: boolean }
   miss?: { at: number; angle: number; distance: number }
+  blast?: { at: number; x: number; y: number }
   private sweep = .42
   private destination = 0
   private next?: Piece
   private phaseStart = 0
   private crankTime = 0
+  private fraction = 0
 
-  constructor(readonly index: number, private cue: (sound: Cue) => void = () => {}) {
+  constructor(readonly index: number, private cue: (sound: Cue) => void = () => {},
+    readonly loadout: Loadout = { cash: 0, powder: 0 }) {
     this.stage = stages[index]
-    this.pieces = this.stage.pieces.map(([kind, x, y]) => ({
-      kind, x, y, rock: kind === 'rock' || kind === 'slab', ...weights[kind],
-    }))
+    this.score = loadout.cash
+    this.powder = loadout.powder
+    this.pieces = this.stage.pieces.map(([kind, x, y]) => {
+      const rock = kind === 'rock' || kind === 'slab'
+      let { points, speed, radius } = weights[kind]
+      if (rock && loadout.ore) points += 95
+      if (kind === 'gem' && loadout.glass) points += 135
+      if (kind === 'bag') points = [85, 175, 245][(x + y + index) % 3]
+      if (loadout.gear) speed *= 1.4
+      return { x, y, kind, rock, points, speed, radius }
+    })
   }
 
   get angle() {
     const t = Math.sin(this.sweep)
     return .05 + 1.12 * (.8 * t + .2 * t ** 3)
   }
-  get remaining() { return Math.max(0, this.stage.seconds - this.elapsed) }
+  get remaining() {
+    const left = this.stage.seconds - this.elapsed
+    return left < 1e-8 ? 0 : left
+  }
   get done() { return this.phase === 'won' || this.phase === 'lost' }
+  get qualified() { return this.score >= this.stage.target }
+  get canBlast() {
+    return !this.paused && this.powder > 0 && !!this.held && (this.phase === 'grip' || this.phase === 'reel')
+  }
   get age() { return this.time - this.phaseStart }
   get grip() {
     if (this.phase === 'grip') return Math.min(1, this.age / (this.held ? .14 : .08))
-    if (this.phase === 'reel') return this.held ? 1 : Math.min(1, (this.length - rest) / 160)
+    if (this.phase === 'reel') return this.held ? 1 : Math.max(0, Math.min(1, (this.length - rest) / 160))
     return 0
   }
 
@@ -141,14 +237,26 @@ export class Round {
     this.cue('cast')
   }
 
+  detonate() {
+    if (!this.canBlast) return
+    this.powder--
+    this.blast = {
+      at: this.time, x: pivot.x + (this.length + reach) * Math.sin(this.angle),
+      y: pivot.y + (this.length + reach) * Math.cos(this.angle),
+    }
+    this.held = undefined
+    this.enter('reel')
+    this.cue('blast')
+  }
+
   advance(seconds: number) {
     if (this.paused || this.done || seconds <= 0) return
-    // Bound state transitions to 1/120 s. Wall time, not frame count, drives play.
-    while (seconds > 0 && !this.done) {
-      const dt = Math.min(seconds, 1 / 120)
-      this.step(dt)
-      seconds -= dt
-    }
+    // Carry sub-frame time over so identical casts resolve the same way
+    // at 30 Hz and 120 Hz, even across a grip or reel transition.
+    this.fraction += seconds * 240
+    const ticks = Math.floor(this.fraction + 1e-9)
+    this.fraction -= ticks
+    for (let i = 0; i < ticks && !this.done; i++) this.step(1 / 240)
   }
 
   private step(dt: number) {
@@ -189,10 +297,12 @@ export class Round {
         }
         if (this.length === end) {
           if (this.held) {
+            const met = this.qualified
             this.score += this.held.points
             this.landed++
             this.reward = { at: this.time, points: this.held.points, rock: this.held.rock }
-            if (!this.held.rock) this.cue('cash')
+            if (!met && this.qualified) this.cue('goal')
+            else if (!this.held.rock) this.cue('cash')
             this.held = undefined
             this.enter('reset')
           } else {
@@ -208,8 +318,8 @@ export class Round {
     }
     // Honor the last shot even if time expires while it is still returning.
     if (this.phase === 'aim' || this.phase === 'reset') {
-      if (this.score >= this.stage.target || this.remaining === 0) {
-        const result = this.score >= this.stage.target ? 'won' : 'lost'
+      if (this.remaining === 0) {
+        const result = this.qualified ? 'won' : 'lost'
         this.enter(result)
         this.cue(result)
       }
