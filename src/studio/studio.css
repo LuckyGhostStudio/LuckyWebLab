@@ -445,3 +445,7 @@ select, .code {
   .arcade-trail { height: 36px; font-size: 14px }
   .arcade-trail h1 { font-size: 16px }
 }
+@media (max-width: 670px) and (orientation: portrait) {
+  main:has(.arcade-play) { display: grid; align-items: center }
+  #root:has(.arcade-play) footer { margin-top: 0 }
+}

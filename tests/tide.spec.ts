@@ -333,6 +333,8 @@ test('站点弹窗独占按键，关闭后继续本局，不会误发一钩', as
   await expect(page.getByRole('dialog', { name: '暂停' })).toBeVisible()
   await page.getByRole('button', { name: '继续' }).click()
   await expect(page.locator('canvas')).toBeFocused()
+  await page.getByRole('link', { name: '返回童年游戏厅' }).click()
+  await expect(page.getByText('对比三张概念图')).toBeVisible()
 })
 
 test('完整八关走同一入口，商店按货单陈列，末关直接重新开始', async ({ page }) => {

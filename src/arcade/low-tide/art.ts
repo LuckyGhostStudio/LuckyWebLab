@@ -1,4 +1,4 @@
-import { height, pivot, width, type Piece, type Round } from './game'
+import { height, pivot, rest, width, type Piece, type Round } from './game'
 import { drawing } from './ink'
 import girlUrl from './art/girl.webp'
 
@@ -128,7 +128,7 @@ function winch(c: Ctx, reel: number) {
 function girl(c: Ctx, r: Round) {
   const hauling = r.phase === 'reel' && r.held
   const heavy = hauling && r.held!.speed < 300
-  const spin = (193 - r.length) / 28
+  const spin = (rest - r.length) / 28
   const turn = spin - 1.64
   const handX = 504 + 12 * Math.cos(turn), handY = 181 + 21 * Math.sin(turn)
   const elbowX = 464 + (handX - 503) * .48, elbowY = 194 + (handY - 160) * .29
@@ -203,13 +203,13 @@ function item(c: Ctx, p: Piece, x = p.x, y = p.y, scale = 1) {
   c.restore()
 }
 
-function hook(c: Ctx, r: Round) {
+function hook(c: Ctx, r: Round, compact: boolean) {
   const dx = Math.sin(r.angle), dy = Math.cos(r.angle)
   const x = pivot.x + dx * r.length, y = pivot.y + dy * r.length
   const fold = r.grip
   const size = Math.min(1, r.length / 120)
   if (size < .01) return
-  line(c, pivot.x, pivot.y, x, y, 2.55)
+  line(c, pivot.x, pivot.y, x, y, compact ? 4.2 : 2.55)
   const p = r.held
   // Close around the actual contact point before bringing the load in line.
   if (p) {
@@ -226,7 +226,7 @@ function hook(c: Ctx, r: Round) {
     const gap = p ? Math.min(p.radius * .96 + 5, 78) : 6
     c.scale(sign * (1 + fold * (gap / 30 - 1)), 1 + fold * ((p?.radius ?? 24) - 28) / 115)
     c.rotate(fold * (p ? .075 : .26))
-    path(c, 'M-2 3Q31 3 35 29Q38 43 29 58Q31 26 6 20L-2 16Z', '#b8bab9', 3.15)
+    path(c, 'M-2 3Q31 3 35 29Q38 43 29 58Q31 26 6 20L-2 16Z', '#b8bab9', compact ? 4.2 : 3.15)
     c.restore()
   }
   dot(c, 0, 5, 12, 12, '#b1afaa', 3.4)
@@ -300,7 +300,7 @@ export function paint(c: Ctx, r: Round, compact: boolean) {
   pier(c, gullOffset)
   gull(c, r, gullOffset)
   for (const p of r.pieces) item(c, p)
-  hook(c, r)
+  hook(c, r, compact)
   if (r.blast && r.time - r.blast.at < .36) {
     const f = (r.time - r.blast.at) / .36
     c.save()

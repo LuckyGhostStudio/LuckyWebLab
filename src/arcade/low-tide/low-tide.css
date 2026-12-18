@@ -168,7 +168,7 @@
   background: url('./art/tickets.webp') 0 0 / 300% 100%;
   container-type: inline-size;
 }
-.tide-ticket.won { background-position: 50% 0 }
+.tide-ticket.won { background-position: 50% 0; clip-path: inset(0 1.5%) }
 .tide-ticket.lost { background-position: 100% 0 }
 .tide-total { position: absolute; left: 52%; top: 68.85%; font-size: 6.95cqw }
 .tide-ticket .tide-accept { position: absolute; inset: 74.2% 18% auto; height: 11.8%; border-radius: 35% }
@@ -193,8 +193,8 @@
 }
 @media (prefers-reduced-motion: reduce) { .tide-blink { animation: none } }
 @container (max-width: 600px) {
-  .tide-shelf .tide-goods { font-size: 3.05cqw }
-  .tide-how { height: 13%; top: 81.4% }
+  .tide-shelf .tide-goods { font-size: 3.25cqw }
+  .tide-how { height: 13%; top: 81.4%; width: 16%; left: 70% }
   .tide-balances { font-size: 3.2cqw; left: 1.5%; top: .7% }
   .tide-balances .tide-symbol { width: 7.8cqw }
   .tide-time { right: max(40px, 8%); top: 1.4%; font-size: 3.6cqw }

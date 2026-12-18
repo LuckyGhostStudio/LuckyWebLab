@@ -20,8 +20,12 @@ LuckyWebLab 提供作品入口。每件作品都要能单独启动，保留正�
 
 《退潮以后》也可用 `npm run offline:tide` 单独导出到 `offline/LowTide.html`。游戏自带图标、WebP 素材、画布绘制和合成音效。工作室负责页头、标题和返回链接。独立入口没有路由参数或站点资源依赖。重新打包美术的方法见[定稿目录](design/README.md)。
 
+### 开发分支试玩包
+
+[Low Tide playtest](../.github/workflows/low-tide.yml) 只在 `studio-paper` 的游戏、站内承载和相关检查发生改动时运行。提交使用 `[CF-Pages-Skip]` 前缀可跳过 Cloudflare 部署并保留测试。工作流不发布网站，检查构建、全套 Playwright、独立作品与断网打开本地文件后，把 `LowTide.html` 和 `LuckyWebLab-Studio.html` 放到同一份试玩 ZIP 中，保留 30 天。解压后可任取一个 HTML 打开，过期后仍可用仓库脚本重新导出。
+
 ## 每次新增或变更作品
 
 - 同时接好独立入口和网站入口。游戏的标题、控制、暂停、结算和商店都由作品自己负责。站内若用弹层，限定在作品区域，确保用户随时能返回。独立页不能留下通向空路由的按钮。
-- 用 `npm run test:works` 重建后逐份检查。[离线检查](../scripts/check-works.mjs)为每一份 HTML 新建断网 Chromium 上下文，仅载入该文件的内容，执行代表性操作，检查异常与额外请求。云端 Chromium 受管理策略限制，不能直接打开 file URL。此测试不代替双击体验、真机触摸、系统保存权限或 Windows 桌面测试。
+- 用 `npm run test:works` 重建后逐份检查。[离线检查](../scripts/check-works.mjs)为每一份 HTML 新建断网 Chromium 上下文，仅载入该文件的内容，执行代表性操作，检查异常与额外请求。有些受管理的浏览器会禁止打开 file URL，因此脚本使用页面内容测试。GitHub Actions 另用文件路径检查两份试玩导出。此测试不代替双击体验、真机触摸、系统保存权限或 Windows 桌面测试。
 - 站内再跑 `npm run build` 和 `npm test`，检查桌面与手机、站点返回、路由切换、输入焦点、定时器与音频清理。正式目录仍只构建当前公开的内容。

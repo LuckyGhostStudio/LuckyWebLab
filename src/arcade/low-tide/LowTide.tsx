@@ -98,21 +98,25 @@ export default function LowTide() {
   function key(e: KeyboardEvent<HTMLDivElement>) {
     if (e.metaKey || e.ctrlKey || e.altKey || e.nativeEvent.isComposing) return
     const target = e.target as HTMLElement
-    if (!stop && (menu === 'title' || (!menu && ticket)) && target.hasAttribute('data-entry') &&
-      (e.code === 'Enter' || e.code === 'Space')) {
-      e.preventDefault()
+    if (stop) return
+    if (menu === 'help') {
+      if (e.code === 'Escape') setMenu('title')
+      return
+    }
+    if (menu === 'title') {
+      if (target.hasAttribute('data-entry') && (e.code === 'Enter' || e.code === 'Space')) {
+        e.preventDefault()
+        if (!e.repeat) start(0)
+      }
+      return
+    }
+    if (ticket && e.code === 'Enter' && target.hasAttribute('data-entry')) {
       if (!e.repeat) {
-        if (menu) start(0)
-        else if (state.paused) togglePause()
+        if (state.paused) togglePause()
         else advance()
       }
       return
     }
-    if (menu) {
-      if (menu === 'help' && e.code === 'Escape') setMenu('title')
-      return
-    }
-    if (stop) return
     if (e.code === 'Space' && target.closest('button')) {
       if (e.repeat) e.preventDefault()
       return
@@ -128,6 +132,8 @@ export default function LowTide() {
   }
 
   useLayoutEffect(() => {
+    const focused = document.activeElement
+    if (scene === 'pause' && focused && focused !== document.body && !root.current?.contains(focused)) return
     const entry = root.current?.querySelector<HTMLElement>('[data-entry]')
     entry?.focus({ preventScroll: true })
   }, [scene])

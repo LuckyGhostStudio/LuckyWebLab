@@ -8,7 +8,7 @@ on:
       - 'src/studio/studio.css'
       - 'tide.html'
       - 'tests/tide.spec.ts'
-      - 'scripts/*works.mjs'
+      - 'scripts/check-works.mjs'
       - 'scripts/offline.mjs'
       - '.github/workflows/low-tide.yml'
 
@@ -29,75 +29,42 @@ jobs:
       - run: npm ci
       - run: npx playwright install chromium --with-deps
       - run: npm run build
-      - run: npm run offline:tide
-      - run: npm run offline:studio
-      - name: Inspect offline scenes in Chromium
-        run: |
-          node --input-type=module <<'JS'
-          import { chromium } from '@playwright/test'
-          import { readFile } from 'node:fs/promises'
-          const browser = await chromium.launch()
-          const p = await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,offline:true,reducedMotion:'reduce'})
-          p.setDefaultTimeout(5000)
-          p.on('pageerror', e=>console.error(e.message))
-          await p.clock.install({time:new Date(2026,6,1,12)})
-          await p.clock.pauseAt(new Date(2026,6,1,12,1))
-          async function shot(name) {
-            await p.waitForTimeout(180)
-            const data = (await p.screenshot({type:'jpeg',quality:88})).toString('base64')
-            console.log('::group::'+name)
-            for (const part of data.match(/.{1,3500}/g)) console.log('preview '+name+' '+part)
-            console.log('::endgroup::')
-          }
-          await p.setContent(await readFile('offline/LuckyWebLab-Studio.html','utf8'))
-          await p.evaluate(()=>location.hash='/arcade/low-tide')
-          await p.waitForSelector('.tide-start')
-          await shot('title')
-          await p.tap('.tide-how')
-          await shot('help')
-          await p.keyboard.press('Escape')
-          await p.tap('.tide-start')
-          await p.clock.fastForward(16)
-          await shot('play')
-          let last=0
-          for(const f of [35,232,340,630]){
-            await p.clock.fastForward((f-last)*16)
-            await p.keyboard.press('Space')
-            last=f
-          }
-          await p.clock.fastForward(30000)
-          await shot('won')
-          await p.keyboard.press('Space')
-          await shot('shop')
-          await p.click('.tide-goods.powder')
-          await shot('selected')
-          await p.tap('.tide-depart')
-          await p.setViewportSize({width:844,height:390})
-          await p.clock.fastForward(16)
-          await p.keyboard.press('Space')
-          await p.clock.fastForward(750)
-          await shot('wide')
-          await p.keyboard.press('p')
-          await shot('pause')
-          await p.keyboard.press('p')
-          await p.clock.fastForward(16)
-          await p.clock.fastForward(38000)
-          await shot('lost')
-          await p.setViewportSize({width:1440,height:1020})
-          await shot('large')
-          await p.click('.tide-options button:last-child')
-          await shot('desktop')
-          await browser.close()
-          JS
-      - run: npm test -- tests/tide.spec.ts tests/studio.spec.ts
-        if: always()
+      - run: npm test
       - run: npm run test:works
-        if: always()
+      - run: npm run offline:studio
+      - name: Open both single-file exports from disk with networking disabled
+        run: |
+          mkdir playtest
+          cp offline/works/LowTide.html offline/LuckyWebLab-Studio.html playtest/
+          node --input-type=module <<'JS'
+          import { chromium, expect } from '@playwright/test'
+          import { pathToFileURL } from 'node:url'
+          const browser = await chromium.launch()
+          try {
+            for (const file of ['LowTide', 'LuckyWebLab-Studio']) {
+              const page = await browser.newPage({ offline: true })
+              const url = pathToFileURL('playtest/' + file + '.html').href
+              const errors = []
+              page.on('pageerror', error => errors.push(error.message))
+              page.on('request', r => {
+                if (/^(?:https?|file):/.test(r.url()) && r.url().split('#')[0] !== url) errors.push(r.url())
+              })
+              await page.goto(url + (file === 'LowTide' ? '' : '#/arcade/low-tide'))
+              await page.getByRole('button', { name: '开始游戏' }).click()
+              await page.keyboard.press('Space')
+              await page.keyboard.press('p')
+              await expect(page.getByRole('dialog', { name: '暂停' })).toBeVisible()
+              await expect(page.getByRole('link', { name: '返回童年游戏厅' })).toHaveCount(file === 'LowTide' ? 0 : 1)
+              expect(errors).toEqual([])
+              await page.close()
+            }
+          } finally {
+            await browser.close()
+          }
+          JS
       - uses: actions/upload-artifact@v6
         with:
           name: LowTide-playtest
-          path: |
-            offline/LowTide.html
-            offline/LuckyWebLab-Studio.html
-          retention-days: 14
+          path: playtest/*.html
+          retention-days: 30
           if-no-files-found: error
