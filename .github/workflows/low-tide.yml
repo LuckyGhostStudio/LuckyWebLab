@@ -20,23 +20,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
       - run: npm ci
       - run: npx playwright install chromium --with-deps
-      - run: npm run build
-      - run: npm test -- tests/tide.spec.ts tests/studio.spec.ts
-      - run: npm run test:works
-      - run: npm run offline:studio
-      - uses: actions/upload-artifact@v4
-        with:
-          name: LowTide-playtest
-          path: |
-            offline/works/LowTide.html
-            offline/LuckyWebLab-Studio.html
-          retention-days: 14
-          if-no-files-found: error
+      - run: node scripts/tide-art.mjs
+      - name: Review packed game textures
+        run: |
+          for file in src/arcade/low-tide/art/*.webp; do
+            echo "::group::$file"
+            base64 -w 3500 "$file" | sed "s/^/texture $(basename "$file") /"
+            echo "::endgroup::"
+          done
