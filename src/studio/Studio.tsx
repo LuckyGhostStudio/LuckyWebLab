@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { warmTitle } from '../arcade/low-tide/assets'
 import LowTide from '../arcade/low-tide/LowTide'
 import {
   ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronRight, CircleHelp, Dices,
@@ -67,6 +68,18 @@ function Header({ section }: { section: string }) {
 }
 
 function Home() {
+  const game = useRef<HTMLAnchorElement>(null)
+  useEffect(() => {
+    if (!game.current || !window.IntersectionObserver) return
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        warmTitle()
+        observer.disconnect()
+      }
+    })
+    observer.observe(game.current)
+    return () => observer.disconnect()
+  }, [])
   function surprise() {
     const paths = ['arcade/low-tide', 'wallpapers', 'lab', 'tools']
     location.hash = '/' + paths[Math.floor(Math.random() * paths.length)]
@@ -92,7 +105,8 @@ function Home() {
       </div>
       <div className="shelf-title"><Sparkles aria-hidden="true"/><h2>最近上新</h2><i/></div>
       <section aria-label="最近上新" className="shelf">
-        <a href="#/arcade/low-tide" className="feature arcade">
+        <a ref={game} href="#/arcade/low-tide" className="feature arcade"
+          onFocus={warmTitle} onPointerDown={warmTitle}>
           <div><img src={shortlist[0].image} loading="lazy" alt="女孩在木栈桥上转动绞盘"/>
             <span><Gamepad2/>八关试玩</span></div>
           <aside><div><h3>退潮以后</h3><p>看准了再出钩，别把石头捞上来。</p></div><ArrowUpRight/></aside>

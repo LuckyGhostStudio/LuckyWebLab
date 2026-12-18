@@ -23,6 +23,12 @@
 - 开场木牌和「怎么玩」可单独点按。游戏中人物主体取自 02，绞盘、手臂、海鸥、绳钩和物品由 Canvas 绘制。保留 1448 × 1086 逻辑坐标，等比例缩小场地，左右延伸背景，底部留 106 个设计像素给操作木条，窄屏加高木条并放大按钮。这样原关卡的角度与距离不变，最下方的矿物也不会被木条遮住。
 - 03 拆出独立商品，数字由游戏实时绘制，04 按状态单独取纸签。站点参考 05 和 06，保留真实导航，站内图没有打入独立版。
 
+### 试玩界面的字形与图层
+
+- 按首轮试玩反馈，04 的背景只用于看稿。游戏把纸签叠在当前场景上，去除原图外沿的天蓝色，保留插画和状态题字。纸签留白承载实际按钮，笔刷、带钉木条和说明纸见 [Paper.tsx](../../src/arcade/low-tide/Paper.tsx)。商品和价签分别绘制，只有商品悬浮抬起。
+- 开场木牌与「怎么玩」来自 01。说明、商品提示、纸签按钮和开局关名使用 [小赖字体 Xiaolai Regular v3.126](https://github.com/lxgw/kose-font/releases/tag/v3.126) 的 WOFF2 字符子集。[SIL OFL 1.1 许可](../../src/arcade/low-tide/art/OFL.txt)随开发站、工作室及游戏单文件分发。数字轮廓见 [numerals.ts](../../src/arcade/low-tide/numerals.ts)。
+- 修改文案后，准备 Python、fonttools、brotli 和上述版本 Xiaolai-Regular.ttf，运行 `python scripts/tide-font.py /path/to/Xiaolai-Regular.ttf`，提交更新的子集。常规构建无需下载字体。屏幕检查包括「怎么玩」、两种失败操作、末关重开及小卖部各件商品的说明。
+
 ## 游戏选型与线条
 
 - [首轮 A 怀旧手绘](origins/Taojin-A.png) · [B 现代动画](origins/Taojin-B.png) · [C 微缩世界](origins/Taojin-C.png) · [D 西部绘本](origins/Taojin-D.png)

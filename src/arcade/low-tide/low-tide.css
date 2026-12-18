@@ -1,3 +1,8 @@
+@font-face {
+  font-family: 'Tide Hand';
+  src: url('./art/xiaolai.woff2?inline') format('woff2');
+  font-display: block;
+}
 .tide-standalone {
   min-height: 100vh;
   min-height: 100dvh;
@@ -12,9 +17,11 @@
   overflow: hidden;
   aspect-ratio: 4/3;
   container-type: inline-size;
-  background: #aad7fa;
-  color: #1b1917;
-  font: 600 16px/1.4 KaiTi, STKaiti, 'Kaiti SC', 'Microsoft YaHei', sans-serif;
+  background: #f9efde;
+  color: #231f1b;
+  font: 400 16px/1.4 'Tide Hand', sans-serif;
+  font-synthesis: none;
+  -webkit-text-stroke: .014em;
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -33,7 +40,7 @@
   touch-action: manipulation;
 }
 .tide-board button:disabled { cursor: default }
-.tide-board button:focus-visible { outline: 3px solid #145581; outline-offset: -2px }
+.tide-board button:focus-visible { outline: max(2px, .22cqw) dashed #683912; outline-offset: -1px }
 .tide-board [tabindex="-1"]:focus { outline: none }
 .tide-board svg { display: block; pointer-events: none; overflow: hidden }
 .tide-symbol { width: 100% }
@@ -50,7 +57,6 @@
   inset: 0;
   background-size: 100% 100%;
 }
-.tide-title { background-image: url('./art/title.webp') }
 .tide-blink { width: 100%; opacity: 0; animation: tide-eyes 5.8s steps(1) infinite }
 @keyframes tide-eyes { 52%, 97% { opacity: 1 } 54.5%, 99.5% { opacity: 0 } }
 .tide-title button, .tide-sound, .tide-pause { position: absolute }
@@ -64,21 +70,17 @@
 .tide-instructions {
   display: grid;
   place-items: center;
-  background: #a6d4fa url('./art/title.webp') center / cover;
+  background-size: cover;
 }
 .tide-instructions::before { content: ''; position: absolute; inset: 0; background: #1e35495c }
 .tide-instructions > div {
-  position: relative;
-  width: 71%;
-  padding: 3.5cqw 5cqw;
-  background: #f9eddd;
-  border-radius: 5% 3% 5% 4% / 4% 6% 3% 5%;
-  border: max(1.5px, .25cqw) solid;
-  font-size: 2.45cqw;
+  position: relative; isolation: isolate;
+  width: 72%; padding: 3.2cqw 5cqw; font-size: 2.72cqw;
 }
-.tide-instructions h2 { text-align: center; font: inherit; font-size: 4.4cqw; margin: 0 }
-.tide-instructions p { margin: 1.6cqw 0 }
-.tide-instructions button { margin: 0 auto; background: #ffd45b; padding: .5cqw 5cqw; border-radius: 45%; font-size: 3.3cqw }
+.tide-instructions h2 { width: 16cqw; margin: 0 auto }
+.tide-instructions h2 svg { width: 100% }
+.tide-instructions p { margin: 1.35cqw 0 }
+.tide-instructions button { margin: 0 auto; width: 40%; height: 6.5cqw; font-size: 3.75cqw }
 
 /* The live board never shares hit space with the controls. */
 .tide-stage { background-color: #b7895e }
@@ -109,20 +111,19 @@
 .tide-controls {
   position: absolute;
   inset: 90.24% 0 0;
-  background: url('./art/rail.webp') center / 100% 100%;
+  background-size: 100% 100%;
 }
 .tide-controls button { position: absolute; top: 0; bottom: 0 }
 .tide-controls .tide-cast { right: 6.2%; width: 13.26%; min-height: 100% }
 .tide-cast .tide-symbol { clip-path: ellipse(46.9% 47% at 50% 50%) }
 .tide-controls .tide-powder {
-  display: flex; gap: .36cqw; left: 6.8%; min-height: 100%; font: 500 2.9cqw/1 sans-serif;
+  display: flex; gap: .36cqw; left: 6.8%; min-height: 100%; font-size: 2.9cqw;
 }
 .tide-powder .tide-symbol { width: 6.63cqw; clip-path: polygon(0 72%, 7% 44%, 26% 25%, 74% 0, 100% 0, 100% 26%, 74% 26%, 90% 54%, 88% 69%, 28% 100%, 8% 95%) }
 .tide-controls button:disabled .tide-symbol { filter: saturate(.4) brightness(.9) }
 .tide-controls button:active:enabled .tide-symbol { scale: .96 }
 
 /* The counter, stock and checkout arrow all use the same illustration grid. */
-.tide-shop { background-image: url('./art/shop.webp') }
 .tide-wallet { left: 1.72%; top: .83%; font-size: 3.05cqw; gap: .65cqw }
 .tide-wallet .tide-symbol { width: 8.29cqw }
 .tide-shelf {
@@ -133,11 +134,13 @@
   justify-content: center;
 }
 .tide-shelf .tide-goods { position: relative; width: 25%; font-size: 2.9cqw }
-.tide-goods::before {
-  content: ''; position: absolute; inset: 0 -2.78%;
-  background: url('./art/goods.webp') var(--slot) 0 / 400% 100% no-repeat;
+.tide-item, .tide-tag {
+  position: absolute; inset: 0 -2.78%;
+  background: var(--slot) 0 / 400% 100% no-repeat;
   pointer-events: none;
 }
+.tide-item { clip-path: inset(0 0 37.2%) }
+.tide-tag { clip-path: inset(62.8% 0 0) }
 .tide-goods.powder { --slot: 0% }
 .tide-goods.gear { --slot: 33.33333% }
 .tide-goods.ore { --slot: 66.66667% }
@@ -147,69 +150,159 @@
 .tide-goods:disabled { filter: grayscale(.85); opacity: .68 }
 .tide-check { position: absolute; top: 58%; right: 12%; width: 23%; transform: rotate(-8deg) }
 .tide-detail {
-  position: absolute;
-  bottom: 3.5%; left: 7%; max-width: 65%; padding: .4cqw 1.5cqw;
-  background: #fcf1dc; border: .16cqw solid; border-radius: 6% 3% 5% 3%;
-  font-size: 2.35cqw;
+  position: absolute; isolation: isolate; bottom: 2.2%; left: 4%; max-width: 66%;
+  padding: .85cqw 2.2cqw; font-size: 2.55cqw; line-height: 1.38;
 }
+.tide-detail b { font-weight: inherit; -webkit-text-stroke: .017em; margin-right: .3em; color: #7b361c }
+.tide-depart svg { position: absolute; width: 21.4%; left: 66%; top: 27% }
 .tide-depart { position: absolute; left: 75.5%; width: 22.6%; top: 87.5%; height: 8.7% }
 
-/* One clipped sheet from 04-states at a time. */
-.tide-shade { display: grid; place-items: center; background: radial-gradient(ellipse at 42% 16%, #b7ddff, #9dcefb) }
-.tide-shade::before {
-  content: ''; position: absolute; top: 7.2%; width: 100%; height: 3.5%;
-  border-block: .17cqw solid;
-  background: url('./art/rail.webp') center / 110% 225%;
+/* The scenery stays frozen behind each pinned card. */
+.tide-stage[inert] :is(.tide-balances, .tide-time, .tide-pause, .tide-controls button) { visibility: hidden }
+.tide-stage[inert] { filter: blur(.39cqw); scale: 1.025 }
+.tide-shade {
+  display: grid; place-items: center;
+  background: #1e242f66;
 }
+.tide-shade.won { background: #48341f58 }
+.tide-shade.lost { background: #1e293b70 }
+.tide-board:has(.tide-shade.lost) .tide-stage { filter: blur(.39cqw) saturate(.63) }
+.tide-timber { position: absolute; top: 3.2%; width: 100%; height: 6.6% }
+.tide-shade .tide-sound { top: 11%; background: #fff3dcd9; border-radius: 48% 51% 46% 50% }
+.tide-shade .tide-sound svg { width: 80% }
 .tide-ticket {
   position: relative;
-  width: 38.8%;
+  width: 40%; top: -2.5%;
   aspect-ratio: 480/752;
-  background: url('./art/tickets.webp') 0 0 / 300% 100%;
+  background-size: 300% 100%;
   container-type: inline-size;
+  filter: drop-shadow(.25cqw .55cqw .15cqw #36221338);
 }
 .tide-ticket.won { background-position: 50% 0; clip-path: inset(0 1.5%) }
 .tide-ticket.lost { background-position: 100% 0 }
 .tide-total { position: absolute; left: 52%; top: 68.85%; font-size: 6.95cqw }
-.tide-ticket .tide-accept { position: absolute; inset: 74.2% 18% auto; height: 11.8%; border-radius: 35% }
-.tide-ticket.won .tide-accept { inset: 77% 16% auto }
-.tide-ticket.lost .tide-accept { inset: 75.5% 17% auto }
-.tide-again { font-size: 10cqw; line-height: 1.35; background: #ffd258; width: 89%; border-radius: 20% }
-.tide-options { position: absolute; inset: 86.5% 28% 4%; display: flex }
-.tide-options button { flex: 1 }
-.tide-options.two { inset-inline: 7%; background: #f8ecdd; font-size: 7.5cqw; border-radius: 25% }
-.tide-options.two button + button { position: relative }
-.tide-options.two button + button::before { content: ''; position: absolute; left: 0; height: 47%; border-left: .4cqw solid #b5a38c }
-
+.tide-ticket .tide-accept {
+  position: absolute; inset: 73.5% 17% auto; height: 12%;
+  font-size: 11.6cqw; line-height: 1; border-radius: 40%;
+}
+.tide-ticket.pause .tide-accept { inset: 73% 22% auto; font-size: 12.5cqw }
+.tide-ticket.won .tide-accept { top: 77% }
+.tide-options {
+  position: absolute; inset: 85.4% 26% 4.4%;
+  display: flex; font-size: 8.5cqw; line-height: 1;
+}
+.tide-options button { flex: 1; position: relative; white-space: nowrap }
+.tide-options.two { inset-inline: 7.5%; font-size: 7.65cqw }
+.tide-options button::after {
+  content: ''; position: absolute; top: 82%; left: 12%; width: 76%; height: 6%;
+  background: #b56a23; border-radius: 55% 30% 50% 40%; rotate: -2deg;
+  transform-origin: center; scale: 0 1;
+}
+.tide-controls .tide-times { width: .87em }
+.tide-paper {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: -1; filter: drop-shadow(0 .25cqw 0 #3d291728);
+}
+.tide-brush {
+  position: relative; isolation: isolate; width: 100%; height: 100%;
+  display: grid; place-items: center; line-height: 1.05;
+  -webkit-text-stroke: 0;
+}
+.tide-brush svg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; fill: #ffd059 }
+.tide-loading {
+  position: absolute; inset: 0; display: grid; z-index: 1; align-content: center; justify-items: center;
+  background: #f9efde; font-size: max(16px, 3cqw);
+}
+.tide-loading > svg { width: 21%; margin-left: 3% }
+.tide-loading .tide-brush { padding: .45em 1em }
+.tide-arrival {
+  position: absolute; pointer-events: none; isolation: isolate;
+  left: 50%; top: 46%; translate: -50% -50%; rotate: -1.2deg;
+  text-align: center; line-height: 1; padding: 2.3cqw 4cqw 2.6cqw;
+  font-size: 3.4cqw; white-space: nowrap;
+  animation: tide-arrive 1.15s ease both;
+}
+.tide-arrival div { display: flex; gap: .3em; align-items: center; justify-content: center }
+.tide-arrival div + div { margin-top: .38em; font-size: 1.25em }
+.tide-arrival div + div svg { color: #964215 }
+.tide-arrival.brief { animation-duration: .52s }
+@keyframes tide-arrive {
+  from { opacity: 0; transform: translateY(6%) }
+  15%, 74% { opacity: 1; transform: translateY(0) }
+  to { opacity: 0; transform: translateY(-6%) }
+}
 @media (hover: hover) {
-  .tide-board button:enabled:hover svg:not(.tide-number) { filter: brightness(1.1) drop-shadow(0 .25cqw .12cqw #45290a33) }
-  .tide-goods:enabled:hover::before { filter: brightness(1.07) }
-  .tide-board :is(.tide-accept, .tide-depart, .tide-options button):hover { backdrop-filter: brightness(1.08) }
-  .tide-options.two button:hover { color: #905221 }
+  .tide-board :is(.tide-start,.tide-how,.tide-sound,.tide-pause,.tide-controls button):enabled:hover svg:not(.tide-number) {
+    filter: brightness(1.06) drop-shadow(0 .2cqw .12cqw #45290a38);
+  }
+  .tide-board button:hover .tide-brush svg { fill: #ffbc3c }
+  .tide-options button:hover::after { scale: 1 }
+  .tide-goods:enabled:hover .tide-item { translate: 0 -5% }
+  .tide-depart:hover svg { translate: 14% 0 }
 }
+.tide-options button:focus-visible::after { scale: 1 }
+.tide-board button:active:enabled .tide-brush { translate: 0 3%; scale: .97 }
+.tide-board button:active:enabled .tide-brush svg { fill: #f7b032 }
+.tide-board :is(.tide-how, .tide-start, .tide-sound, .tide-pause, .tide-depart):active svg,
+.tide-goods:enabled:active .tide-item { scale: .96; translate: 0 2% }
+.tide-options button:active { color: #894213 }
 @media (prefers-reduced-motion: no-preference) {
-  .tide-ticket { animation: tide-pin .2s ease-out; transform-origin: center 3% }
-  @keyframes tide-pin { from { translate: 0 -3%; rotate: -2deg } to { translate: 0 0; rotate: 0deg } }
+  .tide-board :is(.tide-item, .tide-depart svg, .tide-brush svg), .tide-options button::after {
+    transition: translate .14s, scale .13s, fill .12s;
+  }
+  .tide-ticket { animation: tide-pin .34s ease-out; transform-origin: center 2% }
+  .tide-title, .tide-shop, .tide-instructions > div { animation: tide-show .19s ease-out }
+  .tide-stage::after {
+    content: ''; position: absolute; inset: 0; background: #fff4dc; pointer-events: none;
+    animation: tide-reveal .24s ease-out both;
+  }
+  .tide-stage[inert]::after { display: none }
+  .tide-check { animation: tide-show .13s ease-out }
+  @media (hover: hover) {
+    .tide-start:hover svg { animation: tide-sway .55s ease-in-out; transform-origin: center 5% }
+    .tide-board button:hover .tide-brush svg { scale: 1.035 1.045 }
+  }
+  @keyframes tide-pin {
+    from { transform: translateY(-2%) rotate(-3deg); opacity: .6 }
+    54% { transform: rotate(1.3deg) }
+    to { transform: rotate(0) }
+  }
+  @keyframes tide-sway { 24% { rotate: -1.6deg } 64% { rotate: 1deg } }
+  @keyframes tide-show { from { opacity: .35 } }
+  @keyframes tide-reveal { from { opacity: .48 } to { opacity: 0 } }
 }
-@media (prefers-reduced-motion: reduce) { .tide-blink { animation: none } }
+@media (prefers-reduced-motion: reduce) {
+  .tide-blink { animation: none }
+  .tide-arrival { animation-name: tide-still }
+  @keyframes tide-still { 0%, 85% { opacity: 1 } 100% { opacity: 0 } }
+}
 @container (max-width: 600px) {
-  .tide-shelf .tide-goods { font-size: 3.25cqw }
+  .tide-shop .tide-sound { top: .5%; right: .1% }
+  .tide-shop .tide-sound svg { width: 72%; justify-self: end; margin-right: 5% }
+  .tide-shelf .tide-goods { font-size: 3.8cqw }
   .tide-how { height: 13%; top: 81.4%; width: 16%; left: 70% }
   .tide-balances { font-size: 3.2cqw; left: 1.5%; top: .7% }
   .tide-balances .tide-symbol { width: 7.8cqw }
   .tide-time { right: max(40px, 8%); top: 1.4%; font-size: 3.6cqw }
   .tide-time .tide-symbol { width: 5cqw }
-  .tide-instructions > div { width: 92%; padding: 2cqw 4cqw; font-size: 3.5cqw; line-height: 1.35 }
-  .tide-instructions button { font-size: 4cqw; min-height: 8cqw }
+  .tide-instructions > div { width: 95%; padding: 3.5cqw 4.8cqw; font-size: 4cqw; line-height: 1.28 }
+  .tide-instructions button { font-size: 5cqw; height: 10cqw }
   .tide-wallet { font-size: 3.7cqw }
   .tide-wallet .tide-symbol { width: 10cqw }
-  .tide-detail { bottom: 1.6%; font-size: 3.15cqw; line-height: 1.3 }
+  .tide-detail { bottom: 1.3%; left: 1.2%; padding: 1.35cqw 1.6cqw; font-size: 3.9cqw; line-height: 1.25; max-width: 71% }
   .tide-stage canvas { height: 86% }
   .tide-controls { top: 86% }
   .tide-controls .tide-cast { width: 20% }
   .tide-controls .tide-powder { font-size: 3.9cqw }
   .tide-powder .tide-symbol { width: 10cqw }
-  .tide-ticket { width: 44.2% }
-  .tide-shade::before { top: .6% }
-  .tide-shade .tide-sound { top: 5.5% }
+  .tide-ticket { width: 46%; top: 0 }
+  .tide-timber { top: .1% }
+  .tide-shade .tide-sound { top: 8% }
+  .tide-options { inset-block: 85.8% 1.8%; font-size: 9.2cqw }
+  .tide-options.two { inset-inline: 4.5%; font-size: 8.75cqw }
+  .tide-options button::after { top: 76% }
+  .tide-ticket .tide-accept { inset-inline: 12%; font-size: 12.1cqw }
+  .tide-instructions h2 { width: 19cqw }
+  .tide-arrival { font-size: 4.8cqw; padding: 3cqw 5cqw }
+  .tide-depart::after { inset: -20% -5% }
 }

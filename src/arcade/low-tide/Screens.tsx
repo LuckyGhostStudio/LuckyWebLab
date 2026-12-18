@@ -1,9 +1,10 @@
 import { Digits } from './Digits'
-import signs from './art/signs.webp'
+import { background, texture } from './assets'
+import { Brush, Paper, Timber } from './Paper'
 
-type SoundProps = { muted: boolean; toggle: () => void }
+export type SoundProps = { muted: boolean; toggle: () => void }
 
-function SoundButton({ muted, toggle }: SoundProps) {
+export function SoundButton({ muted, toggle }: SoundProps) {
   return <button className="tide-sound" aria-label={muted ? '打开声音' : '静音'} onClick={toggle}>
     <svg viewBox="0 0 78 60" stroke="#211e1c" strokeWidth="4" strokeLinecap="round"
       strokeLinejoin="round" fill="none" aria-hidden="true">
@@ -14,8 +15,15 @@ function SoundButton({ muted, toggle }: SoundProps) {
   </button>
 }
 
+function HowLabel() {
+  return <svg viewBox="0 184 200 90" aria-hidden="true">
+    <image href={texture('signs').src} width="448" height="274"/>
+  </svg>
+}
+
 export function Title({ start, help, sound }: { start: () => void; help: () => void; sound: SoundProps }) {
-  return <section className="tide-title" data-entry tabIndex={-1} aria-label="退潮以后">
+  const signs = texture('signs').src
+  return <section className="tide-title" style={background('title')} data-entry tabIndex={-1} aria-label="退潮以后">
     <svg className="tide-blink" viewBox="0 0 1448 1086" aria-hidden="true">
       <path fill="#fad6bf" d="M293 440L425 420L427 467L381 484L301 478ZM468 413L550 404L549 452L476 459Z"/>
       <path stroke="#211e1c" fill="none" strokeWidth="5" strokeLinecap="round" d="M310 452Q370 454 417 432M478 433Q525 434 548 420"/>
@@ -24,20 +32,21 @@ export function Title({ start, help, sound }: { start: () => void; help: () => v
       <svg viewBox="0 0 436 180" aria-hidden="true"><image href={signs} width="448" height="274"/></svg>
     </button>
     <button className="tide-how" aria-label="怎么玩" onClick={help}>
-      <svg viewBox="0 184 200 90" aria-hidden="true"><image href={signs} width="448" height="274"/></svg>
+      <HowLabel/>
     </button>
     <SoundButton {...sound}/>
   </section>
 }
 
 export function Help({ close }: { close: () => void }) {
-  return <section className="tide-instructions" role="dialog" aria-label="怎么玩">
+  return <section className="tide-instructions" style={background('title')} role="dialog" aria-label="怎么玩">
     <div>
-      <h2>怎么玩</h2>
-      <p>看准方向，点画面或按空格、↓ 出钩。第一钩开始计时，抓到东西会自动收线。</p>
-      <p>时间到时，最后一钩收完再看余额。达标就过关。可在小卖部买道具，余款带到下一关。</p>
-      <p>有炸药时，点炸药或按 ↑ 炸掉钩上的东西。按 P 或 Esc 暂停，R 重试本关。</p>
-      <button data-entry onClick={close}>回标题</button>
+      <Paper/>
+      <h2><span className="tide-sr">怎么玩</span><HowLabel/></h2>
+      <p>看准方向，点画面或按空格、↓ 出钩。第一钩开始计时，抓到东西自动收线。</p>
+      <p>时间到，最后一钩收完再结算。达标后去小卖部，余款带到下一关。</p>
+      <p>点炸药或按 ↑ 炸掉钩上的东西。<br/>P 或 Esc 暂停，R 重试本关。</p>
+      <button data-entry onClick={close}><Brush>回标题</Brush></button>
     </div>
   </section>
 }
@@ -58,20 +67,45 @@ export function Ticket({ kind, score, final, sound, accept, home, reselect }: Ti
   const again = won && final
   const label = paused ? '暂停' : won ? '过关啦' : '时间到'
   const action = paused ? '继续' : again ? '从头再玩' : won ? '去小卖部' : '再来一次'
-  return <section className="tide-shade" data-entry tabIndex={-1} role="dialog" aria-label={label}>
-    <div className={'tide-ticket ' + kind}>
+  return <section className={'tide-shade ' + kind} data-entry tabIndex={-1} role="dialog" aria-label={label}>
+    <Timber/>
+    <div className={'tide-ticket ' + kind} style={background('tickets')}>
       <h2 className="tide-sr">{label}</h2>
       {!paused && <div className="tide-total" aria-live="polite">
         <span className="tide-sr">余额 {score} 元</span><Digits value={score}/>
       </div>}
       <button className="tide-accept" onClick={accept}>
-        <span className={again ? 'tide-again' : 'tide-sr'}>{action}</span>
+        <Brush>{action}</Brush>
       </button>
       {!won && <div className={'tide-options' + (reselect ? ' two' : '')}>
         {reselect && <button onClick={reselect}>重选道具</button>}
-        <button onClick={home}><span className={reselect ? '' : 'tide-sr'}>回标题</span></button>
+        <button onClick={home}>回标题</button>
       </div>}
     </div>
     {paused && <SoundButton {...sound}/>}
   </section>
+}
+
+export function Loading({ failed, retry }: { failed: boolean; retry: () => void }) {
+  return <div className="tide-loading" role="status">
+    <svg aria-hidden="true" viewBox="0 0 160 88" stroke="#2b241f" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M45 58L46 66M57 58L56 66M40 66H46M51 66H56" fill="none"/>
+      <path d="M13 45Q36 40 45 25C58 3 76 15 75 30Q85 57 58 60Q31 62 13 45Z" fill="#fffdfa"/>
+      <path d="M77 25Q92 25 96 33L77 32Z" fill="#ffcc4c"/>
+      <path d="M18 46Q35 39 57 42Q45 58 18 46Z" fill="#dddeda"/>
+      <path d="M62 26L68 26M11 67Q55 65 145 67M113 24Q123 16 129 24Q135 16 143 20" fill="none"/>
+    </svg>
+    {failed ? <button data-entry onClick={retry}><Brush>加载失败，点此重试</Brush></button>
+      : <span>准备中…</span>}
+  </div>
+}
+
+export function Arrival({ index, name, target, brief }: {
+  index: number; name: string; target: number; brief: boolean
+}) {
+  return <div className={'tide-arrival' + (brief ? ' brief' : '')} aria-hidden="true">
+    <Paper/>
+    <div>第<Digits value={index + 1}/>关 · {name}</div>
+    <div>目标金额 <Digits value={target}/></div>
+  </div>
 }

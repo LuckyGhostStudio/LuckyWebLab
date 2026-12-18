@@ -4,6 +4,8 @@ import { copyFile, readFile, writeFile, mkdir } from 'node:fs/promises'
 const licenses = await readFile('public/third-party.txt', 'utf8')
 const font = await readFile('src/studio/art/OFL.txt', 'utf8')
 
+const hand = await readFile('src/arcade/low-tide/art/OFL.txt', 'utf8')
+
 async function page(input, output, work) {
   const result = await build({
     define: work ? { 'import.meta.env.VITE_WORK': JSON.stringify(work) } : {},
@@ -12,6 +14,7 @@ async function page(input, output, work) {
   const files = result.output ?? result[0].output
   const html = files.find(file => file.fileName === input).source
   const notices = licenses + (input === 'studio.html' || work === 'Palette' || work === 'Compare' ? font : '')
+    + (input === 'studio.html' || input === 'tide.html' ? '\n' + hand : '')
   await writeFile(output, html.replace(/<\/body>\s*<\/html>\s*$/, end => '<!--\n' + notices + '\n-->\n' + end))
 }
 

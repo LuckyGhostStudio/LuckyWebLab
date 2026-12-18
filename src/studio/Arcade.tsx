@@ -3,6 +3,7 @@ import {
   ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CircleDot, Columns2, Eraser, Grid2X2, Images,
   Layers, Maximize2, MoveHorizontal, Pipette, X,
 } from 'lucide-react'
+import { warmTitle } from '../arcade/low-tide/assets'
 import { collection, shortlist } from './catalog'
 import { SectionTitle } from './Shared'
 
@@ -19,6 +20,7 @@ const playground = [
 
 export function Arcade({ page }: { page?: string }) {
   const active = tabs.find(item => item.path === '/' + page) ?? tabs[0]
+  useEffect(() => { if (active === tabs[0]) warmTitle() }, [active])
   return <section className="shell page">
     <SectionTitle index={0}/>
     <nav className="tabs" aria-label="游戏厅栏目">

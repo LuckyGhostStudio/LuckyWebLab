@@ -361,3 +361,99 @@ test('完整八关走同一入口，商店按货单陈列，末关直接重新�
   await page.getByRole('button', { name: '从头再玩' }).press('Enter')
   await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 800，剩余 30 秒/)
 })
+
+test('图片慢到时不展示残缺开场、不放钩，纸签加载中保持冻结', async ({ page }) => {
+  const pending = new Map<string, () => void>()
+  const requests: string[] = []
+  await page.route('**/low-tide/art/*.webp', async route => {
+    const name = route.request().url().split('/').pop()!.split('.')[0]
+    requests.push(name)
+    if (['signs', 'girl', 'tickets'].includes(name)) {
+      await new Promise<void>(resolve => pending.set(name, resolve))
+    }
+    await route.continue()
+  })
+  await page.goto('/studio.html#/arcade/low-tide')
+  const board = page.locator('.tide-board')
+  await expect(board.getByRole('status')).toContainText('准备中')
+  await expect.poll(() => pending.has('signs')).toBe(true)
+  await expect(board.locator('button')).toHaveCount(0)
+  pending.get('signs')!()
+  await expect.poll(() => requests.length).toBe(8)
+  await page.getByRole('button', { name: '开始游戏' }).click()
+  await expect(board.getByRole('status')).toBeVisible()
+  await board.click()
+  await page.keyboard.press('Space')
+  await expect(board.locator('canvas,button')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '返回童年游戏厅' })).toBeVisible()
+  pending.get('girl')!()
+  const canvas = page.locator('canvas')
+  await expect(canvas).toHaveAttribute('aria-label', /剩余 30 秒/)
+  await expect(board.locator('.tide-arrival')).toContainText('旧栈桥')
+  await page.keyboard.press('Space')
+  await expect(board.locator('.tide-arrival')).toHaveCount(0)
+  await page.keyboard.press('p')
+  await expect(board.locator('.tide-stage')).toHaveAttribute('inert', '')
+  await expect(board.getByRole('status')).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(board.locator('.tide-accept')).toHaveCount(0)
+  pending.get('tickets')!()
+  await expect(board.locator('.tide-timber path').first()).toBeVisible()
+  const resume = page.getByRole('button', { name: '继续' })
+  await resume.hover()
+  await expect(resume).toHaveCSS('backdrop-filter', 'none')
+  await resume.click()
+  await expect(canvas).toBeFocused()
+  await expect(board.locator('.tide-arrival')).toHaveCount(0)
+  expect(new Set(requests).size).toBe(8)
+  expect(requests).toHaveLength(8)
+})
+
+test('商品失败后只能重试，恢复后余额和音量选择不变', async ({ page }) => {
+  let unavailable = true
+  await page.route('**/low-tide/art/goods.webp', route =>
+    unavailable ? route.fulfill({ status: 503, body: '' }) : route.continue())
+  await page.clock.install({ time: new Date(2026, 6, 1, 12) })
+  await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
+  await page.goto('/tide.html')
+  await page.getByRole('button', { name: '静音' }).click()
+  await openRound(page)
+  await page.clock.fastForward(16)
+  let last = 0
+  for (const frame of routes[0]) {
+    await page.clock.fastForward((frame - last) * 16)
+    await page.keyboard.press('Space')
+    last = frame
+  }
+  await page.clock.fastForward(40000)
+  await page.getByRole('button', { name: '去小卖部' }).press('Enter')
+  const retry = page.getByRole('button', { name: /加载失败/ })
+  await expect(retry).toBeVisible()
+  await expect(page.locator('.tide-goods, .tide-depart')).toHaveCount(0)
+  unavailable = false
+  await retry.click()
+  await expect(page.locator('.tide-wallet')).toContainText('余额 895 元')
+  await expect(page.getByRole('button', { name: '打开声音' })).toBeVisible()
+  await page.locator('.tide-goods.ore').click()
+  await expect(page.locator('.tide-wallet')).toContainText('余额 820 元')
+  await expect(page.locator('.tide-detail')).toHaveCSS('font-family', /Tide Hand/)
+})
+
+test('手写字随游戏加载，说明和按钮完整留在框内', async ({ page }) => {
+  await page.goto('/tide.html')
+  await page.getByRole('button', { name: '怎么玩' }).click()
+  const how = page.locator('.tide-instructions')
+  await expect(how).toBeVisible()
+  expect(await page.evaluate(async () => {
+    const faces = await document.fonts.load('16px "Tide Hand"', '怎么玩')
+    return faces.map(face => face.status)
+  })).toEqual(['loaded'])
+  for (const width of [320, 375, 600, 720, 1280]) {
+    await page.setViewportSize({ width, height: 840 })
+    expect(await how.evaluate(box => {
+      const frame = box.getBoundingClientRect()
+      const sheet = box.children[0].getBoundingClientRect()
+      return frame.top <= sheet.top && sheet.bottom <= frame.bottom
+    })).toBe(true)
+  }
+})

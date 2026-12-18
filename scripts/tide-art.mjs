@@ -48,6 +48,36 @@ try {
       ctx.putImageData(pixels, 0, 0)
       return ctx.canvas
     }
+    // Flood the exposed background up to the dark outline. This strips
+    // the old blue matte and the wood outside each movable item's ink.
+    function trimPaper(ctx) {
+      const { width, height } = ctx.canvas
+      const pixels = ctx.getImageData(0, 0, width, height)
+      const data = pixels.data
+      const seen = new Uint8Array(width * height)
+      const queue = []
+      function visit(index) {
+        if (seen[index]) return
+        seen[index] = 1
+        const p = index * 4
+        const brightness = (data[p] + 2 * data[p + 1] + data[p + 2]) / 4
+        if (data[p + 3] && brightness < 114) {
+          if (brightness > 65) data[p + 3] *= (135 - brightness) / 70
+          return
+        }
+        data[p + 3] = 0
+        queue.push(index)
+      }
+      for (let i = 0; i < width * height; i++) if (!data[i * 4 + 3]) visit(i)
+      for (let j = 0; j < queue.length; j++) {
+        const i = queue[j]
+        if (i % width) visit(i - 1)
+        if (i % width < width - 1) visit(i + 1)
+        if (i >= width) visit(i - width)
+        if (i < seen.length - width) visit(i + width)
+      }
+      ctx.putImageData(pixels, 0, 0)
+    }
     const title = region(cover)
     const buttons = surface(448, 274)
     buttons.drawImage(key(region(cover, 914, 703, 436, 180)), 0, 0)
@@ -121,6 +151,9 @@ try {
       }
     }
     if (goods.getImageData(140, 210, 1, 1).data[3] !== 255) throw new Error('Missing goods')
+    trimPaper(goods)
+    // The checkout arrow is now a separate, animated ink stroke.
+    booth.drawImage(shop, 1200, 964, 42, 10, 1309, 977, 68, 35)
     save('goods', goods)
     save('shop', booth)
 
@@ -129,8 +162,15 @@ try {
     for (const [i, x] of [8, 480, 960].entries()) {
       const card = region(states, x, 199, 480, 752)
       if (i) card.drawImage(states, 660, 870, 150, 51, 240, 507, 150, 51)
+      // Use the paper from the sheet itself beneath the live buttons.
+      // Leave room for both secondary actions, also on the last round.
+      for (let y = 556; y < 710; y += 26) {
+        card.drawImage(states, x + 49, 251, 382, 26, 49, y, 382, 26)
+      }
       card.clearRect(0, 0, 480, 3)
-      cards.drawImage(key(card), i * 480, 0)
+      key(card)
+      trimPaper(card)
+      cards.drawImage(card.canvas, i * 480, 0)
     }
     save('tickets', cards)
     return output

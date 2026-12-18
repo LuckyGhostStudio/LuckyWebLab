@@ -1,9 +1,7 @@
 import { height, pivot, rest, width, type Piece, type Round } from './game'
 import { drawing } from './ink'
-import girlUrl from './art/girl.webp'
-
-const portrait = new Image()
-portrait.src = girlUrl
+import { texture } from './assets'
+import { glyphs } from './numerals'
 
 const ink = '#292322', wood = '#ab9786', skin = '#ffe1c8'
 const paths = new Map<string, Path2D>()
@@ -156,8 +154,7 @@ function girl(c: Ctx, r: Round) {
   path(c, 'M-4 2L-6-1M5 6L3 0M12 5L10-1', undefined, 2.3)
   dot(c, -5, 5, 3.6, 3.8, '#c75f44', 2)
   c.restore()
-  if (!portrait.naturalWidth) return
-  c.drawImage(portrait, 338, 12)
+  c.drawImage(texture('girl'), 338, 12)
   // Hold the half-lidded gaze between blinks. The fingers and winch above
   // move independently of the fixed elbow resting on the pier.
   if (r.time % 4.4 > 4.24) {
@@ -234,16 +231,9 @@ function hook(c: Ctx, r: Round, compact: boolean) {
   c.restore()
 }
 
-function lettering(c: Ctx, text: string, x: number, y: number, size: number, color = ink, edge = false) {
-  c.font = '600 ' + size + 'px "Nunito Variable", "PingFang SC", "Microsoft YaHei", sans-serif'
-  if (edge) {
-    c.lineWidth = 7
-    c.strokeStyle = '#fff8dc'
-    c.strokeText(text, x, y)
-  }
-  c.fillStyle = color
-  c.fillText(text, x, y, /^\d+$/.test(text) ? 144 : 300)
-}
+
+const numbers = glyphs.map(d => new Path2D(d))
+const plus = new Path2D('M3 16Q12 15 21 16M12 6L11 26')
 
 function reward(c: Ctx, r: Round, compact: boolean) {
   if (r.reward) {
@@ -251,8 +241,22 @@ function reward(c: Ctx, r: Round, compact: boolean) {
     if (dt > .95) return
     c.save()
     c.globalAlpha = Math.min(1, (.95 - dt) * 3)
-    c.textAlign = 'center'
-    lettering(c, '+' + r.reward.points, 712, 162 - 85 * dt, compact ? 66 : 48, r.reward.rock ? '#705949' : '#a04c04', true)
+    const digits = [plus, ...Array.from(String(r.reward.points), n => numbers[+n])]
+    c.save()
+    c.translate(712, 124 - 80 * dt)
+    const scale = compact ? 2.1 : 1.5
+    c.scale(scale, scale)
+    c.translate(-digits.length * 12.5, 0)
+    for (const shape of digits) {
+      c.strokeStyle = '#fff5d9'
+      c.lineWidth = 6.1
+      c.stroke(shape)
+      c.strokeStyle = r.reward.rock ? '#58433b' : '#8a460d'
+      c.lineWidth = 3.6
+      c.stroke(shape)
+      c.translate(25, 0)
+    }
+    c.restore()
     if (!r.reward.rock && dt < .48) {
       for (let k = 0; k < 6; k++) {
         const a = k * (Math.PI / 3) + .42

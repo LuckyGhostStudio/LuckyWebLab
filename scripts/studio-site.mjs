@@ -19,4 +19,5 @@ await build({
 await rename(outDir + '/studio.html', outDir + '/index.html')
 const licenses = await readFile('public/third-party.txt', 'utf8')
 const font = await readFile('src/studio/art/OFL.txt', 'utf8')
-await writeFile(outDir + '/third-party.txt', licenses + '\n' + font)
+const hand = await readFile('src/arcade/low-tide/art/OFL.txt', 'utf8')
+await writeFile(outDir + '/third-party.txt', [licenses, font, hand].join('\n'))

@@ -1,21 +1,64 @@
 import type { Cue } from './game'
+import { Score, type Music } from './music'
 
-// Very short synthesized cues. Nothing loads or plays before a gesture.
+type UiCue = 'wood' | 'paper' | 'pick' | 'put'
+
 export class Sound {
   private ctx?: AudioContext
-  muted = false
+  private effects?: GainNode
+  private score?: Score
+  private part?: Music
+  private muted = false
+  private quiet = false
 
   unlock() {
-    if (this.muted || !window.AudioContext) return
+    if (this.muted || !window.AudioContext || this.ctx?.state === 'running') return
     try {
-      this.ctx ??= new AudioContext()
+      if (!this.ctx) {
+        this.ctx = new AudioContext()
+        this.effects = this.ctx.createGain()
+        this.effects.connect(this.ctx.destination)
+      }
       if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {})
+      this.update()
     } catch { /* Play silently if audio is unavailable. */ }
   }
 
-  close() { void this.ctx?.close().catch(() => {}) }
+  mix(part?: Music, quiet = false) {
+    if (part !== this.part) this.stopMusic()
+    this.part = part
+    this.quiet = quiet
+    this.update()
+  }
 
-  play(cue: Cue) {
+  silence(muted: boolean) {
+    this.muted = muted
+    if (!muted) this.unlock()
+    this.update()
+  }
+
+  private stopMusic() {
+    this.score?.stop()
+    this.score = undefined
+  }
+
+  update() {
+    if (!this.ctx || this.ctx.state === 'closed') return
+    const off = this.muted || document.hidden
+    this.effects?.gain.setTargetAtTime(off ? 0 : 1, this.ctx.currentTime, .01)
+    if (off || !this.part) { this.stopMusic(); return }
+    this.score ??= new Score(this.ctx, this.part)
+    this.score.soft(this.quiet)
+  }
+
+  close() {
+    this.stopMusic()
+    void this.ctx?.close().catch(() => {})
+    this.ctx = undefined
+  }
+
+  play(cue: Cue | UiCue) {
+    const output = this.effects!
     const ctx = this.ctx
     if (!ctx || this.muted || ctx.state === 'closed') return
     function note(hz: number, end: number, duration: number, volume: number, delay = 0, wave: OscillatorType = 'sine') {
@@ -28,11 +71,15 @@ export class Sound {
       amp.gain.setValueAtTime(0, start)
       amp.gain.linearRampToValueAtTime(volume, start + .005)
       amp.gain.exponentialRampToValueAtTime(.0001, start + duration)
-      osc.connect(amp).connect(ctx.destination)
+      osc.connect(amp).connect(output)
       osc.start(start)
       osc.stop(start + duration + .005)
     }
     switch (cue) {
+      case 'wood': note(370, 138, .11, .08, 0, 'triangle'); note(275, 118, .08, .04, .06); break
+      case 'paper': note(715, 245, .09, .032, 0, 'triangle'); note(430, 220, .09, .033, .06); break
+      case 'pick': note(740, 760, .11, .06); note(988, 1046, .18, .05, .07); break
+      case 'put': note(660, 620, .1, .05); note(494, 440, .15, .05, .06); break
       case 'blast': note(147, 27, .32, .21, 0, 'triangle'); note(960, 76, .12, .055, 0, 'sawtooth'); break
       case 'goal': [659, 830, 1046].forEach((v, i) => note(v, v, .34, .08, .09 * i)); break
       case 'cast': note(550, 120, .25, .11, 0, 'triangle'); break
