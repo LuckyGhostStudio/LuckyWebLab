@@ -4,8 +4,12 @@ import { chromium, expect } from '@playwright/test'
 
 const checks = {
   async LowTide(p) {
+    await p.getByRole('button', { name: '开始游戏' }).click()
     await p.locator('canvas').click()
     await expect(p.locator('canvas')).not.toHaveAttribute('data-phase', 'aim')
+    await p.keyboard.press('p')
+    await p.getByRole('button', { name: '回标题' }).click()
+    await expect(p.getByRole('button', { name: '开始游戏' })).toBeVisible()
     await expect(p.getByRole('link')).toHaveCount(0)
   },
   async Compare(p) {

@@ -415,3 +415,33 @@ select, .code {
 @media (prefers-reduced-motion: reduce) {
   *, *::after { transition: none !important }
 }
+
+/* Leave the game's 4:3 surface and all controls inside the viewport. */
+.arcade-play {
+  width: min(96%, 1320px, max(300px, calc((100dvh - clamp(72px, 5.8vw, 94px) - 114px) * 4 / 3)));
+  margin-inline: auto;
+}
+.arcade-trail, .arcade-trail a { display: flex; align-items: center }
+.arcade-trail { height: 70px; gap: 12px; font-size: 18px }
+.arcade-trail a { gap: 6px; font-weight: 800; color: #354d69; min-height: 40px }
+.arcade-trail a:hover { text-decoration: underline; text-underline-offset: 4px }
+.arcade-trail svg { width: 22px }
+.arcade-trail span { color: #a99e8b }
+.arcade-trail h1 { font-size: 23px }
+.arcade-play .tide-board {
+  border: 3px solid var(--ink);
+  border-radius: clamp(12px, 1.4vw, 21px);
+  box-shadow: 0 4px var(--ink);
+}
+@media (max-width: 940px), (max-height: 680px) {
+  .arcade-trail { height: 48px; font-size: 15px; gap: 8px }
+  .arcade-trail h1 { font-size: 18px }
+  .arcade-play .tide-board { border-width: 2px }
+  .arcade-play { width: min(97%, max(280px, calc((100dvh - 161px) * 4 / 3))) }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #root:has(.arcade-play) .bar { height: 44px }
+  .arcade-play { width: min(98%, max(238px, calc((100dvh - 94px) * 4 / 3))) }
+  .arcade-trail { height: 36px; font-size: 14px }
+  .arcade-trail h1 { font-size: 16px }
+}

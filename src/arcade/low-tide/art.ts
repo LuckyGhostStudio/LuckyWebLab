@@ -1,7 +1,11 @@
 import { height, pivot, width, type Piece, type Round } from './game'
 import { drawing } from './ink'
+import girlUrl from './art/girl.webp'
 
-const ink = '#292322', wood = '#ab9786', skin = '#ffe1c8', hair = '#45342e'
+const portrait = new Image()
+portrait.src = girlUrl
+
+const ink = '#292322', wood = '#ab9786', skin = '#ffe1c8'
 const paths = new Map<string, Path2D>()
 type Ctx = CanvasRenderingContext2D
 
@@ -40,7 +44,7 @@ function line(c: Ctx, x: number, y: number, u: number, v: number, w: number, col
 function sea(c: Ctx, r: Round) {
   const light = [0,1,2,0,1,2,0,2][r.index]
   c.fillStyle = ['#afd6f8', '#a4dfe8', '#ffc9aa'][light]
-  c.fillRect(0, 0, width, height)
+  c.fillRect(-100, 0, width + 200, height)
   if (light === 2) dot(c, 1160, 184, 61, 60, '#ffebaf')
   for (const [x, y, size] of [[773, 56, .93], [1126, 125, .8]]) {
     c.save()
@@ -49,14 +53,14 @@ function sea(c: Ctx, r: Round) {
     path(c, 'M0 18Q1 7 24 4Q30-12 49-11C61-40 102-31 112-18Q133-27 149-10C175-11 209 8 194 22Q183 33 157 32C144 43 111 42 97 40Q59 50 38 36Q-1 36 0 18Z', '#fffcfa', 2.6)
     c.restore()
   }
-  path(c, 'M0 235Q107 222 204 231T593 242Q674 245 758 211T908 202Q974 219 1045 200T1201 204Q1299 223 1365 201T1460 202V274H0Z', ['#96bba7','#91b8a2','#ba9e8f'][light], 2)
-  path(c, 'M0 241Q701 237 835 234T1195 233L1451 231V300H0Z', light === 2 ? '#dfad92' : '#81aec0', 1.65)
+  path(c, 'M-100 232L0 235Q107 222 204 231T593 242Q674 245 758 211T908 202Q974 219 1045 200T1201 204Q1299 223 1365 201T1460 202L1550 201V274H-100Z', ['#96bba7','#91b8a2','#ba9e8f'][light], 2)
+  path(c, 'M-100 240L0 241Q701 237 835 234T1195 233L1550 231V300H-100Z', light === 2 ? '#dfad92' : '#81aec0', 1.65)
   for (let i = 0; i < 9; i++) {
     const x = 611 + i * 98 + 11 * Math.sin(r.time + i)
     line(c, x, 240 + (i % 3) * 6, x + 18 + (i * 17 % 31), 240 + (i % 3) * 6, 2.5, '#ffffff99')
   }
-  path(c, 'M0 255Q125 249 310 256Q519 250 705 257T1045 254Q1225 249 1450 254V1090H-1Z', '#c3a37c', 0)
-  path(c, 'M-2 610Q137 586 238 600T419 606Q503 594 598 601T797 588Q886 570 998 588T1190 592Q1329 581 1450 595V1090H-2Z', '#b7885c', 0)
+  path(c, 'M-100 255L0 255Q125 249 310 256Q519 250 705 257T1045 254Q1225 249 1550 254V1090H-100Z', '#c3a37c', 0)
+  path(c, 'M-100 613L-2 610Q137 586 238 600T419 606Q503 594 598 601T797 588Q886 570 998 588T1190 592Q1329 581 1550 595V1090H-100Z', '#b7885c', 0)
   // A few quiet sand marks, deliberately much fainter than any target.
   for (let i = 0; i < 14; i++) {
     const x = (i * 461 + 37) % width, y = 327 + i * 211 % 746
@@ -74,8 +78,8 @@ function pier(c: Ctx, gullOffset: number) {
     path(c, 'M8 255L7 277M20 292L19 299', undefined, 2, '#665549')
     c.restore()
   }
-  path(c, 'M-3 207L77 208L156 204L345 206L487 209L567 211L632 212L631 232L550 234L321 231L138 229L-3 231Z', '#baa99a')
-  path(c, 'M103 208L102 226M186 210L208 210M334 209L332 223L335 228M425 224L477 226M293 212L302 211M0 302L33 306L72 304L100 308L183 306L285 308L369 304L457 306L567 304L582 307', undefined, 2.5)
+  path(c, 'M-100 204L77 208L156 204L345 206L487 209L567 211L632 212L631 232L550 234L321 231L138 229L-100 231Z', '#baa99a')
+  path(c, 'M103 208L102 226M186 210L208 210M334 209L332 223L335 228M425 224L477 226M293 212L302 211M-100 306L0 302L33 306L72 304L100 308L183 306L285 308L369 304L457 306L567 304L582 307', undefined, 2.5)
   for (const x of [73, 177, 266, 394, 543, 618]) dot(c, x, 218 + x % 7, 2.6, 3.3, '#897769', 1.8)
   for (const x of [20, 230 + gullOffset]) {
     c.save()
@@ -125,7 +129,6 @@ function girl(c: Ctx, r: Round) {
   const hauling = r.phase === 'reel' && r.held
   const heavy = hauling && r.held!.speed < 300
   const spin = (193 - r.length) / 28
-  const bob = heavy ? 2.5 * Math.sin(spin) : 0
   const turn = spin - 1.64
   const handX = 504 + 12 * Math.cos(turn), handY = 181 + 21 * Math.sin(turn)
   const elbowX = 464 + (handX - 503) * .48, elbowY = 194 + (handY - 160) * .29
@@ -153,52 +156,15 @@ function girl(c: Ctx, r: Round) {
   path(c, 'M-4 2L-6-1M5 6L3 0M12 5L10-1', undefined, 2.3)
   dot(c, -5, 5, 3.6, 3.8, '#c75f44', 2)
   c.restore()
-  // Red striped tee and the supporting elbow.
-  path(c, 'M352 205Q366 158 398 127L430 119Q459 137 468 181L447 185L442 173L438 207Z', '#c34b46')
-  path(c, 'M367 170L429 181L433 176L371 164ZM357 192L438 203V197L359 186ZM384 146L461 161L459 155L389 140Z', '#edbcaa', 0)
-  path(c, 'M381 162L385 181L409 177L406 160M443 162L448 185L468 181', '#c34b46', 2.7)
-  path(c, 'M385 173L408 170L408 175L386 179ZM446 176L464 172L466 178L448 181Z', '#f5baa0', 0)
-  c.save()
-  c.translate(0, bob + 1.2 * Math.sin(r.time * 2.5))
-  // Pigtails and the strand under the cap.
-  path(c, 'M388 99Q367 95 350 114L362 113L352 127L368 119L363 134Q384 122 391 107M494 98Q517 96 531 112L517 109L527 124L513 118L518 130L493 109', hair)
-  path(c, 'M378 100L386 96L394 108L386 112ZM494 98L502 98L506 107L496 110Z', '#cf4235', 2)
-  path(c, 'M388 80Q410 35 476 54Q503 63 501 99Q507 135 476 141Q447 147 411 128L399 119Z', skin)
-  path(c, 'M382 83Q379 105 402 122L414 122L417 83L422 101Q432 86 436 65Q441 77 439 91Q447 83 453 64Q459 74 460 90Q466 82 469 65L478 81L478 63Q488 69 491 91L493 74L500 90L499 58L427 42Z', hair)
-  path(c, 'M408 111Q399 101 394 111Q390 123 406 126', skin, 2.6)
-  const blink = r.time % 4.4 > 4.23
-  for (const [x, wide] of [[446, 16], [486, 12]]) {
-    const y = x === 446 ? 103 : 101
-    const look = Math.sin(r.angle) * 3
-    c.save()
-    c.translate(x, y)
-    if (!blink) {
-      const k = heavy ? 1.23 : 1
-      dot(c, 0, 4, wide, 8 * k, '#fffcf8')
-      dot(c, 5 + look, 1.3, 4.4, 5.1, ink)
-      if (!heavy) {
-        c.beginPath()
-        c.moveTo(-wide * .61, 11)
-        c.quadraticCurveTo(wide * .55, 13, wide * .9, 6.6)
-        c.lineWidth = 1.75
-        c.strokeStyle = '#5b4840'
-        c.stroke()
-      }
-      c.fillStyle = skin
-      c.fillRect(-wide - 1, -9, wide * 2 + 2, 9)
-    }
-    line(c, -wide, heavy ? -3 : 1, wide - 1, 0, 2.9)
-    c.restore()
+  if (!portrait.naturalWidth) return
+  c.drawImage(portrait, 338, 12)
+  // Hold the half-lidded gaze between blinks. The fingers and winch above
+  // move independently of the fixed elbow resting on the pier.
+  if (r.time % 4.4 > 4.24) {
+    path(c, 'M428 100L464 97V116L431 119ZM473 98L497 96V115L474 114Z', '#fad9c1', 0)
+    path(c, 'M432 106Q448 110 460 104M476 104Q485 108 496 103', undefined, 3.3)
   }
-  path(c, 'M428 117L433 117M482 116L487 116', undefined, 2.5, '#e8b29b')
-  if (heavy) dot(c, 468, 131, 4, 3.5, ink)
-  else path(c, 'M465 132Q469 129 473 131', undefined, 2.6)
-  path(c, 'M381 94Q371 51 406 35Q465 5 492 54Q525 50 555 60Q565 65 556 69Q532 74 482 66Q450 55 381 94Z', '#82b6a4', 3.8)
-  path(c, 'M390 89Q446 59 493 54M431 26Q450 35 432 52L414 59L409 73', undefined, 2.3, '#466e65')
-  path(c, 'M429 48L437 54M424 52L430 59M410 56L418 64M405 64L413 69', undefined, 1.7, '#43695e')
-  c.restore()
-  path(c, 'M392 182Q394 207 409 209Q420 212 428 203L448 148Q452 133 438 133L420 132Q414 129 412 124Q405 119 407 132Q409 145 428 146L409 192L408 178Z', skin, 3.2)
-  path(c, 'M412 128Q415 137 425 138M408 180L409 193', undefined, 2.3)
+  if (heavy) dot(c, 469, 131, 4.2, 3.4, ink)
 }
 
 function item(c: Ctx, p: Piece, x = p.x, y = p.y, scale = 1) {
@@ -279,31 +245,7 @@ function lettering(c: Ctx, text: string, x: number, y: number, size: number, col
   c.fillText(text, x, y, /^\d+$/.test(text) ? 144 : 300)
 }
 
-function hud(c: Ctx, r: Round, compact: boolean) {
-  c.save()
-  const pulse = r.reward ? Math.max(0, 1 - (r.time - r.reward.at) / .23) : 0
-  const font = compact ? 52 : 41
-  const left = compact ? 23 : 34
-  const numbers = left + font * 2 + 15
-  lettering(c, '余额', left, 20 + font, font)
-  lettering(c, String(r.score), numbers, 20 + font, font + 2 + pulse * 6, r.qualified ? '#155a46' : ink)
-  lettering(c, '目标', left, 30 + font * 2, font - 3)
-  lettering(c, String(r.stage.target), numbers, 30 + font * 2, font)
-  c.textAlign = 'right'
-  const last = r.remaining === 0 && !r.done
-  const color = r.remaining <= 5 ? '#a6301c' : ink
-  lettering(c, last ? '最后一钩' : Math.ceil(r.remaining) + ' 秒', width - 34, 29 + font, font + 4, color)
-  if (!last) {
-    c.translate(width - 50 - font * 3.1, font * .64 + 26)
-    const radius = font * .46
-    dot(c, 0, 0, radius, radius, '#fffae9', 3.4)
-    line(c, 0, -radius - 1, 0, -radius - 7, 4)
-    line(c, -6, -radius - 8, 6, -radius - 8, 5)
-    line(c, 0, 0, -radius * .45, -2, 3.4)
-    c.rotate(r.elapsed * 2 * Math.PI / r.stage.seconds)
-    line(c, 0, 3, 0, -radius * .76, 3.8, '#bd4331')
-  }
-  c.restore()
+function reward(c: Ctx, r: Round, compact: boolean) {
   if (r.reward) {
     const dt = r.time - r.reward.at
     if (dt > .95) return
@@ -343,15 +285,18 @@ function grain(c: Ctx) {
     paper.set(c, pattern)
   }
   c.fillStyle = pattern
-  c.fillRect(0, 0, width, height)
+  c.fillRect(-100, 0, width + 200, height)
 }
 
 export function paint(c: Ctx, r: Round, compact: boolean) {
-  c.setTransform(c.canvas.width / width, 0, 0, c.canvas.height / height, 0, 0)
+  // Reserve a separate 106px rail. Expand only the scenery at either
+  // side of the 4:3 world, keeping angles, hitboxes and distances intact.
+  const scale = c.canvas.height / height
+  c.setTransform(scale, 0, 0, scale, (c.canvas.width - width * scale) / 2, 0)
   c.lineCap = c.lineJoin = 'round'
   sea(c, r)
   girl(c, r)
-  const gullOffset = compact ? 62 : r.stage.target >= 10000 ? 24 : 0
+  const gullOffset = compact ? 60 : 0
   pier(c, gullOffset)
   gull(c, r, gullOffset)
   for (const p of r.pieces) item(c, p)
@@ -367,5 +312,5 @@ export function paint(c: Ctx, r: Round, compact: boolean) {
     c.restore()
   }
   grain(c)
-  hud(c, r, compact)
+  reward(c, r, compact)
 }

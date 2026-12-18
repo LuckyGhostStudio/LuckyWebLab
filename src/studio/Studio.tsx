@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import LowTide from '../arcade/low-tide/LowTide'
 import {
-  ArrowRight, ArrowUp, ArrowUpRight, ChevronRight, CircleHelp, Dices,
+  ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronRight, CircleHelp, Dices,
   FlaskConical, Gamepad2, House, Images, Info, Menu, Sparkles, Toolbox, X,
 } from 'lucide-react'
 import Gallery from '../wallpapers/Gallery'
@@ -128,7 +128,16 @@ export default function Studio() {
   switch (section) {
     case '': content = <Home/>; break
     case 'arcade':
-      if (child === 'low-tide') return <LowTide inStudio/>
+      if (child === 'low-tide') {
+        content = <div className="arcade-play">
+          <div className="arcade-trail">
+            <a href="#/arcade" aria-label="返回童年游戏厅"><ArrowLeft/>童年游戏厅</a>
+            <span aria-hidden="true">/</span><h1>退潮以后</h1>
+          </div>
+          <LowTide/>
+        </div>
+        break
+      }
       content = child === 'gold' ? <Concepts key={id} initial={id}/> : <Arcade page={child}/>
       break
     case 'wallpapers': content = <Gallery/>; break

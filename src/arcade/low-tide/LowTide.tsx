@@ -1,46 +1,63 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, ArrowDown, RotateCcw, Play, Pause, Volume2, VolumeX, Waves } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Round, stages, shopAfter } from './game'
 import { Shop, type Stop } from './Shop'
+import { Title, Ticket, Help } from './Screens'
+import { Digits } from './Digits'
 import type { Loadout } from './supplies'
 import { paint } from './art'
 import { Sound } from './sound'
+import controls from './art/controls.webp'
 import './low-tide.css'
 
 function snapshot(r: Round) {
   return {
     level: r.index, score: r.score, phase: r.phase, paused: r.paused,
-    seconds: Math.ceil(r.remaining), landed: r.landed,
-    powder: r.powder, canBlast: r.canBlast,
-    earned: r.score - r.loadout.cash,
+    seconds: Math.ceil(r.remaining), powder: r.powder, canBlast: r.canBlast,
   }
 }
 
-export default function LowTide({ inStudio = false }: { inStudio?: boolean }) {
+function SymbolInk({ box }: { box: string }) {
+  return <svg className="tide-symbol" viewBox={box} aria-hidden="true">
+    <image href={controls} width="432" height="200"/>
+  </svg>
+}
+
+export default function LowTide() {
+  const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [audio] = useState(() => new Sound())
   const [initial] = useState(() => new Round(0, cue => audio.play(cue)))
   const round = useRef(initial)
-  const [state, setState] = useState(() => snapshot(round.current))
+  const [state, setState] = useState(() => snapshot(initial))
   const [muted, setMuted] = useState(false)
+  const [menu, setMenu] = useState<'title' | 'help' | null>('title')
   const [stop, setStop] = useState<Stop | null>(null)
   const previous = useRef<Stop | null>(null)
-  const lastFrame = useRef(0)
+  const lastFrame = useRef<number | null>(null)
   const current = stages[state.level]
-  const won = state.phase === 'won'
-  const finished = won || state.phase === 'lost'
-  const final = state.level === stages.length - 1
+  const result = state.phase === 'won' || state.phase === 'lost' ? state.phase : null
+  const ticket = state.paused ? 'pause' : result
+  const scene = menu ?? (stop ? 'shop' : ticket ?? 'play')
+  const playing = scene === 'play'
+  const sound = {
+    muted, toggle() {
+      audio.muted = !muted
+      setMuted(!muted)
+      if (muted) { audio.unlock(); audio.play('clink') }
+    },
+  }
 
   function sync() {
     setState(snapshot(round.current))
   }
   function start(index: number, loadout?: Loadout) {
+    audio.unlock()
+    setMenu(null)
     setStop(null)
     if (index === 0) previous.current = null
     round.current = new Round(index, cue => audio.play(cue), loadout)
-    lastFrame.current = 0
+    lastFrame.current = null
     sync()
-    canvas.current?.focus({ preventScroll: true })
   }
   function retry() {
     start(round.current.index, round.current.loadout)
@@ -60,27 +77,58 @@ export default function LowTide({ inStudio = false }: { inStudio?: boolean }) {
     const r = round.current
     if (r.done) return
     r.paused = !r.paused
-    lastFrame.current = 0
+    lastFrame.current = null
     sync()
-    if (!r.paused) canvas.current?.focus({ preventScroll: true })
   }
   function fire() {
     const r = round.current
     if (r.paused || r.phase !== 'aim') return
     audio.unlock()
-    // Lock the last painted direction before the next animation frame.
+    // Lock the last painted direction on contact, not on pointer release.
     r.fire()
     sync()
     canvas.current?.focus({ preventScroll: true })
   }
+  function onCast(e: PointerEvent) {
+    if (e.isPrimary && e.button === 0) { e.preventDefault(); fire() }
+  }
 
-  useEffect(() => {
+  // Keyboard ownership stays with the focused surface. In particular,
+  // the site's navigation and About dialog must retain Space and Escape.
+  function key(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.nativeEvent.isComposing) return
+    if (menu) {
+      if (menu === 'help' && e.code === 'Escape') setMenu('title')
+      return
+    }
+    if (stop) return
+    if (e.code === 'Space' && (e.target as HTMLElement).closest('button')) {
+      if (e.repeat) e.preventDefault()
+      return
+    }
+    if (!['Space', 'ArrowDown', 'ArrowUp', 'Escape', 'KeyP', 'KeyR'].includes(e.code)) return
+    e.preventDefault()
+    if (e.repeat) return
+    if (e.code === 'KeyR') retry()
+    else if (e.code === 'ArrowUp') { if (playing) blast() }
+    else if (e.code === 'Escape' || e.code === 'KeyP' || state.paused) togglePause()
+    else if (result) advance()
+    else fire()
+  }
+
+  useLayoutEffect(() => {
+    const entry = root.current?.querySelector<HTMLElement>('[data-entry]')
+    entry?.focus({ preventScroll: true })
+  }, [scene])
+
+  useLayoutEffect(() => {
+    if (!playing) return
     const node = canvas.current!
     const ctx = node.getContext('2d', { alpha: false })!
     function resize() {
       const w = node.getBoundingClientRect().width
       node.width = Math.round(w * Math.min(devicePixelRatio || 1, 2.5))
-      node.height = Math.round(node.width * .75)
+      node.height = Math.round(node.width * 980 / 1448)
       paint(ctx, round.current, w < 600)
     }
     resize()
@@ -89,114 +137,68 @@ export default function LowTide({ inStudio = false }: { inStudio?: boolean }) {
     let raf = 0
     function frame(now: number) {
       const r = round.current
-      if (!r.paused && !r.done) {
-        const before = r.phase
-        const time = Math.ceil(r.remaining)
-        if (lastFrame.current) r.advance((now - lastFrame.current) / 1000)
-        paint(ctx, r, node.clientWidth < 600)
-        if (before !== r.phase || time !== Math.ceil(r.remaining)) sync()
-      }
+      if (r.paused || r.done) return
+      const before = r.phase
+      const time = Math.ceil(r.remaining)
+      if (lastFrame.current !== null) r.advance((now - lastFrame.current) / 1000)
       lastFrame.current = now
+      paint(ctx, r, node.clientWidth < 600)
+      if (before !== r.phase || time !== Math.ceil(r.remaining)) sync()
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
-    function key(e: KeyboardEvent) {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
-      const r = round.current
-      const target = e.target as HTMLElement
-      if (node.closest('.tide-game')?.querySelector('.tide-shop') || target.closest('a, input, textarea, select')) return
-      if (e.code === 'Space' && target.closest('button,a')) return
-      if (!['Space', 'ArrowDown', 'ArrowUp', 'Escape', 'KeyP', 'KeyR'].includes(e.code)) return
-      e.preventDefault()
-      if (e.repeat) return
-      if (e.code === 'KeyR') retry()
-      else if (e.code === 'ArrowUp') blast()
-      else if (e.code === 'Escape' || e.code === 'KeyP') togglePause()
-      else if (r.paused) togglePause()
-      else if (r.done) advance()
-      else fire()
-    }
     function hide() {
       const r = round.current
       if (document.hidden && r.throws && !r.paused && !r.done) togglePause()
-      lastFrame.current = 0
+      lastFrame.current = null
     }
     document.addEventListener('visibilitychange', hide)
-    window.addEventListener('keydown', key)
     return () => {
-      audio.close()
       cancelAnimationFrame(raf)
       observer.disconnect()
       document.removeEventListener('visibilitychange', hide)
-      window.removeEventListener('keydown', key)
     }
-  }, [])
+  }, [playing])
 
-  const unavailable = state.phase !== 'aim' || state.paused
+  useEffect(() => () => audio.close(), [audio])
+
   const status = '余额 ' + state.score + '，目标 ' + current.target + '，剩余 ' + state.seconds + ' 秒'
-  const summary = won ? (final ? '八关全过！' : '顺利过关！') : '还差 ' + (current.target - state.score) + ' 元'
-  return <div className="tide">
-    <div className="tide-game">
-      <div className="tide-top">
-        {inStudio && <a href="#/arcade" aria-label="返回童年游戏厅"><ArrowLeft/></a>}
-        <h1>退潮以后<Waves aria-hidden="true"/></h1>
-        <span className="tide-level">0{state.level + 1} <span>· {current.name}</span></span>
-        <div className="tide-actions" inert={!!stop}>
-          <button type="button" title={muted ? '打开声音' : '静音'} aria-label={muted ? '打开声音' : '静音'}
-            onClick={e => {
-              audio.muted = !muted
-              setMuted(!muted)
-              if (muted) { audio.unlock(); audio.play('clink') }
-              e.currentTarget.blur()
-            }}>{muted ? <VolumeX/> : <Volume2/>}</button>
-          <button type="button" aria-label={state.paused ? '继续' : '暂停'} title="暂停或继续 (P)"
-            disabled={finished} onClick={togglePause}>{state.paused ? <Play/> : <Pause/>}</button>
-          <button type="button" title="重来 (R)" aria-label="重来" onClick={retry}><RotateCcw/></button>
+  return <div className="tide-board" ref={root} role="region" aria-label="退潮以后" onKeyDown={key}
+    onBlur={e => {
+      if (playing && e.relatedTarget instanceof Element && !e.currentTarget.contains(e.relatedTarget)
+        && round.current.throws && !round.current.paused) togglePause()
+    }}>
+    {menu === 'title' ? <Title start={() => start(0)} help={() => setMenu('help')} sound={sound}/>
+      : menu === 'help' ? <Help close={() => setMenu('title')}/>
+      : stop ? <Shop shop={stop.shop} depart={loadout => {
+        previous.current = stop
+        start(stop.index, loadout)
+      }}/>
+      : <>
+        <div className="tide-stage" inert={!playing}>
+          <canvas ref={canvas} role="button" aria-label={'出钩，' + status}
+            tabIndex={0} data-phase={state.phase} data-entry={playing ? '' : undefined}
+            onPointerDown={onCast} onClick={e => { if (!e.detail) fire() }}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.repeat) fire() }}
+            onContextMenu={e => e.preventDefault()}/>
+          <div className="tide-balances" aria-hidden="true">
+            <SymbolInk box="0 96 90 90"/>
+            <div><Digits value={state.score}/><Digits value={current.target}/></div>
+          </div>
+          <div className="tide-time" aria-hidden="true">
+            <Digits value={state.seconds}/><SymbolInk box="110 96 55 54"/>
+          </div>
+          <button className="tide-pause" aria-label="暂停" onClick={togglePause}><SymbolInk box="175 96 44 50"/></button>
+          <div className="tide-controls">
+            {state.powder > 0 && <button className="tide-powder" disabled={!state.canBlast} aria-label={'炸药 ×' + state.powder}
+              onClick={blast}><SymbolInk box="0 0 96 66"/><span>×</span><Digits value={state.powder}/></button>}
+            <button className="tide-cast" disabled={state.phase !== 'aim'} aria-label="出钩" onPointerDown={onCast}
+              onClick={e => { if (!e.detail) fire() }}><SymbolInk box="105 0 192 76"/></button>
+          </div>
         </div>
-      </div>
-      <div className="tide-board">
-        <canvas ref={canvas} role="button" aria-label={'出钩，' + status}
-          tabIndex={state.paused || finished ? -1 : 0} inert={!!stop} data-phase={state.phase}
-          onPointerDown={e => { if (e.isPrimary && e.button === 0) { e.preventDefault(); fire() } }}
-          onClick={e => { if (e.detail === 0) fire() }}
-          onKeyDown={e => { if (e.key === 'Enter' && !e.repeat) fire() }}
-          onContextMenu={e => e.preventDefault()} />
-        {!stop && (state.paused || finished) && <div className="tide-shade">
-          <section className="tide-ticket" aria-live="polite">
-            <span>{current.name}　/　{state.paused ? '已暂停' : won ? '过关' : '时间到'}</span>
-            <h2>{state.paused ? '歇一会儿' : summary}</h2>
-            <p>余额 <strong>{state.score}</strong>　目标 {current.target}</p>
-            <p>本关赚了 {state.earned} 元　{state.paused ? '剩余 ' + state.seconds + ' 秒' :
-              '捞回 ' + state.landed + ' 件'}</p>
-            <div>
-              {state.paused || won ? <>
-                <button onClick={retry}>重试本关</button>
-                <button className="tide-primary" onClick={state.paused ? togglePause : advance}>
-                  {state.paused ? '继续' : final ? '从头再玩' : '去小卖部'} <ArrowRight/>
-                </button>
-              </> : <>
-                {previous.current && <button onClick={() => setStop(previous.current)}>重选道具</button>}
-                <button className="tide-primary" onClick={retry}><RotateCcw/>再来一次</button>
-              </>}
-            </div>
-          </section>
-        </div>}
-        {stop && <div className="tide-shade">
-          <Shop shop={stop.shop} depart={loadout => {
-            previous.current = stop
-            start(stop.index, loadout)
-          }}/>
-        </div>}
-      </div>
-      <div className="tide-controls" inert={!!stop}>
-        {state.powder > 0 && <button className="tide-powder" disabled={!state.canBlast}
-          title="炸掉钩上的物品 (↑)" onClick={blast}>炸药 ×{state.powder}</button>}
-        <button className="tide-primary" disabled={unavailable}
-          onPointerDown={e => { if (e.isPrimary && e.button === 0) { e.preventDefault(); fire() } }}
-          onClick={e => { if (e.detail === 0) fire() }}>
-          <ArrowDown/>{finished || state.paused || !unavailable ? '出钩' : state.phase === 'out' ? '出钩中' : '收线中'}
-        </button>
-      </div>
-    </div>
+        {ticket && <Ticket kind={ticket} score={state.score} final={state.level === stages.length - 1}
+          sound={sound} home={() => setMenu('title')} accept={state.paused ? togglePause : advance}
+          reselect={result === 'lost' && previous.current ? () => setStop(previous.current) : undefined}/>}
+      </>}
   </div>
 }

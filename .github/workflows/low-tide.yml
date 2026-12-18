@@ -10,7 +10,6 @@ on:
       - 'tests/tide.spec.ts'
       - 'scripts/*works.mjs'
       - 'scripts/offline.mjs'
-      - 'scripts/tide-art.mjs'
       - '.github/workflows/low-tide.yml'
 
 permissions:
@@ -29,11 +28,66 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npx playwright install chromium --with-deps
-      - run: node scripts/tide-art.mjs
-      - name: Review packed game textures
+      - run: npm run build
+      - run: npm run offline:tide
+      - run: npm run offline:studio
+      - name: Inspect offline scenes in Chromium
         run: |
-          for file in src/arcade/low-tide/art/{goods,shop,tickets}.webp; do
-            echo "::group::$file"
-            base64 -w 3500 "$file" | sed "s/^/texture $(basename "$file") /"
-            echo "::endgroup::"
-          done
+          node --input-type=module <<'JS'
+          import { chromium } from '@playwright/test'
+          import { readFile } from 'node:fs/promises'
+          const browser = await chromium.launch()
+          const p = await browser.newPage({viewport:{width:1100,height:800},offline:true,reducedMotion:'reduce'})
+          p.setDefaultTimeout(5000)
+          p.on('pageerror', e=>console.error(e.message))
+          await p.clock.install({time:new Date(2026,6,1,12)})
+          await p.clock.pauseAt(new Date(2026,6,1,12,1))
+          async function shot(name) {
+            await p.waitForTimeout(180)
+            const data = (await p.screenshot({type:'jpeg',quality:88})).toString('base64')
+            console.log('::group::'+name)
+            for (const part of data.match(/.{1,3500}/g)) console.log('preview '+name+' '+part)
+            console.log('::endgroup::')
+          }
+          await p.setContent(await readFile('offline/LuckyWebLab-Studio.html','utf8'))
+          await p.evaluate(()=>location.hash='/arcade/low-tide')
+          await p.waitForSelector('.tide-start')
+          await shot('title')
+          await p.click('.tide-start')
+          await p.clock.fastForward(16)
+          await shot('play')
+          let last=0
+          for(const f of [35,232,340,630]){
+            await p.clock.fastForward((f-last)*16)
+            await p.keyboard.press('Space')
+            last=f
+          }
+          await p.clock.fastForward(30000)
+          await shot('won')
+          await p.keyboard.press('Space')
+          await shot('shop')
+          await p.click('.tide-goods.powder')
+          await p.click('.tide-depart')
+          await p.clock.fastForward(16)
+          await p.keyboard.press('Space')
+          await p.clock.fastForward(750)
+          await p.keyboard.press('p')
+          await shot('pause')
+          await p.keyboard.press('p')
+          await p.clock.fastForward(16)
+          await p.clock.fastForward(38000)
+          await shot('lost')
+          await browser.close()
+          JS
+      - run: npm test -- tests/tide.spec.ts tests/studio.spec.ts
+        if: always()
+      - run: npm run test:works
+        if: always()
+      - uses: actions/upload-artifact@v6
+        with:
+          name: LowTide-playtest
+          path: |
+            offline/LowTide.html
+            offline/LuckyWebLab-Studio.html
+          retention-days: 14
+          if-no-files-found: error
