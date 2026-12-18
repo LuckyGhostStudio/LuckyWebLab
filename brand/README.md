@@ -14,6 +14,12 @@
 
 ![纸团的七张脸](expressions/Overview.png)
 
+## 社交头像
+
+[查看三张入选原图](avatars/README.md) · [G2 敲代码](avatars/G2.png) · [X1 歪头](avatars/X1.png) · [X2 探个头](avatars/X2.png)
+
+头像与网站标志分开保存。网站仍使用 P6。
+
 ## 文件选择
 
 | 场景 | 文件 |
