@@ -1,5 +1,19 @@
 import type { Cue } from './game'
 import { Score, type Music } from './music'
+import { studio } from './instruments'
+
+export type Levels = { music: number; effects: number; muted: boolean }
+const key = 'low-tide.sound.v1'
+const valid = (v: number) => Number.isInteger(v) && v >= 0 && v <= 100
+export function savedLevels(): Levels {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (value && valid(value.music) && valid(value.effects) && typeof value.muted === 'boolean') {
+      return { music: value.music, effects: value.effects, muted: value.muted }
+    }
+  } catch { /* Local storage can be unavailable in standalone previews. */ }
+  return { music: 65, effects: 80, muted: false }
+}
 
 type UiCue = 'wood' | 'paper' | 'pick' | 'put'
 
@@ -8,16 +22,22 @@ export class Sound {
   private effects?: GainNode
   private score?: Score
   private part?: Music
-  private muted = false
+  private voice?: ReturnType<typeof studio>
+  private positions = new Map<Music, number>()
+  private crank = 0
   private quiet = false
 
+  constructor(private levels: Levels) {}
+
   unlock() {
-    if (this.muted || !window.AudioContext || this.ctx?.state === 'running') return
+    if (this.levels.muted || !window.AudioContext || this.ctx?.state === 'running') return
     try {
       if (!this.ctx) {
         this.ctx = new AudioContext()
         this.effects = this.ctx.createGain()
         this.effects.connect(this.ctx.destination)
+        this.effects.gain.value = this.levels.effects / 100
+        this.voice = studio(this.ctx, this.effects)
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {})
       this.update()
@@ -31,36 +51,41 @@ export class Sound {
     this.update()
   }
 
-  silence(muted: boolean) {
-    this.muted = muted
-    if (!muted) this.unlock()
+  configure(levels: Levels) {
+    this.levels = levels
+    try { localStorage.setItem(key, JSON.stringify(levels)) } catch { /* Session only. */ }
+    if (!levels.muted) this.unlock()
     this.update()
   }
 
   private stopMusic() {
-    this.score?.stop()
+    if (this.part && this.score) this.positions.set(this.part, this.score.stop())
     this.score = undefined
   }
 
   update() {
     if (!this.ctx || this.ctx.state === 'closed') return
-    const off = this.muted || document.hidden
-    this.effects?.gain.setTargetAtTime(off ? 0 : 1, this.ctx.currentTime, .01)
+    const off = this.levels.muted || document.hidden
+    this.effects?.gain.setTargetAtTime(off ? 0 : this.levels.effects / 100, this.ctx.currentTime, .01)
     if (off || !this.part) { this.stopMusic(); return }
-    this.score ??= new Score(this.ctx, this.part)
-    this.score.soft(this.quiet)
+    this.score ??= new Score(this.ctx, this.part, this.positions.get(this.part))
+    this.score.soft(this.quiet, this.levels.music / 65)
   }
 
   close() {
     this.stopMusic()
     void this.ctx?.close().catch(() => {})
     this.ctx = undefined
+    this.voice = undefined
+    this.effects = undefined
   }
 
-  play(cue: Cue | UiCue) {
+  play(cue: Cue | UiCue, detail = 0) {
     const output = this.effects!
     const ctx = this.ctx
-    if (!ctx || this.muted || ctx.state === 'closed') return
+    if (!ctx || !this.voice || this.levels.muted || !this.levels.effects || document.hidden || ctx.state === 'closed') return
+    const { noise, tap, tone } = this.voice
+    const now = ctx.currentTime
     function note(hz: number, end: number, duration: number, volume: number, delay = 0, wave: OscillatorType = 'sine') {
       if (!ctx) return
       const osc = ctx.createOscillator(), amp = ctx.createGain()
@@ -80,14 +105,63 @@ export class Sound {
       case 'paper': note(715, 245, .09, .032, 0, 'triangle'); note(430, 220, .09, .033, .06); break
       case 'pick': note(740, 760, .11, .06); note(988, 1046, .18, .05, .07); break
       case 'put': note(660, 620, .1, .05); note(494, 440, .15, .05, .06); break
-      case 'blast': note(147, 27, .32, .21, 0, 'triangle'); note(960, 76, .12, .055, 0, 'sawtooth'); break
+      case 'cast':
+        this.crank = 0
+        tap(now, 416, .064, -.1)
+        tap(now + .034, 612, .035)
+        noise(now + .019, 2600, 481, .78, .24, .098, .03, .058)
+        break
+      case 'miss':
+        tap(now, 517, .045)
+        tap(now + .038, 339, .036)
+        noise(now + .04, 735, 2421, .69, .31, .064, .08, .054)
+        break
+      case 'clink':
+        tap(now, 460, .081)
+        for (const [hz, v] of [[896,.05], [1457,.021], [2308,.012]]) tone(now + .016, hz, hz * .995, .23, v, .06)
+        break
+      case 'gem':
+        for (const [i, hz] of [1318,1976,2637].entries()) tone(now + .026 * i, hz, hz, .31, .047 / (i+1))
+        break
+      case 'bag':
+        noise(now, 2800, 520, .76, .21, .135)
+        tap(now + .044, 1140, .03)
+        tap(now + .09, 865, .028)
+        break
+      case 'thud':
+        tone(now, 166, 118, .224, .108)
+        tap(now + .019, 338, .052)
+        noise(now, 1120, 273, .8, .283, .14)
+        break
+      case 'crank': {
+        const heavy = detail < 300, i = this.crank++
+        tap(now, [296,252,286,264,307][i % 5], (i % 2 ? .019 : .031) * (heavy ? 1.2 : 1), -.09)
+        noise(now + .035, 890, 520, 1.5, heavy ? .293 : .195, heavy ? .04 : .032, -.09, .036)
+        if (i % 3 === 0) tone(now + .055, 244, heavy ? 316 : 269, .132, .01, .04, .039)
+        break
+      }
+      case 'fuse':
+        if (detail > .025) noise(now, 6050, 1640, .85, detail, .065, -.15, .013)
+        for (let i = .019; i < detail; i += .024) noise(now + i, 3600 + i * 13800, 1320, 1.2, .029, .02)
+        break
+      case 'blast':
+        tone(now, 159, 52, .39, .105)
+        tone(now + .006, 266, 121, .249, .05)
+        noise(now, 950, 180, .59, .45, .18)
+        noise(now, 2800, 590, .7, .13, .065)
+        for (const [t, hz, pan] of [[.124,663,-.3],[.197,515,.26],[.267,394,-.2],[.379,420,.32]]) {
+          tap(now + t, hz, .022, pan)
+          noise(now + t, 3700, 1100, 1, .062, .024, pan)
+        }
+        break
+      case 'cash':
+        tap(now, 503, .056)
+        tone(now + .005, 988, 987, .27, .059, -.08)
+        tone(now + .071, 1479, 1478, .31, .041, .06)
+        tone(now + .071, 3138, 3079, .092, .014)
+        break
+      case 'drop': tap(now, 204, .064); break
       case 'goal': [659, 830, 1046].forEach((v, i) => note(v, v, .34, .08, .09 * i)); break
-      case 'cast': note(550, 120, .25, .11, 0, 'triangle'); break
-      case 'miss': note(211, 124, .23, .10); break
-      case 'clink': note(1220, 1180, .17, .065); note(1810, 1780, .1, .032, .04); break
-      case 'thud': note(153, 48, .31, .18, 0, 'triangle'); break
-      case 'crank': note(380, 153, .055, .038, 0, 'triangle'); break
-      case 'cash': note(784, 784, .23, .085); note(1046, 1046, .35, .07, .08); break
       case 'tick': note(607, 539, .1, .07); break
       case 'won': [659, 784, 988, 1319].forEach((v, i) => note(v, v, .42, .08, .19 + .095 * i)); break
       case 'lost': [392, 330, 262].forEach((v, i) => note(v, v * .95, .49, .085, i * .17)); break

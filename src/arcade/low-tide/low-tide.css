@@ -60,7 +60,7 @@
 .tide-blink { width: 100%; opacity: 0; animation: tide-eyes 5.8s steps(1) infinite }
 @keyframes tide-eyes { 52%, 97% { opacity: 1 } 54.5%, 99.5% { opacity: 0 } }
 .tide-title button, .tide-sound, .tide-pause { position: absolute }
-.tide-title button svg, .tide-sound svg { width: 100% }
+.tide-title button svg, .tide-sound svg, .tide-settings svg { width: 100% }
 .tide-start { left: 63.12%; top: 64.73%; width: 30.11% }
 .tide-how { left: 71.13%; top: 81.8%; width: 13.81%; height: 11.5% }
 .tide-sound { top: .8%; right: .8%; width: max(40px, 6.4%); aspect-ratio: 1.15 }
@@ -114,12 +114,21 @@
   background-size: 100% 100%;
 }
 .tide-controls button { position: absolute; top: 0; bottom: 0 }
-.tide-controls .tide-cast { right: 6.2%; width: 13.26%; min-height: 100% }
-.tide-cast .tide-symbol { clip-path: ellipse(46.9% 47% at 50% 50%) }
+.tide-controls .tide-rail { position: absolute; width: 100%; height: 118%; top: -9% }
+.tide-controls .tide-cast { width: 16%; right: 5%; font-size: 3.18cqw }
+.tide-sign {
+  display: grid; position: relative; width: 100%; aspect-ratio: 3.1;
+  isolation: isolate; place-items: center; line-height: 1;
+}
+.tide-sign svg { position: absolute; inset: 0; width: 100%; height: 100%; color: #ffda5c; z-index: -1 }
+.tide-cast:disabled .tide-sign svg { color: #dcc08a }
+.tide-cast:disabled .tide-sign { color: #614733; translate: 0 3% }
+.tide-cast:enabled:hover .tide-sign svg { color: #ffc44a }
+.tide-cast:enabled:active .tide-sign { translate: 0 4%; scale: .97 }
 .tide-controls .tide-powder {
   display: flex; gap: .36cqw; left: 6.8%; min-height: 100%; font-size: 2.9cqw;
 }
-.tide-powder .tide-symbol { width: 6.63cqw; clip-path: polygon(0 72%, 7% 44%, 26% 25%, 74% 0, 100% 0, 100% 26%, 74% 26%, 90% 54%, 88% 69%, 28% 100%, 8% 95%) }
+.tide-powder .tide-symbol { width: 6.63cqw }
 .tide-controls button:disabled .tide-symbol { filter: saturate(.4) brightness(.9) }
 .tide-controls button:active:enabled .tide-symbol { scale: .96 }
 
@@ -220,15 +229,15 @@
   left: 50%; top: 46%; translate: -50% -50%; rotate: -1.2deg;
   text-align: center; line-height: 1; padding: 2.3cqw 4cqw 2.6cqw;
   font-size: 3.4cqw; white-space: nowrap;
-  animation: tide-arrive 1.15s ease both;
+  animation: tide-arrive 2.4s ease both;
 }
 .tide-arrival div { display: flex; gap: .3em; align-items: center; justify-content: center }
 .tide-arrival div + div { margin-top: .38em; font-size: 1.25em }
 .tide-arrival div + div svg { color: #964215 }
-.tide-arrival.brief { animation-duration: .52s }
+.tide-arrival.brief { animation-duration: 1.2s }
 @keyframes tide-arrive {
   from { opacity: 0; transform: translateY(6%) }
-  15%, 74% { opacity: 1; transform: translateY(0) }
+  7.5%, 90% { opacity: 1; transform: translateY(0) }
   to { opacity: 0; transform: translateY(-6%) }
 }
 @media (hover: hover) {
@@ -292,7 +301,7 @@
   .tide-detail { bottom: 1.3%; left: 1.2%; padding: 1.35cqw 1.6cqw; font-size: 3.9cqw; line-height: 1.25; max-width: 71% }
   .tide-stage canvas { height: 86% }
   .tide-controls { top: 86% }
-  .tide-controls .tide-cast { width: 20% }
+  .tide-controls .tide-cast { width: 23%; font-size: 4.9cqw }
   .tide-controls .tide-powder { font-size: 3.9cqw }
   .tide-powder .tide-symbol { width: 10cqw }
   .tide-ticket { width: 46%; top: 0 }
@@ -305,4 +314,60 @@
   .tide-instructions h2 { width: 19cqw }
   .tide-arrival { font-size: 4.8cqw; padding: 3cqw 5cqw }
   .tide-depart::after { inset: -20% -5% }
+}
+
+/* Keep settings local to the paused scene. The site's navigation stays live. */
+.tide-settings {
+  top: .8%; right: calc(.8% + max(40px, 6.4%)); position: absolute;
+  width: max(40px, 5.8%); aspect-ratio: 1.08;
+}
+.tide-board .tide-settings svg { width: 76% }
+.tide-shade .tide-settings {
+  top: 11%; right: calc(1.6% + max(40px, 6.4%));
+  background: #fff3dcd9; border-radius: 47% 54% 48% 53%;
+}
+.tide-board .tide-settings:hover svg { rotate: -4deg; scale: 1.05 }
+.tide-mix-shade {
+  position: absolute; inset: 0; background: #1e26365c; z-index: 2;
+  display: grid; place-items: center;
+}
+.tide-mixer {
+  position: relative; isolation: isolate; width: 53%; font-size: 2.9cqw;
+  padding: 3cqw 4.4cqw; rotate: -.65deg;
+}
+.tide-mixer h2 { margin: 0 0 .45em; font: inherit; font-size: 1.32em; text-align: center }
+.tide-mixer label { display: flex; align-items: center; gap: .6em; margin-block: .36em }
+.tide-mixer label span { display: flex; width: 3.3em; align-items: center; justify-content: end }
+.tide-mixer > div { display: flex; align-items: center; justify-content: space-around; margin-top: .55em }
+.tide-board .tide-mixer button { position: relative; width: 42%; height: 2.1em }
+.tide-mixer button:first-child:hover { color: #95421e; text-decoration: underline }
+.tide-mixer input {
+  appearance: none; flex: 1; cursor: pointer; min-width: 0; height: 1.8em; margin: 0;
+  background: transparent; font: inherit; accent-color: #9d4824; touch-action: pan-y;
+}
+.tide-mixer input:focus-visible { outline: 2px dashed #683912; outline-offset: .05em }
+.tide-mixer input::-webkit-slider-runnable-track {
+  height: .25em; background: #b89b7d; border: .074em solid #483024; border-radius: 22% 15%;
+}
+.tide-mixer input::-webkit-slider-thumb {
+  appearance: none; width: 1em; height: 1em; margin-top: -.44em;
+  background: #ffcf4e; border: .096em solid #332521; border-radius: 51% 43% 46% 52%;
+}
+.tide-mixer input::-moz-range-track { height: .18em; background: #754a30 }
+.tide-mixer input::-moz-range-thumb { background: #ffcf4e; border: .096em solid #332521 }
+@container (max-width: 600px) {
+  .tide-mixer { width: 83%; font-size: 4.6cqw; padding: 4cqw 6cqw }
+  .tide-shade .tide-settings { top: 8% }
+  .tide-shop .tide-settings { top: .5%; right: max(40px, 6.4%) }
+  .tide-shop .tide-settings svg { width: 62% }
+}
+
+.tide-keeper { position: absolute; inset: 0; width: 100%; height: 100% }
+@media (prefers-reduced-motion: no-preference) {
+  .tide-shop[data-mood="happy"] .tide-keeper { animation: tide-grin .32s ease-out }
+  .tide-shop[data-mood="sour"] .tide-keeper { animation: tide-sulk .33s ease-out }
+  @keyframes tide-grin { 42% { translate: 0 -.24% } }
+  @keyframes tide-sulk { 60% { translate: 0 .21% } }
+  .tide-shop:is([data-mood="happy"],[data-mood="sour"]) { animation: tide-leave .62s both }
+  @keyframes tide-leave { 0%, 81% { opacity: 1 } 100% { opacity: .3 } }
 }

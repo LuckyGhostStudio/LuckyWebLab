@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import title from './art/title.webp'
 import signs from './art/signs.webp'
 import controls from './art/controls.webp'
-import rail from './art/rail.webp'
 import girl from './art/girl.webp'
 import tickets from './art/tickets.webp'
 import shop from './art/shop.webp'
@@ -10,10 +9,10 @@ import goods from './art/goods.webp'
 
 // Keep one decoded copy per texture for the lifetime of this page. CSS, SVG and
 // canvas share local URLs even on hosts which revalidate every remote request.
-const urls = { title, signs, controls, rail, girl, tickets, shop, goods }
+const urls = { title, signs, controls, girl, tickets, shop, goods }
 type Name = keyof typeof urls
 const groups = {
-  title: ['title', 'signs'], play: ['girl', 'controls', 'rail'],
+  title: ['title', 'signs'], play: ['girl', 'controls'],
   ticket: ['tickets'], shop: ['shop', 'goods', 'controls'],
 } as const
 type Group = keyof typeof groups

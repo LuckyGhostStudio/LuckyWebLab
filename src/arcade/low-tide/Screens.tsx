@@ -1,11 +1,12 @@
+import type { Levels } from './sound'
 import { Digits } from './Digits'
 import { background, texture } from './assets'
 import { Brush, Paper, Timber } from './Paper'
 
-export type SoundProps = { muted: boolean; toggle: () => void }
+export type SoundProps = { muted: boolean; toggle: () => void; settings: () => void }
 
-export function SoundButton({ muted, toggle }: SoundProps) {
-  return <button className="tide-sound" aria-label={muted ? '打开声音' : '静音'} onClick={toggle}>
+export function SoundButton({ muted, toggle, settings }: SoundProps) {
+  return <><button className="tide-sound" aria-label={muted ? '打开声音' : '静音'} onClick={toggle}>
     <svg viewBox="0 0 78 60" stroke="#211e1c" strokeWidth="4" strokeLinecap="round"
       strokeLinejoin="round" fill="none" aria-hidden="true">
       <path d="M6 23L20 22L39 8Q40 28 38 50L19 39L5 40Z"/>
@@ -13,6 +14,42 @@ export function SoundButton({ muted, toggle }: SoundProps) {
         <path d="M49 17Q61 28 50 40M57 8C73 15 74 40 57 49"/>}
     </svg>
   </button>
+    <button className="tide-settings" aria-label="声音设置" onClick={settings} aria-haspopup="dialog">
+      <svg viewBox="0 0 64 60" stroke="#211e1c" strokeWidth="3.8" strokeLinecap="round" fill="none" aria-hidden="true">
+        <path d="M7 13Q35 14 56 12M7 30L57 29M8 47Q40 45 57 47"/>
+        <path fill="#ffda65" d="M17 13C16 5 29 5 29 13C30 21 16 22 17 13ZM38 30C38 21 52 21 51 30C51 38 38 39 38 30ZM22 47C21 38 36 39 35 47C34 55 21 55 22 47Z"/>
+      </svg>
+    </button>
+  </>
+}
+
+type MixerProps = { levels: Levels; change: (v: Levels) => void; preview: () => void; close: () => void }
+
+export function Mixer({ levels, change, preview, close }: MixerProps) {
+  return <div className="tide-mix-shade" onClick={e => { if (e.target === e.currentTarget) close() }}
+    onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}>
+    <section role="dialog" aria-label="声音设置" className="tide-mixer">
+      <Paper/>
+      <h2>声音设置</h2>
+      {(['music','effects'] as const).map(key => {
+        const name = key === 'music' ? '音乐' : '音效'
+        return <label key={key}>{name}
+          <input type="range" min="0" max="100" step="1" aria-label={name} value={levels[key]}
+            aria-valuetext={levels[key] + '%'}
+            onChange={e => change({ ...levels, [key]: +e.target.value, muted: false })}
+            onKeyUp={e => { if (key === 'effects' && /^(Arrow|Home|End|Page)/.test(e.key)) preview() }}
+            onPointerUp={() => { if (key === 'effects') preview() }}/>
+          <span><Digits value={levels[key]}/>%</span>
+        </label>
+      })}
+      <div>
+        <button onClick={() => change({ ...levels, muted: !levels.muted })}>
+          {levels.muted ? '打开声音' : '静音'}
+        </button>
+        <button onClick={close}><Brush>完成</Brush></button>
+      </div>
+    </section>
+  </div>
 }
 
 function HowLabel() {

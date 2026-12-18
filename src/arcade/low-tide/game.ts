@@ -134,8 +134,12 @@ export function shopAfter(index: number, cash: number, powder: number): Offer {
   }
 }
 
+// A single palette index keeps the music and light paired across retries.
+export const daylight = [0, 1, 2, 0, 1, 2, 0, 2] as const
+export const flightTime = (p: Piece) => .35 + p.radius * .0009
+
 export type Phase = 'aim' | 'out' | 'grip' | 'reel' | 'reset' | 'won' | 'lost'
-export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'won' | 'lost' | 'crank' | 'blast' | 'goal'
+export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'won' | 'lost' | 'crank' | 'blast' | 'goal' | 'gem' | 'bag' | 'drop' | 'fuse'
 
 // Find the first contact along the ray. Even at low refresh rates, a claw
 // cannot tunnel through a small target. The middle of the mouth has a small
@@ -175,8 +179,8 @@ export class Round {
   paused = false
   length = rest
   held?: Piece
-  reward?: { at: number; points: number; rock: boolean }
-  blast?: { at: number; x: number; y: number }
+  reward?: { at: number; piece: Piece; angle: number }
+  blast?: { at: number; delay: number; pose: LoadPose; piece: Piece; angle: number; length: number }
   private sweep = .42
   private destination = 0
   private next?: Piece
@@ -184,7 +188,7 @@ export class Round {
   private crankTime = 0
   private fraction = 0
 
-  constructor(readonly index: number, private cue: (sound: Cue) => void = () => {},
+  constructor(readonly index: number, private cue: (sound: Cue, detail?: number) => void = () => {},
     readonly loadout: Loadout = { cash: 0, powder: 0 }) {
     this.stage = stages[index]
     this.score = loadout.cash
@@ -209,6 +213,13 @@ export class Round {
     return left < 1e-8 ? 0 : left
   }
   get done() { return this.phase === 'won' || this.phase === 'lost' }
+  // Resolution is immediate. The UI can paint the remaining fraction of the
+  // last throw before pinning a results card, without advancing the round.
+  get settling() {
+    if (!this.done) return false
+    return !!((this.reward && this.time < this.reward.at + flightTime(this.reward.piece) + .08)
+      || (this.blast && this.time < this.blast.at + this.blast.delay + .38))
+  }
   get qualified() { return this.score >= this.stage.target }
   get canBlast() {
     return !this.paused && this.powder > 0 && !!this.held && (this.phase === 'grip' || this.phase === 'reel')
@@ -236,14 +247,16 @@ export class Round {
 
   detonate() {
     if (!this.canBlast) return
+    const piece = this.held!
+    const pose = loadPose(piece, this.length, this.angle, this.grip)
+    // The empty line starts winding immediately. Shorten the fuse near the
+    // dock so the visual release never delays a subsequent shot.
+    const delay = Math.max(0, Math.min(.19, (this.length - rest) / 2350))
     this.powder--
-    this.blast = {
-      at: this.time, x: pivot.x + (this.length + reach) * Math.sin(this.angle),
-      y: pivot.y + (this.length + reach) * Math.cos(this.angle),
-    }
+    this.blast = { at: this.time, pose, delay, piece, angle: this.angle, length: this.length }
+    this.cue(delay ? 'fuse' : 'blast', delay)
     this.held = undefined
     this.enter('reel')
-    this.cue('blast')
   }
 
   advance(seconds: number) {
@@ -257,7 +270,12 @@ export class Round {
   }
 
   private step(dt: number) {
+    const previousTime = this.time
     this.time += dt
+    if (this.blast && this.blast.delay) {
+      const hit = this.blast.at + this.blast.delay
+      if (this.time >= hit && previousTime < hit) this.cue('blast')
+    }
     if (this.throws) {
       const before = Math.ceil(this.remaining)
       this.elapsed += dt
@@ -273,7 +291,9 @@ export class Round {
           this.held = this.next
           if (this.held) this.pieces.splice(this.pieces.indexOf(this.held), 1)
           this.enter('grip')
-          this.cue(!this.held ? 'miss' : this.held.rock ? 'thud' : 'clink')
+          const kind = this.held?.kind
+          this.cue(!this.held ? 'miss' : this.held.rock ? 'thud' :
+            kind === 'gem' || kind === 'bag' ? kind : 'clink')
         }
         break
       case 'grip':
@@ -288,17 +308,17 @@ export class Round {
         this.length = Math.max(end, this.length - dt * speed * Math.min(1, .55 + this.age * 3))
         this.crankTime -= dt
         if (this.held && this.crankTime <= 0) {
-          this.cue('crank')
-          this.crankTime = 54 / speed
+          if (this.length / speed > .17) this.cue('crank', speed)
+          this.crankTime = Math.max(.23, Math.min(.44, 105 / speed))
         }
         if (this.length === end) {
           if (this.held) {
             const met = this.qualified
             this.score += this.held.points
             this.landed++
-            this.reward = { at: this.time, points: this.held.points, rock: this.held.rock }
+            this.reward = { at: this.time, piece: this.held, angle: this.angle }
             if (!met && this.qualified) this.cue('goal')
-            else if (!this.held.rock) this.cue('cash')
+            else this.cue(this.held.rock ? 'drop' : 'cash')
             this.held = undefined
             this.enter('reset')
           } else {
@@ -322,3 +342,21 @@ export class Round {
     }
   }
 }
+
+// Shared by the renderer and detonation snapshot. The hinge rolls forward
+// for the throw, independently of the trajectory used for collision tests.
+export function loadPose(p: Piece, length: number, angle: number, grip: number) {
+  const wind = Math.max(0, 1 - length / Math.min(140, p.speed * .34))
+  const ease = wind * wind * (3 - 2 * wind)
+  const wrist = angle + (.18 - angle) * ease + .26 * Math.sin(ease * Math.PI)
+  const x = pivot.x + Math.sin(angle) * length
+  const y = pivot.y + Math.cos(angle) * length
+  const reach = 32 + .47 * p.radius
+  const close = grip * grip * (3 - 2 * grip)
+  return {
+    wrist, grip,
+    x: p.x + (x + Math.sin(wrist) * reach - p.x) * close,
+    y: p.y + (y + Math.cos(wrist) * reach - p.y) * close,
+  }
+}
+type LoadPose = ReturnType<typeof loadPose>

@@ -1,4 +1,4 @@
-import { height, pivot, rest, width, type Piece, type Round } from './game'
+import { height, pivot, rest, width, daylight, flightTime, loadPose, type Piece, type Round } from './game'
 import { drawing } from './ink'
 import { texture } from './assets'
 import { glyphs } from './numerals'
@@ -40,7 +40,7 @@ function line(c: Ctx, x: number, y: number, u: number, v: number, w: number, col
 }
 
 function sea(c: Ctx, r: Round) {
-  const light = [0,1,2,0,1,2,0,2][r.index]
+  const light = daylight[r.index]
   c.fillStyle = ['#afd6f8', '#a4dfe8', '#ffc9aa'][light]
   c.fillRect(-155, 0, width + 310, height)
   if (light === 2) dot(c, 1160, 184, 61, 60, '#ffebaf')
@@ -90,7 +90,7 @@ function pier(c: Ctx, gullOffset: number) {
 }
 
 function gull(c: Ctx, r: Round, offset: number) {
-  const hop = r.reward && !r.reward.rock ? Math.max(0, 1 - (r.time - r.reward.at) * 3) : 0
+  const hop = r.reward && !r.reward.piece.rock ? Math.max(0, 1 - (r.time - r.reward.at) * 3) : 0
   c.save()
   c.translate(offset, -18 * Math.sin(hop * Math.PI))
   if (offset) {
@@ -164,12 +164,11 @@ function girl(c: Ctx, r: Round) {
   if (heavy) dot(c, 469, 131, 4.2, 3.4, ink)
 }
 
-function item(c: Ctx, p: Piece, x = p.x, y = p.y, scale = 1) {
-  if (scale < .01) return
+function item(c: Ctx, p: Piece, x = p.x, y = p.y) {
   c.save()
   c.translate(x, y)
   const size = p.radius / 100
-  c.scale(size * scale * (p.x % 3 === 0 ? -1 : 1), size * scale)
+  c.scale(size * (p.x % 3 === 0 ? -1 : 1), size)
   c.rotate((p.x % 7 - 3) * .044)
   const w = 2.85 / size
   if (p.kind === 'gem') {
@@ -200,29 +199,73 @@ function item(c: Ctx, p: Piece, x = p.x, y = p.y, scale = 1) {
   c.restore()
 }
 
-function hook(c: Ctx, r: Round, compact: boolean) {
-  const dx = Math.sin(r.angle), dy = Math.cos(r.angle)
-  const x = pivot.x + dx * r.length, y = pivot.y + dy * r.length
-  const fold = r.grip
-  const size = Math.min(1, r.length / 120)
-  if (size < .01) return
-  line(c, pivot.x, pivot.y, x, y, compact ? 4.2 : 2.55)
-  const p = r.held
-  // Close around the actual contact point before bringing the load in line.
-  if (p) {
-    const offset = (32 + .47 * p.radius) * size
-    const mix = fold * fold * (3 - 2 * fold)
-    item(c, p, p.x + (x + dx * offset - p.x) * mix, p.y + (y + dy * offset - p.y) * mix, size)
+function bin(c: Ctx, r: Round) {
+  const catchUp = r.reward
+  const t = catchUp ? r.time - catchUp.at : Infinity
+  const duration = catchUp ? flightTime(catchUp.piece) : 0
+  const bump = Math.max(0, 1 - Math.abs(t - duration) / .07)
+  c.save()
+  c.translate(0, 4 * bump)
+  path(c, 'M319 234L339 216L543 218L566 234L550 267H328Z', '#765644')
+  path(c, 'M319 234L339 216L543 218L566 234L556 236L539 224L344 223L328 237Z', '#c09b76', 2.5)
+  c.restore()
+  if (catchUp && t < duration) {
+    const p = catchUp.piece
+    const from = loadPose(p, 0, catchUp.angle, 1)
+    const f = t / duration
+    const heavy = p.kind === 'large'
+    const x = 442 + (from.x - 442) * (1 - f) ** (heavy ? 1.8 : 1.18)
+    const lift = heavy ? 315 : p.rock ? 440 : 502
+    const y = from.y + (316 - from.y) * f - lift * f * (1 - f)
+    c.save()
+    // Only mask the falling half, behind the lip. Nothing scales away.
+    if (f > .74) {
+      c.beginPath()
+      c.rect(-155, -50, 1800, 300)
+      c.clip()
+    }
+    c.translate(x, y)
+    c.rotate(heavy ? -.13 * Math.sin(Math.PI * f) : -Math.PI * f * (p.rock ? .29 : p.radius > 50 ? .23 : 1.04))
+    item(c, p, 0, 0)
+    c.restore()
   }
   c.save()
+  c.translate(0, 4 * bump)
+  path(c, 'M324 237L562 236L554 307Q479 309 409 306L330 308Z', '#b48e69')
+  path(c, 'M327 271L431 272L475 270L557 271M347 256L376 255L367 258L399 257M482 289Q499 286 528 288M341 297L366 296', undefined, 2.1, '#77543e')
+  path(c, 'M319 232Q380 235 418 233L566 232L565 247L470 248L401 246L320 248Z', '#d1af8c')
+  path(c, 'M350 249L368 248L369 308L351 308ZM516 247L534 248L533 307L514 307Z', '#c7a580', 2.4)
+  for (const x of [359, 524]) for (const y of [257, 297]) dot(c,x,y,2.6,2.4,'#59453a')
+  c.restore()
+}
+
+function hook(c: Ctx, r: Round, compact: boolean) {
+  const shot = r.blast
+  const since = shot ? r.time - shot.at : Infinity
+  const frozen = shot && since < shot.delay ? shot : undefined
+  const angle = frozen?.angle ?? r.angle
+  let length = frozen?.length ?? r.length
+  if (r.done && r.reward && r.time - r.reward.at < .65) {
+    length = rest * (1 - Math.max(0, 1 - (r.time - r.reward.at) / .22) ** 2)
+  }
+  if (shot && !r.held && !frozen && r.phase === 'reel' && since < shot.delay + .09) {
+    length += (shot.length - length) * (1 - (since - shot.delay) / .09)
+  }
+  const x = pivot.x + Math.sin(angle) * length, y = pivot.y + Math.cos(angle) * length
+  const p = frozen?.piece ?? r.held
+  const pose = frozen?.pose ?? (p && loadPose(p, length, angle, r.grip))
+  const fold = pose?.grip ?? r.grip
+  const kick = r.reward ? Math.max(0, 1 - (r.time - r.reward.at) / .19) : 0
+  line(c, pivot.x, pivot.y, x, y, compact ? 4.2 : 2.55)
+  if (pose && p) item(c, p, pose.x, pose.y)
+  c.save()
   c.translate(x, y)
-  c.rotate(-r.angle)
-  c.scale(size, size)
+  c.rotate(-(pose?.wrist ?? angle + (.18 - angle) * kick - Math.sin(kick*Math.PI) * .85))
   for (const sign of [-1, 1]) {
     c.save()
     const gap = p ? Math.min(p.radius * .96 + 5, 78) : 6
     c.scale(sign * (1 + fold * (gap / 30 - 1)), 1 + fold * ((p?.radius ?? 24) - 28) / 115)
-    c.rotate(fold * (p ? .075 : .26))
+    c.rotate(fold * (p ? .075 : .26) - .32 * kick)
     path(c, 'M-2 3Q31 3 35 29Q38 43 29 58Q31 26 6 20L-2 16Z', '#b8bab9', compact ? 4.2 : 3.15)
     c.restore()
   }
@@ -231,19 +274,83 @@ function hook(c: Ctx, r: Round, compact: boolean) {
   c.restore()
 }
 
-
+// A few broad lobes, followed by uneven wisps and ballistic debris.
+// Offsets and drift stay fixed between frames, including a pause or resize.
+const smoke = [
+  [-46, -21, 1.18, 0], [34, -43, .96, .024], [65, 9, .72, .05],
+  [-11, 32, .85, .012], [-72, 28, .59, .084], [-5, -53, .72, .062],
+  [21, -4, 1.2, .008], [-30, -6, .86, .036], [96, -34, .38, .098],
+]
+function powder(c: Ctx, r: Round) {
+  const b = r.blast
+  if (!b) return
+  const t = r.time - b.at - b.delay
+  if (t > .61 || (r.done && !r.settling)) return
+  const { x, y } = b.pose
+  c.save()
+  if (t < 0) {
+    const f = 1 + t / b.delay
+    const d = b.length * f
+    c.translate(pivot.x + Math.sin(b.angle) * d, pivot.y + Math.cos(b.angle) * d)
+    c.rotate(-b.angle + .08 * Math.sin(f * 14))
+    path(c,'M-13 -21L-12 20Q-4 25 12 20L13 -22Z','#c74a33')
+    dot(c,0,-21,13,5,'#ff9763',2.4)
+    path(c,'M-13-8H13L13 6L-13 7Z','#ffe9ac',2)
+    path(c,'M0-21Q-9-41 2-44',undefined,3)
+    dot(c,2,-44,7,6,'#ffb51a',1.4)
+    dot(c,2,-44,3,3,'#fff8b3')
+  } else {
+    c.translate(x,y)
+    c.scale(b.piece.x % 2 ? 1 : -1, 1)
+    if (t < .135) {
+      c.save()
+      const s = .5 + .68 * Math.sin(t * 22)
+      c.scale(s,s)
+      path(c,'M-116 9L-53-17L-77-52L-25-45L-14-97L19-40L75-67L46-16L103 6L41 22L55 79L8 45L-39 87L-39 41L-88 46L-54 17Z','#ffae3a',3.4)
+      path(c,'M-59 6L-21-11L-29-43L9-23L37-43L28-8L61 14L21 17L25 52L-6 24L-50 36L-26 8Z','#fff8c2',0)
+      c.restore()
+    }
+    for (const [u,v,size,lag] of smoke) {
+      const f = (t - lag - .035) / (.32 + size * .12)
+      if (f <= 0 || f >= 1) continue
+      const d = Math.sqrt(f) * 1.38
+      const s = size * (.55 + Math.sin(f * Math.PI) * .58)
+      c.save()
+      c.globalAlpha = Math.min(1,(1-f)*2.2)
+      c.translate(u*d + f*f*26, v*d - f*f*58)
+      c.rotate(v*.05+f*.45)
+      c.scale(s,s)
+      path(c,'M-36 1Q-39-17-25-21C-19-42 10-39 14-27Q34-29 35-9C56 6 32 35 18 27Q-6 43-18 28Q-39 27-36 1Z','#ead2b0',2.6)
+      path(c,'M-31 2Q-35-14-22-18C-15-37 8-36 12-23Q31-26 31-7Q29 7 14 9Q-1 21-12 11Q-30 19-31 2Z','#fff0ce',0)
+      c.restore()
+    }
+    for(let i=0;i<13;i++) {
+      const f=t/(.35 + .05*(i%6))
+      if(f>=1) continue
+      c.save()
+      c.globalAlpha=Math.min(1,(1-f)*3)
+      c.translate(Math.cos(i*2.4)*(92+13*(i%7))*f,(-74-i*16)*f+220*f*f)
+      c.rotate(i+f*(i%2 ? -8 : 9))
+      const size=.5+(i%4)*.24
+      c.scale(size,size)
+      path(c,'M-8 2L-5-6L5-4L8 1L1 6Z',b.piece.rock ? '#907665' : '#ffc842',1.7)
+      c.restore()
+    }
+  }
+  c.restore()
+}
 const numbers = glyphs.map(d => new Path2D(d))
 const plus = new Path2D('M3 16Q12 15 21 16M12 6L11 26')
 
 function reward(c: Ctx, r: Round, compact: boolean) {
-  if (r.reward) {
+  if (r.reward && (!r.done || r.settling)) {
     const dt = r.time - r.reward.at
     if (dt > .95) return
     c.save()
     c.globalAlpha = Math.min(1, (.95 - dt) * 3)
-    const digits = [plus, ...Array.from(String(r.reward.points), n => numbers[+n])]
+    const digits = [plus, ...Array.from(String(r.reward.piece.points), n => numbers[+n])]
     c.save()
-    c.translate(712, 124 - 80 * dt)
+    c.translate(787, 124 - 80 * dt)
     const scale = compact ? 2.1 : 1.5
     c.scale(scale, scale)
     c.translate(-digits.length * 12.5, 0)
@@ -251,13 +358,13 @@ function reward(c: Ctx, r: Round, compact: boolean) {
       c.strokeStyle = '#fff5d9'
       c.lineWidth = 6.1
       c.stroke(shape)
-      c.strokeStyle = r.reward.rock ? '#58433b' : '#8a460d'
+      c.strokeStyle = r.reward.piece.rock ? '#58433b' : '#8a460d'
       c.lineWidth = 3.6
       c.stroke(shape)
       c.translate(25, 0)
     }
     c.restore()
-    if (!r.reward.rock && dt < .48) {
+    if (!r.reward.piece.rock && dt < .48) {
       for (let k = 0; k < 6; k++) {
         const a = k * (Math.PI / 3) + .42
         const d = 34 + dt * 140
@@ -303,18 +410,10 @@ export function paint(c: Ctx, r: Round, compact: boolean) {
   const gullOffset = compact ? 60 : 0
   pier(c, gullOffset)
   gull(c, r, gullOffset)
+  bin(c, r)
   for (const p of r.pieces) item(c, p)
   hook(c, r, compact)
-  if (r.blast && r.time - r.blast.at < .36) {
-    const f = (r.time - r.blast.at) / .36
-    c.save()
-    c.translate(r.blast.x, r.blast.y)
-    c.globalAlpha = 1 - f * f
-    c.scale(.35 + f, .35 + f)
-    path(c, 'M-98 13L-54-12L-80-69L-32-43L-12-88L19-39L80-76L46-13L93 13L44 25L62 83L12 50L-33 90L-34 47L-91 62L-60 25Z', '#f57139', 3)
-    dot(c, 0, 0, 48, 47, '#ffe985')
-    c.restore()
-  }
+  powder(c, r)
   grain(c)
   reward(c, r, compact)
 }

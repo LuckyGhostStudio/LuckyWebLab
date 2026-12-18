@@ -97,13 +97,7 @@ try {
     key(girl)
     save('girl', girl)
 
-    const bar = region(play, 0, 980, 1448, 106)
-    bar.drawImage(play, 269, 999, 173, 64, 98, 19, 173, 64)
-    bar.drawImage(play, 724, 996, 208, 69, 1162, 16, 208, 69)
-    save('rail', bar)
     const controls = surface(432, 200)
-    controls.drawImage(play, 98, 997, 96, 66, 0, 0, 96, 66)
-    controls.drawImage(play, 1166, 993, 192, 76, 105, 0, 192, 76)
     controls.drawImage(key(region(play, 30, 10, 90, 90)), 0, 96)
     controls.drawImage(key(region(play, 1308, 8, 55, 54)), 110, 96)
     controls.drawImage(key(region(play, 1385, 9, 44, 50)), 175, 96)
@@ -134,9 +128,6 @@ try {
       goods.fillStyle = '#f7eada'
       goods.fillRect(tag - 50, 852, 100, 47)
       goods.restore()
-      // Keep the counter grain and use the closest exposed edge for each tag.
-      const edge = i === 0 ? 143 : i === 3 ? 1004 : 704
-      booth.drawImage(shop, edge, 828, 96, 97, tag - 85, 828, 170, 97)
     }
     // The empty spaces between items supply wood at the right perspective.
     const wood = [[443, 51], [1018, 64], [778, 28], [1020, 36]]
@@ -149,6 +140,32 @@ try {
         booth.drawImage(shop, u, 664, w, 166, x, 664, strip + 1, 166)
         x += strip
       }
+    }
+    // Preserve the perspective and plank joints under either tag layout.
+    // Sample unmarked wood from the sheet, then ink the long edges once.
+    booth.drawImage(shop, 237, 924, 1016, 27, 237, 894, 1016, 30)
+    const grain = booth.getImageData(110, 801, 34, 26)
+    const lip = booth.getImageData(237, 829, 1030, 65)
+    for (let y = 0; y < lip.height; y++) {
+      for (let x = 0; x < lip.width; x++) {
+        const dest = (y * lip.width + x) * 4
+        const src = ((x % 34) + (y + 3 * Math.floor(x / 34)) % 26 * 34) * 4
+        const shadow = y >= 30 ? 9 : 1
+        const mix = Math.min(1, x / 23, (lip.width - 1 - x) / 7)
+        for (let c = 0; c < 3; c++) {
+          lip.data[dest + c] += (grain.data[src + c] - shadow - lip.data[dest + c]) * mix
+        }
+      }
+    }
+    booth.putImageData(lip, 237, 829)
+    booth.strokeStyle = '#241b18'
+    booth.lineWidth = 2.4
+    booth.stroke(new Path2D('M227 856Q287 854 350 858L451 857L548 859Q594 857 628 859L774 861L882 859L953 861Q1007 857 1082 859L1179 858L1283 856M1282 890Q1177 891 1101 895L953 896L799 896L701 895Q635 897 593 894L490 895L376 894L229 894'))
+    booth.strokeStyle = '#5b4034aa'
+    booth.lineWidth = 1.35
+    booth.stroke(new Path2D('M248 848L291 849M382 836L427 835L401 838M505 876L539 875M609 833L664 831M732 884L771 883M830 842L910 843M944 878L973 879M1029 835L1053 835M1127 870L1175 869L1153 872M1202 846L1224 846'))
+    for (const x of [266, 471, 797, 982, 1224]) {
+      booth.drawImage(shop, 465, 872, 16, 15, x - 8, 872 + x % 3, 16, 15)
     }
     if (goods.getImageData(140, 210, 1, 1).data[3] !== 255) throw new Error('Missing goods')
     trimPaper(goods)

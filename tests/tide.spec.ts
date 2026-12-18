@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { castPath, pivot, Round, shopAfter, stages, type Piece } from '../src/arcade/low-tide/game'
 
+import { levelMusic } from '../src/arcade/low-tide/music'
 import { checkout } from '../src/arcade/low-tide/supplies'
 
 test.use({ baseURL: 'http://127.0.0.1:4174' })
@@ -71,6 +72,8 @@ test('没出手不计时，零秒前的最后一钩仍可过关，超时可原�
   expect(r.done).toBe(false)
   reel(r)
   expect(r.phase).toBe('won')
+  expect(r.settling).toBe(true)
+  expect(r.reward?.piece).toBe(last)
   const retry = new Round(0)
   const layout = [...retry.pieces]
   retry.fire()
@@ -307,6 +310,8 @@ test('商店扣款一次，重试沿用本关开局，失败可重选道具', as
   await shop.getByRole('button', { name: /选矿册/ }).click()
   await shop.getByRole('button', { name: /快卷轴/ }).click()
   await shop.getByRole('button', { name: '下一关' }).press('Enter')
+  await expect(shop).toHaveAttribute('data-mood', 'happy')
+  await page.clock.fastForward(630)
   await expect(canvas).toHaveAttribute('aria-label', /余额 840，目标 1900/)
   await page.keyboard.press('r')
   await expect(canvas).toHaveAttribute('aria-label', /余额 840，目标 1900/)
@@ -317,6 +322,8 @@ test('商店扣款一次，重试沿用本关开局，失败可重选道具', as
   await page.getByText('重选道具').press('Enter')
   await expect(shop).toContainText('余额 895 元')
   await shop.getByRole('button', { name: '下一关' }).press('Enter')
+  await expect(shop).toHaveAttribute('data-mood', 'sour')
+  await page.clock.fastForward(630)
   await expect(canvas).toHaveAttribute('aria-label', /余额 895，目标 1900/)
   await expect(page.locator('.tide-powder')).toHaveCount(0)
 })
@@ -357,6 +364,7 @@ test('完整八关走同一入口，商店按货单陈列，末关直接重新�
     const shop = page.getByRole('dialog', { name: '关间小卖部' })
     await expect(shop.getByRole('button', { name: /放大镜/ })).toHaveCount(i < 2 ? 0 : 1)
     await shop.getByRole('button', { name: '下一关' }).press('Enter')
+    await page.clock.fastForward(630)
   }
   await page.getByRole('button', { name: '从头再玩' }).press('Enter')
   await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 800，剩余 30 秒/)
@@ -379,7 +387,8 @@ test('图片慢到时不展示残缺开场、不放钩，纸签加载中保持�
   await expect.poll(() => pending.has('signs')).toBe(true)
   await expect(board.locator('button')).toHaveCount(0)
   pending.get('signs')!()
-  await expect.poll(() => requests.length).toBe(8)
+  const textures = ['controls', 'girl', 'goods', 'shop', 'signs', 'tickets', 'title']
+  await expect.poll(() => requests.slice().sort()).toEqual(textures)
   await page.getByRole('button', { name: '开始游戏' }).click()
   await expect(board.getByRole('status')).toBeVisible()
   await board.click()
@@ -405,8 +414,7 @@ test('图片慢到时不展示残缺开场、不放钩，纸签加载中保持�
   await resume.click()
   await expect(canvas).toBeFocused()
   await expect(board.locator('.tide-arrival')).toHaveCount(0)
-  expect(new Set(requests).size).toBe(8)
-  expect(requests).toHaveLength(8)
+  expect(requests.slice().sort()).toEqual(textures)
 })
 
 test('商品失败后只能重试，恢复后余额和音量选择不变', async ({ page }) => {
@@ -456,4 +464,113 @@ test('手写字随游戏加载，说明和按钮完整留在框内', async ({ pa
       return frame.top <= sheet.top && sheet.bottom <= frame.bottom
     })).toBe(true)
   }
+})
+
+test('关卡曲目跟随海岸光线，八关都能取得对应乐谱', () => {
+  expect(stages.map((_, i) => levelMusic(i))).toEqual([
+    'play', 'soda', 'afternoon', 'play', 'soda', 'afternoon', 'play', 'afternoon',
+  ])
+})
+
+test('卷轴有间歇，收入只结算一次，物品入箱时已经可以再出钩', () => {
+  const cranks: number[] = []
+  const r: Round = new Round(0, cue => { if (cue === 'crank') cranks.push(r.time) },
+    { gear: true, cash: 0, powder: 0 })
+  const chip = aim(r, p => p.kind === 'chip')
+  r.fire()
+  reel(r)
+  expect(cranks.length).toBeGreaterThan(0)
+  cranks.slice(1).forEach((t, i) => expect(t - cranks[i]).toBeGreaterThanOrEqual(.22))
+  expect(r.reward?.piece).toBe(chip)
+  expect(r.reward!.at - cranks.at(-1)!).toBeGreaterThan(.16)
+  expect(r.time - r.reward!.at).toBeLessThan(.25)
+  r.fire()
+  expect(r.phase).toBe('out')
+  expect(r.landed).toBe(1)
+  expect(r.score).toBe(chip.points)
+})
+
+test('抓合时炸药指向原物，暂停冻结引线，近岸引爆不重复扣款或入账', () => {
+  for (const near of [false, true]) {
+    const sounds: string[] = []
+    const r = new Round(0, cue => sounds.push(cue), { cash: 53, powder: 2 })
+    const piece = aim(r, p => p.rock && p.y > 600)
+    r.fire()
+    while (r.phase === 'out') r.advance(.005)
+    if (near) while (r.length > 140) r.advance(.01)
+    r.detonate()
+    r.detonate()
+    const blast = r.blast!
+    if (!near) {
+      expect(blast.pose.x).toBeCloseTo(piece.x, -1)
+      expect(blast.pose.y).toBeCloseTo(piece.y, -1)
+      expect(blast.delay).toBeGreaterThan(.08)
+      expect(sounds).toContain('fuse')
+      r.paused = true
+      r.advance(5)
+      expect(sounds).not.toContain('blast')
+      r.paused = false
+    } else expect(blast.delay).toBe(0)
+    reel(r)
+    expect(sounds.filter(c => c === 'blast')).toHaveLength(1)
+    expect(r.powder).toBe(1)
+    expect(r.score).toBe(53)
+    expect(r.reward).toBeUndefined()
+  }
+})
+
+test('设置保存两路音量，静音不抹掉数值，暂停中调节不误触游戏', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto('/studio.html#/arcade/low-tide')
+  const settings = page.getByRole('button', { name: '声音设置' })
+  const music = page.getByRole('slider', { name: '音乐' })
+  const effects = page.getByRole('slider', { name: '音效' })
+  await settings.click()
+  await expect(music).toBeFocused()
+  await music.press('Home')
+  await effects.press('End')
+  await page.getByRole('dialog', { name: '声音设置' }).getByRole('button', { name: '静音' }).click()
+  await page.getByRole('button', { name: '完成' }).click()
+  await expect(settings).toBeFocused()
+  await page.reload()
+  await page.getByRole('button', { name: '打开声音' }).click()
+  await openRound(page)
+  await expect(page.locator('.tide-arrival')).toHaveCSS('animation-duration', '2.4s')
+  await page.keyboard.press('p')
+  await settings.click()
+  await expect(music).toHaveValue('0')
+  await expect(effects).toHaveValue('100')
+  await effects.press('ArrowDown')
+  await expect(effects).toHaveValue('99')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: '暂停' })).toBeVisible()
+  await page.getByRole('button', { name: '继续' }).click()
+  await expect(page.locator('canvas')).toHaveAttribute('data-phase', 'aim')
+  await page.keyboard.press('r')
+  await expect(page.locator('.tide-arrival')).toHaveCSS('animation-duration', '1.2s')
+  await page.keyboard.press('Space')
+  await expect(page.locator('.tide-arrival')).toHaveCount(0)
+  await page.keyboard.press('p')
+  await settings.click()
+  await page.getByRole('link', { name: '返回童年游戏厅' }).click()
+  await expect(page.locator('.tide-board')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('挑选后反悔，老板恢复原表情，离店期间锁定货单', async ({ page }) => {
+  const canvas = await enterShop(page, '/tide.html')
+  const shop = page.locator('.tide-shop')
+  const gear = page.locator('.tide-goods.gear')
+  await gear.click()
+  await expect(shop).toHaveAttribute('data-mood', 'hopeful')
+  await gear.click()
+  await expect(shop).toHaveAttribute('data-mood', 'idle')
+  await page.locator('.tide-depart').press('Enter')
+  await expect(shop).toHaveAttribute('data-mood', 'sour')
+  await page.clock.fastForward(450)
+  expect(await gear.evaluate(button => !!button.closest('[inert]'))).toBe(true)
+  await expect(canvas).toHaveCount(0)
+  await page.clock.fastForward(185)
+  await expect(canvas).toHaveAttribute('aria-label', /余额 895，目标 1900，剩余 30 秒/)
 })

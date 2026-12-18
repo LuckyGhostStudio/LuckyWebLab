@@ -1,3 +1,6 @@
+import { studio } from './instruments'
+import { daylight } from './game'
+
 // Original cue for the pier, in D. Each line spans one bar of eighth notes.
 // The same progression has a lazy fingerpicked and a shorter, swung shop part.
 const chords = [
@@ -12,23 +15,44 @@ const tune = [
   [66,0,69,71,73,0,76,0], [0,0,73,0,69,0,66,0], [71,0,0,0,74,0,78,0], [0,0,76,74,71,0,0,0],
   [67,0,71,0,76,0,74,0], [73,0,0,71,69,0,64,0], [66,0,0,64,62,0,0,0], [0,0,0,0,0,0,64,0],
 ]
-export type Music = 'title' | 'play' | 'shop'
+export type Music = 'title' | 'play' | 'shop' | 'afternoon' | 'soda'
+export function levelMusic(index: number) {
+  return (['play', 'soda', 'afternoon'] as const)[daylight[index]]
+}
+
+const changes = [
+  [43, 50, 59, 62, 69], [42, 50, 57, 62, 66], [40, 52, 55, 59, 66], [38, 50, 57, 60, 66],
+  [36, 48, 55, 59, 64], [35, 50, 55, 62, 67], [33, 48, 55, 59, 64], [38, 50, 57, 60, 66],
+]
+const phrase = [
+  [2,71,1], [3,74,2.9], [6,69,1.9], [8,67,1], [9,66,2.6], [12,64,2.9], [15,67,1.7],
+  [17,71,1], [18,69,3.6], [23,67,1], [24,76,2.7], [27,74,1.7], [29,71,1], [30,69,1.9],
+  [32,71,1], [33,67,2.9], [37,64,1.7], [39,67,1.8], [41,69,1], [42,66,2], [44,62,2.7],
+]
+const strums = [
+  [41,57,60,64], [38,53,57,60], [43,58,62,65], [36,52,58,62],
+  [41,57,62,65], [45,55,60,64], [43,53,58,62], [36,52,55,58],
+]
+const bars = [
+  [69,0,72,0,0,74,72,0], [0,0,69,65,0,64,65,0], [67,0,0,70,0,74,0,72], [0,67,0,64,0,0,60,0],
+  [0,65,69,0,72,0,74,0], [76,0,0,72,0,69,0,67], [0,70,0,69,67,0,65,0], [64,0,62,0,60,0,0,0],
+]
 
 export class Score {
   private bus: GainNode
   private strings: PeriodicWave
   private surf?: AudioBufferSourceNode
   private timer: number
-  private cursor = 0
+  private instruments?: ReturnType<typeof studio>
   private next: number
   private level: number
 
-  constructor(private ctx: AudioContext, private part: Music) {
+  constructor(private ctx: AudioContext, private part: Music, private cursor = 0) {
     this.bus = ctx.createGain()
     this.bus.connect(ctx.destination)
     this.bus.gain.value = 0
-    this.level = part === 'play' ? .46 : .72
-    this.soft(false)
+    this.level = { title: .72, play: .46, afternoon: .56, soda: .69, shop: .72 }[part]
+    if (part === 'afternoon' || part === 'soda') this.instruments = studio(ctx, this.bus)
     this.strings = ctx.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .38, .16, .085, .03, .02]))
     this.next = ctx.currentTime + .04
     if (part === 'title') this.shore()
@@ -71,11 +95,17 @@ export class Score {
 
   private schedule() {
     const shop = this.part === 'shop', play = this.part === 'play'
-    const beat = 30 / (shop ? 108 : play ? 94 : 79)
+    const beat = this.part === 'afternoon' ? 20 / 74 : this.part === 'soda' ? 30 / 111 :
+      30 / (shop ? 108 : play ? 94 : 79)
     const now = this.ctx.currentTime
     // Never replay a backlog after a suspended tab or an audio interruption.
     if (this.next < now) this.next = now + .025
     while (this.next < now + .32) {
+      if (this.instruments) {
+        this.coast(this.instruments, this.cursor++, this.next, beat)
+        this.next += beat
+        continue
+      }
       const bar = Math.floor(this.cursor / 8) % tune.length, i = this.cursor % 8
       const chord = chords[bar]
       const t = this.next + (i % 2 ? beat * (shop ? .21 : .08) : 0)
@@ -96,8 +126,35 @@ export class Score {
     }
   }
 
-  soft(lastSeconds: boolean) {
-    this.bus.gain.setTargetAtTime(lastSeconds ? .09 : this.level, this.ctx.currentTime, .12)
+  // Schedule just the next eighths. Leave more air on alternate phrases.
+  private coast(inst: ReturnType<typeof studio>, step: number, at: number, beat: number) {
+    const { string, reed, marimba, noise, tone } = inst
+    if (this.part === 'afternoon') {
+      const i = step % 6, bar = Math.floor(step / 6) % 8
+      const [root, ...chord] = changes[bar]
+      if (!i) string(at, root, 1.45, .052, -.06, true)
+      if (bar !== 7 || i !== 5) {
+        const n = chord[[1,2,0,3,2,1][i]]
+        string(at + (i % 2 ? .012 : 0), n, 1.23, i === 3 ? .033 : .024, -.34)
+      }
+      const note = phrase.find(([k]) => k === step % 48)
+      if (note && (step % 96 < 48 || bar % 4 >= 2)) reed(at + .007, note[1], note[2] * beat, .024)
+      return
+    }
+    const i = step % 8, bar = Math.floor(step / 8) % 8
+    const [bass, ...chord] = strums[bar]
+    const t = at + (i % 2 ? beat * .18 : 0)
+    if (i === 0 || i === 4) string(t, bass + (i ? 7 : 0), .76, .06, 0, true)
+    if (i === 1 || i === 5) chord.forEach((n, j) => string(t + j * .014, n, .17, .016, .39))
+    if (i === 2 || i === 6) {
+      noise(t, 1700, 4000, .65, .16, .016, -.3, .012)
+      tone(t, 260, 227, .079, .012)
+    }
+    if (bars[bar][i] && (step % 128 < 64 || i % 2 === 0)) marimba(t, bars[bar][i], .044)
+  }
+
+  soft(lastSeconds: boolean, volume: number) {
+    this.bus.gain.setTargetAtTime(this.level * (lastSeconds ? .2 : 1) * volume, this.ctx.currentTime, .085)
   }
 
   stop() {
@@ -106,5 +163,7 @@ export class Score {
     this.surf?.stop(this.ctx.currentTime + .25)
     const bus = this.bus
     window.setTimeout(() => bus.disconnect(), 300)
+    // Resume within a phrase without losing a scheduled note at every pause.
+    return Math.max(0, this.cursor - 1)
   }
 }

@@ -1,17 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Round, stages, shopAfter } from './game'
 import { Shop, type Stop } from './Shop'
-import { Title, Ticket, Help, Loading, Arrival } from './Screens'
+import { Title, Ticket, Help, Loading, Arrival, Mixer } from './Screens'
 import { Digits } from './Digits'
 import type { Loadout } from './supplies'
 import { paint } from './art'
-import { Sound } from './sound'
-import { background, texture, useArtwork } from './assets'
+import { Sound, savedLevels, type Levels } from './sound'
+import { levelMusic } from './music'
+import { CastSign, PowderSign, Timber } from './Paper'
+import { texture, useArtwork } from './assets'
 import './low-tide.css'
 
 function snapshot(r: Round) {
   return {
-    level: r.index, score: r.score, phase: r.phase, paused: r.paused,
+    level: r.index, score: r.score, phase: r.settling ? 'reset' as const : r.phase, paused: r.paused,
     seconds: Math.ceil(r.remaining), powder: r.powder, canBlast: r.canBlast,
   }
 }
@@ -25,11 +27,13 @@ function SymbolInk({ box }: { box: string }) {
 export default function LowTide() {
   const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [audio] = useState(() => new Sound())
-  const [initial] = useState(() => new Round(0, cue => audio.play(cue)))
+  const [levels, setLevels] = useState(savedLevels)
+  const [audio] = useState(() => new Sound(levels))
+  const [mixing, setMixing] = useState(false)
+  const returnToSettings = useRef(false)
+  const [initial] = useState(() => new Round(0, (cue, detail) => audio.play(cue, detail)))
   const round = useRef(initial)
   const [state, setState] = useState(() => snapshot(initial))
-  const [muted, setMuted] = useState(false)
   const [menu, setMenu] = useState<'title' | 'help' | null>('title')
   const [stop, setStop] = useState<Stop | null>(null)
   const previous = useRef<Stop | null>(null)
@@ -42,11 +46,15 @@ export default function LowTide() {
   const { ready, failed, retry: reload } = useArtwork(group)
   const playing = ready && scene === 'play'
   const [arrival, setArrival] = useState({ show: false, brief: false, id: 0 })
+  function adjust(next: Levels) {
+    audio.configure(next)
+    setLevels(next)
+  }
   const sound = {
-    muted, toggle() {
-      audio.silence(!muted)
-      setMuted(!muted)
-      if (muted) audio.play('clink')
+    muted: levels.muted, settings: () => setMixing(true),
+    toggle() {
+      adjust({ ...levels, muted: !levels.muted })
+      if (levels.muted) audio.play('wood')
     },
   }
 
@@ -60,7 +68,7 @@ export default function LowTide() {
     setMenu(null)
     setStop(null)
     if (index === 0) previous.current = null
-    round.current = new Round(index, cue => audio.play(cue), loadout)
+    round.current = new Round(index, (cue, detail) => audio.play(cue, detail), loadout)
     lastFrame.current = null
     sync()
   }
@@ -105,7 +113,7 @@ export default function LowTide() {
   function key(e: KeyboardEvent<HTMLDivElement>) {
     if (e.metaKey || e.ctrlKey || e.altKey || e.nativeEvent.isComposing) return
     const target = e.target as HTMLElement
-    if (!ready || stop) return
+    if (!ready || stop || mixing || round.current.settling) return
     if (menu === 'help') {
       if (e.code === 'Escape') setMenu('title')
       return
@@ -150,17 +158,23 @@ export default function LowTide() {
   }, [audio])
   const quiet = playing && state.seconds <= 5
   useEffect(() => {
-    const part = menu ? 'title' : stop ? 'shop' : playing ? 'play' : undefined
+    const part = menu ? 'title' : stop ? 'shop' : playing || (mixing && state.paused) ? levelMusic(state.level) : undefined
     audio.mix(ready ? part : undefined, quiet)
-  }, [audio, menu, stop, playing, ready, quiet])
+  }, [audio, menu, stop, playing, ready, quiet, mixing, state.paused, state.level])
 
   useLayoutEffect(() => {
     const focused = document.activeElement
     if (focused && focused !== document.body && focused.tagName !== 'MAIN'
       && !root.current?.contains(focused)) return
-    const entry = root.current?.querySelector<HTMLElement>('[data-entry]')
+    if (mixing) {
+      returnToSettings.current = true
+      root.current?.querySelector<HTMLInputElement>('.tide-mixer input')?.focus({ preventScroll: true })
+      return
+    }
+    const entry = root.current?.querySelector<HTMLElement>(returnToSettings.current ? '.tide-settings' : '[data-entry]')
+    returnToSettings.current = false
     entry?.focus({ preventScroll: true })
-  }, [scene, ready, failed])
+  }, [scene, ready, failed, mixing])
 
   useLayoutEffect(() => {
     if (!playing) return
@@ -179,13 +193,16 @@ export default function LowTide() {
     let raf = 0
     function frame(now: number) {
       const r = round.current
-      if (r.paused || r.done) return
+      if (r.paused || (r.done && !r.settling)) return
       const before = r.phase
       const time = Math.ceil(r.remaining)
-      if (lastFrame.current !== null) r.advance((now - lastFrame.current) / 1000)
+      const delta = lastFrame.current === null ? 0 : (now - lastFrame.current) / 1000
+      const displayTime = r.time + delta
+      r.advance(delta)
+      if (r.settling) r.time = Math.max(r.time, displayTime)
       lastFrame.current = now
       paint(ctx, r, node.clientWidth < 600)
-      if (before !== r.phase || time !== Math.ceil(r.remaining)) sync()
+      if (before !== r.phase || time !== Math.ceil(r.remaining) || (r.done && !r.settling)) sync()
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
@@ -209,43 +226,48 @@ export default function LowTide() {
       if (playing && e.relatedTarget instanceof Element && !e.currentTarget.contains(e.relatedTarget)
         && round.current.throws && !round.current.paused) togglePause()
     }}>
-    {!ready && <Loading failed={failed} retry={reload}/>}
-    {(!ready && group !== 'ticket') ? null
-      : menu === 'title' ? <Title start={() => start(0)} help={() => { audio.play('paper'); setMenu('help') }} sound={sound}/>
-      : menu === 'help' ? <Help close={() => setMenu('title')}/>
-      : stop ? <Shop shop={stop.shop} sound={sound} pick={adding => audio.play(adding ? 'pick' : 'put')} depart={loadout => {
-        previous.current = stop
-        start(stop.index, loadout)
-      }}/>
-      : <>
-        <div className="tide-stage" inert={!playing}>
-          <canvas ref={canvas} role="button" aria-label={'出钩，' + status}
-            tabIndex={0} data-phase={state.phase} data-entry={playing ? '' : undefined}
-            onPointerDown={onCast} onClick={e => { if (!e.detail) fire() }}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.repeat) fire() }}
-            onContextMenu={e => e.preventDefault()}/>
-          <div className="tide-balances" aria-hidden="true">
-            <SymbolInk box="0 96 90 90"/>
-            <div><Digits value={state.score}/><Digits value={current.target}/></div>
+    <div inert={mixing}>
+      {!ready && <Loading failed={failed} retry={reload}/>}
+      {(!ready && group !== 'ticket') ? null
+        : menu === 'title' ? <Title start={() => start(0)} help={() => { audio.play('paper'); setMenu('help') }} sound={sound}/>
+        : menu === 'help' ? <Help close={() => setMenu('title')}/>
+        : stop ? <Shop shop={stop.shop} sound={sound} pick={adding => audio.play(adding ? 'pick' : 'put')} depart={loadout => {
+          previous.current = stop
+          start(stop.index, loadout)
+        }}/>
+        : <>
+          <div className="tide-stage" inert={!playing}>
+            <canvas ref={canvas} role="button" aria-label={'出钩，' + status}
+              tabIndex={0} data-phase={state.phase} data-entry={playing ? '' : undefined}
+              onPointerDown={onCast} onClick={e => { if (!e.detail) fire() }}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.repeat) fire() }}
+              onContextMenu={e => e.preventDefault()}/>
+            <div className="tide-balances" aria-hidden="true">
+              <SymbolInk box="0 96 90 90"/>
+              <div><Digits value={state.score}/><Digits value={current.target}/></div>
+            </div>
+            <div className="tide-time" aria-hidden="true">
+              <Digits value={state.seconds}/><SymbolInk box="110 96 55 54"/>
+            </div>
+            <button className="tide-pause" aria-label="暂停" onClick={togglePause}><SymbolInk box="175 96 44 50"/></button>
+            {playing && arrival.show && !round.current.throws && <Arrival key={arrival.id}
+              index={state.level} name={current.name} target={current.target} brief={arrival.brief}/>}
+            <div className="tide-controls">
+              <Timber rail/>
+              {state.powder > 0 && <button className="tide-powder" disabled={!state.canBlast} aria-label={'炸药 ×' + state.powder}
+                onClick={blast}><PowderSign/><svg className="tide-times" aria-hidden="true" viewBox="0 0 28 32">
+                  <path d="M4 7Q10 14 24 25M23 6Q12 15 5 25" stroke="currentColor" strokeWidth="3.2" fill="none" strokeLinecap="round"/>
+                </svg><Digits value={state.powder}/></button>}
+              <button className="tide-cast" disabled={state.phase !== 'aim'} aria-label="出钩" onPointerDown={onCast}
+                onClick={e => { if (!e.detail) fire() }}><CastSign/></button>
+            </div>
           </div>
-          <div className="tide-time" aria-hidden="true">
-            <Digits value={state.seconds}/><SymbolInk box="110 96 55 54"/>
-          </div>
-          <button className="tide-pause" aria-label="暂停" onClick={togglePause}><SymbolInk box="175 96 44 50"/></button>
-          {playing && arrival.show && !round.current.throws && <Arrival key={arrival.id}
-            index={state.level} name={current.name} target={current.target} brief={arrival.brief}/>}
-          <div className="tide-controls" style={background('rail')}>
-            {state.powder > 0 && <button className="tide-powder" disabled={!state.canBlast} aria-label={'炸药 ×' + state.powder}
-              onClick={blast}><SymbolInk box="0 0 96 66"/><svg className="tide-times" aria-hidden="true" viewBox="0 0 28 32">
-                <path d="M4 7Q10 14 24 25M23 6Q12 15 5 25" stroke="currentColor" strokeWidth="3.2" fill="none" strokeLinecap="round"/>
-              </svg><Digits value={state.powder}/></button>}
-            <button className="tide-cast" disabled={state.phase !== 'aim'} aria-label="出钩" onPointerDown={onCast}
-              onClick={e => { if (!e.detail) fire() }}><SymbolInk box="105 0 192 76"/></button>
-          </div>
-        </div>
-        {ready && ticket && <Ticket kind={ticket} score={state.score} final={state.level === stages.length - 1}
-          sound={sound} home={() => setMenu('title')} accept={state.paused ? togglePause : advance}
-          reselect={result === 'lost' && previous.current ? () => setStop(previous.current) : undefined}/>}
-      </>}
+          {ready && ticket && <Ticket kind={ticket} score={state.score} final={state.level === stages.length - 1}
+            sound={sound} home={() => setMenu('title')} accept={state.paused ? togglePause : advance}
+            reselect={result === 'lost' && previous.current ? () => setStop(previous.current) : undefined}/>}
+        </>}
+    </div>
+    {mixing && <Mixer levels={levels} change={adjust} preview={() => audio.play('wood')}
+      close={() => setMixing(false)}/>}
   </div>
 }
