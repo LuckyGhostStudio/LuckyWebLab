@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy, ImageUp, Pipette } from 'lucide-react'
+import { ArrowLeft, Copy, ImageUp, Pipette } from 'lucide-react'
 import { samples } from './catalog'
 import { SectionTitle } from './Shared'
 
@@ -18,7 +18,7 @@ const arrows: Record<string, number[]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 }
 
-export function Palette({ initial }: { initial?: string }) {
+export function Palette({ initial, standalone }: { initial?: string; standalone?: boolean }) {
   const [selection, setSelection] = useState(initial ?? 'sky')
   const sample = samples.find(item => item.id === selection) ?? samples[0]
   const file = useRef<HTMLInputElement>(null)
@@ -70,7 +70,8 @@ export function Palette({ initial }: { initial?: string }) {
     }
   }
   return <section className="shell page workbench">
-    <SectionTitle index={3}/>
+    {!standalone && <SectionTitle index={3}/>}
+    {standalone && initial && <a className="text-link back" href={'#/arcade/gold/' + initial}><ArrowLeft/>返回画册</a>}
     <div className="page-title">
       <h2>图片取色器</h2>
       <button className="action" onClick={() => file.current?.click()}><ImageUp/>打开图片</button>

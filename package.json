@@ -12,7 +12,9 @@
     "build": "npm run wallpapers && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "playwright test",
+    "test:works": "npm run offline:works && node scripts/check-works.mjs",
     "offline": "npm run wallpapers && node scripts/offline.mjs",
+    "offline:works": "node scripts/offline.mjs --works",
     "offline:tide": "node scripts/offline.mjs --tide",
     "offline:studio": "npm run wallpapers && node scripts/offline.mjs --studio"
   },

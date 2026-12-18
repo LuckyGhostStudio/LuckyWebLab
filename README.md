@@ -1,5 +1,7 @@
 # LuckyWebLab
 
+**新会话从 [HANDOFF.md](HANDOFF.md) 继续。** [《退潮以后》最新概念图](docs/design/README.md) · [独立作品导出和测试](docs/standalone.md) · [创作和开发计划](docs/arcade-plans.md)
+
 中文创意网页实验室。目前[公开首页](https://luckyghoststudio.github.io/LuckyWebLab/)直接展示《水庭》动态壁纸馆。早期六个作品已下架，仅保留在源码和开发预览中。旧作品链接会显示下架提示，浏览器里的旧数据不受影响。
 
 ## 新版工作室

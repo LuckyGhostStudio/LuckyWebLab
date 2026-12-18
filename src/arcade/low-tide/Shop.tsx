@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { ArrowRight, Check, Store } from 'lucide-react'
 import { stock, checkout, type Loadout, type Offer, type Supply } from './supplies'
-import { stages } from './game'
 
 function Goods({ item }: { item: Supply }) {
   return <svg aria-hidden="true" viewBox="0 0 80 80" stroke="#292322" strokeWidth="2.6"
@@ -40,27 +39,20 @@ function Goods({ item }: { item: Supply }) {
 }
 
 export type Stop = { index: number; shop: Offer }
-type Props = Stop & { depart: (loadout: Loadout) => void }
+type Props = { shop: Offer; depart: (loadout: Loadout) => void }
 
-export function Shop({ index, shop, depart }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null)
+export function Shop({ shop, depart }: Props) {
   const [basket, setBasket] = useState<Supply[]>([])
   const next = checkout(shop, basket)!
   const spent = shop.wallet.cash - next.cash
-  useEffect(() => {
-    const node = dialog.current!
-    node.showModal()
-    return () => node.close()
-  }, [])
-  return <dialog ref={dialog} className="tide-shop" aria-label="关间小卖部" onCancel={e => e.preventDefault()}>
-    <header><h2><Store/>小卖部</h2><strong>余额 {shop.wallet.cash} 元</strong></header>
-    <p>下一关 · {stages[index].name}　目标 {shop.target} 元</p>
+  return <section className="tide-shop" role="dialog" aria-label="关间小卖部">
+    <header><h2><Store/>小卖部</h2><strong aria-live="polite">余额 {next.cash} 元</strong></header>
     <div className="tide-shelf">
       {shop.items.map(item => {
         const { name, detail, price } = stock[item]
         const selected = basket.includes(item)
         const toggle = selected ? basket.filter(x => x !== item) : [...basket, item]
-        return <button key={item} aria-pressed={selected} disabled={!checkout(shop, toggle)}
+        return <button key={item} autoFocus={shop.items[0] === item} aria-pressed={selected} disabled={!checkout(shop, toggle)}
           onClick={() => setBasket(toggle)}>
           <Goods item={item}/>
           <span><b>{name} <em>{price} 元</em></b><small>{detail}</small></span>
@@ -68,16 +60,11 @@ export function Shop({ index, shop, depart }: Props) {
         </button>
       })}
     </div>
-    <small>点选商品，再点取消。为下关预留 {shop.reserve} 元，最多可花 {shop.wallet.cash - shop.reserve} 元。</small>
-    <div className="tide-bill" aria-live="polite">
-      <p>花费 {spent} 元 · 余 {next.cash} 元</p>
-      <strong>下关还需 {Math.max(0, shop.target - next.cash)} 元</strong>
-    </div>
     <div className="tide-pay">
       {spent > 0 && <button onClick={() => setBasket([])}>清空</button>}
       <button className="tide-primary" onClick={() => depart(next)}>
-        {spent ? '买好出发' : '不买，直接去下一关'}<ArrowRight/>
+        下一关<ArrowRight/>
       </button>
     </div>
-  </dialog>
+  </section>
 }

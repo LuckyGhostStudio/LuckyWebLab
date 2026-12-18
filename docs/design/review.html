@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>退潮以后 · 界面概念图册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f4ea;color:#263b40;font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+body,button{font-variant-numeric:tabular-nums}main{max-width:1610px;margin:auto;padding:0 3.3vw 22px}
+header,footer,nav,button,header div{display:flex;align-items:center;gap:12px}header,footer{justify-content:space-between;padding:15px 0}
+header div{font-size:14px}h1{font-family:serif;font-size:29px;margin:0;letter-spacing:2px}
+small,footer,header div,button span{color:#586b6a}button,a{font:inherit;color:inherit;background:transparent;cursor:pointer;border:0;padding:0;text-decoration:none}
+a{border-bottom:1px solid}article{display:grid;grid-template-columns: minmax(0,1fr) 240px;gap:23px;align-items:start}
+nav{flex-direction:column;gap:8px}nav button{border-radius:10px;text-align:left;padding:7px;color:#253b3d;width:100%;font-weight:bold;border:2px solid transparent}
+nav button:hover{background:#eae9de}nav button[aria-pressed=true]{background:#fffdf6;border-color:#1d706c;color:#105b59}
+nav img{width:78px;aspect-ratio:4/3;object-fit:cover;border-radius:4px}nav span{display:block;font-weight:500;font-size:12px}
+#view{overflow:auto;display:grid;height:calc(100dvh - 151px);min-height:560px;background:#e0e6df;border-radius:12px;overscroll-behavior:contain}
+#art{display:block;width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;cursor:zoom-in;margin:auto}
+#view.big #art{cursor:zoom-out;width:auto;height:auto;max-width:none}
+footer{gap:24px;font-size:15px}#name{color:#1b4544;font-weight:800}#buttons{display:flex;gap:14px;white-space:nowrap;align-items:center}
+#buttons button{background:white;padding:4px 13px;border:1px solid #bac5bf;border-radius:7px;font-weight:bold}
+@media(max-width:900px),(max-height:690px){article{display:flex;flex-direction:column;gap:12px}nav{width:100%;flex-direction:row;overflow:auto;align-items:stretch;order:-1}
+nav button{white-space:nowrap;width:auto;padding:4px 12px;background:#eeece2;font-size:14px}nav img,nav span,header div>span{display:none}
+#view{width:100%;height:auto;min-height:0;aspect-ratio:4/3;max-height:74dvh}header,footer{padding:10px 0}footer{align-items:flex-start;flex-wrap:wrap;gap:8px}h1{font-size:23px}footer small{display:none}}
+</style>
+<main>
+<header><div><h1>退潮以后</h1><span>界面概念图册　/　静态稿</span></div><a id="download" download>保存这张图 ↓</a></header>
+<article>
+<div id="view"><img id="art" alt=""></div>
+<nav aria-label="切换画面"></nav>
+</article>
+<footer><div aria-live="polite"><span id="name"></span>　<span id="caption"></span></div><div id="buttons"><small>点击画面查看原尺寸</small><button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button></div></footer>
+</main>
+<script>
+const items = [
+  ['01','开场','low-tide/01-title.png','女孩还在发呆，等你点下木牌才开局。'],
+  ['02','最后一钩','low-tide/02-play.png','还差 370 元。右下角那块大金子值 380 元。'],
+  ['03','小卖部','low-tide/03-shop.png','女孩和摊主各托着一边脸。道具摆在柜台上，价签挂在下面。'],
+  ['04','暂停与结算','low-tide/04-states.png','三种状态并排比较，实际每次只出现一张。'],
+  ['05','站内 · 小卖部','low-tide/05-site.png','在现有工作室页头下试排。小卖部只占游戏框，外面的导航保持可用。'],
+  ['06','站内 · 开场','low-tide/06-site-title.png','网站保留返回入口。单独打开游戏时，只需要第一张的画面。'],
+  ['E','原始参考','origins/Taojin-E.png','第二轮原 E。对照女孩的神态、线条粗细和沙地留白。']
+]
+const el=id=>document.getElementById(id), nav=document.querySelector('nav'), art=el('art'), box=el('view')
+let i=0
+items.forEach(([n,title,url],j)=>{
+  const btn=document.createElement('button')
+  btn.innerHTML='<img alt=""><div><span>'+n+'</span>'+title+'</div>'
+  btn.firstElementChild.src=url
+  btn.onclick=()=>show(j)
+  nav.append(btn)
+})
+function show(n){
+  i=(n+items.length)%items.length
+  const [number,title,url,caption]=items[i]
+  box.classList.remove('big')
+  art.src=url;art.alt=title
+  el('name').textContent=number+'　'+title;el('caption').textContent=caption
+  el('download').href=url;el('download').download='LowTide-'+number+'.png'
+  Array.from(nav.children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===i)))
+  const selected=nav.children[i]
+  if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft+=selected.getBoundingClientRect().left-nav.getBoundingClientRect().left-10
+}
+art.onclick=()=>{box.classList.toggle('big');box.scrollTo(0,0)}
+el('prev').onclick=()=>show(i-1);el('next').onclick=()=>show(i+1)
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(i-1);if(e.key==='ArrowRight')show(i+1);if(e.key==='Escape')box.classList.remove('big')})
+show(0)
+</script>
+</html>

@@ -1,17 +1,36 @@
 import { build } from 'vite'
-import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { copyFile, readFile, writeFile, mkdir } from 'node:fs/promises'
 
-// The shared gallery build inlines JS and CSS. Include fonts and downloads too.
-const studio = process.argv.includes('--studio')
-const tide = process.argv.includes('--tide')
-const input = tide ? 'tide.html' : studio ? 'studio.html' : 'index.html'
-const result = await build({
-  build: { assetsInlineLimit: Number.MAX_SAFE_INTEGER, write: false, rolldownOptions: { input } },
-})
-const files = result.output ?? result[0].output
-const html = files.find(file => file.fileName === input).source
 const licenses = await readFile('public/third-party.txt', 'utf8')
-const font = studio ? await readFile('src/studio/art/OFL.txt', 'utf8') : ''
-const page = html.replace(/<\/body>\s*<\/html>\s*$/, end => '<!--\n' + licenses + font + '\n-->\n' + end)
+const font = await readFile('src/studio/art/OFL.txt', 'utf8')
+
+async function page(input, output, work) {
+  const result = await build({
+    define: work ? { 'import.meta.env.VITE_WORK': JSON.stringify(work) } : {},
+    build: { assetsInlineLimit: Number.MAX_SAFE_INTEGER, write: false, rolldownOptions: { input } },
+  })
+  const files = result.output ?? result[0].output
+  const html = files.find(file => file.fileName === input).source
+  const notices = licenses + (input === 'studio.html' || work === 'Palette' || work === 'Compare' ? font : '')
+  await writeFile(output, html.replace(/<\/body>\s*<\/html>\s*$/, end => '<!--\n' + notices + '\n-->\n' + end))
+}
+
 await mkdir('offline', { recursive: true })
-await writeFile(tide ? 'offline/LowTide.html' : studio ? 'offline/LuckyWebLab-Studio.html' : 'offline/LuckyWebLab.html', page)
+if (process.argv.includes('--works')) {
+  const dir = 'offline/works'
+  await mkdir(dir, { recursive: true })
+  await page('tide.html', dir + '/LowTide.html')
+  for (const name of ['Compare', 'Palette', 'Orbit', 'Pond', 'Beats', 'Pixels', 'Light', 'Focus']) {
+    await page('work.html', dir + '/' + name + '.html', name)
+  }
+  await copyFile('src/wallpapers/koi-garden/index.html', dir + '/KoiGarden.html')
+  for (const name of ['KoiLeap', 'KoiPond']) {
+    await copyFile('prototypes/' + name + '.html', dir + '/' + name + '.html')
+  }
+} else if (process.argv.includes('--tide')) {
+  await page('tide.html', 'offline/LowTide.html')
+} else if (process.argv.includes('--studio')) {
+  await page('studio.html', 'offline/LuckyWebLab-Studio.html')
+} else {
+  await page('index.html', 'offline/LuckyWebLab.html')
+}

@@ -237,19 +237,6 @@ function item(c: Ctx, p: Piece, x = p.x, y = p.y, scale = 1) {
   c.restore()
 }
 
-function trail(c: Ctx, r: Round) {
-  const m = r.miss
-  if (!m) return
-  const fade = (r.time - m.at) / 1.05
-  if (fade >= 1) return
-  c.save()
-  c.globalAlpha = .64 * (1 - fade)
-  c.setLineDash([9, 16])
-  line(c, pivot.x, pivot.y, pivot.x + m.distance * Math.sin(m.angle),
-    pivot.y + m.distance * Math.cos(m.angle), 4, '#fff5cb')
-  c.restore()
-}
-
 function hook(c: Ctx, r: Round) {
   const dx = Math.sin(r.angle), dy = Math.cos(r.angle)
   const x = pivot.x + dx * r.length, y = pivot.y + dy * r.length
@@ -367,7 +354,6 @@ export function paint(c: Ctx, r: Round, compact: boolean) {
   const gullOffset = compact ? 62 : r.stage.target >= 10000 ? 24 : 0
   pier(c, gullOffset)
   gull(c, r, gullOffset)
-  trail(c, r)
   for (const p of r.pieces) item(c, p)
   hook(c, r)
   if (r.blast && r.time - r.blast.at < .36) {

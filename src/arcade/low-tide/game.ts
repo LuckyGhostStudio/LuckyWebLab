@@ -129,8 +129,7 @@ export function shopAfter(index: number, cash: number, powder: number): Offer {
   const next = stages[index + 1]
   const gems = next.pieces.some(([kind]) => kind === 'gem')
   return {
-    wallet: { cash, powder }, target: next.target,
-    reserve: stages[index].target - 150,
+    wallet: { cash, powder },
     items: gems ? ['powder', 'gear', 'ore', 'glass'] : ['powder', 'gear', 'ore'],
   }
 }
@@ -177,7 +176,6 @@ export class Round {
   length = rest
   held?: Piece
   reward?: { at: number; points: number; rock: boolean }
-  miss?: { at: number; angle: number; distance: number }
   blast?: { at: number; x: number; y: number }
   private sweep = .42
   private destination = 0
@@ -229,7 +227,6 @@ export class Round {
   fire() {
     if (this.paused || this.phase !== 'aim') return
     this.throws++
-    this.miss = undefined
     const path = castPath(this.pieces, this.angle)
     this.next = path.piece
     this.destination = path.distance
@@ -275,7 +272,6 @@ export class Round {
         if (this.length === this.destination) {
           this.held = this.next
           if (this.held) this.pieces.splice(this.pieces.indexOf(this.held), 1)
-          else this.miss = { at: this.time, angle: this.angle, distance: this.length + reach }
           this.enter('grip')
           this.cue(!this.held ? 'miss' : this.held.rock ? 'thud' : 'clink')
         }

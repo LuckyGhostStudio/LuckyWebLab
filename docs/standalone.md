@@ -1,0 +1,25 @@
+# 独立交付与验收
+
+LuckyWebLab 提供作品入口。每件作品都要能单独启动，保留正常操作和结果，放到任意目录或另一网站也能用。代码可以复用公共组件。现有作品均支持打成单文件 HTML。以后采用其他技术时，独立交付包也可以自带必要资源。
+
+## 从源码取回
+
+在开发分支安装依赖后运行 `npm run offline:works`，每份文件位于 `offline/works/`。直接取走其中任何一份即可。不要把目录中早期作品的存在视为重新上架决定。网站预览、Windows 桌面程序和 Lively 壁纸包各有自己的构建路径。
+
+| 文件 | 作品 | 实现 |
+| --- | --- | --- |
+| LowTide.html | 退潮以后，八关试玩 | [游戏组件](../src/arcade/low-tide/LowTide.tsx)与 [tide.html](../tide.html) |
+| KoiGarden.html | 水庭，独立网页水面 | [壁纸本体](../src/wallpapers/koi-garden/index.html)，设置成 Windows 桌面见[独立版说明](../windows/README.md) |
+| Compare.html | 画风对照镜，可进画册和取色 | [画册与对比](../src/studio/Arcade.tsx) |
+| Palette.html | 图片取色器，可读本地图片 | [取色](../src/studio/Palette.tsx) |
+| Orbit.html · Pond.html · Beats.html | 星际喵喵、口袋锦鲤池、像素节拍机 | [已下架的六件原型](../src/labs/) |
+| Pixels.html · Light.html · Focus.html | 方格画室、彩虹制造所、番茄专注屋 | [已下架的六件原型](../src/labs/) |
+| KoiPond.html · KoiLeap.html | 互动鱼池实验、鲤跃 · 逐光 | [历史独立原型](../prototypes/README.md) |
+
+[生成脚本](../scripts/offline.mjs)复用站内实现，独立入口在 [src/standalone](../src/standalone/)。单文件不加载站点导航、统计、Service Worker 或外部 CDN。浏览器是否提供本地持久化和剪贴板权限会影响跨次保存及复制。本地分享链接只在有对应在线地址时才有意义。
+
+## 每次新增或变更作品
+
+- 同时接好独立入口和网站入口。游戏的标题、控制、暂停、结算和商店都由作品自己负责。站内若用弹层，限定在作品区域，确保用户随时能返回。独立页不能留下通向空路由的按钮。
+- 用 `npm run test:works` 重建后逐份检查。[离线检查](../scripts/check-works.mjs)为每一份 HTML 新建断网 Chromium 上下文，仅载入该文件的内容，执行代表性操作，检查异常与额外请求。云端 Chromium 受管理策略限制，不能直接打开 file URL。此测试不代替双击体验、真机触摸、系统保存权限或 Windows 桌面测试。
+- 站内再跑 `npm run build` 和 `npm test`，检查桌面与手机、站点返回、路由切换、输入焦点、定时器与音频清理。正式目录仍只构建当前公开的内容。

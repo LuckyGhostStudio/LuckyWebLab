@@ -57,9 +57,9 @@ export function Arcade({ page }: { page?: string }) {
   </section>
 }
 
-type Initial = { initial?: string }
+type Initial = { initial?: string; standalone?: boolean }
 
-export function Concepts({ initial }: Initial) {
+export function Concepts({ initial, standalone }: Initial) {
   const { concepts, start, original } = collection(initial)
   const [index, setIndex] = useState(start)
   const modal = useRef<HTMLDialogElement>(null)
@@ -84,7 +84,9 @@ export function Concepts({ initial }: Initial) {
   }, [art.id])
   const caption = art.id + ' · ' + art.name
   return <section className="shell page concept">
-    <a className="text-link back" href="#/arcade"><ArrowLeft/>童年游戏厅<span> / 概念设计</span></a>
+    <a className="text-link back" href={standalone ? '#/lab' : '#/arcade'}>
+      <ArrowLeft/>{standalone ? '画风对照镜' : '童年游戏厅'}<span> / 概念设计</span>
+    </a>
     <div className="page-title">
       <h1>淘金时代 <span className="label">{original ? '首轮' : '第二轮'}概念稿</span></h1>
       <div className="actions">
@@ -122,7 +124,7 @@ export function Concepts({ initial }: Initial) {
   </section>
 }
 
-export function Compare({ initial }: Initial) {
+export function Compare({ initial, standalone }: Initial) {
   const { concepts, start, original } = collection(initial)
   const [pair, setPair] = useState([start, start === 0 ? 1 : 0])
   const [split, setSplit] = useState(50)
@@ -135,7 +137,7 @@ export function Compare({ initial }: Initial) {
     setPair(next)
   }
   return <section className="shell page workbench">
-    <SectionTitle index={2}/>
+    {!standalone && <SectionTitle index={2}/>}
     <div className="page-title">
       <h2>画风对照镜</h2>
       <div className="tabs" role="group" aria-label="对比模式">

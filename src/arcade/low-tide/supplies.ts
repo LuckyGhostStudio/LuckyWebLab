@@ -8,14 +8,12 @@ export const stock = {
 export type Supply = keyof typeof stock
 export type Wallet = { cash: number; powder: number }
 export type Loadout = Wallet & { gear?: boolean; ore?: boolean; glass?: boolean }
-export type Offer = { wallet: Wallet; target: number; items: Supply[]; reserve: number }
+export type Offer = { wallet: Wallet; items: Supply[] }
 
-// Show the cost in next round's earnings before paying. A fixed reserve
-// leaves a tested route to the target even with no bonuses.
 export function checkout(shop: Offer, basket: Supply[]): Loadout | null {
   if (basket.some(key => !shop.items.includes(key)) || new Set(basket).size !== basket.length) return null
   const cash = shop.wallet.cash - basket.reduce((sum, key) => sum + stock[key].price, 0)
-  if (cash < shop.reserve) return null
+  if (cash < 0) return null
   return {
     cash, powder: shop.wallet.powder + Number(basket.includes('powder')),
     gear: basket.includes('gear'), ore: basket.includes('ore'), glass: basket.includes('glass'),
