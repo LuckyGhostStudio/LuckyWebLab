@@ -86,10 +86,10 @@ try {
     booth.drawImage(shop, 528, 0, 304, 82, 0, 0, 304, 82)
     const goods = surface(4 * 304, 266)
     const shapes = [
-      [338, 'M230 804L230 754L246 750L249 715L296 708L309 697L350 698L373 669L416 662L418 688L381 691L376 700L420 695L439 767L430 792L313 814L248 807Z'],
-      [622, 'M499 824V796L511 789L511 721L538 664H575L582 680L643 681L657 664L687 665L706 689L708 711L720 712L721 742L771 744L771 778L708 778L706 747L702 746L703 784L712 791L702 825Z'],
-      [904, 'M807 815L859 671H998L1015 706L987 829H816Z'],
-      [1185, 'M1084 796L1150 759L1146 720L1164 695L1205 681L1259 688L1286 719L1282 761L1254 790L1226 804L1169 796L1100 828L1084 819Z'],
+      [338, 'M230 804L230 752L246 750L248 705L296 708L309 697L350 698L373 669L416 662L418 688L381 691L376 700L428 695L439 767L434 796L313 814L248 807Z'],
+      [622, 'M499 824V796L511 789L511 704L535 664H575L582 680L643 681L657 664L687 665L706 689L708 711L720 712L721 742L771 744L771 778L708 778L706 747L702 746L703 784L712 791L702 825Z'],
+      [904, 'M805 817L856 671H1004L1015 706L987 829H810Z'],
+      [1185, 'M1084 796L1150 759L1144 709L1164 689L1205 680L1259 684L1286 710L1282 761L1254 790L1226 804L1169 796L1100 828L1084 819Z'],
     ]
     for (const [i, [center, outline]] of shapes.entries()) {
       goods.save()
@@ -99,21 +99,28 @@ try {
       clip.moveTo(tag - 55, 829)
       for (const [dx, y] of [[55,829],[85,853],[74,867],[74,922],[-74,922],[-74,866],[-85,853]]) clip.lineTo(tag + dx, y)
       clip.closePath()
-      goods.clip()
+      goods.clip(clip)
       goods.drawImage(shop, 0, 0)
       goods.fillStyle = '#f7eada'
       goods.fillRect(tag - 50, 852, 100, 47)
       goods.restore()
-      booth.drawImage(shop, 703, 829, 121, 94, tag - 85, 829, 170, 94)
+      // Keep the counter grain and use the closest exposed edge for each tag.
+      const edge = i === 0 ? 143 : i === 3 ? 1004 : 704
+      booth.drawImage(shop, edge, 828, 96, 97, tag - 85, 828, 170, 97)
     }
-    // Tile and mirror empty wood between the goods.
-    for (let i = 0; i < 17; i++) {
-      booth.save()
-      booth.translate(218 + i * 65 + (i % 2) * 65, 663)
-      booth.scale(i % 2 ? -1 : 1, 1)
-      booth.drawImage(shop, 1017, 665, 65, 164, 0, 0, 65, 167)
-      booth.restore()
+    // The empty spaces between items supply wood at the right perspective.
+    const wood = [[443, 51], [1018, 64], [778, 28], [1020, 36]]
+    for (const [center, span] of [[338,106],[622,150],[904,107],[1185,105]]) {
+      const start = center - span
+      let x = start
+      for (const i of [0, 2, 1, 3]) {
+        const [u, w] = wood[i]
+        const strip = Math.round(2 * span * w / 179)
+        booth.drawImage(shop, u, 664, w, 166, x, 664, strip + 1, 166)
+        x += strip
+      }
     }
+    if (goods.getImageData(140, 210, 1, 1).data[3] !== 255) throw new Error('Missing goods')
     save('goods', goods)
     save('shop', booth)
 
@@ -122,6 +129,7 @@ try {
     for (const [i, x] of [8, 480, 960].entries()) {
       const card = region(states, x, 199, 480, 752)
       if (i) card.drawImage(states, 660, 870, 150, 51, 240, 507, 150, 51)
+      card.clearRect(0, 0, 480, 3)
       cards.drawImage(key(card), i * 480, 0)
     }
     save('tickets', cards)
