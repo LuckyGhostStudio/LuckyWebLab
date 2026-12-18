@@ -1,0 +1,42 @@
+name: Low Tide playtest
+on:
+  push:
+    branches: [studio-paper]
+    paths:
+      - 'src/arcade/low-tide/**'
+      - 'src/studio/Studio.tsx'
+      - 'src/studio/studio.css'
+      - 'tide.html'
+      - 'tests/tide.spec.ts'
+      - 'scripts/*works.mjs'
+      - 'scripts/offline.mjs'
+      - '.github/workflows/low-tide.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install chromium --with-deps
+      - run: npm run build
+      - run: npm test -- tests/tide.spec.ts tests/studio.spec.ts
+      - run: npm run test:works
+      - run: npm run offline:studio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LowTide-playtest
+          path: |
+            offline/works/LowTide.html
+            offline/LuckyWebLab-Studio.html
+          retention-days: 14
+          if-no-files-found: error
