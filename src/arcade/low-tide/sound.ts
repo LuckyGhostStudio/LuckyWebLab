@@ -25,7 +25,8 @@ export class Sound {
   private voice?: ReturnType<typeof studio>
   private positions = new Map<Music, number>()
   private crank = 0
-  private quiet = false
+  private ratio = 1
+  private previewTimer?: number
 
   constructor(private levels: Levels) {}
 
@@ -44,11 +45,30 @@ export class Sound {
     } catch { /* Play silently if audio is unavailable. */ }
   }
 
-  mix(part?: Music, quiet = false) {
-    if (part !== this.part) this.stopMusic()
+  mix(part: Music | undefined, ratio: number) {
+    const changed = part !== this.part
+    if (changed) this.stopMusic()
     this.part = part
-    this.quiet = quiet
+    this.ratio = ratio
     this.update()
+    // Entering the result starts a single phrase. Returning from a hidden
+    // tab on the same card only restores the waves.
+    if (changed && (part === 'won' || part === 'lost')) this.score?.cadence()
+  }
+
+  previewMusic() {
+    if (!this.score || this.levels.muted || document.hidden) return
+    window.clearTimeout(this.previewTimer)
+    this.score.volume(this.levels.music / 65, true)
+    // Fall back to the scene level for keyboard / accessibility changes too.
+    this.previewTimer = window.setTimeout(() => this.endPreview(), 650)
+  }
+
+  endPreview() {
+    if (this.previewTimer === undefined) return
+    window.clearTimeout(this.previewTimer)
+    this.previewTimer = undefined
+    this.score?.volume(this.ratio * this.levels.music / 65)
   }
 
   configure(levels: Levels) {
@@ -58,8 +78,10 @@ export class Sound {
     this.update()
   }
 
-  private stopMusic() {
-    if (this.part && this.score) this.positions.set(this.part, this.score.stop())
+  private stopMusic(immediate = false) {
+    window.clearTimeout(this.previewTimer)
+    this.previewTimer = undefined
+    if (this.part && this.score) this.positions.set(this.part, this.score.stop(immediate))
     this.score = undefined
   }
 
@@ -67,9 +89,10 @@ export class Sound {
     if (!this.ctx || this.ctx.state === 'closed') return
     const off = this.levels.muted || document.hidden
     this.effects?.gain.setTargetAtTime(off ? 0 : this.levels.effects / 100, this.ctx.currentTime, .01)
-    if (off || !this.part) { this.stopMusic(); return }
+    if (off || !this.part) { this.stopMusic(off); return }
     this.score ??= new Score(this.ctx, this.part, this.positions.get(this.part))
-    this.score.soft(this.quiet, this.levels.music / 65)
+    const previewing = this.previewTimer !== undefined
+    this.score.volume((previewing ? 1 : this.ratio) * this.levels.music / 65, previewing)
   }
 
   close() {
@@ -163,8 +186,6 @@ export class Sound {
       case 'drop': tap(now, 204, .064); break
       case 'goal': [659, 830, 1046].forEach((v, i) => note(v, v, .34, .08, .09 * i)); break
       case 'tick': note(607, 539, .1, .07); break
-      case 'won': [659, 784, 988, 1319].forEach((v, i) => note(v, v, .42, .08, .19 + .095 * i)); break
-      case 'lost': [392, 330, 262].forEach((v, i) => note(v, v * .95, .49, .085, i * .17)); break
     }
   }
 }

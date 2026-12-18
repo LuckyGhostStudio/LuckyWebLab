@@ -139,7 +139,7 @@ export const daylight = [0, 1, 2, 0, 1, 2, 0, 2] as const
 export const flightTime = (p: Piece) => .35 + p.radius * .0009
 
 export type Phase = 'aim' | 'out' | 'grip' | 'reel' | 'reset' | 'won' | 'lost'
-export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'won' | 'lost' | 'crank' | 'blast' | 'goal' | 'gem' | 'bag' | 'drop' | 'fuse'
+export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'crank' | 'blast' | 'goal' | 'gem' | 'bag' | 'drop' | 'fuse'
 
 // Find the first contact along the ray. Even at low refresh rates, a claw
 // cannot tunnel through a small target. The middle of the mouth has a small
@@ -227,7 +227,11 @@ export class Round {
   get age() { return this.time - this.phaseStart }
   get grip() {
     if (this.phase === 'grip') return Math.min(1, this.age / (this.held ? .14 : .08))
-    if (this.phase === 'reel') return this.held ? 1 : Math.max(0, Math.min(1, (this.length - rest) / 160))
+    if (this.phase === 'reel') {
+      if (this.held) return 1
+      if (this.blast?.at === this.phaseStart) return 0
+      return Math.max(0, Math.min(1, (this.length - rest) / 160))
+    }
     return 0
   }
 
@@ -335,9 +339,7 @@ export class Round {
     // Honor the last shot even if time expires while it is still returning.
     if (this.phase === 'aim' || this.phase === 'reset') {
       if (this.remaining === 0) {
-        const result = this.qualified ? 'won' : 'lost'
-        this.enter(result)
-        this.cue(result)
+        this.enter(this.qualified ? 'won' : 'lost')
       }
     }
   }

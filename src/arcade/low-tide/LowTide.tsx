@@ -6,7 +6,7 @@ import { Digits } from './Digits'
 import type { Loadout } from './supplies'
 import { paint } from './art'
 import { Sound, savedLevels, type Levels } from './sound'
-import { levelMusic } from './music'
+import { sceneMusic } from './music'
 import { CastSign, PowderSign, Timber } from './Paper'
 import { texture, useArtwork } from './assets'
 import './low-tide.css'
@@ -156,11 +156,10 @@ export default function LowTide() {
       audio.close()
     }
   }, [audio])
-  const quiet = playing && state.seconds <= 5
-  useEffect(() => {
-    const part = menu ? 'title' : stop ? 'shop' : playing || (mixing && state.paused) ? levelMusic(state.level) : undefined
-    audio.mix(ready ? part : undefined, quiet)
-  }, [audio, menu, stop, playing, ready, quiet, mixing, state.paused, state.level])
+  const { part, ratio } = sceneMusic(scene, state.level, state.seconds)
+  // A slow pin-sheet download must not stop an already playing song.
+  const music = ready || scene === 'pause' ? part : undefined
+  useEffect(() => { audio.mix(music, ratio) }, [audio, music, ratio])
 
   useLayoutEffect(() => {
     const focused = document.activeElement
@@ -267,7 +266,8 @@ export default function LowTide() {
             reselect={result === 'lost' && previous.current ? () => setStop(previous.current) : undefined}/>}
         </>}
     </div>
-    {mixing && <Mixer levels={levels} change={adjust} preview={() => audio.play('wood')}
-      close={() => setMixing(false)}/>}
+    {mixing && <Mixer levels={levels} change={adjust}
+      preview={key => key === 'music' ? audio.previewMusic() : audio.play('clink')}
+      close={() => { audio.endPreview(); setMixing(false) }}/>}
   </div>
 }

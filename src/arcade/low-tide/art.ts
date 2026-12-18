@@ -256,6 +256,9 @@ function hook(c: Ctx, r: Round, compact: boolean) {
   const pose = frozen?.pose ?? (p && loadPose(p, length, angle, r.grip))
   const fold = pose?.grip ?? r.grip
   const kick = r.reward ? Math.max(0, 1 - (r.time - r.reward.at) / .19) : 0
+  // The empty jaws spring apart on impact and settle on the way back.
+  const release = shot && !frozen && r.phase === 'reel' && !p
+    ? Math.max(0, 1 - (since - shot.delay) / .16) : 0
   line(c, pivot.x, pivot.y, x, y, compact ? 4.2 : 2.55)
   if (pose && p) item(c, p, pose.x, pose.y)
   c.save()
@@ -263,9 +266,10 @@ function hook(c: Ctx, r: Round, compact: boolean) {
   c.rotate(-(pose?.wrist ?? angle + (.18 - angle) * kick - Math.sin(kick*Math.PI) * .85))
   for (const sign of [-1, 1]) {
     c.save()
-    const gap = p ? Math.min(p.radius * .96 + 5, 78) : 6
+    // Keep the metal at full width even on a miss. Close at the hinge.
+    const gap = p ? Math.min(p.radius * .96 + 5, 78) : 30
     c.scale(sign * (1 + fold * (gap / 30 - 1)), 1 + fold * ((p?.radius ?? 24) - 28) / 115)
-    c.rotate(fold * (p ? .075 : .26) - .32 * kick)
+    c.rotate(fold * (p ? .075 : .425) - .32 * kick - .38 * release ** 2)
     path(c, 'M-2 3Q31 3 35 29Q38 43 29 58Q31 26 6 20L-2 16Z', '#b8bab9', compact ? 4.2 : 3.15)
     c.restore()
   }
@@ -302,21 +306,27 @@ function powder(c: Ctx, r: Round) {
   } else {
     c.translate(x,y)
     c.scale(b.piece.x % 2 ? 1 : -1, 1)
-    if (t < .135) {
+    if (t < .18) {
       c.save()
-      const s = .5 + .68 * Math.sin(t * 22)
-      c.scale(s,s)
-      path(c,'M-116 9L-53-17L-77-52L-25-45L-14-97L19-40L75-67L46-16L103 6L41 22L55 79L8 45L-39 87L-39 41L-88 46L-54 17Z','#ffae3a',3.4)
-      path(c,'M-59 6L-21-11L-29-43L9-23L37-43L28-8L61 14L21 17L25 52L-6 24L-50 36L-26 8Z','#fff8c2',0)
+      const progress = t / .18
+      const s = .52 + .63 * Math.sin(Math.PI * progress ** .76)
+      c.scale(s, s)
+      c.rotate(-.09 + progress * .17)
+      c.globalAlpha = Math.min(1, (1 - progress) * 4)
+      // Round scallops alternate with broken strokes, like the ink on the pier.
+      path(c, 'M-110 16Q-92 3-67-8Q-84-28-57-36L-77-69L-33-48Q-29-68-15-62L-3-100Q5-66 19-49Q29-56 36-43L85-63L61-29Q80-25 68-7L102 4L66 16Q79 41 49 44L54 80L21 58Q14 73-5 57L-48 89L-40 48Q-63 52-63 34L-94 40L-79 19Z', '#ffad3e', 3.2)
+      path(c, 'M-65 8L-35-8Q-50-25-27-25L-34-46L-6-29L4-57L15-30Q31-42 29-24L57-33L34-7L70 5L32 16Q47 25 24 34L24 46L5 32L-26 54L-22 26Q-40 35-42 16Z', '#ffe485', 0)
+      path(c, 'M-42 1Q-21-3-24-21L-6-14L5-29L18-8L41 2L18 10L20 25L-4 16L-24 27L-19 10Z', '#fffbdc', 0)
+      path(c, 'M-83-28L-99-35M38-60L47-79M88 38L103 44M-2 76L-6 91', undefined, 4.2, '#603823')
       c.restore()
     }
     for (const [u,v,size,lag] of smoke) {
-      const f = (t - lag - .035) / (.32 + size * .12)
+      const f = (t - lag - .082) / (.32 + size * .12)
       if (f <= 0 || f >= 1) continue
       const d = Math.sqrt(f) * 1.38
       const s = size * (.55 + Math.sin(f * Math.PI) * .58)
       c.save()
-      c.globalAlpha = Math.min(1,(1-f)*2.2)
+      c.globalAlpha = Math.min(1, f * 10, (1-f)*2.2)
       c.translate(u*d + f*f*26, v*d - f*f*58)
       c.rotate(v*.05+f*.45)
       c.scale(s,s)
@@ -326,9 +336,9 @@ function powder(c: Ctx, r: Round) {
     }
     for(let i=0;i<13;i++) {
       const f=t/(.35 + .05*(i%6))
-      if(f>=1) continue
+      if (f >= 1) continue
       c.save()
-      c.globalAlpha=Math.min(1,(1-f)*3)
+      c.globalAlpha = Math.min(1, t * 20, (1-f)*3)
       c.translate(Math.cos(i*2.4)*(92+13*(i%7))*f,(-74-i*16)*f+220*f*f)
       c.rotate(i+f*(i%2 ? -8 : 9))
       const size=.5+(i%4)*.24

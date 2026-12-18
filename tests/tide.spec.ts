@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { castPath, pivot, Round, shopAfter, stages, type Piece } from '../src/arcade/low-tide/game'
 
-import { levelMusic } from '../src/arcade/low-tide/music'
+import { levelMusic, sceneMusic } from '../src/arcade/low-tide/music'
 import { checkout } from '../src/arcade/low-tide/supplies'
 
 test.use({ baseURL: 'http://127.0.0.1:4174' })
@@ -472,6 +472,21 @@ test('关卡曲目跟随海岸光线，八关都能取得对应乐谱', () => {
   ])
 })
 
+test('说明与暂停延续当前曲目，倒计时不会因暂停变响，结算各有短曲', () => {
+  expect(sceneMusic('title', 0, 30)).toEqual({ part: 'title', ratio: 1 })
+  expect(sceneMusic('help', 0, 30)).toEqual({ part: 'title', ratio: .7 })
+  for (const i of stages.keys()) {
+    const part = levelMusic(i)
+    expect(sceneMusic('play', i, 6)).toEqual({ part, ratio: 1 })
+    expect(sceneMusic('pause', i, 6)).toEqual({ part, ratio: .3 })
+    expect(sceneMusic('play', i, 5)).toEqual({ part, ratio: .2 })
+    expect(sceneMusic('pause', i, 5)).toEqual({ part, ratio: .2 })
+  }
+  for (const part of ['won', 'lost', 'shop'] as const) {
+    expect(sceneMusic(part, 0, 0)).toEqual({ part, ratio: 1 })
+  }
+})
+
 test('卷轴有间歇，收入只结算一次，物品入箱时已经可以再出钩', () => {
   const cranks: number[] = []
   const r: Round = new Round(0, cue => { if (cue === 'crank') cranks.push(r.time) },
@@ -510,6 +525,9 @@ test('抓合时炸药指向原物，暂停冻结引线，近岸引爆不重复�
       r.advance(5)
       expect(sounds).not.toContain('blast')
       r.paused = false
+      r.advance(blast.delay + .02)
+      expect(r.phase).toBe('reel')
+      expect(r.grip).toBe(0)
     } else expect(blast.delay).toBe(0)
     reel(r)
     expect(sounds.filter(c => c === 'blast')).toHaveLength(1)
@@ -517,6 +535,71 @@ test('抓合时炸药指向原物，暂停冻结引线，近岸引爆不重复�
     expect(r.score).toBe(53)
     expect(r.reward).toBeUndefined()
   }
+})
+
+test('暂停、试听、继续共用同一路音乐，单独开关设置不改变音量', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 6, 1, 12) })
+  await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
+  await page.goto('/tide.html')
+  // Observe Web Audio automation without muting the browser or changing playback.
+  const monitor = await page.evaluateHandle(() => {
+    const params = new Set<AudioParam>()
+    const targets: number[] = []
+    const original = AudioParam.prototype.setTargetAtTime
+    AudioParam.prototype.setTargetAtTime = function (value, time, ramp) {
+      if (ramp > .01) { // excludes the separate effects gain
+        params.add(this)
+        targets.push(value)
+      }
+      return original.call(this, value, time, ramp)
+    }
+    return () => ({ buses: params.size, count: targets.length, gain: targets.at(-1)! })
+  })
+  const sample = () => monitor.evaluate(read => read())
+  await openRound(page)
+  const normal = await sample()
+  expect(normal.gain).toBeGreaterThan(0)
+  await page.keyboard.press('p')
+  await expect(page.getByRole('dialog', { name: '暂停' })).toBeVisible()
+  const paused = await sample()
+  expect(paused.buses).toBe(normal.buses)
+  expect(paused.gain).toBeCloseTo(normal.gain * .3)
+  const settings = page.getByRole('button', { name: '声音设置' })
+  await settings.click()
+  await page.keyboard.press('Escape')
+  expect(await sample()).toEqual(paused)
+  await settings.click()
+  const slider = page.getByRole('slider', { name: '音乐' })
+  await slider.press('ArrowRight')
+  expect((await sample()).gain).toBeCloseTo(normal.gain * 66 / 65)
+  await page.clock.fastForward(900)
+  expect((await sample()).gain).toBeCloseTo(paused.gain * 66 / 65)
+  await slider.press('ArrowLeft')
+  await page.getByRole('button', { name: '完成' }).click()
+  expect((await sample()).gain).toBeCloseTo(paused.gain)
+  await page.getByRole('button', { name: '继续' }).click()
+  await expect.poll(async () => (await sample()).gain).toBeCloseTo(normal.gain)
+  expect((await sample()).buses).toBe(normal.buses)
+})
+
+test('静音时调节音乐和音效只保存数值，须主动打开声音', async ({ page }) => {
+  await page.goto('/tide.html')
+  await page.getByRole('button', { name: '静音' }).click()
+  const settings = page.getByRole('button', { name: '声音设置' })
+  const dialog = page.getByRole('dialog', { name: '声音设置' })
+  const music = dialog.getByRole('slider', { name: '音乐' })
+  const effects = dialog.getByRole('slider', { name: '音效' })
+  await settings.click()
+  await music.press('ArrowRight')
+  await effects.press('ArrowLeft')
+  await expect(dialog.getByRole('button', { name: '打开声音' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: '打开声音' })).toBeVisible()
+  await settings.click()
+  await expect(music).toHaveValue('66')
+  await expect(effects).toHaveValue('79')
+  await dialog.getByRole('button', { name: '打开声音' }).click()
+  await expect(dialog.getByRole('button', { name: '静音' })).toBeVisible()
 })
 
 test('设置保存两路音量，静音不抹掉数值，暂停中调节不误触游戏', async ({ page }) => {

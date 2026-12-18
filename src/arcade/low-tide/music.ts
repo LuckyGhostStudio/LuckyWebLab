@@ -15,9 +15,21 @@ const tune = [
   [66,0,69,71,73,0,76,0], [0,0,73,0,69,0,66,0], [71,0,0,0,74,0,78,0], [0,0,76,74,71,0,0,0],
   [67,0,71,0,76,0,74,0], [73,0,0,71,69,0,64,0], [66,0,0,64,62,0,0,0], [0,0,0,0,0,0,64,0],
 ]
-export type Music = 'title' | 'play' | 'shop' | 'afternoon' | 'soda'
+export type Music = 'title' | 'play' | 'shop' | 'afternoon' | 'soda' | 'won' | 'lost'
+type Scene = 'title' | 'help' | 'play' | 'pause' | 'shop' | 'won' | 'lost'
+
 export function levelMusic(index: number) {
   return (['play', 'soda', 'afternoon'] as const)[daylight[index]]
+}
+
+// The mixer is an overlay. Opening it never changes the musical clock.
+export function sceneMusic(scene: Scene, index: number, seconds: number): { part: Music; ratio: number } {
+  if (scene === 'help') return { part: 'title', ratio: .7 }
+  if (scene === 'play' || scene === 'pause') {
+    const ratio = seconds <= 5 ? .2 : scene === 'pause' ? .3 : 1
+    return { part: levelMusic(index), ratio }
+  }
+  return { part: scene, ratio: 1 }
 }
 
 const changes = [
@@ -42,7 +54,7 @@ export class Score {
   private bus: GainNode
   private strings: PeriodicWave
   private surf?: AudioBufferSourceNode
-  private timer: number
+  private timer?: number
   private instruments?: ReturnType<typeof studio>
   private next: number
   private level: number
@@ -51,11 +63,12 @@ export class Score {
     this.bus = ctx.createGain()
     this.bus.connect(ctx.destination)
     this.bus.gain.value = 0
-    this.level = { title: .72, play: .46, afternoon: .56, soda: .69, shop: .72 }[part]
+    this.level = { title: .72, play: .46, afternoon: .56, soda: .69, shop: .72, won: .65, lost: .58 }[part]
     if (part === 'afternoon' || part === 'soda') this.instruments = studio(ctx, this.bus)
     this.strings = ctx.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .38, .16, .085, .03, .02]))
     this.next = ctx.currentTime + .04
-    if (part === 'title') this.shore()
+    if (part === 'title' || part === 'won' || part === 'lost') this.shore()
+    if (part === 'won' || part === 'lost') return
     this.schedule()
     this.timer = window.setInterval(() => this.schedule(), 100)
   }
@@ -153,17 +166,40 @@ export class Score {
     if (bars[bar][i] && (step % 128 < 64 || i % 2 === 0)) marimba(t, bars[bar][i], .044)
   }
 
-  soft(lastSeconds: boolean, volume: number) {
-    this.bus.gain.setTargetAtTime(this.level * (lastSeconds ? .2 : 1) * volume, this.ctx.currentTime, .085)
+  // A single answer to the last catch, followed by only the wash of waves.
+  // All notes feed this scene's bus so leaving early fades the entire phrase.
+  cadence() {
+    const win = this.part === 'won'
+    const t = this.ctx.currentTime + .09
+    const notes = win ? [
+      [0, 69, .32], [.14, 71, .33], [.28, 74, .54], [.55, 78, .34],
+      [.72, 76, .27], [.88, 74, .46], [1.16, 81, .6], [1.53, 78, .88],
+    ] : [
+      [0, 71, .42], [.22, 69, .46], [.49, 66, .54], [.84, 64, .54], [1.28, 62, .65],
+    ]
+    for (const [at, key, length] of notes) {
+      this.pluck(key, t + at, length, win ? .062 : .051)
+      this.pluck(key + 12, t + at + .008, length * .6, .012, true)
+    }
+    const harmony = win ? [[0, 50, 57], [.55, 43, 59], [.88, 45, 61], [1.53, 50, 57, 64, 74]]
+      : [[0, 43, 62], [.49, 45, 61], [1.28, 38, 57, 66]]
+    for (const [at, ...keys] of harmony) {
+      keys.forEach((key, i) => this.pluck(key, t + at + i * .024, .95, i ? .025 : .047))
+    }
   }
 
-  stop() {
+  volume(gain: number, adjusting = false) {
+    // Four time constants get within 2% of the destination in about 0.4 s.
+    this.bus.gain.setTargetAtTime(this.level * gain, this.ctx.currentTime, adjusting ? .025 : .1)
+  }
+
+  stop(immediate = false) {
     window.clearInterval(this.timer)
-    this.bus.gain.setTargetAtTime(0, this.ctx.currentTime, .045)
+    this.bus.gain.setTargetAtTime(0, this.ctx.currentTime, immediate ? .004 : .045)
     this.surf?.stop(this.ctx.currentTime + .25)
     const bus = this.bus
     window.setTimeout(() => bus.disconnect(), 300)
-    // Resume within a phrase without losing a scheduled note at every pause.
+    // Allow for the next note already queued when switching scenes.
     return Math.max(0, this.cursor - 1)
   }
 }

@@ -19,6 +19,8 @@
 
 [第二轮试玩反馈与独立试听稿](low-tide/listen/README.md)作为历史对照保留。三首曲目和新版音效已用于[第二轮试玩版](../arcade-plans.md#第二轮试玩与声音小样)。
 
+[第三轮炸药分解图](low-tide/blast-sequence.png)取自游戏实际画布，按操作后的时间排列。图中石块离绞盘较远，沿绳滑行约 0.19 秒。近岸的引线时间会缩短。详见[第三轮调整](../arcade-plans.md#第三轮试玩与声音衔接)。
+
 ### 从原稿到游戏
 
 - 保留原始 PNG。操作木条、炸药与出钩键由 Paper.tsx 单独绘制，老板的三组表情在 Shop.tsx 中按原画坐标叠画，旧木条贴图不再加载。运行素材在 [art](../../src/arcade/low-tide/art/) 中。安装依赖和 Playwright Chromium 后，运行 `node scripts/tide-art.mjs` 从前四张 1448 × 1086 的原稿重新打包 WebP。仅原稿或切图逻辑变动时需要重做，同时检查吊牌接缝、女孩衣袖、商品轮廓和纸签留白。

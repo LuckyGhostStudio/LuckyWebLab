@@ -23,7 +23,7 @@ export function SoundButton({ muted, toggle, settings }: SoundProps) {
   </>
 }
 
-type MixerProps = { levels: Levels; change: (v: Levels) => void; preview: () => void; close: () => void }
+type MixerProps = { levels: Levels; change: (v: Levels) => void; preview: (key: 'music' | 'effects') => void; close: () => void }
 
 export function Mixer({ levels, change, preview, close }: MixerProps) {
   return <div className="tide-mix-shade" onClick={e => { if (e.target === e.currentTarget) close() }}
@@ -36,9 +36,12 @@ export function Mixer({ levels, change, preview, close }: MixerProps) {
         return <label key={key}>{name}
           <input type="range" min="0" max="100" step="1" aria-label={name} value={levels[key]}
             aria-valuetext={levels[key] + '%'}
-            onChange={e => change({ ...levels, [key]: +e.target.value, muted: false })}
-            onKeyUp={e => { if (key === 'effects' && /^(Arrow|Home|End|Page)/.test(e.key)) preview() }}
-            onPointerUp={() => { if (key === 'effects') preview() }}/>
+            onChange={e => {
+              change({ ...levels, [key]: +e.target.value })
+              if (key === 'music') preview(key)
+            }}
+            onKeyUp={e => { if (key === 'effects' && /^(Arrow|Home|End|Page)/.test(e.key)) preview(key) }}
+            onPointerUp={() => { if (key === 'effects') preview(key) }}/>
           <span><Digits value={levels[key]}/>%</span>
         </label>
       })}
