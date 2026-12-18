@@ -2,6 +2,7 @@
 // This reads only the standalone simulation. No website, sound or player telemetry.
 import assert from 'node:assert/strict'
 import { Round, stages, pivot, rest, castPath, shopAfter } from '../src/arcade/low-tide/game.ts'
+import { routes } from '../tests/tide-routes.ts'
 import { checkout } from '../src/arcade/low-tide/supplies.ts'
 
 // Keep the physical comparison repeatable when a shot is aimed at a bag.
@@ -49,19 +50,21 @@ function scan(stage, i) {
   }
 }
 
-// Fixed V4 reference (cf7b49f). The no-purchase routes from tests/tide.spec.ts
-// expressed as 240 Hz aiming ticks from the start or the previous reset.
-// Reeling stops the swing, so these waits preserve aim across different gear.
-const waits = [
-  [134, 276, 73, 177],
-  [288, 119, 98, 98, 220, 73, 71, 108],
-  [53, 124, 150, 85, 91, 227, 83, 61],
-  [11, 137, 103, 136, 134, 80, 261, 87],
-  [372, 82, 68, 195, 127, 88],
-  [111, 161, 223, 293, 107, 451, 112],
-  [468, 229, 97, 154, 199, 101, 183],
-  [19, 72, 97, 122, 76, 130, 171, 179],
-]
+// Count the time spent aiming on each no-purchase route. The swing pauses
+// while the reel is moving. Reusing just these ticks preserves each shot
+// angle under gear without throwing away the time saved by the faster reel.
+const waits = routes.map((frames, index) => {
+  const ref = new Round(index, undefined, undefined, controlBag)
+  return frames.map(frame => {
+    const ticks = Math.floor(frame * 16 * hz / 1000) - Math.round(ref.time * hz)
+    assert.ok(ticks >= 0)
+    ref.advance(ticks / hz)
+    const p = castPath(ref.pieces, ref.angle).piece
+    assert.ok(p && !p.bag && !p.rock, 'Reference catch changed in ' + ref.stage.name)
+    shoot(ref)
+    return ticks
+  })
+})
 
 function shoot(r) {
   assert.equal(r.phase, 'aim')
@@ -73,7 +76,7 @@ function extraCatch(r) {
   r.advance(.2)
   for (let t = 0; t < Math.round(r.stage.period * hz) && !r.done; t++) {
     const p = castPath(r.pieces, r.angle).piece
-    if (p && !p.rock && Math.abs(Math.atan2(p.x - pivot.x, p.y - pivot.y) - r.angle) < .035) {
+    if (p && !p.bag && !p.rock && Math.abs(Math.atan2(p.x - pivot.x, p.y - pivot.y) - r.angle) < .035) {
       shoot(r)
       return p.points
     }
@@ -113,9 +116,14 @@ function campaign(items, extra = false) {
 console.table(stages.map(scan))
 for (const items of [[], ['gear'], ['glass'], ['gear', 'glass']]) {
   console.log('购买', items.join(' + ') || '无')
-  console.table(campaign(items))
+  const rows = campaign(items)
+  if (!items.length || items.includes('glass')) {
+    assert.equal(rows.length, stages.length)
+    assert.ok(rows.every(row => row.first > 0 && row.surplus >= 0))
+  }
+  console.table(rows)
 }
-console.log('快卷轴和放大镜，前七关各多捞一件')
+console.log('快卷轴和放大镜，前七关有余时尝试再捞一件非石、非袋物品')
 console.table(campaign(['gear', 'glass'], true))
 
 // Same contact, with 250 ms to decide. The end point is readiness to fire again.
@@ -130,4 +138,4 @@ function stone(index, ticks, x, gear) {
   })
   return { stage: stages[index].name, x, gear, haul: fix(haul), blast: fix(blast), saved: fix(haul - blast) }
 }
-console.table([true, false].flatMap(gear => [stone(1, 349, 1044, gear), stone(4, 412, 636, gear)]))
+console.table([true, false].flatMap(gear => [stone(1, 349, 1044, gear), stone(4, 412, 652, gear)]))

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { castPath, pivot, reach, rest, rollBag, rollTrip, Round, shopAfter, stages, type Piece } from '../src/arcade/low-tide/game'
 
+import { routes } from './tide-routes'
 import { levelMusic, sceneMusic } from '../src/arcade/low-tide/music'
 import { checkout } from '../src/arcade/low-tide/supplies'
 
@@ -112,18 +113,23 @@ test('八关所有物品离静止钩尖都留有至少 0.1 秒的伸绳空间', 
   }
 })
 
-// Frame numbers at 16 ms per frame. Only elapsed time and the cast button
-// are supplied, without changing the pieces, the aim or the clock limit.
-const routes = [
-  [35, 232, 340, 630],
-  [19, 215, 529, 789, 1010, 1317, 1530, 1709],
-  [12, 417, 667, 803, 1001, 1219, 1511, 1662],
-  [154, 348, 519, 723, 1149, 1529, 1838],
-  [239, 362, 572, 785, 1198, 1549, 1785],
-  [20, 153, 327, 533, 759, 1134, 1261, 1622],
-  [152, 290, 495, 629, 867, 1283, 1601],
-  [193, 331, 463, 703, 1156, 1611, 1867],
-]
+test('问号袋都有直达角度，后四关既有能直接抓的宝石也有先取金再取宝石的路线', () => {
+  for (let i = 3; i < stages.length; i++) {
+    const r = new Round(i)
+    const direct = (p: Piece) => Math.atan2(p.x - pivot.x, p.y - pivot.y)
+    const bag = r.pieces.find(p => p.bag)!
+    expect(castPath(r.pieces, direct(bag)).piece).toBe(bag)
+    const gems = r.pieces.filter(p => p.kind === 'gem')
+    expect(gems.some(gem => castPath(r.pieces, direct(gem)).piece === gem)).toBe(true)
+    if (i < 4) continue
+    expect(gems.some(gem => {
+      const a = direct(gem)
+      const front = castPath(r.pieces, a).piece
+      if (front?.kind !== 'small' && front?.kind !== 'chip') return false
+      return castPath(r.pieces.filter(p => p !== front), a).piece === gem
+    })).toBe(true)
+  }
+})
 
 for (const [index, stage] of stages.entries()) {
   test(stage.name + '以上关目标余额开局能无道具过关，分帧不影响结果', () => {
@@ -139,7 +145,8 @@ for (const [index, stage] of stages.entries()) {
           now += advance
         }
         expect(r.phase).toBe('aim')
-        expect(castPath(r.pieces, r.angle).piece?.kind).not.toBe('bag')
+        const p = castPath(r.pieces, r.angle).piece
+        expect(p && !p.rock && !p.bag).toBe(true)
         r.fire()
       }
       r.advance(40)
