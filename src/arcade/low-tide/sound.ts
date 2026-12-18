@@ -151,6 +151,20 @@ export class Sound {
         tap(now + .044, 1140, .03)
         tap(now + .09, 865, .028)
         break
+      case 'coins':
+        noise(now, 2100, 430, .8, .12, .09)
+        for (const [i, hz] of [988, 1319, 1661].entries()) {
+          tone(now + .042 * i, hz, hz * .99, .23, .041, (i - 1) * .14)
+          tap(now + .042 * i, 512, .022)
+        }
+        break
+      case 'supply':
+        noise(now, 1710, 432, .75, .13, .10)
+        tap(now, 278, .07)
+        tap(now + .065, 390, .055)
+        tone(now + .105, 554, 622, .16, .05)
+        tone(now + .187, 831, 831, .24, .043)
+        break
       case 'thud':
         tone(now, 166, 118, .224, .108)
         tap(now + .019, 338, .052)

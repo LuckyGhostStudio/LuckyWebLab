@@ -4,12 +4,14 @@ import assert from 'node:assert/strict'
 import { Round, stages, pivot, rest, castPath, shopAfter } from '../src/arcade/low-tide/game.ts'
 import { checkout } from '../src/arcade/low-tide/supplies.ts'
 
+// Keep the physical comparison repeatable when a shot is aimed at a bag.
+const controlBag = { weight: 1, reward: 80 }
 const hz = 240
 const fix = n => Number(n.toFixed(2))
 const gold = ['chip', 'small', 'gold', 'large']
 
 function launch(index, ticks, loadout) {
-  const r = new Round(index, undefined, loadout)
+  const r = new Round(index, undefined, loadout, controlBag)
   r.advance(ticks / hz)
   r.fire()
   while (r.phase === 'out') r.advance(1 / hz)
@@ -19,7 +21,7 @@ function launch(index, ticks, loadout) {
 // Test every possible first shot in one swing, including shots that graze
 // the side of an item. Count each reachable item once, at its shortest path.
 function scan(stage, i) {
-  const r = new Round(i)
+  const r = new Round(i, undefined, undefined, controlBag)
   const shots = new Map()
   for (let tick = 0; tick < Math.round(stage.period * hz); tick++) {
     const { piece, distance } = castPath(r.pieces, r.angle)
@@ -87,7 +89,7 @@ function campaign(items, extra = false) {
     const shop = i && shopAfter(i - 1, cash, 0)
     const start = shop ? checkout(shop, items.filter(k => shop.items.includes(k))) : { cash, powder: 0 }
     assert.ok(start)
-    const r = new Round(i, undefined, start)
+    const r = new Round(i, undefined, start, controlBag)
     let first = r.qualified ? 0 : undefined
     let left = r.qualified ? stage.seconds : undefined
     for (const ticks of waits[i]) {

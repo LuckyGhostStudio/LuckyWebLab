@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
-import { castPath, pivot, reach, rest, Round, shopAfter, stages, type Piece } from '../src/arcade/low-tide/game'
+import { castPath, pivot, reach, rest, rollBag, rollTrip, Round, shopAfter, stages, type Piece } from '../src/arcade/low-tide/game'
 
 import { levelMusic, sceneMusic } from '../src/arcade/low-tide/music'
 import { checkout } from '../src/arcade/low-tide/supplies'
@@ -139,6 +139,7 @@ for (const [index, stage] of stages.entries()) {
           now += advance
         }
         expect(r.phase).toBe('aim')
+        expect(castPath(r.pieces, r.angle).piece?.kind).not.toBe('bag')
         r.fire()
       }
       r.advance(40)
@@ -181,7 +182,8 @@ test('按实有余额结账，临时道具只用一关，剩余炸药可带走',
   expect(checkout(first, ['glass'])).toBeNull()
   const shop = shopAfter(2, 3700, 1)
   const kit = checkout(shop, ['powder', 'gear', 'ore', 'glass'])!
-  const plain = new Round(3), r = new Round(3, undefined, kit)
+  const bag = rollBag()
+  const plain = new Round(3, undefined, undefined, bag), r = new Round(3, undefined, kit, bag)
   expect(r.score).toBe(3320)
   expect(r.powder).toBe(2)
   expect(kit.cash).toBe(3320)
@@ -208,6 +210,74 @@ test('按实有余额结账，临时道具只用一关，剩余炸药可带走',
   expect(kit.powder).toBe(2)
   const reopened = checkout(shopAfter(3, 4900, r.powder), [])!
   expect(reopened).toEqual({ cash: 4900, powder: 1, glass: false, gear: false, ore: false })
+})
+
+test('问号袋的轻重与内容独立，所有组合都能抽到，八关共抽五袋', () => {
+  const weights = [[0, .5], [.2499, .5], [.25, 1], [.7499, 1], [.75, 1.5]] as const
+  const prizes = [[0, 40], [.2999, 40], [.3, 80], [.6999, 80], [.7, 175], [.8999, 175], [.9, 'powder']] as const
+  for (const [a, weight] of weights) for (const [b, reward] of prizes) {
+    const draws = [a, b]
+    const bag = rollBag(() => draws.shift()!)
+    expect(bag).toEqual({ weight, reward })
+    expect(draws).toHaveLength(0)
+    const r = new Round(3, undefined, { cash: 0, gear: true, powder: 0 }, bag)
+    expect(r.pieces.find(p => p.bag)!.speed).toBeCloseTo(395 * 1.4 / weight)
+  }
+  let count = 0
+  const trip = rollTrip(() => count++ / 10)
+  expect(count).toBe(10)
+  expect(trip.slice(0, 3)).toEqual([undefined, undefined, undefined])
+  expect(trip[3]).toEqual({ weight: .5, reward: 40 })
+  expect(trip[7]).toEqual({ weight: 1.5, reward: 'powder' })
+})
+
+test('袋子落箱才揭晓，暂停不拆袋，收钩复位后可立即再次出钩', () => {
+  for (const reward of [40, 80, 175, 'powder'] as const) {
+    const cues: string[] = []
+    const r = new Round(3, cue => cues.push(cue), { cash: 200, powder: 1 }, { weight: 1.5, reward })
+    aim(r, p => !!p.bag)
+    r.fire()
+    reel(r)
+    expect(r.reward?.piece.kind).toBe('bag')
+    expect(r.landed).toBe(0)
+    r.paused = true
+    r.advance(3)
+    expect([r.score, r.powder]).toEqual([200, 1])
+    r.paused = false
+    r.fire()
+    expect(r.throws).toBe(2)
+    r.advance(.2)
+    expect(r.landed).toBe(1)
+    expect([r.score, r.powder]).toEqual(reward === 'powder' ? [200, 2] : [200 + reward, 1])
+    r.advance(.25)
+    expect(cues.filter(c => c === 'supply' || c === 'coins')).toEqual([reward === 'powder' ? 'supply' : 'coins'])
+    expect(shopAfter(3, r.score, r.powder).wallet.powder).toBe(reward === 'powder' ? 2 : 1)
+  }
+})
+
+test('炸掉问号袋不会给钱或补回炸药，压哨重袋结算后才判断过关', () => {
+  for (const reward of ['powder', 175] as const) {
+    const r = new Round(3, undefined, { cash: 20, powder: 1 }, { weight: .5, reward })
+    aim(r, p => !!p.bag)
+    r.fire()
+    while (!r.held) r.advance(.01)
+    r.detonate()
+    reel(r)
+    r.advance(1)
+    expect([r.powder, r.score, r.landed]).toEqual([0, 20, 0])
+  }
+  const r = new Round(3, undefined, { cash: stages[3].target - 40, powder: 0 }, { weight: 1.5, reward: 40 })
+  aim(r, p => !!p.bag)
+  r.elapsed = r.stage.seconds - .1
+  r.fire()
+  while (!r.reward && !r.done) r.advance(.01)
+  expect(r.remaining).toBe(0)
+  expect(r.done).toBe(false)
+  expect(r.qualified).toBe(false)
+  r.advance(.5)
+  expect(r.phase).toBe('won')
+  expect(r.score).toBe(r.stage.target)
+  expect(r.settling).toBe(true)
 })
 
 async function openRound(page: Page) {
@@ -382,6 +452,59 @@ test('完整八关走同一入口，商店按货单陈列，末关直接重新�
   }
   await page.getByRole('button', { name: '从头再玩' }).press('Enter')
   await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 800，剩余 30 秒/)
+})
+
+test('新一局重抽，重试和重选道具保留同一袋炸药，库存不会叠加', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 6, 1, 12) })
+  await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
+  await page.goto('/tide.html')
+  const canvas = page.locator('canvas')
+  const powder = page.locator('.tide-powder')
+  async function begin(draw: number) {
+    await page.evaluate(n => { Math.random = () => n }, draw)
+    await openRound(page)
+    await page.evaluate(() => { Math.random = () => .05 })
+    for (const route of routes.slice(0, 3)) {
+      await page.clock.fastForward(16)
+      let last = 0
+      for (const frame of route) {
+        await page.clock.fastForward((frame - last) * 16)
+        await page.keyboard.press('Space')
+        last = frame
+      }
+      await page.clock.fastForward(40000)
+      await page.getByRole('button', { name: '去小卖部' }).press('Enter')
+      await page.getByRole('button', { name: '下一关' }).press('Enter')
+      await page.clock.fastForward(630)
+    }
+  }
+  async function pullBag() {
+    await expect(powder).toHaveCount(0)
+    await page.clock.fastForward(16)
+    await page.clock.fastForward(99 * 16)
+    await page.keyboard.press('Space')
+    await page.clock.fastForward(3000)
+  }
+  await begin(.95)
+  await pullBag()
+  await expect(powder).toHaveAccessibleName('炸药 ×1')
+  await page.keyboard.press('r')
+  await pullBag()
+  await expect(powder).toHaveAccessibleName('炸药 ×1')
+  await page.clock.fastForward(30000)
+  await page.getByText('重选道具').press('Enter')
+  await page.getByRole('button', { name: '快卷轴', exact: false }).click()
+  await page.getByRole('button', { name: '下一关' }).press('Enter')
+  await page.clock.fastForward(630)
+  await pullBag()
+  await expect(powder).toHaveAccessibleName('炸药 ×1')
+  await page.keyboard.press('p')
+  await page.getByRole('button', { name: '回标题' }).click()
+  await begin(.05)
+  const before = Number((await canvas.getAttribute('aria-label'))!.match(/余额 (\d+)/)![1])
+  await pullBag()
+  await expect(powder).toHaveCount(0)
+  await expect(canvas).toHaveAttribute('aria-label', new RegExp('余额 ' + (before + 40) + '，'))
 })
 
 test('图片慢到时不展示残缺开场、不放钩，纸签加载中保持冻结', async ({ page }) => {

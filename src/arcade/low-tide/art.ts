@@ -213,7 +213,7 @@ function bin(c: Ctx, r: Round) {
     const p = catchUp.piece
     const from = loadPose(p, 0, catchUp.angle, 1)
     const f = t / duration
-    const heavy = p.kind === 'large'
+    const heavy = p.kind === 'large' || p.bag?.weight === 1.5
     const x = 442 + (from.x - 442) * (1 - f) ** (heavy ? 1.8 : 1.18)
     const lift = heavy ? 315 : p.rock ? 440 : 502
     const y = from.y + (316 - from.y) * f - lift * f * (1 - f)
@@ -352,18 +352,66 @@ function powder(c: Ctx, r: Round) {
 const numbers = glyphs.map(d => new Path2D(d))
 const plus = new Path2D('M3 16Q12 15 21 16M12 6L11 26')
 
+// The knot pops at the lip of the crate. Only the packing paper shows
+// during the toss, so a heavy bag and a light bag look equally mysterious.
+function unpack(c: Ctx, dt: number, powder: boolean) {
+  if (dt > .48) return
+  c.save()
+  c.translate(452, 239)
+  c.globalAlpha = Math.min(1, (.48 - dt) * 6)
+  for (const [i, dx] of [-91, -55, -34, 19, 53, 102].entries()) {
+    const t = Math.max(0, (dt - (i % 3) * .024) / .48)
+    const y = t * (215 * t - 215 - i % 3 * 45)
+    c.save()
+    c.translate(dx * t, y)
+    c.rotate(dx * .03 + t * (i % 2 ? 7 : -6))
+    if (powder || i % 2 === 0) {
+      path(c, 'M-7-2Q-3-6 8-4L5 4L-5 3Z', i % 2 ? '#e26042' : '#fff0b8', 1.6)
+    } else dot(c, 0, 0, 8.4, 5.2, '#ffd44f', 2.3)
+    c.restore()
+  }
+  c.restore()
+}
+
+function prize(c: Ctx, powder: boolean) {
+  c.save()
+  c.translate(-28, 16)
+  if (powder) {
+    c.rotate(-.48)
+    path(c, 'M0-10Q-4-19 6-20', undefined, 2.3)
+    for (const [x, y] of [[-5, 3], [5, -3], [5, 6]]) {
+      c.save()
+      c.translate(x, y)
+      path(c, 'M-5-13L-5 11Q0 16 5 11L5-13Z', '#dc5738', 1.7)
+      dot(c, 0, -13, 5, 2.8, '#ff996f', 1.5)
+      c.restore()
+    }
+    path(c, 'M-11-2L10-3L11 4L-10 5Z', '#ffe49a', 1.6)
+  } else {
+    dot(c, 0, 0, 14, 14.5, '#efac36', 2)
+    dot(c, -2, -1, 11, 13, '#ffe35f', 1.4)
+    path(c, 'M-7-5L-4-8M-3 6L1-6', undefined, 2.6, '#fff9cf')
+  }
+  c.restore()
+}
+
 function reward(c: Ctx, r: Round, compact: boolean) {
   if (r.reward && (!r.done || r.settling)) {
-    const dt = r.time - r.reward.at
-    if (dt > .95) return
+    const { piece, at } = r.reward
+    const dt = r.time - at - (piece.bag ? flightTime(piece) : 0)
+    if (dt < 0 || dt > .95) return
+    const powder = piece.bag?.reward === 'powder'
+    if (piece.bag) unpack(c, dt, powder)
     c.save()
     c.globalAlpha = Math.min(1, (.95 - dt) * 3)
-    const digits = [plus, ...Array.from(String(r.reward.piece.points), n => numbers[+n])]
+    const digits = [plus, ...Array.from(String(powder ? 1 : piece.points), n => numbers[+n])]
     c.save()
-    c.translate(787, 124 - 80 * dt)
-    const scale = compact ? 2.1 : 1.5
+    c.translate(piece.bag ? 823 : 787, 124 - 80 * dt)
+    const pop = piece.bag && dt < .24 ? 1 + .15 * Math.sin(dt * Math.PI / .24) : 1
+    const scale = (compact ? 2.1 : 1.5) * pop
     c.scale(scale, scale)
     c.translate(-digits.length * 12.5, 0)
+    if (piece.bag) prize(c, powder)
     for (const shape of digits) {
       c.strokeStyle = '#fff5d9'
       c.lineWidth = 6.1
@@ -374,7 +422,7 @@ function reward(c: Ctx, r: Round, compact: boolean) {
       c.translate(25, 0)
     }
     c.restore()
-    if (!r.reward.piece.rock && dt < .48) {
+    if (!piece.rock && !piece.bag && dt < .48) {
       for (let k = 0; k < 6; k++) {
         const a = k * (Math.PI / 3) + .42
         const d = 34 + dt * 140

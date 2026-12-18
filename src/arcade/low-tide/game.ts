@@ -19,7 +19,7 @@ const weights = {
 type Kind = keyof typeof weights
 export type Piece = {
   x: number; y: number; kind: Kind; rock: boolean
-  radius: number; points: number; speed: number
+  radius: number; points: number; speed: number; bag?: Bag
 }
 type Stage = {
   name: string; target: number; seconds: number; period: number
@@ -125,6 +125,22 @@ export const stages: Stage[] = [
   },
 ]
 
+export type Bag = Readonly<{ weight: .5 | 1 | 1.5; reward: 40 | 80 | 175 | 'powder' }>
+
+export function rollBag(random = Math.random): Bag {
+  const mass = random(), prize = random()
+  return {
+    weight: mass < .25 ? .5 : mass < .75 ? 1 : 1.5,
+    reward: prize < .3 ? 40 : prize < .7 ? 80 : prize < .9 ? 175 : 'powder',
+  }
+}
+
+// One bag on each of the five later shores. Keep the draws outside the
+// loadout so retrying or changing a purchase cannot reroll a prize.
+export function rollTrip(random = Math.random) {
+  return stages.map(s => s.pieces.some(([kind]) => kind === 'bag') ? rollBag(random) : undefined)
+}
+
 export function shopAfter(index: number, cash: number, powder: number): Offer {
   const next = stages[index + 1]
   const gems = next.pieces.some(([kind]) => kind === 'gem')
@@ -139,7 +155,7 @@ export const daylight = [0, 1, 2, 0, 1, 2, 0, 2] as const
 export const flightTime = (p: Piece) => .35 + p.radius * .0009
 
 export type Phase = 'aim' | 'out' | 'grip' | 'reel' | 'reset' | 'won' | 'lost'
-export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'crank' | 'blast' | 'goal' | 'gem' | 'bag' | 'drop' | 'fuse'
+export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'crank' | 'blast' | 'goal' | 'gem' | 'bag' | 'drop' | 'fuse' | 'coins' | 'supply'
 
 // Find the first contact along the ray. Even at low refresh rates, a claw
 // cannot tunnel through a small target. The middle of the mouth has a small
@@ -181,6 +197,7 @@ export class Round {
   held?: Piece
   reward?: { at: number; piece: Piece; angle: number }
   blast?: { at: number; delay: number; pose: LoadPose; piece: Piece; angle: number; length: number }
+  private unopened?: { at: number; piece: Piece }
   private sweep = .42
   private destination = 0
   private next?: Piece
@@ -189,7 +206,7 @@ export class Round {
   private fraction = 0
 
   constructor(readonly index: number, private cue: (sound: Cue, detail?: number) => void = () => {},
-    readonly loadout: Loadout = { cash: 0, powder: 0 }) {
+    readonly loadout: Loadout = { cash: 0, powder: 0 }, bag?: Bag) {
     this.stage = stages[index]
     this.score = loadout.cash
     this.powder = loadout.powder
@@ -198,8 +215,12 @@ export class Round {
       let { points, speed, radius } = weights[kind]
       if (rock && loadout.ore) points += 95
       if (kind === 'gem' && loadout.glass) points += 135
-      if (kind === 'bag') points = 85
       if (loadout.gear) speed *= 1.4
+      if (kind === 'bag') {
+        const contents = bag ?? rollBag()
+        return { x, y, kind, rock, radius, bag: contents, speed: speed / contents.weight,
+          points: contents.reward === 'powder' ? 0 : contents.reward }
+      }
       return { x, y, kind, rock, points, speed, radius }
     })
   }
@@ -213,11 +234,10 @@ export class Round {
     return left < 1e-8 ? 0 : left
   }
   get done() { return this.phase === 'won' || this.phase === 'lost' }
-  // Resolution is immediate. The UI can paint the remaining fraction of the
-  // last throw before pinning a results card, without advancing the round.
+  // Give a final bag enough time to show the revealed prize before the result.
   get settling() {
     if (!this.done) return false
-    return !!((this.reward && this.time < this.reward.at + flightTime(this.reward.piece) + .08)
+    return !!((this.reward && this.time < this.reward.at + flightTime(this.reward.piece) + (this.reward.piece.bag ? .72 : .08))
       || (this.blast && this.time < this.blast.at + this.blast.delay + .38))
   }
   get qualified() { return this.score >= this.stage.target }
@@ -240,7 +260,7 @@ export class Round {
     this.phaseStart = this.time
   }
   fire() {
-    if (this.paused || this.phase !== 'aim') return
+    if (this.paused || this.phase !== 'aim' || !this.remaining) return
     this.throws++
     const path = castPath(this.pieces, this.angle)
     this.next = path.piece
@@ -273,9 +293,27 @@ export class Round {
     for (let i = 0; i < ticks && !this.done; i++) this.step(1 / 240)
   }
 
+  private collect(piece: Piece) {
+    const met = this.qualified
+    this.landed++
+    if (piece.bag?.reward === 'powder') {
+      this.powder++
+      this.cue('supply')
+      return
+    }
+    this.score += piece.points
+    if (piece.bag) this.cue('coins')
+    if (!met && this.qualified) this.cue('goal')
+    else if (!piece.bag) this.cue(piece.rock ? 'drop' : 'cash')
+  }
+
   private step(dt: number) {
     const previousTime = this.time
     this.time += dt
+    if (this.unopened && this.time >= this.unopened.at) {
+      this.collect(this.unopened.piece)
+      this.unopened = undefined
+    }
     if (this.blast && this.blast.delay) {
       const hit = this.blast.at + this.blast.delay
       if (this.time >= hit && previousTime < hit) this.cue('blast')
@@ -317,12 +355,10 @@ export class Round {
         }
         if (this.length === end) {
           if (this.held) {
-            const met = this.qualified
-            this.score += this.held.points
-            this.landed++
             this.reward = { at: this.time, piece: this.held, angle: this.angle }
-            if (!met && this.qualified) this.cue('goal')
-            else this.cue(this.held.rock ? 'drop' : 'cash')
+            if (this.held.bag) {
+              this.unopened = { at: this.time + flightTime(this.held), piece: this.held }
+            } else this.collect(this.held)
             this.held = undefined
             this.enter('reset')
           } else {
@@ -333,12 +369,12 @@ export class Round {
       }
       case 'reset':
         this.length = rest * (1 - (1 - Math.min(1, this.age / .22)) ** 2)
-        if (this.length === rest) this.enter('aim')
+        if (this.length === rest && (this.remaining || !this.unopened)) this.enter('aim')
         break
     }
     // Honor the last shot even if time expires while it is still returning.
     if (this.phase === 'aim' || this.phase === 'reset') {
-      if (this.remaining === 0) {
+      if (this.remaining === 0 && !this.unopened) {
         this.enter(this.qualified ? 'won' : 'lost')
       }
     }

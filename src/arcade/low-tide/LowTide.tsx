@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { Round, stages, shopAfter } from './game'
+import { Round, stages, shopAfter, rollTrip } from './game'
 import { Shop, type Stop } from './Shop'
 import { Title, Ticket, Help, Loading, Arrival, Mixer } from './Screens'
 import { Digits } from './Digits'
@@ -33,6 +33,7 @@ export default function LowTide() {
   const returnToSettings = useRef(false)
   const [initial] = useState(() => new Round(0, (cue, detail) => audio.play(cue, detail)))
   const round = useRef(initial)
+  const bags = useRef<ReturnType<typeof rollTrip>>([])
   const [state, setState] = useState(() => snapshot(initial))
   const [menu, setMenu] = useState<'title' | 'help' | null>('title')
   const [stop, setStop] = useState<Stop | null>(null)
@@ -67,8 +68,11 @@ export default function LowTide() {
     setArrival(a => ({ show: true, brief, id: a.id + 1 }))
     setMenu(null)
     setStop(null)
-    if (index === 0) previous.current = null
-    round.current = new Round(index, (cue, detail) => audio.play(cue, detail), loadout)
+    if (index === 0) {
+      previous.current = null
+      if (!brief) bags.current = rollTrip()
+    }
+    round.current = new Round(index, (cue, detail) => audio.play(cue, detail), loadout, bags.current[index])
     lastFrame.current = null
     sync()
   }
@@ -193,7 +197,7 @@ export default function LowTide() {
     function frame(now: number) {
       const r = round.current
       if (r.paused || (r.done && !r.settling)) return
-      const before = r.phase
+      const before = r.phase, landed = r.landed
       const time = Math.ceil(r.remaining)
       const delta = lastFrame.current === null ? 0 : (now - lastFrame.current) / 1000
       const displayTime = r.time + delta
@@ -201,7 +205,7 @@ export default function LowTide() {
       if (r.settling) r.time = Math.max(r.time, displayTime)
       lastFrame.current = now
       paint(ctx, r, node.clientWidth < 600)
-      if (before !== r.phase || time !== Math.ceil(r.remaining) || (r.done && !r.settling)) sync()
+      if (before !== r.phase || landed !== r.landed || time !== Math.ceil(r.remaining) || (r.done && !r.settling)) sync()
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
