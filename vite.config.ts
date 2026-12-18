@@ -32,7 +32,7 @@ function inlineEntry(): Plugin {
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
-        const html = bundle['studio.html'] ?? bundle['index.html']
+        const html = bundle['tide.html'] ?? bundle['studio.html'] ?? bundle['index.html']
         const files = Object.values(bundle)
         const js = files.find(file => file.type === 'chunk' && file.isEntry)
         const css = files.find(file => file.fileName.endsWith('.css'))

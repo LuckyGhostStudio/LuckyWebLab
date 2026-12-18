@@ -39,14 +39,17 @@ export function Arcade({ page }: { page?: string }) {
         <dt>2022</dt><dd><h3>单人 H5 版</h3>浏览器里的新版本。关卡和摆钩手感是否延续了早期版本，还需要逐一对照。</dd>
       </dl>
     </article> : <article className="panel spotlight">
-      <a href="#/arcade/gold/E"><img src={shortlist[0].image} alt="查看淘金时代退潮以后概念图"/></a>
+      <a href="#/arcade/low-tide"><img src={shortlist[0].image} alt="进入退潮以后，栈桥上的女孩正在捞金块"/></a>
       <div>
-        <span className="label">概念设计 · 第二轮</span>
-        <h2>淘金时代</h2>
-        <p>在退潮的海边捡金子，骑着自行车挖失物，或是给老式抓钩机上发条。</p>
-        <p>三张概念稿，哪一张最让你想伸手试一把？</p>
+        <span className="label">单人 · 三关试玩</span>
+        <h2>退潮以后</h2>
+        <p>一只海鸥、一架旧绞盘，还有半分钟。海滩最深处那块金子，来得及捞上来吗？</p>
+        <p>轻点画面或按空格出钩。第一钩才开始计时。</p>
         <div className="actions">
-          <a className="action" href="#/lab"><Images/>对比三张概念图</a>
+          <a className="action" href="#/arcade/low-tide">开始试玩<ArrowRight/></a>
+        </div>
+        <div className="actions">
+          <a className="text-link" href="#/lab"><Images/>对比三张概念图</a>
           <a className="text-link" href="#/arcade/gold/A">回看首轮四稿<ArrowRight/></a>
         </div>
       </div>

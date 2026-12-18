@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import LowTide from '../arcade/low-tide/LowTide'
 import {
   ArrowRight, ArrowUp, ArrowUpRight, ChevronRight, CircleHelp, Dices,
   FlaskConical, Gamepad2, House, Images, Info, Menu, Sparkles, Toolbox, X,
@@ -67,7 +68,7 @@ function Header({ section }: { section: string }) {
 
 function Home() {
   function surprise() {
-    const paths = ['arcade/gold', 'wallpapers', 'lab', 'tools']
+    const paths = ['arcade/low-tide', 'wallpapers', 'lab', 'tools']
     location.hash = '/' + paths[Math.floor(Math.random() * paths.length)]
   }
   return <>
@@ -91,10 +92,10 @@ function Home() {
       </div>
       <div className="shelf-title"><Sparkles aria-hidden="true"/><h2>最近上新</h2><i/></div>
       <section aria-label="最近上新" className="shelf">
-        <a href="#/arcade/gold/F" className="feature arcade">
-          <div><img src={shortlist[1].image} loading="lazy" alt="鼹鼠踩着脚踏绞盘，用勺子夹金牙"/>
-            <span><Gamepad2/>概念设计</span></div>
-          <aside><div><h3>淘金时代</h3><p>栈桥、失物所、发条金矿。你想在哪儿下第一钩？</p></div><ArrowUpRight/></aside>
+        <a href="#/arcade/low-tide" className="feature arcade">
+          <div><img src={shortlist[0].image} loading="lazy" alt="女孩在木栈桥上转动绞盘"/>
+            <span><Gamepad2/>三关试玩</span></div>
+          <aside><div><h3>退潮以后</h3><p>看准了再出钩，别把石头捞上来。</p></div><ArrowUpRight/></aside>
         </a>
         <a className="feature wallpapers" href="#/wallpapers">
           <div><img src={garden} loading="lazy" alt="睡莲环绕的碧绿锦鲤池"/><span><Images/>互动壁纸</span></div>
@@ -118,14 +119,18 @@ export default function Studio() {
     return () => window.removeEventListener('hashchange', update)
   }, [])
   useEffect(() => {
-    const name = section === 'arcade' && child === 'gold' ? '淘金时代 · 概念设计'
+    const name = section === 'arcade' && child === 'low-tide' ? '退潮以后'
+      : section === 'arcade' && child === 'gold' ? '淘金时代 · 概念设计'
       : areas.find(item => item.route === section)?.title
     document.title = name ? name + ' · LuckyWebLab' : 'LuckyWebLab · 秦线线的创意网页实验室'
   }, [section, child])
   let content
   switch (section) {
     case '': content = <Home/>; break
-    case 'arcade': content = child === 'gold' ? <Concepts key={id} initial={id}/> : <Arcade page={child}/>; break
+    case 'arcade':
+      if (child === 'low-tide') return <LowTide inStudio/>
+      content = child === 'gold' ? <Concepts key={id} initial={id}/> : <Arcade page={child}/>
+      break
     case 'wallpapers': content = <Gallery/>; break
     case 'lab': content = <Compare key={child} initial={child}/>; break
     case 'tools': content = <Palette key={child} initial={child}/>; break

@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "test": "playwright test",
     "offline": "npm run wallpapers && node scripts/offline.mjs",
+    "offline:tide": "node scripts/offline.mjs --tide",
     "offline:studio": "npm run wallpapers && node scripts/offline.mjs --studio"
   },
   "dependencies": {
