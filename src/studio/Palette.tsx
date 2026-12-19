@@ -116,7 +116,7 @@ export function Palette({ initial, standalone, samples = examples, backLink }: P
         </div>
         {error && <p role="alert">{error}</p>}
       </div>
-      <div className="swatch panel">
+      <div className="swatch panel" data-alpha={pixel?.hex.length === 9 || undefined}>
         <label>取色图片<select value={local ?? sample.id} onChange={e => choose(e.target.value)}>
           {local && <option value={source}>本地图片</option>}
           {samples.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}

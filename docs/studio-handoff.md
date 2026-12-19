@@ -8,7 +8,7 @@
 
 1. 在 `LuckyGhostStudio/LuckyWebLab` 检查 `git status -sb`，执行 `git fetch origin studio-paper`，比较本地与 `FETCH_HEAD`。在 `studio-paper` 上接续远端最新工作，保留本地改动。下文的提交号用于对照，勿回退到该版本。
 2. 读 [AGENTS.md](../AGENTS.md)、[HANDOFF.md](../HANDOFF.md) 和本页。先看[当前桌面及手机页面](reviews/studio-wind/README.md)、[清理前桌面首页](design/studio-entry/B.jpg)、[手机入口对照](design/studio-entry/routes.jpg)、[纸团 P6 母版](../brand/masters/paper-p6.png)、[纸团与风](../brand/masters/sky-wind.png)、[手机插画](../brand/web/breeze.webp)和[四张分区图](../brand/web/sections.webp)。结合当前页面实测，旧图仅供定位。
-3. **秦线线已选 A 纸团与风和 A 套图标。** 已完成[精修、接入与实测](reviews/studio-wind/README.md)，私有站第 9 版对应 `00c6435`。下一步为第五阶段全站体验复核。网站入口为 `/studio.html`，游戏独立入口为 `/tide.html`。
+3. **秦线线已选 A 纸团与风和 A 套图标。** 已完成[精修、接入与实测](reviews/studio-wind/README.md)，私有站第 9 版对应 `00c6435`。第五阶段已完成[全站复测与网站修复](reviews/studio-journeys/README.md)。下一步优先核验手机实机的返回手势、图片复制和弱网等待。网站入口为 `/studio.html`，游戏独立入口为 `/tide.html`。
 
 ### 继承哪些决定
 
@@ -45,7 +45,11 @@
 
 [图标、色板和手机规范](../brand/README.md#首页插画与分区图标) · [网页、取色示例和慢网结果](reviews/studio-wind/README.md)。原始 P6、云岛、历史图标和三套候选均保留。首页按宽度加载透明图，取色与分享图使用实底。慢网立即点击游戏入口仍需约 2.5 秒，留意真机上的等待体验。
 
-## 后续复核与阶段范围
+## 第五阶段 全站体验复核
+
+已核对首页、历史链接、三项作品直达与独立运行。修正返回时的焦点、滚动、关于弹窗、窄屏菜单和页脚操作。取色器在窄屏上可完整显示和复制半透明色值。新测试覆盖延迟出图、同地址的多次访问、离线切换示例及断网下载提示。见[复现步骤、对照图和待实机验证项](reviews/studio-journeys/README.md)。保留 A 插画与图标、B 双主打布局，游戏本体未改。正式发布另行决定。
+
+## 阶段范围备查
 
 3. **精修与规范**　保留原稿和派生方法，在 [品牌目录](../brand/README.md) 记录线条、颜色、纸纹、阴影、最小尺寸与手机裁切。工作室插画遵循同一套画法，各作品保留自己的风格。勿覆盖 P6 母版和旧评审图。
 4. **接入与验证**　同步核对桌面图、手机图、[分区样式](../src/studio/studio.css)、取色示例、[分享图生成](../scripts/studio-migration.mjs)和依赖图片解码的标题预取。沿用[上轮慢网条件](design/studio-entry/README.md#选稿时的冷启动与点击)，比较首次打开、立即点击、停留后点击、加载失败、重试和布局跳动。检查字体、触控与游戏框外导航。

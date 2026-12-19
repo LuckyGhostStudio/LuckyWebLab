@@ -333,3 +333,114 @@ test('取色器只列出成品示例，能复制 HEX 和 RGB，剪贴板受限�
   await expect(page.getByRole('status')).toHaveText('已选中颜色值，可手动复制')
   await expect(page.getByLabel('HEX', { exact: true })).toBeFocused()
 })
+
+test('两个入口指向同一作品时，后退仍聚焦实际使用的入口', async ({ page, isMobile }) => {
+  await page.goto('/#/')
+  // Include a second visit to the same URL, which does not emit hashchange.
+  for (const [origin, selector, target] of [
+    ['#/', '.portal.wallpapers', 'iframe'],
+    ['#/', '.feature.wallpapers', 'iframe'],
+    ['#/arcade', '.spotlight .action', '.tide-start'],
+    ['#/arcade', '.spotlight > a', '.tide-start'],
+  ]) {
+    await page.goto('/' + origin)
+    const link = page.locator(selector)
+    if (isMobile) await link.tap()
+    else await link.press('Enter')
+    await expect(page.locator(target)).toBeVisible()
+    await page.goBack()
+    await expect(link).toBeFocused()
+  }
+})
+
+test('从关于弹窗后退不会遮住上页，缩回窄屏不会重开菜单', async ({ page }) => {
+  await page.goto('/#/')
+  await page.locator('.feature.arcade').click()
+  await expect(page.locator('.tide-start')).toBeVisible()
+  await page.locator('.about').click()
+  await expect(page.locator('.bio')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('.bio')).toBeHidden()
+  await expect(page.locator('.feature.arcade')).toBeFocused()
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.locator('.burger').click()
+  await expect(page.locator('#routes')).toBeVisible()
+  await page.setViewportSize({ width: 1024, height: 720 })
+  await expect(page.locator('.burger')).toHaveAttribute('aria-expanded', 'false')
+  await page.setViewportSize({ width: 375, height: 667 })
+  await expect(page.locator('#routes')).toBeHidden()
+})
+
+test('已在首页时，页脚标志和回到顶部都能返回页头', async ({ page }) => {
+  await page.goto('/#/')
+  const length = await page.evaluate(() => history.length)
+  for (const selector of ['footer .brand', 'footer button']) {
+    const action = page.locator(selector)
+    await action.scrollIntoViewIfNeeded()
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+    await action.press('Enter')
+    await expect(page.locator('header .brand')).toBeFocused()
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    expect(await page.evaluate(() => history.length)).toBe(length)
+  }
+})
+
+test('取色器后退等示例图撑开页面再恢复滚动，用户已操作则不抢位置', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto('/#/tools/low-tide')
+  const top = () => page.evaluate(() => scrollY)
+  const canvas = page.locator('canvas')
+  for (const cancel of [false, true]) {
+    await expect(canvas).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    const position = await top()
+    expect(position).toBeGreaterThan(0)
+    await page.locator('footer .brand').click()
+    await expect(page.locator('.portal.tools')).toBeVisible()
+    const response = page.waitForRequest('**/pier.webp')
+    let release!: () => void
+    const held = new Promise<void>(resolve => { release = resolve })
+    await page.route('**/pier.webp', async request => {
+      await held
+      await request.continue()
+    }, { times: 1 })
+    await page.goBack()
+    await response
+    await expect(canvas).toBeHidden()
+    if (cancel) await page.keyboard.press('Home')
+    release()
+    await expect(canvas).toBeVisible()
+    await expect.poll(top).toBe(cancel ? 0 : position)
+  }
+})
+
+test('小屏取色不截断半透明颜色值，复制按钮可用，文件名留在本机', async ({ page, context, isMobile }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#/tools')
+  await expect(page.locator('canvas')).toBeVisible()
+  const png = await page.evaluate(() => {
+    const image = document.createElement('canvas')
+    image.width = image.height = 40
+    const ctx = image.getContext('2d')!
+    ctx.fillStyle = 'rgba(255, 255, 255, .125)'
+    ctx.fillRect(0, 0, 40, 40)
+    return image.toDataURL().split(',')[1]
+  })
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'private-test.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+  })
+  const rgb = page.getByLabel('RGB', { exact: true })
+  await expect(rgb).toHaveValue('rgba(255, 255, 255, 0.125)')
+  await page.evaluate(async () => { await document.fonts.ready })
+  for (const width of [1440, 941, 671, 431, 430, 390, 375, 360, 320]) {
+    await page.setViewportSize({ width, height: 812 })
+    expect(await rgb.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'width ' + width).toBe(true)
+  }
+  const copy = page.getByRole('button', { name: '复制 RGB' })
+  if (isMobile) await copy.tap()
+  else await copy.click()
+  await expect(page.getByRole('status')).toHaveText('已复制 rgba(255, 255, 255, 0.125)')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await rgb.inputValue())
+  await expect(page).toHaveURL(/#\/tools$/)
+  expect(await page.evaluate(() => JSON.stringify(history.state))).not.toMatch(/private-test|blob:|rgba/)
+})

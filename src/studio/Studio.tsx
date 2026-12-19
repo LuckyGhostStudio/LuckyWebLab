@@ -18,11 +18,16 @@ import breeze from '../../brand/web/breeze.webp'
 import './studio.css'
 
 const links = [{ route: '', title: '首页', icon: House }, ...areas]
-function Header({ section, pond }: { section: string; pond: React.RefObject<HTMLIFrameElement | null> }) {
+function Header({ section, pond, visit }: { section: string; visit: number; pond: React.RefObject<HTMLIFrameElement | null> }) {
   const about = useRef<HTMLDialogElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const routes = useRef<HTMLElement>(null)
   const [open, setOpen] = useState(false)
+  useLayoutEffect(() => {
+    // Close before the parent restores focus on back/forward navigation.
+    about.current?.close()
+    setOpen(false)
+  }, [visit])
   useEffect(() => {
     if (!open) return
     const away = (event: Event) => {
@@ -32,12 +37,13 @@ function Header({ section, pond }: { section: string; pond: React.RefObject<HTML
       if (event.key === 'Escape') { setOpen(false); toggle.current?.focus() }
     }
     const close = () => setOpen(false)
-    window.addEventListener('hashchange', close)
+    const narrow = window.matchMedia('(max-width: 940px)')
+    narrow.addEventListener('change', close)
     document.addEventListener('pointerdown', away)
     document.addEventListener('focusin', away)
     document.addEventListener('keydown', escape)
     return () => {
-      window.removeEventListener('hashchange', close)
+      narrow.removeEventListener('change', close)
       document.removeEventListener('pointerdown', away)
       document.removeEventListener('focusin', away)
       document.removeEventListener('keydown', escape)
@@ -150,6 +156,11 @@ function Home() {
   </>
 }
 
+function backToTop() {
+  document.querySelector<HTMLElement>('header .brand')?.focus({ preventScroll: true })
+  window.scrollTo({ top: 0, behavior: 'instant' })
+}
+
 export default function Studio() {
   const pond = useRef<HTMLIFrameElement>(null)
   const { path, visit } = usePage(route)
@@ -184,11 +195,16 @@ export default function Studio() {
     default: content = <div className="missing"><CircleHelp/><h1>作品暂未开放</h1><a href="#/" className="action">回首页</a></div>
   }
   return <>
-    <Header section={section} pond={pond}/>
+    <Header section={section} pond={pond} visit={visit}/>
     <main tabIndex={-1}>{content}</main>
-    <footer className="shell"><a href="#/" className="brand"><Wordmark/></a>
+    <footer className="shell">
+      <a href="#/" className="brand" onClick={event => {
+        if (section || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        backToTop()
+      }}><Wordmark/></a>
       <span>好奇心未完待续</span>
-      <button onClick={() => window.scrollTo({top:0,behavior:'instant'})}>回到顶部 <ArrowUp/></button>
+      <button onClick={backToTop}>回到顶部 <ArrowUp/></button>
     </footer>
   </>
 }

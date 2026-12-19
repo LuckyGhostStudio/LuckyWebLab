@@ -214,7 +214,8 @@ select, .code {
 .sample svg { background: var(--paper); padding: 6px; width: 34px; height: 34px; border-radius: 50% }
 .code { padding: 4px 6px 4px 10px; background: white }
 .code input { border: 0; min-width: 0; width: 100%; font-size: 14px }
-.code button { padding: 7px; border-radius: 7px; background: #ffefac }
+.code button { position: relative; padding: 7px; border-radius: 7px; background: #ffefac }
+.code button::after { content: ''; position: absolute; inset: -5px -5px -5px 0 }
 .code svg { width: 18px; height: 18px }
 .missing { display: grid; gap: 18px; place-items: center; padding: 12vw 0 }
 
@@ -301,6 +302,11 @@ select, .code {
   .swatch select { margin-top: 0; font-size: 14px }
   .sample { grid-row: span 2; padding: 6px }
   .button.compact { padding: 0 10px; font-size: 13px; height: 34px }
+}
+@media (max-width: 430px) {
+  /* Keep the copy targets in place when a translucent pixel needs a longer string. */
+  .swatch[data-alpha] .sample { grid-row: auto; min-height: 0; padding: 3px 6px; display: flex; align-items: center }
+  .swatch[data-alpha] .code:last-of-type { grid-column: 1 / -1 }
 }
 @media (max-width: 365px) {
   .hello p { font-size: 12px }
