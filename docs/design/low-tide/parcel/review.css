@@ -1,0 +1,44 @@
+@font-face {
+  font-family: Hand;
+  src: url('./counter.woff');
+}
+body {
+  background: #fff9ed;
+  color: #342c29;
+  font:
+    18px Hand,
+    sans-serif;
+  margin: 0;
+  text-align: center;
+}
+main {
+  max-width: min(94vw, 100vh, 920px);
+  margin: 8px auto;
+}
+canvas {
+  width: 100%;
+  display: block;
+  margin: auto;
+}
+button {
+  border: 2px solid #342c29;
+  border-radius: 50px;
+  color: inherit;
+  font: inherit;
+  background: #fffcf3;
+  padding: 0.4em 0.7em;
+  margin: 3px 1px;
+  cursor: pointer;
+}
+button[aria-pressed='true'] {
+  background: #ffda6e;
+}
+input {
+  width: 85%;
+  accent-color: #ac4733;
+}
+@media (max-width: 500px) {
+  button {
+    font-size: 15px;
+  }
+}

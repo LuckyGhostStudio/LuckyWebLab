@@ -16,6 +16,10 @@
 | --- | --- | --- |
 | ![四个分区标出代表作品](studio-entry/A.jpg) | ![先试玩或喂鱼，下方浏览分区](studio-entry/B.jpg) | ![每张作品卡各有直达和分区入口](studio-entry/C.jpg) |
 
+## 《退潮以后》老板的杂货箱 · 第二阶段设计待选
+
+[柜台与开箱大图](low-tide/parcel/counter.jpg) · [30 秒三种动作](low-tide/parcel/counter.mp4) · [候选规则与第三关对照](low-tide/parcel/README.md)。仅作评审，当前游戏保留 V9。
+
 ## 《退潮以后》海边手记 · V9 已选标题 A 和沿岸八景
 
 [选稿说明](low-tide/coast/README.md) · [标题曲进场对照](low-tide/coast/titles.mp4) · [沿岸八景与动作小样](low-tide/coast/tour.mp4) · [八景总览](low-tide/coast/coast.jpg) · [寄居蟹和杂货箱](low-tide/coast/finds.jpg)
