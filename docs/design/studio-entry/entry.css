@@ -1,0 +1,95 @@
+@font-face {
+  font-family: 'Preview Heavy';
+  font-weight: 900;
+  src: url('./heading.woff2') format('woff2');
+  font-display: swap;
+}
+html[data-layout]:not([data-layout=O]) {
+  --heavy: 'Nunito Variable', 'Preview Heavy', 'Microsoft YaHei', sans-serif;
+}
+html:not([data-layout=O]) .spotlight img { height: auto }
+html:not([data-layout=O]) .overview:not(.trio) img { aspect-ratio: auto var(--ratio); width: 100% }
+@media (max-width: 670px) {
+  html:not([data-layout=O]) .overview.trio img { aspect-ratio: auto var(--ratio) }
+}
+.draft .illustration { background-image: url('./icons.webp') }
+.draft .shelf img { aspect-ratio: 4/3 }
+.draft .shelf h3 { display: flex; gap: .6em; align-items: center }
+.draft .shelf .feature span { position: static; width: max-content; font-size: .58em }
+.draft .shelf .feature > div { background: var(--tint) }
+
+.picks {
+  position: relative; display: grid; gap: clamp(14px,1.6vw,28px);
+  margin-top: max(-3.05vw,-58px);
+}
+.picks .feature { background: var(--tint) }
+.picks img { width: 100%; height: 100%; object-fit: cover }
+.pair { grid-template-columns: repeat(2,minmax(0,1fr)) }
+.pair .feature { display: grid; grid-template-columns: 54% 1fr; align-items: stretch }
+.pair .feature > div { border: 0; border-right: var(--line); aspect-ratio: 4/3; align-self: center }
+.pair section {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  padding-left: 11%; gap: clamp(4px,.55vw,10px);
+}
+.pair small, .pair b, .division { display: flex; align-items: center; gap: .48em }
+.pair small, .pair b { font: 900 clamp(14px,1.14vw,22px)/1.35 var(--heavy) }
+.pair small { color: #374560 }
+.pair small svg, .pair b svg, .division svg { width: 1.26em; height: 1.26em; stroke-width: 2.5 }
+.pair h2 { font-size: clamp(25px,2.65vw,48px); letter-spacing: .025em }
+.pair b {
+  margin-top: .58em; background: var(--paper); border: 2px solid; border-radius: 99px; padding: .56em .9em;
+  box-shadow: 0 2px var(--ink); transition: background .16s;
+}
+.pair + .shelf-title + .portals { margin-top: 0 }
+.four { grid-template-columns: repeat(4,minmax(0,1fr)) }
+.four .feature { overflow: hidden }
+.direct, .direct > div { display: block }
+.direct > div { aspect-ratio: 4/3; border-bottom: var(--line); overflow: hidden }
+.four .feature img { aspect-ratio: auto }
+.direct h2 {
+  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  padding: .74em .8em; font-size: clamp(19px,1.65vw,30px);
+}
+.direct h2 svg { width: 1.25em; height: 1.25em; stroke-width: 2.5 }
+.division {
+  background: var(--paper); border-top: 2px solid var(--ink); font: 900 clamp(14px,1vw,19px)/1.3 var(--heavy);
+  padding: .82em 1.24em;
+}
+.division svg:last-child { margin-left: auto }
+.four a:focus-visible { outline-offset: -5px }
+.split, .swatches { position: relative; height: 100%; overflow: hidden }
+.direct .split { display: flex }
+.split img { width: 50%; object-fit: cover }
+.split img:first-child { object-position: 86% center; border-right: 2px solid var(--paper) }
+.split img:nth-child(2) { object-position: 56% center }
+.swatches img { object-position: 96% center }
+.swatches div { display: flex; position: absolute; inset: auto 12% 10%; border: 2px solid; border-radius: 9px; overflow: hidden }
+.swatches i { width: 20%; aspect-ratio: 1 }
+.split svg, .swatches svg {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 17%; height: auto; padding: 3%; background: var(--paper); border: 2px solid; border-radius: 50%;
+}
+.swatches svg { top: 29%; left: 19% }
+@media (hover:hover) {
+  .pair .feature:hover b, .division:hover { background: var(--yellow) }
+  .direct:hover svg { transform: rotate(5deg) }
+  .direct:hover .split svg, .direct:hover .swatches svg { transform: translate(-50%, -50%) scale(1.08) }
+}
+@media (max-width: 940px) {
+  .picks { margin-top: -28px }
+  .four { grid-template-columns: 1fr 1fr }
+  .pair section { gap: 3px; padding-left: 9% }
+  .pair small, .pair b { font-size: clamp(12px,1.55vw,15px) }
+  .pair b { padding: .45em .76em; margin-top: .4em }
+  .pair h2 { font-size: clamp(21px,2.7vw,26px) }
+}
+@media (max-width: 670px) {
+  .picks { margin-top: -19px; gap: 16px 10px }
+  .pair { grid-template-columns: 1fr }
+  .pair small, .pair b { font-size: clamp(12px,3.55vw,18px) }
+  .pair h2 { font-size: clamp(21px,6.45vw,36px) }
+  .pair section { gap: 1.2vw; padding-left: 12% }
+  .picks .feature { border-radius: 15px; box-shadow: 0 3px var(--ink) }
+  .direct h2 { padding: .65em .62em; font-size: clamp(15px,4.35vw,22px) }
+  .division { font-size: clamp(12px,3.2vw,16px); padding: .8em; min-height: 43px }
+}

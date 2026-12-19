@@ -1,5 +1,13 @@
 # 设计原稿索引
 
+## 工作室首页 · 第二阶段待选
+
+[设计评审、可点击选稿页生成方式与冷启动结果](studio-entry/README.md) · [手机同屏比较](studio-entry/phone.jpg) · [游戏厅实机封面](studio-entry/hall.jpg)
+
+| [A 栏目优先](studio-entry/A.jpg) | [B 双主打](studio-entry/B.jpg) | [C 四件直达](studio-entry/C.jpg) |
+| --- | --- | --- |
+| ![四个分区标出代表作品](studio-entry/A.jpg) | ![先试玩或喂鱼，下方浏览分区](studio-entry/B.jpg) | ![每张作品卡各有直达和分区入口](studio-entry/C.jpg) |
+
 ## 《退潮以后》通关结尾 · 已选 C「一起看海」
 
 秦线线已确定 [C 原画](low-tide/ending/C.png)。V8 只在第八关成功时用这张日落图，使用实际余额。A、B 留作存档。原六张界面均保留。[三稿、试听和接入记录](low-tide/ending/README.md) · [创作与开发工作流](../creative-workflow.md)

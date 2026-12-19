@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LuckyWebLab · 首页三稿对比</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;color:#fffcf1;background:#101a2f;font:14px/1.35 system-ui,sans-serif}
+header,div,label{display:flex;align-items:center}
+header{justify-content:center;gap:clamp(10px,2.2vw,40px);background:#192848;box-shadow:0 1px 0 #ffffff30;position:relative;z-index:1;padding:10px}
+strong{display:flex;gap:8px;align-items:center;font-size:15px}
+strong:before{content:'';width:9px;height:9px;border-radius:50%;background:#ffda47}
+div{gap:4px}
+label{gap:7px;color:#cddbf5;font-size:13px}
+button,select{font:inherit;font-weight:650;color:inherit;background:#304263;border:1px solid transparent;border-radius:8px;min-height:36px;padding:6px 12px;cursor:pointer}
+button:hover,select:hover{border-color:#9ce2ff}
+button[aria-pressed=true]{background:#ffda47;color:#182747}
+button:focus-visible,select:focus-visible{outline:2px solid #8eecff;outline-offset:2px}
+select{font-size:14px;color:white;padding:6px 5px}
+select:disabled{opacity:.45;cursor:default}
+main{overflow:hidden;flex:1;position:relative;background:radial-gradient(#263857 1px,transparent 1px) 0 0/17px 17px}
+iframe{position:absolute;border:0;top:0;left:50%;transform-origin:0 0;background:#fffdf6}
+@media(max-width:1080px){strong{display:none}header{gap:12px}button{padding-inline:9px}}
+@media(max-width:880px){header{flex-wrap:wrap;gap:7px 14px;padding:7px}#layouts{width:100%;justify-content:center}}
+@media(max-width:525px){
+  header{gap:5px 8px;padding:6px 4px}
+  label span{display:none}
+  button,select{font-size:12px;min-height:34px;padding:5px 7px}
+  #layouts button{padding-inline:9px}
+}
+@media(max-width:365px){#layouts button,button,select{font-size:11px;padding-inline:5px}header{column-gap:4px}}
+</style>
+</head>
+<body>
+<header>
+  <strong>首页评审</strong>
+  <div id="layouts" role="group" aria-label="版式">
+    <button value="O">原版</button><button value="A">A 栏目优先</button>
+    <button value="B">B 双主打</button><button value="C">C 四件直达</button>
+  </div>
+  <label><span>封面</span><select aria-label="游戏封面" id="cover">
+    <option value="original" hidden>原 E 概念图</option><option value="mix" selected>首页插画 · 厅内实机</option><option value="pier">都用开场画</option><option value="catch">都用实机</option>
+  </select></label>
+  <div>
+    <select aria-label="跳转" id="jump"><option value="" disabled selected>定位</option><option value="/">首页</option><option value="cards">作品卡</option><option value="/arcade">游戏厅</option><option value="/lab">画册</option></select>
+    <select aria-label="预览宽度" id="width"><option value="0">自适应</option><option value="375">手机 375</option><option value="1440">桌面 1440</option></select>
+  </div>
+</header>
+<main><iframe title="工作室对比稿" allowfullscreen></iframe></main>
+<script>
+const frame=document.querySelector('iframe'), box=document.querySelector('main')
+const width=document.querySelector('#width'), jump=document.querySelector('#jump')
+const variants=document.querySelectorAll('#layouts button'), covers=document.querySelector('#cover')
+let layout='B', cover='mix'
+function update(route, cards=false){
+  for(const b of variants) b.setAttribute('aria-pressed',String(b.value===layout))
+  covers.disabled=layout==='O'
+  covers.value=covers.disabled?'original':cover
+  frame.contentWindow.postMessage({kind:'entry-review',layout,cover,route,cards},'*')
+}
+for(const b of variants) b.onclick=()=>{ layout=b.value; update('/') }
+covers.onchange=()=>{ cover=covers.value; update() }
+jump.onchange=()=>{ const cards=jump.value==='cards'; update(cards?'/':jump.value,cards); jump.selectedIndex=0 }
+function size(){
+  const w=Number(width.value)||box.clientWidth
+  const s=Math.min(1,box.clientWidth/w)
+  frame.style.width=w+'px'
+  frame.style.height=Math.ceil(box.clientHeight/s)+'px'
+  frame.style.transform='scale('+s+') translateX(-50%)'
+}
+new ResizeObserver(size).observe(box)
+width.onchange=size
+size()
+window.addEventListener('message',e=>{
+  if(e.source===frame.contentWindow && e.data?.kind==='entry-ready') update()
+})
+update()
+const page=__SOURCE__
+frame.src=URL.createObjectURL(new Blob([page],{type:'text/html;charset=utf-8'}))
+</script>
+</body>
+</html>
