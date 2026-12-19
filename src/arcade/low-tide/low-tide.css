@@ -371,3 +371,69 @@
   .tide-shop:is([data-mood="happy"],[data-mood="sour"]) { animation: tide-leave .62s both }
   @keyframes tide-leave { 0%, 81% { opacity: 1 } 100% { opacity: .3 } }
 }
+
+/* Last shore, illustration C. Keep the horizon between title and exits. */
+.tide-ending {
+  position: absolute; inset: 0; background-size: 100% 100%;
+  color: #28211e; line-height: 1; -webkit-text-stroke: .018em;
+}
+.tide-finish, .tide-exits { position: absolute; left: 4cqw; width: 39cqw; text-align: center }
+.tide-finish { top: 11cqw }
+.tide-caption {
+  display: inline-flex; align-items: center; justify-content: center;
+  position: relative; transform: rotate(-3deg);
+}
+.tide-caption strong { font-size: 9.2cqw; font-weight: 400; -webkit-text-stroke: .065em; letter-spacing: -.015em }
+.tide-caption svg { width: 97%; position: absolute; top: 99%; left: 0 }
+.tide-seal {
+  display: inline-block; color: #b83e29; align-self: end; font-size: 2.54cqw;
+  margin: 0 0 .35cqw 1.1cqw; padding: .25cqw; line-height: .97;
+  rotate: 8deg; border: .26cqw solid;
+  border-radius: 15% 10% 12% 8% / 11% 15% 8% 16%;
+}
+.tide-sum {
+  display: flex; align-items: center; justify-content: center; gap: 1.65cqw;
+  margin-top: 6cqw; font-size: 4.4cqw;
+}
+.tide-sum .tide-number { font-size: 1.09em }
+.tide-exits { top: 47cqw; display: grid; justify-items: center }
+.tide-exits button { font-size: 5.08cqw; height: 10.25cqw; width: 30.3cqw; -webkit-text-stroke: .014em }
+.tide-exits .tide-brush { height: 96%; line-height: 1; -webkit-text-stroke: .014em }
+.tide-exits .tide-home { width: 21cqw; font-size: 4.06cqw; height: 10.2cqw; position: relative }
+.tide-home::after {
+  content: ''; width: 62%; height: .26cqw; background: currentColor; border-radius: 60% 30% 60% 18%;
+  position: absolute; bottom: 22%; rotate: -1deg;
+}
+.tide-reflections { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0 }
+@media (hover: hover) {
+  .tide-exits .tide-home:hover { color: #65360c }
+  .tide-home:hover::after { height: .45cqw }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tide-ending { animation: tide-show .45s ease-out }
+  .tide-seal { animation: tide-stamp .29s .32s both ease-out }
+  .tide-reflections { opacity: 1 }
+  .tide-reflections path { transform-box: fill-box; transform-origin: center; animation: tide-ripple 4.6s ease-in-out infinite }
+  .tide-reflections path:nth-child(2) { animation-delay: -.85s }
+  .tide-reflections path:nth-child(3) { animation-delay: -3s }
+  .tide-reflections .tide-glint { animation: tide-spark .64s 1.76s ease-out both }
+  @keyframes tide-stamp {
+    from { opacity: 0; scale: 1.22 }
+    60% { opacity: 1; scale: .94 }
+    to { scale: 1 }
+  }
+  @keyframes tide-ripple {
+    0%, 80%, 100% { opacity: 0; scale: .3 1 }
+    40% { opacity: .78; scale: 1 1 }
+  }
+  @keyframes tide-spark {
+    0%, 100% { opacity: 0; scale: .12 }
+    38% { opacity: 1; scale: .94 }
+  }
+}
+@container (max-width: 480px) {
+  .tide-exits { top: 45.5cqw }
+  .tide-exits button { height: 12cqw; width: 32cqw }
+  .tide-exits .tide-home { height: 11.8cqw; width: 25cqw; font-size: 4.55cqw }
+  .tide-exits .tide-brush { height: 86% }
+}

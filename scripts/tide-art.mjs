@@ -7,14 +7,14 @@ import { chromium } from '@playwright/test'
 
 const dir = 'src/arcade/low-tide/art'
 await mkdir(dir, { recursive: true })
-const sheets = await Promise.all(['01-title', '02-play', '03-shop', '04-states'].map(async name =>
+const sheets = await Promise.all(['01-title', '02-play', '03-shop', '04-states', 'ending/C'].map(async name =>
   'data:image/png;base64,' + (await readFile('docs/design/low-tide/' + name + '.png')).toString('base64')))
 
 const browser = await chromium.launch(existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {})
 try {
   const page = await browser.newPage({ offline: true })
   const textures = await page.evaluate(async sources => {
-    const [cover, play, shop, states] = await Promise.all(sources.map(async url => {
+    const [cover, play, shop, states, ending] = await Promise.all(sources.map(async url => {
       const image = new Image()
       image.src = url
       await image.decode()
@@ -190,9 +190,11 @@ try {
       cards.drawImage(card.canvas, i * 480, 0)
     }
     save('tickets', cards)
+    save('ending', region(ending))
     return output
   }, sheets)
   for (const [name, data] of Object.entries(textures)) {
+    if (process.argv.includes('--ending-only') && name !== 'ending') continue
     const file = dir + '/' + name + '.webp'
     await writeFile(file, Buffer.from(data, 'base64'))
     console.log(file, Buffer.byteLength(data, 'base64'))

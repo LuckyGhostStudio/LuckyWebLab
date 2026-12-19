@@ -435,30 +435,107 @@ test('站点弹窗独占按键，关闭后继续本局，不会误发一钩', as
   await expect(page.getByText('对比三张概念图')).toBeVisible()
 })
 
-test('完整八关走同一入口，商店按货单陈列，末关直接重新开始', async ({ page }) => {
+async function castRoute(page: Page, route: number[]) {
+  await page.clock.fastForward(16)
+  let last = 0
+  for (const frame of route) {
+    await page.clock.fastForward((frame - last) * 16)
+    await page.keyboard.press('Space')
+    last = frame
+  }
+}
+
+async function reachLastShore(page: Page, url: string) {
   await page.clock.install({ time: new Date(2026, 6, 1, 12) })
   await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
-  await page.goto('/tide.html')
+  await page.goto(url)
   await openRound(page)
-  for (const [i, route] of routes.entries()) {
-    await page.clock.fastForward(16)
-    let last = 0
-    for (const frame of route) {
-      await page.clock.fastForward((frame - last) * 16)
-      await page.keyboard.press('Space')
-      last = frame
-    }
+  for (const [i, route] of routes.slice(0, -1).entries()) {
+    await castRoute(page, route)
     await page.clock.fastForward(40000)
     await expect(page.getByRole('dialog', { name: '过关啦' })).toBeVisible()
-    if (i === stages.length - 1) break
     await page.getByRole('button', { name: '去小卖部' }).press('Enter')
     const shop = page.getByRole('dialog', { name: '关间小卖部' })
     await expect(shop.getByRole('button', { name: /放大镜/ })).toHaveCount(i < 2 ? 0 : 1)
     await shop.getByRole('button', { name: '下一关' }).press('Enter')
     await page.clock.fastForward(630)
   }
+  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 11165，目标 12500/)
+}
+
+test('完整八关按货单进店，收工只播放一次尾声，可立即从头再玩', async ({ page }) => {
+  await reachLastShore(page, '/tide.html')
+  const monitor = await page.evaluateHandle(() => {
+    // The ending has a single seven-second wave. Normal result cards loop theirs.
+    const play = AudioBufferSourceNode.prototype.start
+    const waves: boolean[] = []
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.duration === 7) waves.push(this.loop)
+      return play.apply(this, args)
+    }
+    return () => waves
+  })
+  await castRoute(page, routes[7])
+  await page.clock.fastForward(40000)
+  const ending = page.getByRole('dialog', { name: '收工啦，八关全通' })
+  await expect(ending).toBeFocused()
+  await expect(ending.locator('.tide-sum')).toContainText('13390 元')
+  await expect(page.locator('.tide-ticket,canvas,.tide-shop')).toHaveCount(0)
+  await expect.poll(() => monitor.evaluate(read => read())).toEqual([false])
+  await page.evaluate(() => {
+    for (const hidden of [true, false]) {
+      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+  })
+  expect(await monitor.evaluate(read => read())).toEqual([false])
   await page.getByRole('button', { name: '从头再玩' }).press('Enter')
   await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 800，剩余 30 秒/)
+})
+
+test('末关失手仍能重试，压哨问号袋入账后才收工，回标题和网站返回均可用', async ({ page, isMobile }) => {
+  await page.addInitScript(() => { Math.random = () => .85 })
+  await reachLastShore(page, '/studio.html#/arcade/low-tide')
+  await castRoute(page, [136])
+  await page.clock.fastForward(40000)
+  await expect(page.getByRole('dialog', { name: '时间到' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '重选道具' })).toBeVisible()
+  await page.getByRole('button', { name: '再来一次' }).press('Enter')
+  // Leave 70 to go, then launch a heavy 175 bag with < 0.5 s remaining.
+  await castRoute(page, [...routes[7].slice(0, 5), 1857])
+  await page.clock.fastForward(1900)
+  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 12430，目标 12500，剩余 0/)
+  await page.clock.fastForward(600)
+  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 12605/)
+  await expect(page.locator('.tide-ending')).toHaveCount(0)
+  await page.clock.fastForward(900)
+  const ending = page.getByRole('dialog', { name: '收工啦，八关全通' })
+  await expect(ending).toContainText('12605 元')
+  await expect(ending.getByRole('button', { name: '从头再玩' })).toBeInViewport({ ratio: 1 })
+  const home = ending.getByRole('button', { name: '回标题' })
+  if (isMobile) await home.tap()
+  else await home.press('Space')
+  await expect(page.getByRole('button', { name: '开始游戏' })).toBeVisible()
+  await page.getByRole('link', { name: '返回童年游戏厅' }).click()
+  await expect(page.locator('.tide-board')).toHaveCount(0)
+})
+
+test('收工插画预载失败可原地重试，保留最终余额，导航不受阻', async ({ page }) => {
+  let attempts = 0
+  await page.route('**/low-tide/art/ending.webp', route =>
+    ++attempts <= 2 ? route.abort() : route.continue())
+  await reachLastShore(page, '/studio.html#/arcade/low-tide')
+  await expect.poll(() => attempts).toBe(1)
+  await castRoute(page, routes[7])
+  await page.clock.fastForward(40000)
+  const retry = page.getByRole('button', { name: '加载失败，点此重试' })
+  await expect(retry).toBeVisible()
+  await expect(page.locator('.tide-ending')).toHaveCount(0)
+  await retry.click()
+  await expect(page.locator('.tide-ending')).toContainText('13390 元')
+  expect(attempts).toBe(3)
+  await page.getByRole('link', { name: '返回童年游戏厅' }).click()
+  await expect(page.locator('.tide-board')).toHaveCount(0)
 })
 
 test('新一局重抽，重试和重选道具保留同一袋炸药，库存不会叠加', async ({ page }) => {
@@ -626,7 +703,7 @@ test('说明与暂停延续当前曲目，倒计时不会因暂停变响，结�
     expect(sceneMusic('play', i, 5)).toEqual({ part, ratio: .2 })
     expect(sceneMusic('pause', i, 5)).toEqual({ part, ratio: .2 })
   }
-  for (const part of ['won', 'lost', 'shop'] as const) {
+  for (const part of ['won', 'lost', 'shop', 'ending'] as const) {
     expect(sceneMusic(part, 0, 0)).toEqual({ part, ratio: 1 })
   }
 })

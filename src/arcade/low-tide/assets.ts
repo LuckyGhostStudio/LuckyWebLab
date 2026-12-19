@@ -6,14 +6,15 @@ import girl from './art/girl.webp'
 import tickets from './art/tickets.webp'
 import shop from './art/shop.webp'
 import goods from './art/goods.webp'
+import ending from './art/ending.webp'
 
 // Keep one decoded copy per texture for the lifetime of this page. CSS, SVG and
 // canvas share local URLs even on hosts which revalidate every remote request.
-const urls = { title, signs, controls, girl, tickets, shop, goods }
+const urls = { title, signs, controls, girl, tickets, shop, goods, ending }
 type Name = keyof typeof urls
 const groups = {
   title: ['title', 'signs'], play: ['girl', 'controls'],
-  ticket: ['tickets'], shop: ['shop', 'goods', 'controls'],
+  ticket: ['tickets'], ending: ['ending'], shop: ['shop', 'goods', 'controls'],
 } as const
 type Group = keyof typeof groups
 const images = new Map<Name, HTMLImageElement>()
@@ -51,6 +52,7 @@ function prepare(group: Group) {
 }
 
 export function warmTitle() { void prepare('title').catch(() => {}) }
+export function warmEnding() { void prepare('ending').catch(() => {}) }
 export function texture(name: Name) { return images.get(name)! }
 export function background(name: Name) { return { backgroundImage: 'url("' + texture(name).src + '")' } }
 

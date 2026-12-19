@@ -1,3 +1,4 @@
+import { coda } from './coda'
 import { studio } from './instruments'
 import { daylight } from './game'
 
@@ -15,8 +16,8 @@ const tune = [
   [66,0,69,71,73,0,76,0], [0,0,73,0,69,0,66,0], [71,0,0,0,74,0,78,0], [0,0,76,74,71,0,0,0],
   [67,0,71,0,76,0,74,0], [73,0,0,71,69,0,64,0], [66,0,0,64,62,0,0,0], [0,0,0,0,0,0,64,0],
 ]
-export type Music = 'title' | 'play' | 'shop' | 'afternoon' | 'soda' | 'won' | 'lost'
-type Scene = 'title' | 'help' | 'play' | 'pause' | 'shop' | 'won' | 'lost'
+export type Music = 'title' | 'play' | 'shop' | 'afternoon' | 'soda' | 'won' | 'lost' | 'ending'
+type Scene = 'title' | 'help' | 'play' | 'pause' | 'shop' | 'won' | 'lost' | 'ending'
 
 export function levelMusic(index: number) {
   return (['play', 'soda', 'afternoon'] as const)[daylight[index]]
@@ -63,12 +64,12 @@ export class Score {
     this.bus = ctx.createGain()
     this.bus.connect(ctx.destination)
     this.bus.gain.value = 0
-    this.level = { title: .72, play: .46, afternoon: .56, soda: .69, shop: .72, won: .65, lost: .58 }[part]
+    this.level = { title: .72, play: .46, afternoon: .56, soda: .69, shop: .72, won: .65, lost: .58, ending: 1 }[part]
     if (part === 'afternoon' || part === 'soda') this.instruments = studio(ctx, this.bus)
     this.strings = ctx.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .38, .16, .085, .03, .02]))
     this.next = ctx.currentTime + .04
     if (part === 'title' || part === 'won' || part === 'lost') this.shore()
-    if (part === 'won' || part === 'lost') return
+    if (part === 'won' || part === 'lost' || part === 'ending') return
     this.schedule()
     this.timer = window.setInterval(() => this.schedule(), 100)
   }
@@ -169,6 +170,10 @@ export class Score {
   // A single answer to the last catch, followed by only the wash of waves.
   // All notes feed this scene's bus so leaving early fades the entire phrase.
   cadence() {
+    if (this.part === 'ending') {
+      this.surf = coda(this.ctx, this.bus)
+      return
+    }
     const win = this.part === 'won'
     const t = this.ctx.currentTime + .09
     const notes = win ? [

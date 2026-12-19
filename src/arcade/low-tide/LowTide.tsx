@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Round, stages, shopAfter, rollTrip } from './game'
 import { Shop, type Stop } from './Shop'
-import { Title, Ticket, Help, Loading, Arrival, Mixer } from './Screens'
+import { Title, Ticket, Ending, Help, Loading, Arrival, Mixer } from './Screens'
 import { Digits } from './Digits'
 import type { Loadout } from './supplies'
 import { paint } from './art'
 import { Sound, savedLevels, type Levels } from './sound'
 import { sceneMusic } from './music'
 import { CastSign, PowderSign, Timber } from './Paper'
-import { texture, useArtwork } from './assets'
+import { texture, useArtwork, warmEnding } from './assets'
 import './low-tide.css'
 
 function snapshot(r: Round) {
@@ -41,9 +41,14 @@ export default function LowTide() {
   const lastFrame = useRef<number | null>(null)
   const current = stages[state.level]
   const result = state.phase === 'won' || state.phase === 'lost' ? state.phase : null
-  const ticket = state.paused ? 'pause' : result
-  const scene = menu ?? (stop ? 'shop' : ticket ?? 'play')
-  const group = menu ? 'title' : stop ? 'shop' : ticket ? 'ticket' : 'play'
+  const ending = result === 'won' && state.level === stages.length - 1
+  const ticket = state.paused ? 'pause' : ending ? null : result
+  const scene = menu ?? (stop ? 'shop' : ending ? 'ending' : ticket ?? 'play')
+  const group = menu ? 'title' : stop ? 'shop' : ending ? 'ending' : ticket ? 'ticket' : 'play'
+  // Give the last illustration the whole final round to arrive, away from first load.
+  useEffect(() => {
+    if (stop?.index === stages.length - 1) warmEnding()
+  }, [stop])
   const { ready, failed, retry: reload } = useArtwork(group)
   const playing = ready && scene === 'play'
   const [arrival, setArrival] = useState({ show: false, brief: false, id: 0 })
@@ -129,7 +134,12 @@ export default function LowTide() {
       }
       return
     }
-    if (ticket && e.code === 'Enter' && target.hasAttribute('data-entry')) {
+    if (ending && e.code === 'Escape') {
+      e.preventDefault()
+      setMenu('title')
+      return
+    }
+    if ((ticket || ending) && e.code === 'Enter' && target.hasAttribute('data-entry')) {
       if (!e.repeat) {
         if (state.paused) togglePause()
         else advance()
@@ -238,6 +248,7 @@ export default function LowTide() {
           previous.current = stop
           start(stop.index, loadout)
         }}/>
+        : ending ? <Ending score={state.score} again={advance} home={() => setMenu('title')}/>
         : <>
           <div className="tide-stage" inert={!playing}>
             <canvas ref={canvas} role="button" aria-label={'出钩，' + status}
@@ -265,7 +276,7 @@ export default function LowTide() {
                 onClick={e => { if (!e.detail) fire() }}><CastSign/></button>
             </div>
           </div>
-          {ready && ticket && <Ticket kind={ticket} score={state.score} final={state.level === stages.length - 1}
+          {ready && ticket && <Ticket kind={ticket} score={state.score}
             sound={sound} home={() => setMenu('title')} accept={state.paused ? togglePause : advance}
             reselect={result === 'lost' && previous.current ? () => setStop(previous.current) : undefined}/>}
         </>}

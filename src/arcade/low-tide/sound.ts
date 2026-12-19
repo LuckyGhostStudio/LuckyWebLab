@@ -52,8 +52,8 @@ export class Sound {
     this.ratio = ratio
     this.update()
     // Entering the result starts a single phrase. Returning from a hidden
-    // tab on the same card only restores the waves.
-    if (changed && (part === 'won' || part === 'lost')) this.score?.cadence()
+    // tab cannot trigger a second cadence or restart the ending.
+    if (changed && (part === 'won' || part === 'lost' || part === 'ending')) this.score?.cadence()
   }
 
   previewMusic() {
