@@ -1,4 +1,5 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { zipSync } from 'fflate'
 
@@ -30,8 +31,17 @@ const local = await readFile(target).catch(error => {
 
 // Stage the published Windows release on Cloudflare's build host, so visitors
 // only need to reach the mirror. Never execute it or publish an unverified copy.
+const rehearsal = process.argv.includes('--rehearsal')
 async function publishedRelease() {
   const path = 'downloads/koi-garden/' + release.version + '/' + release.file
+  if (rehearsal) {
+    // Use a read-only copy of the published release for a local rehearsal.
+    // A missing Git snapshot falls back to Pages. A bad binary always fails validation below.
+    try {
+      return execFileSync('git', ['show', 'refs/remotes/origin/gh-pages:' + path],
+        { maxBuffer: release.bytes + 1, stdio: ['ignore', 'pipe', 'ignore'] })
+    } catch { /* shallow checkout */ }
+  }
   const response = await fetch('https://luckyghoststudio.github.io/LuckyWebLab/' + path, {
     signal: AbortSignal.timeout(30000), redirect: 'error',
   })
@@ -39,7 +49,7 @@ async function publishedRelease() {
   return Buffer.from(await response.arrayBuffer())
 }
 
-if (local || process.env.CF_PAGES === '1' || process.env.CF_PAGES_URL) {
+if (local || rehearsal || process.env.CF_PAGES === '1' || process.env.CF_PAGES_URL) {
   const exe = local ?? await publishedRelease()
   if (exe.length !== release.bytes || createHash('sha256').update(exe).digest('hex') !== release.sha256)
     throw new Error('Unexpected Windows binary for Koi Garden ' + release.version)

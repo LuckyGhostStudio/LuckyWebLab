@@ -10,7 +10,24 @@
     <link rel="icon" type="image/svg+xml" href="./brand/web/favicon.svg?inline" />
   </head>
   <body>
-    <div id="root"><noscript>请启用 JavaScript，打开秦线线的创意网页实验室。</noscript></div>
+    <div id="root">
+      <style>
+        #arriving { width: min(90%, 32em); margin: 24vh auto; text-align: center; color: #182747; font: 17px/1.8 system-ui, sans-serif }
+        #arriving img { display: inline-block }
+        #arriving a { color: #165840; text-decoration: underline; display: inline-block; padding: .45em }
+        @media (scripting: enabled) {
+          #arriving { animation: wait-for-studio .15s .35s both }
+          #arriving a { animation: wait-for-studio .15s 4s both }
+          @keyframes wait-for-studio { from { opacity: 0; visibility: hidden } to { opacity: 1; visibility: visible } }
+        }
+      </style>
+      <div id="arriving" role="status">
+        <img src="./brand/web/favicon.svg?inline" width="64" height="64" alt="" />
+        <p>正在打开 LuckyWebLab…</p>
+        <noscript>请启用 JavaScript 后重新打开。</noscript>
+        <a href="" onclick="location.reload(); return false">加载太久？重新载入</a>
+      </div>
+    </div>
     <script type="module" src="/src/studio/index.tsx"></script>
   </body>
 </html>

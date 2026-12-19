@@ -8,6 +8,8 @@
 
 本分支保存[工作室预览](docs/studio.md)和[纸团品牌素材](brand/README.md)。页头、页脚、浏览器图标、关于页和首页插画均采用纸团 P6。可直接查看[七张表情原稿](brand/expressions/)和[标志尺寸对照](brand/Paper-P6.png)。
 
+[上线前兼容性演练](docs/studio-migration.md)在隔离目录检查老访客更新、离线恢复、分享卡和下载。只作本地验证。
+
 ## 开发和验证
 
 使用 Node.js 24 和 npm，在线版使用相对资源路径与哈希路由，支持部署到子目录。

@@ -38,8 +38,12 @@ export function collection(id?: string) {
   return { concepts, start, original }
 }
 
+const pondSources = ['x', 'friends', 'community', 'wechat', 'qq', 'xiaohongshu', 'bilibili', 'weibo', 'share', 'qa']
+
 export function route() {
-  // Links already shared on X should keep leading straight to the pond.
-  if (!location.hash && new URLSearchParams(location.search).has('utm_source')) return 'wallpapers'
+  // New campaigns should land at the studio. Keep the known pond links and
+  // let explicit hash routes (including #/ for home) override attribution.
+  const source = new URLSearchParams(location.search).get('utm_source')
+  if (!location.hash && source && pondSources.includes(source)) return 'wallpapers'
   return location.hash.split('?')[0].slice(2)
 }

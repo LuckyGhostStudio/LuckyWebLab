@@ -17,7 +17,7 @@ function watchPreview(frame: HTMLIFrameElement) {
   }
 }
 
-export function Statistics({ frame }: { frame: React.RefObject<HTMLIFrameElement | null> }) {
+export function Statistics({ frame, viewing = true }: { frame: React.RefObject<HTMLIFrameElement | null>; viewing?: boolean }) {
   const [choice, change] = useState(preference)
   const withdrawn = useRef(false)
 
@@ -34,7 +34,7 @@ export function Statistics({ frame }: { frame: React.RefObject<HTMLIFrameElement
   }, [])
 
   useEffect(() => {
-    if (!available || choice !== 'yes') return
+    if (!available || !viewing || choice !== 'yes') return
     const iframe = frame.current
     if (!iframe) return
     const stop = startVisit()
@@ -49,7 +49,7 @@ export function Statistics({ frame }: { frame: React.RefObject<HTMLIFrameElement
       detach?.()
       stop?.(withdrawn.current)
     }
-  }, [choice, frame])
+  }, [choice, frame, viewing])
 
   if (!available) return null
   function select(value: NonNullable<Choice>) {

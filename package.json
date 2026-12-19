@@ -11,6 +11,8 @@
     "dev": "npm run wallpapers && vite",
     "build": "npm run wallpapers && tsc --noEmit && vite build",
     "build:studio": "npm run wallpapers && tsc --noEmit && node scripts/studio-site.mjs",
+    "build:rehearsal": "node scripts/wallpapers.mjs --rehearsal && tsc --noEmit && node scripts/studio-site.mjs --rehearsal",
+    "test:migration": "node scripts/check-migration.mjs",
     "preview": "vite preview",
     "test": "playwright test",
     "test:works": "npm run offline:works && node scripts/check-works.mjs",

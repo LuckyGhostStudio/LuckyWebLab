@@ -6,6 +6,8 @@ import {
   FlaskConical, Gamepad2, House, Images, Info, Menu, Sparkles, Toolbox, X,
 } from 'lucide-react'
 import Gallery from '../wallpapers/Gallery'
+import { Statistics } from '../wallpapers/Statistics'
+import { available } from '../wallpapers/analytics'
 import { areas, shortlist, route, sky } from './catalog'
 import { Arcade, Compare, Concepts } from './Arcade'
 import { Palette } from './Palette'
@@ -15,7 +17,7 @@ import './studio.css'
 
 const links = [{ route: '', title: '首页' }, ...areas]
 const navIcons = [House, Gamepad2, Images, FlaskConical, Toolbox]
-function Header({ section }: { section: string }) {
+function Header({ section, pond }: { section: string; pond: React.RefObject<HTMLIFrameElement | null> }) {
   const about = useRef<HTMLDialogElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -60,7 +62,10 @@ function Header({ section }: { section: string }) {
         <h2>关于 LuckyWebLab</h2>
         <p>你好，这里是<strong>秦线线</strong>的创意网页实验室 LuckyWebLab。</p>
         <p>我把小时候爱玩的游戏、想放在桌面上的风景，还有偶尔冒出来的点子，做成可以分享的网页。</p>
-        <p>工作室预览未启用 Umami 访问统计。你选取的图片只在当前浏览器中处理。</p>
+        <p>你选取的图片只在当前浏览器中处理。{available
+          ? '访问统计仅限《水庭》，需主动开启。'
+          : '当前页面未启用 Umami 访问统计。'}</p>
+        {available && <Statistics frame={pond} viewing={section === 'wallpapers'}/>}
         <button className="action" onClick={() => about.current?.close()}>知道了</button>
       </div>
     </dialog>
@@ -121,6 +126,7 @@ function Home() {
 }
 
 export default function Studio() {
+  const pond = useRef<HTMLIFrameElement>(null)
   const [path, setPath] = useState(route)
   const [section, child, id] = path.split('/')
   useEffect(() => {
@@ -154,13 +160,13 @@ export default function Studio() {
       }
       content = child === 'gold' ? <Concepts key={id} initial={id}/> : <Arcade page={child}/>
       break
-    case 'wallpapers': content = <Gallery/>; break
+    case 'wallpapers': content = <Gallery frame={pond}/>; break
     case 'lab': content = <Compare key={child} initial={child}/>; break
     case 'tools': content = <Palette key={child} initial={child}/>; break
     default: content = <div className="missing"><CircleHelp/><h1>作品暂未开放</h1><a href="#/" className="action">回首页</a></div>
   }
   return <>
-    <Header section={section}/>
+    <Header section={section} pond={pond}/>
     <main tabIndex={-1}>{content}</main>
     <footer className="shell"><a href="#/" className="brand"><Wordmark/></a>
       <span>好奇心未完待续</span>

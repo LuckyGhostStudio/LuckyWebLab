@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { warmTitle } from '../arcade/low-tide/assets'
 import { collection, shortlist } from './catalog'
+import { Share } from '../Share'
 import { SectionTitle } from './Shared'
 
 const tabs = [
@@ -49,6 +50,7 @@ export function Arcade({ page }: { page?: string }) {
         <p>轻点画面或按空格出钩。第一钩才开始计时。</p>
         <div className="actions">
           <a className="action" href="#/arcade/low-tide">开始试玩<ArrowRight/></a>
+          {import.meta.env.STUDIO_RELEASE && <Share label="复制游戏链接" href="./low-tide.html"/>}
         </div>
         <div className="actions">
           <a className="text-link" href="#/lab"><Images/>对比三张概念图</a>

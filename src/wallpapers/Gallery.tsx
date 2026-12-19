@@ -85,7 +85,7 @@ export default function Gallery({ frame }: { frame?: React.RefObject<HTMLIFrameE
     <section className="wrap gallery">
       <div className="gallery-heading">
         <h1>动态壁纸馆</h1>
-        <Share label="复制页面链接" href="./?utm_source=share#/wallpapers" onCopy={() => track('copy_link')} />
+        <Share label="复制页面链接" href={import.meta.env.STUDIO_RELEASE ? './koi.html' : './?utm_source=share#/wallpapers'} onCopy={() => track('copy_link')} />
       </div>
       <section className="garden" aria-label="水庭">
         <Preview frame={frame ?? localFrame} />

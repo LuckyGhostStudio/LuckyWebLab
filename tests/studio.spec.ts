@@ -66,6 +66,21 @@ test('工作室与线上入口独立，旧分享地址直达水庭', async ({ pa
   }
 })
 
+test('明确的作品优先于渠道，新的工作室渠道不误进鱼池，入口异常能重试', async ({ page }) => {
+  await page.goto('/?utm_source=launch')
+  await expect(page.locator('.portals a')).toHaveCount(4)
+  await page.goto('/?utm_source=x#/')
+  await expect(page.locator('.portals a')).toHaveCount(4)
+  await page.goto('/?utm_source=x#/arcade/low-tide')
+  await expect(page.getByRole('button', { name: '开始游戏' })).toBeVisible()
+  await page.route('**/src/studio/index.tsx*', route => route.abort(), { times: 1 })
+  await page.reload()
+  await expect(page.locator('#arriving')).toContainText('重新载入')
+  await page.locator('#arriving a').click({ timeout: 9000 })
+  await expect(page.getByRole('button', { name: '开始游戏' })).toBeVisible()
+  expect(new URL(page.url()).hash).toBe('#/arcade/low-tide')
+})
+
 test('第二轮总览保留三种原图比例，放大、对照与取色共用同一组稿件', async ({ page }) => {
   await page.goto('/studio.html#/arcade')
   await page.getByText('对比三张概念图').click()

@@ -5,6 +5,7 @@
     "module": "ESNext",
     "types": ["vite/client", "node"],
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "strict": true,
     "noUnusedLocals": true,
