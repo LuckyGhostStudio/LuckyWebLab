@@ -1,0 +1,75 @@
+@font-face {
+  font-family: Hand;
+  src: url('./hand.woff');
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #fcf6e9;
+  color: #373532;
+  font-family: Hand, sans-serif;
+}
+main {
+  width: min(92%, 770px, 90vh);
+  margin: 1.7em auto;
+}
+h1 {
+  margin: 0 0 0.45em;
+  font-weight: 400;
+  font-size: clamp(23px, 4vw, 35px);
+}
+small {
+  color: #6d807b;
+  font-size: 0.65em;
+}
+canvas {
+  width: 100%;
+  display: block;
+  border: 2px solid #3d322c;
+  border-radius: 13px;
+  margin: 12px 0;
+}
+nav,
+#pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.48em;
+}
+button {
+  background: #fffdf6;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  border: 1.7px solid #58443b;
+  padding: 0.34em 0.7em;
+  border-radius: 1.3em;
+}
+button[aria-pressed='true'] {
+  background: #ffd16b;
+  box-shadow: 0 2px #58443b;
+}
+button:hover {
+  background: #ffe6aa;
+}
+p {
+  font-size: 1.15em;
+  color: #62574f;
+}
+audio {
+  display: block;
+  width: 100%;
+}
+audio[hidden] {
+  display: none;
+}
+@media (max-width: 520px) {
+  button {
+    font-size: 14px;
+    padding: 0.4em 0.53em;
+  }
+  nav {
+    gap: 0.32em;
+  }
+}

@@ -8,6 +8,10 @@
 | --- | --- | --- |
 | ![四个分区标出代表作品](studio-entry/A.jpg) | ![先试玩或喂鱼，下方浏览分区](studio-entry/B.jpg) | ![每张作品卡各有直达和分区入口](studio-entry/C.jpg) |
 
+## 《退潮以后》海边手记 · 第一阶段待评审
+
+[选稿说明](low-tide/coast/README.md) · [标题曲进场对照](low-tide/coast/titles.mp4) · [沿岸八景与动作小样](low-tide/coast/tour.mp4) · [八景总览](low-tide/coast/coast.jpg) · [寄居蟹和杂货箱](low-tide/coast/finds.jpg)
+
 ## 《退潮以后》通关结尾 · 已选 C「一起看海」
 
 秦线线已确定 [C 原画](low-tide/ending/C.png)。V8 只在第八关成功时用这张日落图，使用实际余额。A、B 留作存档。原六张界面均保留。[三稿、试听和接入记录](low-tide/ending/README.md) · [创作与开发工作流](../creative-workflow.md)

@@ -1,0 +1,305 @@
+// Original scenery in the game's coordinate system. Terrain and actors never share hitboxes.
+import { drawing } from '../../../../src/arcade/low-tide/ink'
+import type { Round } from '../../../../src/arcade/low-tide/game'
+
+export type Pen = CanvasRenderingContext2D
+export const details = [
+  '晨风把浮标吹得一歪一歪。',
+  '浪花翻过一排碎岩。',
+  '渔船慢慢开回港口。',
+  '断崖上有一层薄薄的草。',
+  '两块礁石隔着一条小水道。',
+  '灯塔在暮色里亮了起来。',
+  '沙丘边的芒草顺着风倒。',
+  '风帆经过，海面慢慢静下来。',
+]
+const palette = [
+  ['#add9f8', '#d8effe', '#79b9c5', '#a2bfae', '#c9aa83', '#bb9069'],
+  ['#a6dfe4', '#e5f1e0', '#71b1b6', '#95b2ab', '#b9a488', '#a88970'],
+  ['#f2b499', '#ffd99e', '#829fad', '#b99289', '#d3a37c', '#be8861'],
+  ['#9dceee', '#d5f2f2', '#64b2c1', '#8fbaaa', '#d4bc9e', '#c6a284'],
+  ['#9ddfd9', '#def4dc', '#5ba6ae', '#7da59d', '#beb08a', '#ac946c'],
+  ['#a5abd2', '#efbac3', '#7c98ad', '#988fa8', '#bca293', '#ab867a'],
+  ['#9dccdb', '#ffe5b3', '#85b8b4', '#adb69c', '#dbb377', '#c89c60'],
+  ['#aeaada', '#ffb89a', '#759dab', '#a995a5', '#cea28c', '#bc8872'],
+]
+export function pen(c: Pen, ink = '#484345') {
+  function stroke(d: string, fill?: string, w = 2.55, color = ink) {
+    const p = drawing(d, w)
+    if (fill) {
+      c.fillStyle = fill
+      c.fill(p.shape)
+    }
+    if (w) {
+      c.fillStyle = color
+      c.fill(p.line)
+    }
+  }
+  function oval(x: number, y: number, rx: number, ry: number, fill: string, w = 0, line = ink) {
+    c.beginPath()
+    c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
+    c.fillStyle = fill
+    c.fill()
+    if (w) {
+      c.strokeStyle = line
+      c.lineWidth = w
+      c.stroke()
+    }
+  }
+  function group(x: number, y: number, size: number, draw: () => void, tilt = 0) {
+    c.save()
+    c.translate(x, y)
+    c.scale(size, size)
+    c.rotate(tilt)
+    draw()
+    c.restore()
+  }
+  return { stroke, oval, group }
+}
+
+export function shore(c: Pen, r: Round) {
+  const { stroke: p, oval, group: g } = pen(c)
+  const n = r.index,
+    t = r.time,
+    [sky, rim, water, ridge, sand, deep] = palette[n]
+  const horizon = 223
+  const light = c.createLinearGradient(0, 0, 0, 245)
+  light.addColorStop(0, sky)
+  light.addColorStop(1, rim)
+  c.fillStyle = light
+  c.fillRect(-155, 0, 1758, 266)
+  const late = n === 2 || n === 5 || n === 7
+  const thin = '#ffffffa0',
+    white = late ? '#fff0dc' : '#fffdfa'
+  if (n === 2 || n === 7) oval(n === 2 ? 1253 : 995, n === 2 ? 170 : 191, n === 2 ? 52 : 49, 51, '#fff1bd')
+  if (n === 5) {
+    oval(876, 92, 29, 29, '#ffedce')
+    oval(887, 84, 26, 26, '#c1b2cd')
+    p('M787 62v12M782 68h11M1283 132v11M1278 137h10M954 48v8M950 52h8', undefined, 2.4, '#fffae1')
+  }
+  function cloud(x: number, y: number, s: number) {
+    g(x + Math.sin(t * 0.095 + x) * 19, y, s, () => {
+      p(
+        'M0 18C-7 9 11 1 31 3Q40-12 57-9C69-40 105-35 117-19Q142-29 151-10Q175-14 175 2C211 3 206 25 171 22Q155 30 127 24Q104 32 84 26Q74 31 44 24C20 29 3 24 0 18Z',
+        white,
+        2.65,
+        '#645958'
+      )
+    })
+  }
+  if (!late) cloud(664 + n * 17, 56 + (n % 3) * 9, 0.62 + 0.12 * (n % 3))
+  else cloud(646, 83, 0.48)
+  if ([0, 1, 3, 4, 6].includes(n)) cloud(n === 3 ? 977 : 1142, n === 4 ? 60 : 97, n === 6 ? 0.52 : 0.61)
+  if (n === 2 || n === 7) {
+    p('M785 145Q885 138 938 142T1012 138M1190 183Q1256 187 1364 180', undefined, 4, '#fff0d4bd')
+  }
+  if (n === 7) cloud(965, 67, 0.47)
+  const hills = [
+    'M-155 208Q102 192 223 220T661 203Q736 171 797 192T934 213Q1014 181 1097 202Q1195 220 1314 180T1603 156V237H-155Z',
+    'M-155 207Q203 175 378 204T654 212Q736 196 764 201Q842 219 997 227T1387 211L1603 152V230H-155Z',
+    'M-155 174Q228 129 396 193Q538 175 662 205Q752 209 814 228H-155Z',
+  ]
+  p(hills[n === 0 ? 0 : n % 2 === 1 ? 1 : 2], ridge, 1.9, '#675c60')
+  c.fillStyle = water
+  c.fillRect(-155, horizon, 1758, 92)
+  p('M-155 223Q356 221 614 224T1603 223', undefined, 2.3, '#4b5457')
+  for (let i = 0; i < 13; i++) {
+    g(581 + 76 * i + 10 * Math.sin(t * 0.65 + i), 233 + ((i * 7) % 19), 0.45 + 0.2 * (i % 4), () => {
+      p('M-20 0q11 -3 23 0t21 -1', undefined, 2.45, thin)
+    })
+  }
+  if (n === 2 || n === 7)
+    g(n === 2 ? 1253 : 995, 229, 1, () => {
+      p('M-49 0l97 -1M-23 6l64 -1M-36 12l47 1M-13 19h32', undefined, 3.4, '#ffda98')
+    })
+  function flies(x: number, y: number, size: number) {
+    g(x + 11 * Math.sin(0.27 * t + x), y + 3 * Math.sin(t * 0.86 + x), size, () => {
+      p('M-16 -5Q-7 -5 0 1Q8 -9 15 -9', undefined, 3.9, '#574d4b')
+    })
+  }
+  function crag(x: number, y: number, size: number, fill: string) {
+    g(x, y, size, () => {
+      p('M-53 0L-46 -16L-28 -34L-13 -38L-6 -46Q7 -50 18 -40L32 -36L53 -1Q9 2 -53 0Z', fill, 2.6)
+      p('M-45 -16L-22 -23L-13 -38M-21 -21L-15 -15M18 -40L13 -27L28 -12', undefined, 1.8, '#675e59')
+      p('M-61 1q14 -6 21 1h49m7 1q17 -5 40 -2', undefined, 3.3, white)
+    })
+  }
+  switch (n) {
+    case 0:
+      g(
+        999,
+        244 + 2 * Math.sin(1.52 * t),
+        0.86,
+        () => {
+          p('M-13 -20L-9 -48L9 -47L12 -19Z', '#fcf5e5')
+          p('M-10 -37L9 -36L11 -26L-12 -26Z', '#cd624d', 0)
+          p('M-22 -7L-12 -21L14 -21L23 -8L18 0H-18Z', '#e26851')
+          p('M0 -48V-76M-13 -48L12 -47', undefined, 3.8)
+          p('M0 -77L30 -70L0 -62Z', '#cc5543')
+          p('M-38 1q10 -3 15 1h55', undefined, 3.7, white)
+        },
+        0.09 * Math.sin(t * 1.4)
+      )
+      flies(1300, 130, 0.85)
+      flies(1341, 118, 0.61)
+      break
+    case 1:
+      crag(924, 231, 0.49, '#99938a')
+      crag(1094, 231, 1.34, '#857e78')
+      crag(1006, 244, 0.77, '#ad9e87')
+      crag(1189, 244, 0.51, '#958675')
+      crag(1342, 236, 1.11, '#908886')
+      p('M1033 194q-19 -23 -32 -21M1038 188q1 -13 -9 -20M1137 203q11 -21 27 -26', undefined, 4, white)
+      oval(995, 187, 4, 4, white)
+      oval(1177, 179, 3, 3, white)
+      break
+    case 2:
+      g(
+        941 - 24 * Math.sin(0.16 * t),
+        234 + 0.88 * Math.sin(t * 1.2),
+        1.03,
+        () => {
+          p('M-82 -24Q-5 -15 64 -21L49 -3Q-18 5 -64 -3Z', '#b85944')
+          p('M-72 -17Q0 -11 57 -16', undefined, 4, '#f9e2bc')
+          p('M-25 -20L-23 -53L19 -54L25 -19Z', '#fff2d5')
+          p('M-16 -48L-4 -48L-4 -34L-16 -35ZM1 -47L12 -47L16 -35L2 -34Z', '#54777a', 2)
+          p('M-29 -53H25L23 -61L-29 -60Z', '#568381')
+          p('M-2 -61L-2 -89M-68 -23L-9 -74H8L54 -20M22 -69H-10', undefined, 2.1)
+          p('M-2 -88L20 -83L-2 -77Z', '#db5444')
+          oval(32, -18, 7, 7, '#fbeed0', 2)
+          p('M-75 1L82 -1M61 -4L121 -7', undefined, 2.7, white)
+        },
+        0.014 * Math.sin(t)
+      )
+      flies(836, 132, 0.87)
+      flies(1076, 113, 0.68)
+      break
+    case 3:
+      p(
+        'M944 233L994 207L1033 199L1047 171L1088 169L1095 125L1166 119L1189 144L1215 141L1226 163L1271 154L1297 134L1374 129L1390 148L1428 132L1542 105L1603 113V232Z',
+        '#f4ead5'
+      )
+      p(
+        'M1095 124L1130 108L1146 110L1188 132L1206 134L1226 152L1250 156L1219 169L1187 151L1169 134L1128 129L1094 137ZM1270 155L1301 124L1331 129L1376 114L1391 130L1437 111L1520 88L1603 91V119L1518 115L1428 135L1392 151L1374 136L1329 144L1297 144Z',
+        '#98b38d',
+        2.1
+      )
+      p(
+        'M1046 171L1082 182L1076 201L1092 233M1131 131L1124 173L1136 207M1171 151L1181 174L1174 178L1183 213M1270 157L1265 201L1249 217M1344 153L1341 199L1352 221M1390 152L1401 178',
+        undefined,
+        2,
+        '#a69d85'
+      )
+      crag(1016, 243, 0.5, '#e4d9be')
+      crag(1300, 239, 0.42, '#ece4d4')
+      flies(874, 122, 0.8)
+      break
+    case 4:
+      g(1020, 235, 1, () => {
+        p('M-107 1L-85 -19L-74 -52L-53 -68L-42 -97L-19 -106L7 -91L13 -74L38 -53L51 -24L70 -3Z', '#817d72')
+        p('M-42 -97L-26 -71L-33 -43L-58 -31L-72 -10M-27 -69L-13 -64L-4 -30L22 -13', undefined, 2)
+        p('M-50 -87Q-32 -129 -6 -102Q8 -108 15 -79Q4 -84 -9 -82L-27 -95Z', '#789569')
+        p('M110 1L124 -20L142 -36L157 -71L178 -76L195 -58L200 -27L224 -12L238 3Z', '#98917e')
+        p('M156 -71L172 -45L164 -25L178 -5M173 -43L191 -33', undefined, 2)
+        p('M90 -53Q87 -40 93 -31', undefined, 2, '#ffffde')
+        p('M-104 2Q-86 -4 -72 1H58M105 2l131 2', undefined, 3.7, white)
+      })
+      crag(1090, 242, 0.36, '#999480')
+      flies(1258, 108, 0.86)
+      flies(1290, 92, 0.56)
+      break
+    case 5:
+      g(1155, 229, 0.98, () => {
+        c.save()
+        c.globalAlpha = 0.19 + 0.16 * (1 + Math.sin(0.82 * t))
+        p('M-8 -134L-38 -134L-210 -103L-201 -61L-11 -122Z', '#fff8c8', 0)
+        c.restore()
+        p('M-170 2L-114 -11L-93 -28L-56 -32L-22 -45L18 -35L74 -26L151 -10L211 4Z', '#655e6b')
+        p('M-29 -27L-18 -115L16 -114L26 -26Z', '#eee7d4')
+        p('M-23 -76L-20 -97L18 -96L20 -77Z', '#cb6958', 1.4)
+        p('M-15 -117L-15 -143H13L15 -116Z', '#ffe2a1')
+        p('M-23 -141L-1 -157L22 -141Z', '#9d4a47')
+        p('M-1 -167V-156M-27 -116H27M-23 -114V-125H-15M22 -115V-125H15M-4 -47V-30', undefined, 3.1)
+        oval(-2, -66, 4, 6, '#515669')
+        p('M24 -29L25 -52L64 -54L64 -26Z', '#eccfa5')
+        p('M20 -50L33 -64L58 -64L70 -51Z', '#b25e4b')
+        p('M34 -43h8v8h-8Z', '#ffda82', 1.9)
+        p('M-187 3L112 6', undefined, 3.7, white)
+      })
+      break
+    case 6:
+      p(
+        'M801 231Q916 221 974 202T1110 188Q1155 187 1204 159Q1271 137 1320 171Q1384 189 1463 152L1603 157V234Z',
+        '#e6bd78'
+      )
+      p('M984 215Q1022 203 1083 205M1206 187Q1218 172 1241 172M1378 208L1424 198', undefined, 2.1, '#a57b58')
+      for (const [x, y, s] of [
+        [1081, 191, 1.1],
+        [1120, 191, 0.69],
+        [1286, 168, 0.83],
+        [1414, 172, 0.79],
+      ])
+        g(
+          x,
+          y,
+          s,
+          () => {
+            p(
+              'M0 0Q-3 -30 -39 -57M5 0Q10 -28 -9 -66M3 0Q-21 -20 -32 -20M12 0Q14 -17 31 -31',
+              undefined,
+              3.4,
+              '#78643d'
+            )
+            p(
+              'M-37 -49Q-57 -53 -58 -69Q-35 -65 -34 -51ZM-12 -58Q-31 -71 -24 -86Q-4 -75 -10 -59ZM24 -23Q19 -39 42 -49Q38 -31 24 -23Z',
+              '#f9e3ac',
+              2.1,
+              '#88683f'
+            )
+          },
+          0.055 * Math.sin(t * 1.43 + x)
+        )
+      flies(833, 130, 0.73)
+      flies(883, 111, 0.87)
+      flies(867, 148, 0.53)
+      break
+    case 7:
+      p('M708 225L790 214L831 208L880 215L936 225Z', '#806d83', 2)
+      g(
+        1229 + 32 * Math.sin(t * 0.16),
+        235 + 1.8 * Math.sin(1.3 * t),
+        0.96,
+        () => {
+          p('M-62 -13L61 -18L42 -2L-37 0Z', '#825752')
+          p('M-3 -17L-6 -128', undefined, 3.3)
+          p('M-12 -105Q-50 -68 -53 -25L-8 -28Z', '#fff0ce')
+          p('M1 -113Q48 -59 48 -29L3 -26Z', '#ffdfb0')
+          p('M-6 -128L-30 -123L-6 -116Z', '#b34e48', 1.8)
+          p('M-66 1L73 -2', undefined, 2.8, white)
+        },
+        0.033 * Math.sin(0.94 * t)
+      )
+      flies(809, 147, 0.7)
+      flies(763, 129, 0.6)
+  }
+  // Low-contrast strata stay behind the ore. No decoration can be caught.
+  p('M-155 255L0 255Q125 249 310 256Q519 250 705 257T1045 254Q1225 249 1308 255L1603 251V1090H-155Z', sand, 0)
+  const contours = [
+    'M-155 613L-2 610Q137 586 238 600T419 606Q503 594 598 601T797 588Q886 570 998 588T1190 592Q1329 581 1603 595',
+    'M-155 574L104 582L204 570L352 596L408 590L520 626L731 677L829 662L924 689L1191 621L1312 625L1603 579',
+    'M-155 674Q230 698 414 647T854 600Q1083 599 1167 564T1603 555',
+    'M-155 499Q135 487 231 532L277 575L355 574L572 638L619 672L905 676L1025 709L1603 698',
+    'M-155 640Q169 477 363 583T685 646Q905 527 1070 559T1603 675',
+    'M-155 629Q405 728 677 615T1269 613L1603 593',
+    'M-155 664Q18 623 238 569Q481 506 697 587T1034 651Q1278 628 1603 596',
+    'M-155 593Q134 566 399 619T789 651Q1128 564 1402 601L1603 621',
+  ]
+  p(contours[n] + 'V1090H-155Z', deep, 0)
+  for (let i = 0; i < 23; i++) {
+    const x = (i * 461 + n * 26 + 63) % 1450,
+      y = 330 + ((i * 211 + n * 57) % 720)
+    oval(x, y, 2 + (i % 4), 1.8, '#6238172d')
+    if (i % 4 === 0) oval(x + 10, y - 5, 2, 2, '#62381725')
+    if (n === 6) oval(x + 5, y + 6, 4, 2, '#fff4947c')
+  }
+}
