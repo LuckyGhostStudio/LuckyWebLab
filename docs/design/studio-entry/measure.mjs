@@ -5,13 +5,15 @@ import { readFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import assert from 'node:assert/strict'
 
+const installed = process.argv.includes('--studio')
+const directory = installed ? 'dist-studio/' : 'offline/entry-speed/'
 const mime = { js:'text/javascript', html:'text/html', css:'text/css', webp:'image/webp',
   jpg:'image/jpeg', svg:'image/svg+xml', woff:'font/woff', woff2:'font/woff2' }
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html'
   if (!/^(index\.html|assets\/[\w.-]+)$/.test(path)) return res.writeHead(404).end()
   try {
-    let bytes = await readFile('offline/entry-speed/' + path)
+    let bytes = await readFile(directory + path)
     const ext = path.split('.').at(-1)
     res.setHeader('Content-Type', mime[ext])
     if (['js', 'css', 'html'].includes(ext)) {
@@ -40,7 +42,7 @@ async function cold(layout) {
       for (const e of list.getEntries()) window.paint = [e.element?.className, Math.round(e.startTime)]
     }).observe({ type:'largest-contentful-paint', buffered:true })
   })
-  await p.goto(origin + '?layout=' + layout + (demand ? '&warm=off' : ''), { waitUntil:early ? 'commit' : 'networkidle' })
+  await p.goto(installed ? origin : origin + '?layout=' + layout + (demand ? '&warm=off' : ''), { waitUntil:early ? 'commit' : 'networkidle' })
   await p.locator('a[href="#/arcade/low-tide"]').waitFor()
   const result = await p.evaluate(() => {
     const resources = performance.getEntriesByType('resource').filter(e => e.name.startsWith('http') && e.encodedBodySize)
@@ -74,7 +76,7 @@ async function album(layout, path) {
   let release
   const hold = new Promise(resolve => { release = resolve })
   await p.route(/\/assets\/[A-G]-[^/]+\.webp$/, async route => { await hold; await route.continue() })
-  await p.goto(origin + '?layout=' + layout + '#/' + path, { waitUntil:'domcontentloaded' })
+  await p.goto(origin + (installed ? '' : '?layout=' + layout) + '#/' + path, { waitUntil:'domcontentloaded' })
   if (path === 'lab/A') await p.getByRole('button',{name:'总览'}).click()
   const cards = p.locator('.overview .panel')
   await cards.first().waitFor()
@@ -103,12 +105,12 @@ async function retry() {
 try {
   if (!early && !demand) {
     await retry()
-    for (const layout of ['O','B']) {
+    for (const layout of installed ? ['B'] : ['O','B']) {
       for (const path of ['lab','lab/A']) await album(layout, path)
     }
   }
   if (!process.argv.includes('--smoke')) {
-    for (let i = 0; i < 3; i++) for (const layout of demand ? ['B'] : ['O','B']) await cold(layout)
+    for (let i = 0; i < 3; i++) for (const layout of installed || demand ? ['B'] : ['O','B']) await cold(layout)
   }
 } finally {
   await browser.close()

@@ -170,3 +170,74 @@ test('外层预览设为深色后，首页和四个栏目仍自带不透明纸�
     await expect(page.locator('footer.shell')).toHaveCSS('color', 'rgb(78, 89, 112)')
   }
 })
+
+test('首页主打卡直达作品，分区卡进入游戏厅，游戏卡不会自动开局', async ({ page, isMobile }) => {
+  await page.goto('/')
+  const cards = page.getByRole('region', { name: '推荐作品' })
+  const game = cards.getByRole('link', { name: /退潮以后.*开始试玩/ })
+  const pond = cards.getByRole('link', { name: /水庭.*去喂鱼/ })
+  for (const card of [game, pond]) await expect(card).toBeInViewport({ ratio: .99 })
+  await expect(game.locator('img')).toHaveAttribute('src', /pier\.webp/)
+  expect(await page.locator('.sky').evaluate((img: HTMLImageElement) => img.currentSrc))
+    .toMatch(isMobile ? /island\.webp/ : /sky-p6\.webp/)
+  await game.click()
+  await expect(page).toHaveURL(/#\/arcade\/low-tide$/)
+  await expect(page.getByRole('button', { name: '开始游戏' })).toBeVisible()
+  await expect(page.locator('.tide-stage canvas')).toHaveCount(0)
+  await page.getByRole('link', { name: '返回童年游戏厅' }).click()
+  await expect(page.locator('.spotlight img')).toHaveAttribute('src', /catch\.webp/)
+  await page.locator('header .brand').click()
+  await page.getByRole('navigation', { name: '探索分区' }).getByText('童年游戏厅').click()
+  await expect(page).toHaveURL(/#\/arcade$/)
+  await expect(page.locator('.spotlight')).toContainText('第一关有半分钟')
+  await page.goBack()
+  await pond.click()
+  await expect(page.frameLocator('iframe').locator('canvas').first()).toBeVisible()
+})
+
+test('首页主图到齐才自动预取游戏，主动聚焦可优先加载', async ({ page, isMobile }) => {
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  let requests = 0
+  await page.route(/\/art\/title\.webp$/, async route => {
+    requests++
+    await route.continue()
+  })
+  await page.route(isMobile ? '**/island.webp' : '**/sky-p6.webp', async route => {
+    await gate
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await page.locator('.feature.arcade').waitFor()
+  await page.evaluate(() => Promise.all(Array.from(document.querySelectorAll<HTMLImageElement>('.feature img'), i => i.decode())))
+  expect(requests).toBe(0)
+  if (isMobile) release()
+  else await page.locator('.feature.arcade').focus()
+  await expect.poll(() => requests).toBe(1)
+  release()
+  await page.waitForLoadState('load')
+  await page.locator('.feature.arcade').click()
+  await expect(page.locator('.tide-start')).toBeVisible()
+  expect(requests).toBe(1)
+})
+
+test('画册图片迟到也不挤动卡片，两轮均保留原图比例', async ({ page }) => {
+  for (const path of ['lab', 'lab/A']) {
+    let release!: () => void
+    const gate = new Promise<void>(resolve => { release = resolve })
+    const art = /\/art\/[A-G]\.webp$/
+    await page.route(art, async route => { await gate; await route.continue() })
+    await page.goto('/#/' + path, { waitUntil: 'domcontentloaded' })
+    if (path === 'lab/A') await page.getByRole('button', { name: '总览' }).click()
+    const images = page.locator('.overview img')
+    await images.first().waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const boxes = () => images.evaluateAll(nodes => nodes.map(n => [n.getBoundingClientRect().top, n.clientHeight]))
+    const before = await boxes()
+    release()
+    await images.evaluateAll(nodes => Promise.all(nodes.map(n => (n as HTMLImageElement).decode())))
+    expect(before.every(([,height]) => height > 0)).toBeTruthy()
+    expect(await boxes()).toEqual(before)
+    await page.unroute(art)
+  }
+})

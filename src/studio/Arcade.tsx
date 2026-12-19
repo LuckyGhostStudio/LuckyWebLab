@@ -4,7 +4,8 @@ import {
   Layers, Maximize2, MoveHorizontal, Pipette, X,
 } from 'lucide-react'
 import { warmTitle } from '../arcade/low-tide/assets'
-import { collection, shortlist } from './catalog'
+import { collection } from './catalog'
+import catchCover from './art/catch.webp'
 import { Share } from '../Share'
 import { SectionTitle } from './Shared'
 
@@ -42,7 +43,7 @@ export function Arcade({ page }: { page?: string }) {
         <dt>2022</dt><dd><h3>单人 H5 版</h3>浏览器里的新版本。关卡和摆钩手感是否延续了早期版本，还需要逐一对照。</dd>
       </dl>
     </article> : <article className="panel spotlight">
-      <a href="#/arcade/low-tide"><img src={shortlist[0].image} alt="进入退潮以后，栈桥上的女孩正在捞金块"/></a>
+      <a href="#/arcade/low-tide"><img src={catchCover} width="960" height="720" alt="进入退潮以后，第一关旧栈桥上钩子抓住了金块"/></a>
       <div>
         <span className="label">单人 · 八关试玩</span>
         <h2>退潮以后</h2>
@@ -107,7 +108,7 @@ export function Concepts({ initial, standalone }: Initial) {
       </div>
       <div className="current">
         <button className="art-frame" onClick={() => modal.current?.showModal()} aria-label="放大概念图">
-          <img className="panel" src={art.image} alt={'淘金时代 · ' + caption}/>
+          <img className="panel" src={art.image} width={art.width} height={art.height} alt={'淘金时代 · ' + caption}/>
           <span><Maximize2/>放大</span>
         </button>
         <div aria-live="polite"><h2>{caption}</h2><p>{art.note}</p></div>
@@ -152,7 +153,7 @@ export function Compare({ initial, standalone }: Initial) {
     </div>
     {mode === 'all' ? <div className={original ? 'overview' : 'overview trio'}>
       {concepts.map(art => <a className="panel" href={'#/arcade/gold/' + art.id} key={art.id}>
-        <img src={art.image} alt={'淘金时代 · ' + art.name}/>
+        <img src={art.image} width={art.width} height={art.height} alt={'淘金时代 · ' + art.name}/>
         <h3>{art.id} · {art.name}<Maximize2/></h3>
         {!original && <p>{art.note}</p>}
       </a>)}
@@ -164,7 +165,7 @@ export function Compare({ initial, standalone }: Initial) {
         </select>)}
       </div>
       <div className={parallel ? 'parallel' : 'slider panel'}>
-        {pair.map((value, side) => <img key={side} src={concepts[value].image} alt={concepts[value].name}
+        {pair.map((value, side) => <img key={side} src={concepts[value].image} width={concepts[value].width} height={concepts[value].height} alt={concepts[value].name}
           style={side === 1 && !parallel ? {clipPath: 'inset(0 0 0 ' + split + '%)'} : undefined}/>)}
         {!parallel && <>
           <div className="seam" style={{left: split + '%'}}><MoveHorizontal/></div>

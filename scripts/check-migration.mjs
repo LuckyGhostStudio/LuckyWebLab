@@ -25,6 +25,10 @@ async function checkOutput() {
   assert.match(pageSource, /id="arriving"/)
   assert.doesNotMatch(pageSource, /noindex|<script[^>]* src=|<link rel="stylesheet"/)
   assert.doesNotMatch(worker, /\.exe|\.zip|umami/)
+  assert.doesNotMatch(worker, /assets\/[A-G]-/)
+  for (const asset of ['pier','catch','island','icons','pond','heading']) {
+    assert.ok(worker.includes('assets/' + asset + '-'), asset + ' missing from offline install')
+  }
   const privateHtml = await readFile('dist-studio/index.html', 'utf8')
   assert.match(privateHtml, /noindex,nofollow/)
   assert.doesNotMatch(privateHtml, /name="umami-website-id"/)
@@ -144,6 +148,11 @@ async function rehearse(browser, prefix) {
     await consistent.close()
     fault = ''
     await context.setOffline(true)
+    const offlineHome = await open('', '好奇心，未完待续')
+    await offlineHome.locator('.picks img').evaluateAll(images => Promise.all(images.map(img => img.decode())))
+    await offlineHome.locator('.portal.arcade').click()
+    await offlineHome.locator('.spotlight img').evaluate(img => img.decode())
+    await offlineHome.close()
     const fish = await open('koi.html', pond)
     await expect(fish.frameLocator('iframe').locator('canvas').first()).toBeVisible()
     await fish.getByRole('button', { name: '月夜' }).click()

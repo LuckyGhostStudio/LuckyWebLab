@@ -71,7 +71,7 @@ export async function prepareMigration(dir, release) {
   // Keep user-initiated downloads, social cards and large research sheets out
   // of the offline install. Inline JS/CSS and pond work even under the old SW.
   const assets = (await readdir(dir + '/assets')).sort()
-    .filter(name => !/^[ABCDFG]-/.test(name) && /\.(webp|jpg|woff2?)$/.test(name))
+    .filter(name => !/^[A-G]-/.test(name) && /\.(webp|jpg|woff2?)$/.test(name))
     .map(name => 'assets/' + name)
   const files = ['index.html', 'koi.html', 'low-tide.html', ...assets]
   const manifest = {}

@@ -1,6 +1,6 @@
 # 工作室首页 · 第二阶段选稿
 
-**待秦线线选稿。建议 B 双主打，首页用开场插画，游戏厅用实机截图。** 基线为开发分支 `aabc072`。三稿都保留 P6 纸团、云岛、随便逛逛、主导航和四个栏目。本目录单独生成可点击的选稿页，没有接入站点构建。游戏继续冻结。
+**秦线线已选 B 双主打，首页用开场插画，游戏厅用实机截图。** 基线为开发分支 `aabc072`。三稿都保留 P6 纸团、云岛、随便逛逛、主导航和四个栏目。工作室已接入 B 和通用优化，选稿栏只存在于单独导出的评审文件。点首页主打卡直接进入游戏标题页，点主导航或分区卡「童年游戏厅」查看实机封面和介绍。游戏继续冻结。
 
 ![375 × 812 下三稿的首页首屏，左 A、中 B、右 C](phone.jpg)
 
@@ -74,4 +74,4 @@ fonttools varLib.instancer NotoSansSC.ttf wght=900 -o offline/NotoHeavy.ttf
 pyftsubset offline/NotoHeavy.ttf --text-file=docs/design/studio-entry/headings.txt --flavor=woff2 --name-IDs=0,1,2,3,4,5,6,13,14 --output-file=docs/design/studio-entry/heading.woff2
 ```
 
-选定后把所选版式、封面、图片调度、字库和画册比例接入工作室源码，去掉评审专用的切换逻辑。复测独立作品、离线版及迁移时的缓存清单，再做菜单焦点、后退位置和示例状态的体验检查。发布单独决定。
+重建历史对比页需要包含提交 `eb069e5` 的本地 Git 历史，导出器只读提取当时的工作室界面代码。日常构建直接读当前源码。已确认的图和字体在 `src/studio/art/`，更新衍生图时需同步。运行 `npm run build:studio` 后可给测速脚本追加 `--studio` 复测实际分文件构建。发布单独决定。

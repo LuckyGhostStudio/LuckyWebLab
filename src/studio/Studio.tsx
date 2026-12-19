@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { warmTitle } from '../arcade/low-tide/assets'
 import LowTide from '../arcade/low-tide/LowTide'
 import {
-  ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronRight, CircleHelp, Dices,
+  ArrowLeft, ArrowRight, ArrowUp, ChevronRight, CircleHelp, Dices,
   FlaskConical, Gamepad2, House, Images, Info, Menu, Sparkles, Toolbox, X,
 } from 'lucide-react'
 import Gallery from '../wallpapers/Gallery'
 import { Statistics } from '../wallpapers/Statistics'
 import { available } from '../wallpapers/analytics'
-import { areas, shortlist, route, sky } from './catalog'
+import { areas, route, sky } from './catalog'
 import { Arcade, Compare, Concepts } from './Arcade'
 import { Palette } from './Palette'
 import { PaperBox, Wordmark } from '../Paper'
-import garden from '../../public/koi-garden.jpg?url'
+import island from './art/island.webp'
+import pier from './art/pier.webp'
+import pondCover from './art/pond.webp'
 import './studio.css'
 
 const links = [{ route: '', title: '首页' }, ...areas]
@@ -73,17 +75,25 @@ function Header({ section, pond }: { section: string; pond: React.RefObject<HTML
 }
 
 function Home() {
-  const game = useRef<HTMLAnchorElement>(null)
+  const skyImage = useRef<HTMLImageElement>(null)
+  const picks = useRef<HTMLElement>(null)
   useEffect(() => {
-    if (!game.current || !window.IntersectionObserver) return
+    const network = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+    const game = picks.current?.querySelector('.arcade')
+    const hero = skyImage.current
+    if (!game || !hero || !picks.current || !window.IntersectionObserver || network?.saveData) return
+    const images = [hero, ...picks.current.querySelectorAll('img')]
+    let active = true
     const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        warmTitle()
-        observer.disconnect()
-      }
+      if (!entries.some(entry => entry.isIntersecting)) return
+      observer.disconnect()
+      // Don't compete with the hero and both covers. Explicit input can skip the wait.
+      Promise.allSettled(images.map(image => image.decode())).then(() => {
+        if (active && !document.hidden) warmTitle()
+      })
     })
-    observer.observe(game.current)
-    return () => observer.disconnect()
+    observer.observe(game)
+    return () => { active = false; observer.disconnect() }
   }, [])
   function surprise() {
     const paths = ['arcade/low-tide', 'wallpapers', 'lab', 'tools']
@@ -91,7 +101,10 @@ function Home() {
   }
   return <>
     <section className="welcome">
-      <img className="sky" src={sky} alt="" fetchPriority="high" />
+      <picture>
+        <source media="(max-width:670px)" srcSet={island}/>
+        <img className="sky" ref={skyImage} src={sky} alt="" fetchPriority="high"/>
+      </picture>
       <div className="shell">
         <div className="hello">
           <span className="byline"><span/>秦线线的创意网页实验室</span>
@@ -102,25 +115,24 @@ function Home() {
       </div>
     </section>
     <div className="shell">
-      <div className="portals" aria-label="探索分区">
+      <section className="picks" ref={picks} aria-label="推荐作品">
+        <a href="#/arcade/low-tide" className="feature arcade"
+          onFocus={warmTitle} onPointerEnter={warmTitle} onPointerDown={warmTitle}>
+          <img src={pier} alt="" fetchPriority="low"/>
+          <div><small><Gamepad2/>八关试玩</small><h2>退潮以后</h2><b>开始试玩<ArrowRight/></b></div>
+        </a>
+        <a href="#/wallpapers" className="feature wallpapers">
+          <img src={pondCover} alt="" fetchPriority="low"/>
+          <div><small><Images/>互动壁纸</small><h2>水庭</h2><b>去喂鱼<ArrowRight/></b></div>
+        </a>
+      </section>
+      <div className="shelf-title"><Sparkles aria-hidden="true"/><h2>浏览分区</h2><i/></div>
+      <nav className="portals" aria-label="探索分区">
         {areas.map(area => <a className={'portal ' + area.route} key={area.route} href={'#/' + area.route}>
           <span className="illustration" aria-hidden="true"/>
           <div><h2>{area.title}</h2><p>{area.line}<ChevronRight/></p></div>
         </a>)}
-      </div>
-      <div className="shelf-title"><Sparkles aria-hidden="true"/><h2>最近上新</h2><i/></div>
-      <section aria-label="最近上新" className="shelf">
-        <a ref={game} href="#/arcade/low-tide" className="feature arcade"
-          onFocus={warmTitle} onPointerDown={warmTitle}>
-          <div><img src={shortlist[0].image} loading="lazy" alt="女孩在木栈桥上转动绞盘"/>
-            <span><Gamepad2/>八关试玩</span></div>
-          <aside><div><h3>退潮以后</h3><p>看准了再出钩，别把石头捞上来。</p></div><ArrowUpRight/></aside>
-        </a>
-        <a className="feature wallpapers" href="#/wallpapers">
-          <div><img src={garden} loading="lazy" alt="睡莲环绕的碧绿锦鲤池"/><span><Images/>互动壁纸</span></div>
-          <aside><div><h3>水庭</h3><p>轻点水面投喂锦鲤，画个大圈唤出月亮。</p></div><ArrowUpRight/></aside>
-        </a>
-      </section>
+      </nav>
     </div>
   </>
 }

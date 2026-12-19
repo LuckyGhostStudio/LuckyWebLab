@@ -1,4 +1,6 @@
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { relative } from 'node:path'
 import { build } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -11,6 +13,13 @@ function patch(code, before, after) {
 // Apply only to this export. Do not add selection UI or review assets to any site build.
 const proposal = {
   name: 'entry-review', enforce: 'pre',
+  // Reproduce the original review after the real site has adopted B.
+  load(id) {
+    const path = relative(process.cwd(), id).replaceAll('\\', '/')
+    if (/^src\/studio\/((Studio|Arcade|Palette|index)\.tsx|catalog\.ts|studio\.css)$/.test(path)) {
+      return execFileSync('git', ['show', 'eb069e546346a72f3087bdc5f0f62561987dcc2e:' + path], { encoding: 'utf8' })
+    }
+  },
   transform(code, id) {
     // The single-file comparison does not need three wallpaper installers.
     if (!measure && id.endsWith('/wallpapers/Downloads.tsx')) {

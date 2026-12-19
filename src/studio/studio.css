@@ -1,7 +1,7 @@
 @font-face {
   font-family: 'Studio Heavy';
   font-weight: 900;
-  src: url('./art/heading.woff') format('woff');
+  src: url('./art/heading.woff2') format('woff2');
   font-display: swap;
 }
 @font-face {
@@ -55,7 +55,7 @@ main:focus { outline: none }
 main { flex: 1 }
 .shell { width: min(90%, 1560px); margin-inline: auto }
 .bar, .brand, .bar nav, .bar nav a, .about, .action, .text-link, .button, .byline,
-.shelf-title, .portal, .portal p, .feature aside, .feature span, footer, footer button,
+.shelf-title, .portal, .portal p, .feature small, .feature b, footer, footer button,
 .section-title, .tabs, .tabs button, .page-title, .page-title h1, .actions, .label, .art-frame span,
 .lightbox > div, .pair-options, .compare-notes, .code { display: flex; align-items: center }
 .masthead { background: var(--paper); border-bottom: var(--line); position: relative; z-index: 3 }
@@ -107,7 +107,7 @@ main { flex: 1 }
 .wallpapers { --tint: #b1f1df }
 .lab { --tint: #ded4ff }
 .tools { --tint: #ffe892 }
-.portals { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(12px, 1.48vw, 26px); margin-top: max(-3.05vw, -58px); position: relative }
+.portals { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(12px, 1.48vw, 26px) }
 .portal, .feature, .panel, .parallel img {
   background: var(--paper); border: var(--line); border-radius: var(--round); box-shadow: 0 4px var(--ink);
 }
@@ -115,7 +115,7 @@ main { flex: 1 }
 .portal { background: var(--tint); gap: 2%; padding: 3% 0 3% 2% }
 .illustration {
   display: block; width: 43%; aspect-ratio: 1; flex-shrink: 0;
-  background: url('./art/areas.webp') 0 0/200% 200% no-repeat;
+  background: url('./art/icons.webp') 0 0/200% 200% no-repeat;
   transition: transform .22s;
 }
 .wallpapers .illustration { background-position: 100% 0 }
@@ -126,25 +126,34 @@ main { flex: 1 }
 .portal p svg { height: 1.18em; width: 1.18em; stroke-width: 3 }
 @media (hover:hover) {
   .portal:hover, .feature:hover { transform: translateY(-4px); box-shadow: 0 8px var(--ink) }
+  .feature:hover b { background: var(--yellow) }
   .portal:hover .illustration { transform: rotate(-6deg) scale(1.06) }
 }
 .shelf-title { gap: 12px; margin: clamp(38px, 3.65vw, 74px) 0 22px; font-size: clamp(17px, 1.42vw, 24px) }
 .shelf-title svg { width: 1.8em; height: 1.8em; fill: var(--yellow) }
 .shelf-title i { height: 2px; flex: 1; background: #e2d9be; margin-left: 6px }
-.shelf { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 2vw, 36px) }
-.feature > div { position: relative; border-bottom: var(--line) }
-.feature img { width: 100%; aspect-ratio: 16/9; object-fit: cover }
-.feature.arcade img { object-position: top }
-.feature span, .label {
+.picks {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 28px);
+  position: relative; margin-top: max(-3.05vw, -58px);
+}
+.feature { display: grid; grid-template-columns: 54% 1fr; background: var(--tint) }
+.feature img { width: 100%; height: 100%; aspect-ratio: 4/3; object-fit: cover; border-right: var(--line) }
+.feature > div {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  padding-left: 11%; gap: clamp(4px, .55vw, 10px);
+}
+.feature small, .feature b { gap: .48em; font: 900 clamp(14px, 1.14vw, 22px)/1.35 var(--heavy) }
+.feature small { color: #374560 }
+.feature svg { width: 1.26em; height: 1.26em; stroke-width: 2.5 }
+.feature h2 { font-size: clamp(25px, 2.65vw, 48px); letter-spacing: .025em }
+.feature b {
+  margin-top: .58em; background: var(--paper); border: 2px solid; border-radius: 99px; padding: .56em .9em;
+  box-shadow: 0 2px var(--ink); transition: background .16s;
+}
+.label {
   width: fit-content; gap: .36em; border-radius: 99px; font-size: clamp(13px, 1vw, 16px);
   background: var(--tint, #ffe792); border: 2px solid var(--ink); padding: .32em .73em; font-weight: 900;
 }
-.feature span { position: absolute; left: 1em; bottom: 1em }
-.feature span svg { width: 1.26em; height: 1.26em }
-.feature aside { justify-content: space-between; padding: 1.25em 1.55em; gap: 10px }
-.feature h3 { font-size: clamp(21px, 1.7vw, 29px) }
-.feature p { margin-top: .28em; color: var(--muted); line-height: 1.6 }
-.feature aside > svg { background: var(--tint); border: 2px solid; padding: 8px; width: 44px; height: 44px; border-radius: 50% }
 footer { margin-block: 62px 32px; padding-top: 23px; border-top: 2px solid #e5dfcd; gap: 17px; color: #4e5970; font-weight: 750; font-size: 14px }
 footer .brand { font-size: 18px }
 footer button { margin-left: auto; gap: 4px }
@@ -177,7 +186,7 @@ body:has(dialog[open]) { overflow: hidden }
 .page > .tabs { margin-bottom: 30px }
 .spotlight { display: grid; grid-template-columns: 59% 1fr; overflow: hidden }
 .spotlight > a { border-right: var(--line) }
-.spotlight img { width: 100% }
+.spotlight img, .overview img, .art-frame img { width: 100%; height: auto }
 @media (min-width: 941px) {
   .spotlight { align-items: center }
   .spotlight > a { margin: 24px 0 24px 24px; border: var(--line); border-radius: 14px; overflow: hidden }
@@ -216,7 +225,7 @@ body:has(dialog[open]) { overflow: hidden }
 .choices b { font-weight: 1000 }
 .current { min-width: 0 }
 .art-frame { position: relative; width: 100%; cursor: zoom-in; display: block }
-.art-frame img { width: 100% }
+
 .art-frame span {
   position: absolute; top: calc(100% + 19px); right: 0; font-size: 14px;
   background: var(--paper); padding: 6px 12px; gap: 7px; border: 2px solid; border-radius: 99px;
@@ -240,7 +249,9 @@ body:has(dialog[open]) { overflow: hidden }
 .back span { display: none }
 .overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px }
 .overview.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px) }
-.overview.trio img { width: 100%; aspect-ratio: 4/3; object-fit: contain; background: #f1eee4 }
+@media (min-width: 671px) {
+  .overview.trio img { aspect-ratio: 4/3; object-fit: contain; background: #f1eee4 }
+}
 .overview.trio h3 { padding-bottom: 6px }
 .overview.trio p { padding: 0 18px 18px; font-size: 15px }
 .overview .panel { overflow: hidden }
@@ -256,7 +267,7 @@ select, .code {
 .pair-options select:first-child { background: #c7eefc }
 .pair-options select:last-child { background: #ffdfc5 }
 .slider { position: relative; overflow: hidden; isolation: isolate }
-.slider img { width: 100%; user-select: none; object-fit: contain; background: #f1eee4 }
+.slider img { width: 100%; height: auto; user-select: none; object-fit: contain; background: #f1eee4 }
 .slider img + img, .slider input { position: absolute; inset: 0; height: 100%; width: 100% }
 .slider input { cursor: col-resize; opacity: 0; margin: 0; touch-action: pan-y }
 .slider:focus-within { outline: 3px solid #1575d9; outline-offset: 3px }
@@ -266,7 +277,7 @@ select, .code {
 }
 .seam svg { background: var(--yellow); width: 44px; height: 44px; padding: 6px; border-radius: 50%; border: var(--line) }
 .parallel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: center }
-.parallel img { width: 100% }
+.parallel img { width: 100%; height: auto }
 .compare-notes { margin-top: 22px }
 .palette { display: grid; grid-template-columns: minmax(0, 1fr) clamp(284px, 26%, 350px); gap: 24px }
 .canvas-bed { display: grid; place-items: center; padding: 14px; background: #24304b; min-height: 200px }
@@ -320,13 +331,16 @@ select, .code {
   .hello h1 { font-size: 4.8vw }
   .hello p { font-size: 15px }
   .hello p span { display: block }
-  .portals { grid-template-columns: repeat(2, 1fr); gap: 17px; margin-top: -28px }
+  .portals { grid-template-columns: repeat(2, 1fr); gap: 17px }
   .portal { padding: 1% 6%; gap: 7% }
   .illustration { width: 38% }
   .portal h2 { font-size: clamp(19px, 2.55vw, 24px) }
   .portal p { font-size: 15px }
-  .feature aside { padding: 14px }
-  .feature p { font-size: 14px }
+  .picks { margin-top: -28px }
+  .feature > div { gap: 3px; padding-left: 9% }
+  .feature small, .feature b { font-size: clamp(12px, 1.55vw, 15px) }
+  .feature b { padding: .45em .76em; margin-top: .4em }
+  .feature h2 { font-size: clamp(21px, 2.7vw, 26px) }
   .spotlight, .palette { grid-template-columns: 1fr }
   .spotlight > a { border-right: 0; border-bottom: var(--line) }
   .art-layout { display: flex; flex-direction: column; gap: 20px }
@@ -350,16 +364,18 @@ select, .code {
   .hello p span { display: inline }
   .byline { font-size: 13px }
   .dice { font-size: 15px; margin-top: 18px; padding: .72em 1em }
-  .portals { gap: 13px 10px; margin-top: -19px }
+  .portals { gap: 13px 10px }
   .portal { padding: 4% 0 4% 1%; gap: 0; border-radius: 15px; box-shadow: 0 3px var(--ink) }
   .illustration { width: 43% }
   .portal h2 { font-size: clamp(14px, 4.15vw, 21px) }
   .portal p { font-size: clamp(11px, 3vw, 15px); gap: 2px; margin-top: .32em }
-  .shelf { grid-template-columns: 1fr; gap: 24px }
+  .picks { grid-template-columns: 1fr; gap: 16px; margin-top: -19px }
+  .feature { border-radius: 15px; box-shadow: 0 3px var(--ink) }
+  .feature small, .feature b { font-size: clamp(12px, 3.55vw, 18px) }
+  .feature h2 { font-size: clamp(21px, 6.45vw, 36px) }
+  .feature > div { gap: 1.2vw; padding-left: 12% }
   .shelf-title { margin-block: 32px 15px; gap: 8px; font-size: 15px }
   .shelf-title i { margin: 0 }
-  .feature span { left: 9px; bottom: 9px; font-size: 12px }
-  .feature aside > svg { width: 36px; height: 36px; padding: 6px }
   footer { margin-block: 38px 20px; padding-top: 16px }
   footer span { display: none }
   .section-title { gap: 6px; margin-bottom: 20px }
@@ -379,7 +395,6 @@ select, .code {
   .concept .page-title .label { display: none }
   .back span { display: inline }
   .overview, .overview.trio { grid-template-columns: 1fr; gap: 16px }
-  .overview.trio img { aspect-ratio: auto }
   .choices { gap: 6px }
   .choices button { border-radius: 11px }
   .choices span { flex-direction: column; gap: 2px; font-size: clamp(12px, 3.32vw, 15px) }
@@ -409,7 +424,6 @@ select, .code {
   .portal h2 { font-size: 13px }
   .portal p { font-size: 10.5px }
   .concept .page-title h1 { font-size: 21px }
-  .feature p { font-size: 13px }
   .code input { font-size: 12px }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,6 @@
 # 设计原稿索引
 
-## 工作室首页 · 第二阶段待选
+## 工作室首页 · 已选 B 双主打，首页插画与游戏厅实机封面
 
 [设计评审、可点击选稿页生成方式与冷启动结果](studio-entry/README.md) · [手机同屏比较](studio-entry/phone.jpg) · [游戏厅实机封面](studio-entry/hall.jpg)
 
