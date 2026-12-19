@@ -8,7 +8,7 @@
 
 1. 在 `LuckyGhostStudio/LuckyWebLab` 检查 `git status -sb`，执行 `git fetch origin studio-paper`，比较本地与 `FETCH_HEAD`。在 `studio-paper` 上接续远端最新工作，保留本地改动。下文的提交号用于对照，勿回退到该版本。
 2. 读 [AGENTS.md](../AGENTS.md)、[HANDOFF.md](../HANDOFF.md) 和本页。先看[当前桌面及手机页面](reviews/studio-cleanup/README.md)、[清理前桌面首页](design/studio-entry/B.jpg)、[手机入口对照](design/studio-entry/routes.jpg)、[纸团 P6 母版](../brand/masters/paper-p6.png)、[现有云岛](../brand/masters/sky-p6.png)、[手机插画](../src/studio/art/island.webp)和[四张分区图](../src/studio/art/icons.webp)。结合当前页面实测，旧图仅供定位。
-3. **第一阶段已完成。下一步为第二阶段的三套视觉小样。** 私有站第 8 版对应开发分支 `983babf`。先制作独立概念稿和真实网页对照，秦线线确认前不接入。网站入口为 `/studio.html`，游戏独立入口为 `/tide.html`。
+3. **第一阶段已完成，第二阶段的[三套视觉小样与网页对照](design/studio-scenes/README.md)待秦线线选稿。** 私有站第 8 版对应开发分支 `983babf`。确认插画和图标方向后再进入第三阶段精修。网站入口为 `/studio.html`，游戏独立入口为 `/tide.html`。
 
 ### 继承哪些决定
 
@@ -26,6 +26,8 @@
 工作室构建从 30 个静态文件减至 23 个。A 至 G 七张图均留在仓库和独立评审中。Node.js 24 验过工作室、公开壁纸馆、迁移演练三种构建，166 项 Playwright 回归和 12 件独立作品断网检查通过。旧首页三稿可重建。迁移与全量回归并行复测时一次刷新超时，单独重跑通过。真机触控和公网性能仍待验证，未更新正式站。
 
 ## 第二阶段 先看三套首屏和分区小样
+
+**已出稿，尚未定稿。** 先看[三张场景与十二枚图标](design/studio-scenes/art.jpg)，再对照[手机](design/studio-scenes/phone.jpg)、[桌面](design/studio-scenes/desktop.jpg)和[图标实寸](design/studio-scenes/icons.jpg)。推荐 A 纸团与风配 A 图标，允许分开选。三稿都用原 P6 和双主打布局，未改站内页面。见[来源、独立选稿页和复测步骤](design/studio-scenes/README.md)。已用 Chromium 验过 12 种宽度的布局，375 和 1440 的点击路径通过。真机触控与新图加载性能仍待验证。
 
 纸团的毛边、米白纸纹、不对称眼神和两针红线是主要识别点。现有天空的高饱和渐变、锦鲤高光、风车体积光与细密浮岛挤在右侧，在手机上尤其抢眼。四枚图标也有较重的高光、材质和闪星。复审时同时看笔触、信息量、画面焦点与纸团在做什么。单独调淡蓝色解决不了这些问题。
 

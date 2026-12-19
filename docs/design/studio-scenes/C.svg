@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 13 900 460" fill="none" stroke="#202936" stroke-linecap="round" stroke-linejoin="round">
+  <title>纸团的小世界</title>
+  <defs>
+    <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".107" numOctaves="3" seed="5"/>
+      <feDisplacementMap in="SourceGraphic" scale="3.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#ink)">
+    <g stroke="none">
+      <path d="M398 170c3-85 75-145 151-132 99 9 151 106 103 192s-177 101-229 21q-26-34-25-81Z" fill="#ffbb48"/>
+      <path d="M49 188q-1-24 46-24c8-56 71-59 82-16q48 1 48 35ZM380 201q54-19 90-19 3-44 47-34 31-84 109 0l31 34ZM729 236q-3-15 28-23c8-58 86-66 96-9q24-1 34 15Z" fill="#fff8df"/>
+      <path d="M96 202l64-4M718 254l106-8m13-1 14-1M150 377l95-7m362 27 118-11" stroke="#fff8df" stroke-width="7"/>
+    </g>
+    <g stroke-width="5">
+      <path d="M112 290q44-38 124-41l273-25 129 10 91 54-68 45-56 11-40 28-45-1-43 30-78-22-45 6-66-30-51-3-54-38-42-1Z" fill="#294457"/>
+      <path d="m194 303 95 13 157-6 213-32-34 52-65 33-27-14-66 32-63-19-31 8-46-26-74-2Z" fill="#bb764b"/>
+      <path d="m259 309 23 23 30-1 18 4 12-20 21 30 15-17 31 13 15-21 29 31 25-18 41 14 15-12 21 1 13-19 35 5 44-34Z" fill="#f3ac60" stroke="none"/>
+      <path d="M90 282q14-17 62-15-5-46 49-39 3-40 58-5l275-13q45-60 74 12 51-23 60 3 56-13 51 30 37-8 49 8l-44 27-34 2-23 19-66-7q-29 26-68 6l-42 15-64-14-24 12-70-13-68 8-50-15-55 1Z" fill="#489d82"/>
+      <path d="M130 277q114-32 249-31 156-6 305-1l53 18q-94 23-188 17l-121 16-96-11-57 7Z" fill="#b7d26b" stroke="none"/>
+      <path d="M174 261q13-17 23-8m-26-30q-13-7-17-27m30 25q5-18 14-23m490 59 4-9m5 11 7-8M287 323l12 6m100 14 5 6m59 6 11 9m1-12 7 5m119-37 8-4" stroke-width="4"/>
+    </g>
+    <!-- Little house, its roof catching the evening sun -->
+    <g stroke-width="6">
+      <g transform="translate(41 -2)">
+      <path d="M529 166 588 103 678 159l-6 109-133-5Z" fill="#fff6d8"/>
+      <path d="M619 174l59-11-6 105-52-3Z" fill="#efad6b"/>
+      <path d="M625 122 621 81l28-3 5 57Z" fill="#f9f0d7"/>
+      <path d="M505 174 564 95l76 2 66 79-84 8-55-57-40 53Z" fill="#ee6144"/>
+      <path d="m593 104 40 47m-11-33 40 48m-19-26 10-1m-49-8 13-2m34 7 8 11" stroke-width="3.5"/>
+      <path d="M560 264q-7-53 15-55 26-4 24 55Z" fill="#326077"/>
+      <path d="M640 200l19 1-1 24h-21Z" fill="#36596a"/>
+      <path d="m622 181-2 76M577 241h1" stroke-width="5"/>
+      <g transform="translate(567 121) rotate(-28) scale(.92)">
+        <path d="M0 84V-85M-84 0H88" stroke-width="8"/>
+        <path d="M0-92 28-88 14-26H0Zm95 92-2 28-65-14-2-14ZM0 93l-28-4 14-62L0 25ZM-91 0l1-27 61 14 4 13Z" fill="#fffbeb"/>
+        <circle r="14" fill="#ffbc40"/>
+      </g>
+      </g>
+      <path d="M738 89q17-19 33-5 9-26 33-23m-9 65q14-12 23-4 9-15 24-13M92 113q18-9 33 3 3-22 25-28" stroke-width="5"/>
+      <path d="m146 319-15 22-18-6-10-15 25-6ZM667 352l-15-7 16-11 19 4Z" fill="#f7ac65" stroke-width="4"/>
+    </g>
+  </g>
+  <image href="../../../brand/web/paper-p6.webp" x="188" y="58" width="353" height="219.44" transform="rotate(-8 364 168)"/>
+  <g filter="url(#ink)" stroke-width="5">
+    <!-- Laundry hung out between the posts -->
+    <path d="M315 295 302 201l12-1 13 96ZM637 284l15-98 13 2-15 97Z" fill="#e5a463"/>
+    <path d="M307 214q197 74 350-15" stroke-width="3.8"/>
+    <path d="m360 229 26 5-6 30c-1 10-26 18-34 12q-12-10 11-22Z" fill="#e95037"/>
+    <path d="M407 240l24 3-2 32c-1 8-28 11-35 3q-9-13 11-18Z" fill="#e95037"/>
+    <path d="m357 241 23 4m27 4 20 2" stroke="#fff5d7"/>
+    <path d="m502 247 31-6c6 14 22 10 23-4l31-9 13 27-18 6 5 29-67 11-3-29-17 1Z" fill="#fffdf3"/>
+    <path d="m522 284 60-10" stroke="#2d6d83" stroke-width="9"/>
+    <path d="m370 223 1 12m49-4-1 13m105-7 2 13m42-24 2 13"/>
+  </g>
+</svg>

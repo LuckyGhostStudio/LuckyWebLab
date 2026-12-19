@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280" fill="none" stroke="#254196" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round">
+  <title>纸团的涂鸦本 · 游戏厅、壁纸馆、实验室、工具箱</title>
+  <defs>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".21" numOctaves="3" seed="8"/>
+      <feDisplacementMap in="SourceGraphic" scale="2.5" xChannelSelector="G" yChannelSelector="B"/>
+    </filter>
+  </defs>
+  <g filter="url(#ink)">
+    <g transform="translate(0 0)">
+      <g transform="rotate(-13 70 70)">
+        <path d="M16 95Q12 34 35 29l52 3q21-7 34 14l4 57-21-4-20-21-37 3-20 21Z" stroke="none" fill="#ffcf41"/>
+        <path d="M17 54q9-33 34-18l34 1c28-20 42 5 42 47q-3 46-29 14L85 82l-32-1-23 22q-22 14-19-17Z"/>
+        <path d="M18 42q8-23 29-13M104 104q20 21 26-10m-112-2 10-10m0 10 9-9m22-12 4-1m10-1h3" stroke-width="3.2"/>
+        <path d="M39 48v21m-11-11 22 1" stroke-width="9"/>
+        <circle cx="88" cy="62" r="7" fill="#fa7052"/><circle cx="108" cy="51" r="6" fill="#fff8de"/>
+      </g>
+      <path d="M18 33 11 25m19-2-1-12m59 96 6 10m6-13 9 6" stroke="#ed5a40"/>
+    </g>
+    <g transform="translate(140 0)">
+      <g transform="rotate(8 70 70)">
+        <path d="M22 23h93l-5 87-87-2Z" fill="#fffaf0" stroke="none"/>
+        <path d="m29 87 15-33 14-14 22 28 9-6 26 33-72 2Z" fill="#5ecfbb" stroke="none"/>
+        <circle cx="92" cy="44" r="13" stroke="none" fill="#ffbd32"/>
+        <path d="m17 25 102-4 1 90-100 5Z"/>
+        <path d="m24 47-1-17 44-2M39 99l67-3M29 82l28-39 18 26 12-11 23 29m-34-22 6 9M28 123l88-5"/>
+        <path d="m45 66 7-1 5 6 8-7m-28 23 9-9m1 9 10-11m7 6-6 6" stroke-width="3"/>
+        <path d="M91 33q-15 2-10 13 4 9 15 4 12-16-5-17Z" stroke-width="3.5"/>
+      </g>
+      <path d="M31 20 62 8l5 13-31 12Z" fill="#ff7755" stroke-width="3"/>
+    </g>
+    <g transform="translate(0 140)">
+      <g transform="translate(-1 0) rotate(6 70 70)">
+        <path d="M36 87q14-18 29-7 12 8 25-3l28 31-97 15Z" stroke="none" fill="#59d8c2"/>
+        <path d="M50 33h30v12l-7 1 2 18 37 43q9 11-6 12l-83 2q-20 0-8-14l37-48-1-14-7-2ZM56 45l18 1M39 85q11-13 29-4 9 7 25-1M39 127l68-2"/>
+        <path d="m88 105 10-10m-2 13 7-8M45 98l7 1m17-2v1" stroke-width="4"/>
+      </g>
+      <g transform="translate(33 0) scale(.78)">
+        <path d="M106 15q13 1 13 16l6 4q0 21-18 19-20 2-23-16l3-13V11l9 6Z" stroke="none" fill="#ffcd4a"/>
+        <path d="m81 13 12 5q11-3 16 1l10-6 2 18c6 18-27 29-40 10q-4-6 0-14Zm11 19h4m12 1h1" stroke-width="4"/>
+      </g>
+      <path d="M41 37 31 29m25-4-2-11" stroke="#f25c40"/>
+    </g>
+    <g transform="translate(140 140)">
+      <path d="m17 55 98 15 1 52-99-14Z" fill="#ff7352" stroke="none"/>
+      <path d="M24 59 45 29l65-5 8 43m-95-6 68 13 32-18-12 57-77 5Z"/>
+      <path d="m32 66 30 12 25-9 1-20-58-8Z" fill="#fff9ef" stroke="none"/>
+      <path d="M83 75 106 28l-1-16-16 7-26 53Z" fill="#68dacc"/>
+      <path d="m91 24 12 5" stroke-width="3.2"/>
+      <path d="M46 68 37 48C19 50 11 32 18 17l10 12 12-5-5-13c19 1 24 17 17 28l12 32Z" fill="#fff9ef"/>
+      <path d="m16 61 103 15-9 44-92-13Z" fill="#ff815e"/>
+      <path d="m15 77 98 14M20 113l60 10m7-18 12-10m-2 11 6-6" stroke-width="3.5"/>
+      <path d="m52 76 22 3-3 17-21-3Z" fill="#fff8e6"/>
+      <path d="M118 42l9-4M63 21l4-10" stroke="#f25c40"/>
+    </g>
+  </g>
+</svg>

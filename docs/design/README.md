@@ -1,5 +1,11 @@
 # 设计原稿索引
 
+## 工作室首页 · 插画与分区图标待评审
+
+[三套场景与十二枚图标](studio-scenes/art.jpg) · [现版与候选的手机页面](studio-scenes/phone.jpg) · [桌面页面](studio-scenes/desktop.jpg) · [图标实寸](studio-scenes/icons.jpg) · [独立选稿、原件和验证记录](studio-scenes/README.md)
+
+本轮只选纸团所在的场景和分区图标。三稿都使用下方已确认的 B 双主打布局。
+
 ## 工作室首页 · 已选 B 双主打，首页插画与游戏厅实机封面
 
 [设计评审、可点击选稿页生成方式与冷启动结果](studio-entry/README.md) · [手机同屏比较](studio-entry/phone.jpg) · [游戏厅实机封面](studio-entry/hall.jpg) · [接入后两条路径实测](studio-entry/routes.jpg)
