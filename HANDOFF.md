@@ -6,7 +6,7 @@
 
 | 会话 | 负责范围 | 从哪里继续 |
 | --- | --- | --- |
-| 网站会话（新会话） | LuckyWebLab 整体内容、品牌、页面设计开发、栏目、作品展示与分发、站内导航和适配 | [网站交接单](docs/studio-handoff.md)。已接入 A 纸团与风及分区图标。第五阶段已复核。下一步评审[通用全屏](docs/design/studio-fullscreen/README.md) |
+| 网站会话（新会话） | LuckyWebLab 整体内容、品牌、页面设计开发、栏目、作品展示与分发、站内导航和适配 | [网站交接单](docs/studio-handoff.md)。已接入 A 纸团与风及分区图标。第五阶段已复核。已接入[通用全屏 A 夜幕](docs/design/studio-fullscreen/README.md)，下一步确认首发范围 |
 | 《退潮以后》会话（原会话） | 游戏本体、画面、音效、手感、关卡、独立版本和后续内容 | [游戏决定](docs/arcade-plans.md)和[游戏源码](src/arcade/low-tide/)。[三阶段路线](docs/low-tide-roadmap.md)进入第二阶段设计。秦线线认可 V9 试玩。[老板的杂货箱](docs/design/low-tide/parcel/README.md)待选，尚未接入 |
 
 按游戏框分工。框外的入口、封面、导航和容器归网站，框内的输入、弹窗、状态和呈现归游戏。发现跨界问题时记录复现路径、期望和实际表现，交给对应会话。共用[创作与评审流程](docs/creative-workflow.md)。各自维护专项文档，只有分工、跨项目决定或实际部署状态变化时才改这份总交接。
@@ -15,7 +15,11 @@
 
 ## 现在停在哪里
 
-**私有开发站已更新至 Sites 第 12 版**，`studio-paper` 的 `17b7f59` 新增[通用全屏独立评审](docs/design/studio-fullscreen/README.md)。秦线线确认全屏归网站，A 夜幕与 B 纸边待选。第 11 版原有 24 个文件不变，只有独立的 `/screen/` 入口增加了网站全屏按钮。授权读回全部 50 个文件与测试构建一致，匿名请求两个入口及其脚本均为 401，访问名单仅所有者。**待选期间如更新私有站**，先核对评审状态。若仍在评审，工作室构建后另运行 `node docs/design/studio-fullscreen/build.mjs` 和 `node docs/design/studio-fullscreen/check.mjs`，将 `offline/screen/` 单独放到私有托管目录的 `dist/screen/`。选定并接入后即可撤下该目录。游戏本体和两个正式站未改动。
+**私有开发站已更新至 Sites 第 13 版**，对应 `studio-paper` 的 `f5fcda8`。秦线线在电脑和手机验证后选择 A 夜幕。常规工作室已接入[通用全屏](docs/design/studio-fullscreen/README.md)，保留《退潮以后》V9 和水庭本体。临时 `/screen/` 目录已撤下，以后照常部署 `dist-studio/`。部署后授权读回全部 24 个文件与通过验证的构建一致，匿名读取首页和脚本均返回 401，权限仅所有者。
+
+当前 V9 八关可作为网页版首发候选。已完成 188 项回归、12 件独立作品断网测试和[保留旧文件的本地迁移](docs/studio-migration.md#首发候选的本地核对)。尚未授权公开上线、发帖或更换账号头像。新[首页纸团头像](brand/avatars/README.md#首页纸团试戴--待评审)待评审。独立域名与长期托管方案暂缓。
+
+第 12 版 `17b7f59` 的全屏评审单独部署过 A 和 B，原件与实拍均已保留。
 
 第 11 版对应 `studio-paper` 的 `fb580ff`。已接入[《退潮以后》V9](docs/design/low-tide/coast/README.md)，保留第 10 版网站。186 项测试、12 件作品离线检查与游戏两种宽度断网通关通过。部署后授权读取的 24 个文件与验证构建逐字节一致，匿名请求首页和脚本均返回 401，访问名单只有所有者。秦线线反馈「感觉可以」，下一步评审小卖部设计稿。未改正式站。
 
