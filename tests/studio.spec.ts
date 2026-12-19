@@ -45,16 +45,15 @@ test('工作室与线上入口独立，旧分享地址直达水庭', async ({ pa
   expect(readFileSync('dist/index.html', 'utf8')).not.toMatch(/童年游戏厅|淘金时代|鼹鼠失物所/)
   await page.goto('/')
   await expect(page.getByRole('heading', { name: '好奇心，未完待续' })).toBeVisible()
-  await expect(page.locator('.portals a')).toHaveCount(4)
+  await expect(page.locator('.portals a')).toHaveCount(3)
   await page.getByRole('button', { name: '关于' }).click()
   await expect(page.getByRole('dialog')).toContainText('秦线线')
   await page.keyboard.press('Escape')
   if (isMobile) await page.getByRole('button', { name: '展开导航' }).click()
   await page.getByRole('navigation', { name: '主导航' }).getByText('童年游戏厅').click()
-  await page.getByRole('link', { name: '课间十分钟' }).click()
-  await expect(page.getByText('弹玻璃珠')).toBeVisible()
-  await page.getByRole('link', { name: '时光收藏馆' }).click()
-  await expect(page.getByText('2005')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '退潮以后' })).toBeVisible()
+  await expect(page.locator('main nav')).toHaveCount(0)
+  await expect(page.locator('main')).not.toContainText(/概念|回看|收藏馆|课间/)
   await expect(page.locator('iframe')).toHaveCount(0)
   for (const url of ['/?utm_source=x', '/?utm_source=share#/wallpapers']) {
     await page.goto(url)
@@ -62,15 +61,15 @@ test('工作室与线上入口独立，旧分享地址直达水庭', async ({ pa
     await page.getByRole('button', { name: '月夜' }).click()
     await expect(page.getByRole('button', { name: '月夜' })).toHaveAttribute('aria-pressed', 'true')
     await page.locator('header .brand').click()
-    await expect(page.locator('.portals a')).toHaveCount(4)
+    await expect(page.locator('.portals a')).toHaveCount(3)
   }
 })
 
 test('明确的作品优先于渠道，新的工作室渠道不误进鱼池，入口异常能重试', async ({ page }) => {
   await page.goto('/?utm_source=launch')
-  await expect(page.locator('.portals a')).toHaveCount(4)
+  await expect(page.locator('.portals a')).toHaveCount(3)
   await page.goto('/?utm_source=x#/')
-  await expect(page.locator('.portals a')).toHaveCount(4)
+  await expect(page.locator('.portals a')).toHaveCount(3)
   await page.goto('/?utm_source=x#/arcade/low-tide')
   await expect(page.getByRole('button', { name: '开始游戏' })).toBeVisible()
   await page.route('**/src/studio/index.tsx*', route => route.abort(), { times: 1 })
@@ -81,67 +80,11 @@ test('明确的作品优先于渠道，新的工作室渠道不误进鱼池，�
   expect(new URL(page.url()).hash).toBe('#/arcade/low-tide')
 })
 
-test('第二轮总览保留三种原图比例，放大、对照与取色共用同一组稿件', async ({ page }) => {
-  await page.goto('/studio.html#/arcade')
-  await page.getByText('对比三张概念图').click()
-  const images = page.locator('.overview img')
-  await expect(images).toHaveCount(3)
-  const sizes = await images.evaluateAll(async imgs => Promise.all(imgs.map(async el => {
-    const img = el as HTMLImageElement
-    await img.decode()
-    return [img.naturalWidth, img.naturalHeight]
-  })))
-  expect(sizes).toEqual([[1448, 1086], [1586, 992], [1536, 1024]])
-  await page.getByText('F · 鼹鼠失物所').click()
-  await page.getByRole('button', { name: '放大概念图' }).click()
-  await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('dialog')).toContainText('G · 发条金矿')
-  await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('dialog')).toContainText('E · 退潮以后')
-  await page.keyboard.press('Escape')
-  await page.getByText('对比画风').click()
-  await expect(page.locator('.parallel img')).toHaveCount(2)
-  await page.getByLabel('右侧画风').selectOption({ label: 'G · 发条金矿' })
-  await page.getByRole('button', { name: '滑动' }).click()
-  await expect(page.locator('.slider img').last()).toHaveCSS('object-fit', 'contain')
-  await page.goBack()
-  await page.getByRole('link', { name: '取色' }).click()
-  await expect(page.locator('canvas')).toHaveAttribute('width', '1448')
-})
-
-test('首轮概念图切换、放大、跨页对照与四张总览', async ({ page }) => {
-  await page.goto('/studio.html#/arcade')
-  await page.getByText('回看首轮四稿').click()
-  await page.getByRole('button', { name: /现代动画/ }).click()
-  await page.getByRole('button', { name: '放大概念图' }).click()
-  const viewer = page.getByRole('dialog')
-  await viewer.getByRole('button', { name: '下一张' }).click()
-  await expect(viewer).toContainText('微缩世界')
-  await page.keyboard.press('ArrowRight')
-  await expect(viewer).toContainText('西部绘本')
-  await page.keyboard.press('Escape')
-  await page.getByText('对比画风').click()
-  const left = page.getByLabel('左侧画风')
-  const right = page.getByLabel('右侧画风')
-  await expect(left).toHaveValue('3')
-  await right.selectOption('3')
-  await expect(left).toHaveValue('0')
-  const slider = page.getByRole('slider')
-  await slider.press('ArrowRight')
-  await expect(slider).toHaveValue('51')
-  await page.getByText('并排').click()
-  await expect(page.locator('.parallel img')).toHaveCount(2)
-  await page.getByText('总览').click()
-  await expect(page.locator('.overview img')).toHaveCount(4)
-  await page.goBack()
-  await expect(page.getByRole('heading', {name:'D · 西部绘本'})).toBeVisible()
-})
-
-test('工具箱支持从概念图、用户本地图片取色，坏文件可恢复', async ({ page }) => {
-  await page.goto('/#/arcade/gold/C')
-  await page.getByRole('link', {name:'取色'}).click()
+test('工具箱支持从成品示例、用户本地图片取色，坏文件可恢复', async ({ page }) => {
+  await page.goto('/#/tools/low-tide')
+  await expect(page.locator('canvas')).toHaveAttribute('width', '960')
   const select = page.getByRole('combobox')
-  await expect(select).toHaveValue('C')
+  await expect(select).toHaveValue('low-tide')
   const file = page.locator('input[type=file]')
   await file.setInputFiles({ name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('bad') })
   await expect(page.getByRole('alert')).toBeVisible()
@@ -158,11 +101,11 @@ test('工具箱支持从概念图、用户本地图片取色，坏文件可恢�
   await expect(canvas).toHaveAttribute('width', '1774')
 })
 
-test('外层预览设为深色后，首页和四个栏目仍自带不透明纸面', async ({ page }) => {
+test('外层预览设为深色后，首页和三个栏目仍自带不透明纸面', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/studio.html')
   await page.addStyleTag({ content: 'html, body { background-color: #0d1117 !important; color-scheme: dark }' })
-  for (const route of ['', 'arcade', 'wallpapers', 'tools', 'lab']) {
+  for (const route of ['', 'arcade', 'wallpapers', 'tools']) {
     await page.goto('/studio.html#/' + route)
     await expect(page.getByRole('navigation', { name: '主导航', includeHidden: true })
       .locator('a[aria-current="page"]')).toHaveAttribute('href', '#/' + route)
@@ -221,27 +164,6 @@ test('首页主图到齐才自动预取游戏，主动聚焦可优先加载', as
   expect(requests).toBe(1)
 })
 
-test('画册图片迟到也不挤动卡片，两轮均保留原图比例', async ({ page }) => {
-  for (const path of ['lab', 'lab/A']) {
-    let release!: () => void
-    const gate = new Promise<void>(resolve => { release = resolve })
-    const art = /\/art\/[A-G]\.webp$/
-    await page.route(art, async route => { await gate; await route.continue() })
-    await page.goto('/#/' + path, { waitUntil: 'domcontentloaded' })
-    if (path === 'lab/A') await page.getByRole('button', { name: '总览' }).click()
-    const images = page.locator('.overview img')
-    await images.first().waitFor()
-    await page.evaluate(() => document.fonts.ready)
-    const boxes = () => images.evaluateAll(nodes => nodes.map(n => [n.getBoundingClientRect().top, n.clientHeight]))
-    const before = await boxes()
-    release()
-    await images.evaluateAll(nodes => Promise.all(nodes.map(n => (n as HTMLImageElement).decode())))
-    expect(before.every(([,height]) => height > 0)).toBeTruthy()
-    expect(await boxes()).toEqual(before)
-    await page.unroute(art)
-  }
-})
-
 test('窄屏用 Tab 进入导航，反向和 Esc 返回开关，选中栏目关闭菜单', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/')
@@ -283,50 +205,101 @@ test('后退按本次访问恢复作品位置，重新点击首页从头浏览',
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
-test('画册返回恢复选图、模式和分界线，主动打开对照镜从总览开始', async ({ page }) => {
-  await page.goto('/#/lab')
-  await page.getByRole('button', { name: '滑动' }).click()
-  await page.getByLabel('右侧画风').selectOption('2')
-  const slider = page.getByRole('slider')
-  await slider.press('ArrowRight')
-  await page.getByText(/看大图/).click()
-  await page.locator('.art-frame').waitFor()
-  await page.goBack()
-  await expect(slider).toHaveValue('51')
-  await expect(page.getByLabel('左侧画风')).toHaveValue('0')
-  await expect(page.getByLabel('右侧画风')).toHaveValue('2')
-  await page.locator('header .brand').click()
-  await page.locator('.portal.lab').click()
-  await expect(page.locator('.overview.trio')).toBeVisible()
-})
-
 test('取色器仅同步公开示例，选本地文件不改地址和历史', async ({ page }) => {
-  await page.goto('/#/tools/F')
+  await page.goto('/#/tools/low-tide')
   const picker = page.getByRole('combobox')
-  await picker.selectOption('G')
-  await expect(page).toHaveURL(/#\/tools\/G$/)
+  await picker.selectOption('pond')
+  await expect(page).toHaveURL(/#\/tools\/pond$/)
   await page.reload()
-  await expect(picker).toHaveValue('G')
+  await expect(picker).toHaveValue('pond')
   const state = await page.evaluate(() => [location.href, history.length, history.state])
   await page.locator('input[type=file]').setInputFiles('public/koi-garden.jpg')
   await expect(page.locator('canvas')).toHaveAttribute('width', '1200')
   await page.locator('canvas').click()
   expect(await page.evaluate(() => [location.href, history.length, history.state])).toEqual(state)
-  await page.getByRole('link', { name: '返回画册' }).click()
-  await expect(page.getByRole('heading', { name: 'G · 发条金矿' })).toBeVisible()
+  await page.reload()
+  await expect(picker).toHaveValue('pond')
+  await expect(page.locator('canvas')).toHaveAttribute('width', '840')
+  await expect(page.locator('main')).not.toContainText(/返回画册|本地图片/)
 })
 
 test('更换示例后从主导航重新进工具箱，前进后退各自对应正确图片', async ({ page, isMobile }) => {
   await page.goto('/#/tools')
   const picker = page.getByRole('combobox')
-  await picker.selectOption('G')
-  await expect(page).toHaveURL(/#\/tools\/G$/)
+  await picker.selectOption('pond')
+  await expect(page).toHaveURL(/#\/tools\/pond$/)
   if (isMobile) await page.locator('.burger').click()
   await page.locator('#routes a[href="#/tools"]').click()
   await expect(page).toHaveURL(/#\/tools$/)
   await expect(picker).toHaveValue('sky')
   await page.goBack()
-  await expect(picker).toHaveValue('G')
+  await expect(picker).toHaveValue('pond')
   await page.goForward()
   await expect(picker).toHaveValue('sky')
+})
+
+test('页头、分区和随机入口只指向可用内容，后退能再次掷骰子', async ({ page, isMobile }) => {
+  await page.goto('/')
+  if (isMobile) await page.locator('.burger').click()
+  const links = page.locator('#routes a')
+  await expect(links).toHaveText(['首页', '童年游戏厅', '动态壁纸馆', '奇妙工具箱'])
+  const paths = ['#/arcade', '#/wallpapers', '#/tools']
+  expect(await links.evaluateAll(nodes => nodes.map(n => n.getAttribute('href')))).toEqual(['#/', ...paths])
+  if (isMobile) await page.keyboard.press('Escape')
+  expect(await page.locator('.portal').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')))).toEqual(paths)
+  const dice = page.getByRole('button', { name: '随便逛逛' })
+  for (const [i, path] of ['#/arcade/low-tide', '#/wallpapers', '#/tools'].entries()) {
+    await page.evaluate(value => { Math.random = () => value }, [0, .5, .99999][i])
+    await dice.press('Enter')
+    await expect(page).toHaveURL(new URL('/' + path, page.url()).href)
+    await expect(page.locator('main h1')).toHaveText(['退潮以后', '动态壁纸馆', '奇妙工具箱'][i])
+    await page.goBack()
+    await expect(dice).toBeFocused()
+  }
+})
+
+test('旧画册、研究和实验书签替换为有效页面，刷新与前进后退不回到选稿', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', request => {
+    if (/\/art\/[A-G]\.webp/.test(request.url())) requests.push(request.url())
+  })
+  const base = '/studio.html?utm_source=x#/'
+  const links = [
+    ['arcade/gold/A', 'arcade'], ['arcade/gold/G', 'arcade'], ['arcade/gold', 'arcade'],
+    ['arcade/recess', 'arcade'], ['arcade/archive', 'arcade'], ['lab', ''], ['lab/A', ''], ['lab/F', ''],
+    ...[...'ABCDEFG', 'unknown'].map(id => ['tools/' + id, 'tools/sky']),
+  ]
+  for (const [old, target] of links) {
+    await page.goto(base + old)
+    await expect(page).toHaveURL(new URL(base + target, page.url()).href)
+    await expect(page.locator('#routes [aria-current]')).toHaveAttribute('href', '#/' + target.split('/')[0])
+    await expect(page.locator('main')).not.toContainText(/概念|画册|淘金时代|画风|灵感簿|版本考古|未开放/)
+  }
+  await page.reload()
+  await expect(page.getByRole('combobox')).toHaveValue('sky')
+  await page.goto(base + 'arcade/gold/E')
+  await expect(page.locator('.spotlight')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('combobox')).toHaveValue('sky')
+  await page.goForward()
+  await expect(page.locator('.spotlight')).toBeVisible()
+  await expect(page).toHaveTitle('童年游戏厅 · LuckyWebLab')
+  expect(requests).toEqual([])
+})
+
+test('取色器只列出成品示例，能复制 HEX 和 RGB，剪贴板受限时选中文本', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#/tools')
+  await expect(page.locator('option')).toHaveText(['云端小岛', '退潮以后', '水庭'])
+  await expect(page.locator('canvas')).toHaveAttribute('width', '1774')
+  for (const type of ['HEX', 'RGB']) {
+    const value = await page.getByLabel(type, { exact: true }).inputValue()
+    await page.getByRole('button', { name: '复制 ' + type }).click()
+    await expect(page.getByRole('status')).toHaveText('已复制 ' + value)
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value)
+  }
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.getByRole('button', { name: '复制 HEX' }).click()
+  await expect(page.getByRole('status')).toHaveText('已选中颜色值，可手动复制')
+  await expect(page.getByLabel('HEX', { exact: true })).toBeFocused()
 })

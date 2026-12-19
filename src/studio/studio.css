@@ -32,7 +32,7 @@ button, select, summary { cursor: pointer }
 a { color: inherit; text-decoration: none }
 img, canvas { display: block; max-width: 100% }
 svg { display: block; flex-shrink: 0 }
-h1, h2, h3, .brand, .action, .tabs, .choices, .bar nav, .byline, .label {
+h1, h2, h3, .brand, .action, .bar nav, .byline, .label {
   font-family: var(--heavy);
   font-weight: 900;
   line-height: 1.32;
@@ -54,10 +54,9 @@ main:focus { outline: none }
 }
 main { flex: 1 }
 .shell { width: min(90%, 1560px); margin-inline: auto }
-.bar, .brand, .bar nav, .bar nav a, .about, .action, .text-link, .button, .byline,
+.bar, .brand, .bar nav, .bar nav a, .about, .action, .button, .byline,
 .shelf-title, .portal, .portal p, .feature small, .feature b, footer, footer button,
-.section-title, .tabs, .tabs button, .page-title, .page-title h1, .actions, .label, .art-frame span,
-.lightbox > div, .pair-options, .compare-notes, .code { display: flex; align-items: center }
+.section-title, .page-title, .actions, .label, .code { display: flex; align-items: center }
 .masthead { background: var(--paper); border-bottom: var(--line); position: relative; z-index: 3 }
 .bar { gap: 12px; height: clamp(72px, 5.8vw, 94px); justify-content: space-between }
 .brand { font-size: clamp(23px, 2vw, 34px) }
@@ -78,7 +77,7 @@ main { flex: 1 }
   padding: .78em 1.2em; border-radius: 99px; border: var(--line); box-shadow: 0 3px var(--ink);
   transition: transform .18s, box-shadow .18s; white-space: nowrap;
 }
-.action svg, .text-link svg, .button svg, .tabs svg { width: 1.22em; height: 1.22em; stroke-width: 2.45 }
+.action svg, .button svg { width: 1.22em; height: 1.22em; stroke-width: 2.45 }
 .action:hover, .button:hover { transform: translateY(-2px); box-shadow: 0 5px var(--ink) }
 .action:active, .button:active { transform: translateY(2px); box-shadow: 0 1px var(--ink) }
 .welcome {
@@ -105,21 +104,19 @@ main { flex: 1 }
 .dice svg:first-child { transform: rotate(-12deg); width: 1.44em; height: 1.44em }
 .arcade { --tint: #ffddb8 }
 .wallpapers { --tint: #b1f1df }
-.lab { --tint: #ded4ff }
 .tools { --tint: #ffe892 }
-.portals { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(12px, 1.48vw, 26px) }
-.portal, .feature, .panel, .parallel img {
+.portals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.48vw, 26px) }
+.portal, .feature, .panel {
   background: var(--paper); border: var(--line); border-radius: var(--round); box-shadow: 0 4px var(--ink);
 }
 .portal, .feature { transition: transform .22s, box-shadow .22s; overflow: hidden }
-.portal { background: var(--tint); gap: 2%; padding: 3% 0 3% 2% }
+.portal { background: var(--tint); gap: 5%; padding: 2.5% 4% }
 .illustration {
-  display: block; width: 43%; aspect-ratio: 1; flex-shrink: 0;
+  display: block; width: 36%; aspect-ratio: 1; flex-shrink: 0;
   background: url('./art/icons.webp') 0 0/200% 200% no-repeat;
   transition: transform .22s;
 }
 .wallpapers .illustration { background-position: 100% 0 }
-.lab .illustration { background-position: 0 100% }
 .tools .illustration { background-position: 100% 100% }
 .portal h2 { font-size: clamp(18px, 1.57vw, 28px) }
 .portal p { margin-top: .45em; font-size: clamp(13px, 1.04vw, 18px); gap: .36em; font-weight: 700; color: #354458 }
@@ -178,107 +175,27 @@ body:has(dialog[open]) { overflow: hidden }
 .page h1, .missing h1 { font-size: clamp(26px, 2.55vw, 44px) }
 .page h2 { font-size: clamp(22px, 2vw, 34px) }
 .page h3 { font-size: clamp(19px, 1.46vw, 26px) }
-.page p, .timeline dd { line-height: 1.78; color: var(--muted); text-wrap: pretty }
-.tabs { width: fit-content; border: var(--line); border-radius: 99px; padding: 4px; background: var(--paper) }
-.tabs > * { padding: .6em 1.17em; border-radius: inherit; gap: 7px }
-.tabs > [aria-current], .tabs > [aria-pressed=true] { background: var(--yellow); box-shadow: inset 0 0 0 1.8px }
-.tabs > :hover:not([aria-pressed=true], [aria-current]) { background: #eee9ff }
-.page > .tabs { margin-bottom: 30px }
+.page p { line-height: 1.78; color: var(--muted); text-wrap: pretty }
 .spotlight { display: grid; grid-template-columns: 59% 1fr; overflow: hidden }
 .spotlight > a { border-right: var(--line) }
-.spotlight img, .overview img, .art-frame img { width: 100%; height: auto }
+.spotlight img { width: 100%; height: auto }
 @media (min-width: 941px) {
   .spotlight { align-items: center }
   .spotlight > a { margin: 24px 0 24px 24px; border: var(--line); border-radius: 14px; overflow: hidden }
 }
-.spotlight > div, .ideas article, .timeline { padding: clamp(26px, 3vw, 56px) }
-.spotlight h2, .timeline h2 { margin-block: 14px; font-size: clamp(28px, 2.7vw, 46px) }
+.spotlight > div { padding: clamp(26px, 3vw, 56px) }
+.spotlight h2 { margin-block: 14px; font-size: clamp(28px, 2.7vw, 46px) }
 .spotlight p + p { margin-top: 12px }
 .spotlight .actions { margin-top: 26px }
 .actions { gap: 23px; flex-wrap: wrap }
-.text-link { gap: 6px; font-weight: 800; width: fit-content }
-.text-link:hover { text-decoration: underline; text-underline-offset: 4px }
-.ideas { margin-top: 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw }
-.ideas svg { width: 64px; height: 64px; stroke-width: 1.6; padding: 12px; border-radius: 18px; border: 2px solid; background: #b1f1df }
-.ideas article:nth-child(2) svg { background: #ffd9a5; transform: rotate(6deg) }
-.ideas article:last-child svg { background: #e5dcff; transform: rotate(-6deg) }
-.ideas h3 { margin: 20px 0 8px }
-.timeline { max-width: 1024px }
-.timeline dl { display: grid; grid-template-columns: auto 1fr; margin-top: 26px; gap: 25px 16px }
-.timeline dt { font-size: 22px; font-weight: 1000; background: #cceeff; padding-inline: 10px; border-radius: 9px; align-self: start }
-.timeline h3 { color: var(--ink); margin-bottom: 5px }
-.back { margin-bottom: 20px }
 .page-title { justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 24px }
-.page-title h1 { gap: .48em }
 .page-title .action { padding: .64em 1.1em }
-.art-layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(175px, 15vw, 275px); gap: 2.3vw }
-.choices { grid-area: 1/2; display: flex; flex-direction: column; gap: clamp(10px, 1.12vw, 22px) }
-.choices button {
-  background: var(--paper); border: var(--line); border-radius: 15px; overflow: hidden;
-  display: flex; align-items: center; flex-direction: column; box-shadow: 0 2px;
-}
-.choices button:hover { background: #fff2b0 }
-.choices button[aria-pressed=true] { background: var(--yellow); box-shadow: 0 4px }
-.choices img { width: 100%; aspect-ratio: 2.08; object-fit: cover; border-bottom: 2px solid }
-.choices.trio img { aspect-ratio: 1.5; object-fit: contain; background: #f1eee4 }
-.choices span { padding: .48em 0; display: flex; gap: 9px; align-items: center }
-.choices b { font-weight: 1000 }
-.current { min-width: 0 }
-.art-frame { position: relative; width: 100%; cursor: zoom-in; display: block }
-
-.art-frame span {
-  position: absolute; top: calc(100% + 19px); right: 0; font-size: 14px;
-  background: var(--paper); padding: 6px 12px; gap: 7px; border: 2px solid; border-radius: 99px;
-}
-.art-frame:is(:hover,:focus-visible) span { background: var(--yellow) }
-.art-frame span svg { width: 17px; height: 17px }
-.current h2 { margin-block: 22px 10px; padding-right: 90px }
-.collection-link { margin-top: 24px }
-.lightbox {
-  max-width: 100vw; max-height: 100dvh; width: 100vw; height: 100dvh; background: #0d1425;
-  color: white; border: 0; border-radius: 0;
-}
-.lightbox[open] { display: grid; place-content: center; justify-items: center }
-.lightbox img { width: 100vw; max-height: calc(100dvh - 68px); object-fit: contain }
-.lightbox > div { height: 68px; gap: clamp(16px, 3vw, 40px) }
-.lightbox button { padding: 9px; border-radius: 50%; background: #ffffff24 }
-.lightbox button:hover { background: #ffffff44 }
-.lightbox button:last-child { position: absolute; top: 10px; right: 12px; background: #151f36dd; border: 1px solid }
 .workbench { max-width: 1420px }
 .workbench .section-title { margin-bottom: 26px; padding-bottom: 20px; border-bottom: 2px dashed #dcd2b9 }
-.back span { display: none }
-.overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px }
-.overview.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px) }
-@media (min-width: 671px) {
-  .overview.trio img { aspect-ratio: 4/3; object-fit: contain; background: #f1eee4 }
-}
-.overview.trio h3 { padding-bottom: 6px }
-.overview.trio p { padding: 0 18px 18px; font-size: 15px }
-.overview .panel { overflow: hidden }
-.overview .panel:hover { background: #ffefac }
-.overview h3 { display: flex; justify-content: space-between; align-items: center; border-top: var(--line); padding: 12px 18px }
-.overview svg { width: 18px; height: 18px }
-.pair-options, .compare-notes { justify-content: space-between; gap: 14px; flex-wrap: wrap }
-.pair-options { margin-bottom: 15px }
 select, .code {
   background: var(--paper); border: 2px solid var(--ink); border-radius: 12px;
   padding: .61em .94em; font-weight: 750; max-width: 100%; min-width: 0;
 }
-.pair-options select:first-child { background: #c7eefc }
-.pair-options select:last-child { background: #ffdfc5 }
-.slider { position: relative; overflow: hidden; isolation: isolate }
-.slider img { width: 100%; height: auto; user-select: none; object-fit: contain; background: #f1eee4 }
-.slider img + img, .slider input { position: absolute; inset: 0; height: 100%; width: 100% }
-.slider input { cursor: col-resize; opacity: 0; margin: 0; touch-action: pan-y }
-.slider:focus-within { outline: 3px solid #1575d9; outline-offset: 3px }
-.seam {
-  position: absolute; inset-block: 0; width: 4px; background: #fff; box-shadow: 0 0 5px 1px #0009;
-  transform: translateX(-50%); display: grid; place-content: center;
-}
-.seam svg { background: var(--yellow); width: 44px; height: 44px; padding: 6px; border-radius: 50%; border: var(--line) }
-.parallel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: center }
-.parallel img { width: 100%; height: auto }
-.compare-notes { margin-top: 22px }
 .palette { display: grid; grid-template-columns: minmax(0, 1fr) clamp(284px, 26%, 350px); gap: 24px }
 .canvas-bed { display: grid; place-items: center; padding: 14px; background: #24304b; min-height: 200px }
 .canvas-bed p { color: white }
@@ -310,7 +227,6 @@ select, .code {
   .spotlight { grid-template-columns: 52% 1fr }
   .spotlight > div { padding: 24px }
   .spotlight .actions { gap: 14px }
-  .art-layout { grid-template-columns: minmax(0, 1fr) 160px }
 }
 @media (max-width: 940px) {
   .shell { width: 92% }
@@ -331,11 +247,10 @@ select, .code {
   .hello h1 { font-size: 4.8vw }
   .hello p { font-size: 15px }
   .hello p span { display: block }
-  .portals { grid-template-columns: repeat(2, 1fr); gap: 17px }
-  .portal { padding: 1% 6%; gap: 7% }
-  .illustration { width: 38% }
-  .portal h2 { font-size: clamp(19px, 2.55vw, 24px) }
-  .portal p { font-size: 15px }
+  .portals { gap: 12px }
+  .portal { padding: 3% 1%; gap: 3% }
+  .illustration { width: 40% }
+  .portal h2 { font-size: clamp(17px, 2.2vw, 20px) }
   .picks { margin-top: -28px }
   .feature > div { gap: 3px; padding-left: 9% }
   .feature small, .feature b { font-size: clamp(12px, 1.55vw, 15px) }
@@ -343,11 +258,6 @@ select, .code {
   .feature h2 { font-size: clamp(21px, 2.7vw, 26px) }
   .spotlight, .palette { grid-template-columns: 1fr }
   .spotlight > a { border-right: 0; border-bottom: var(--line) }
-  .art-layout { display: flex; flex-direction: column; gap: 20px }
-  .choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) }
-  .choices.trio { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-  .choices span { font-size: 14px }
-  .ideas { grid-template-columns: 1fr; gap: 16px }
   .swatch { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
   .sample { min-height: 66px }
   .swatch p, .swatch small { grid-column: 1 / -1 }
@@ -364,11 +274,13 @@ select, .code {
   .hello p span { display: inline }
   .byline { font-size: 13px }
   .dice { font-size: 15px; margin-top: 18px; padding: .72em 1em }
-  .portals { gap: 13px 10px }
-  .portal { padding: 4% 0 4% 1%; gap: 0; border-radius: 15px; box-shadow: 0 3px var(--ink) }
-  .illustration { width: 43% }
-  .portal h2 { font-size: clamp(14px, 4.15vw, 21px) }
-  .portal p { font-size: clamp(11px, 3vw, 15px); gap: 2px; margin-top: .32em }
+  .portals { grid-template-columns: 1fr; gap: 13px }
+  .portal { padding: 8px 5% 8px 3%; gap: 5%; border-radius: 15px; box-shadow: 0 3px var(--ink) }
+  .illustration { width: clamp(64px, 19vw, 96px) }
+  .portal > div { flex: 1; position: relative }
+  .portal h2 { font-size: clamp(18px, 5vw, 23px) }
+  .portal p { font-size: 14px; margin-top: .25em }
+  .portal p svg { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 20px; height: 20px }
   .picks { grid-template-columns: 1fr; gap: 16px; margin-top: -19px }
   .feature { border-radius: 15px; box-shadow: 0 3px var(--ink) }
   .feature small, .feature b { font-size: clamp(12px, 3.55vw, 18px) }
@@ -382,31 +294,10 @@ select, .code {
   .section-title a { padding: 6px; border-radius: 11px }
   .section-title a svg { width: 21px; height: 21px }
   .page-title { margin-bottom: 17px }
-  .action, .text-link, .tabs { font-size: 14px }
-  .page > .tabs { width: 100%; margin-bottom: 22px; font-size: clamp(12px, 3.6vw, 16px) }
-  .page > .tabs a { text-align: center; flex: 1; padding-inline: 0 }
-  .spotlight > div, .timeline { padding: 19px }
-  .timeline dl { gap: 17px 9px }
-  .timeline dt { font-size: 17px; padding: 1px 6px }
-  .page p, .timeline dd { font-size: 14px }
-  .concept .page-title .actions { gap: 12px }
-  .concept .page-title .action { padding: 9px 12px }
-  .concept .page-title h1 { font-size: 24px }
-  .concept .page-title .label { display: none }
-  .back span { display: inline }
-  .overview, .overview.trio { grid-template-columns: 1fr; gap: 16px }
-  .choices { gap: 6px }
-  .choices button { border-radius: 11px }
-  .choices span { flex-direction: column; gap: 2px; font-size: clamp(12px, 3.32vw, 15px) }
-  .choices b { font-size: 1.04em }
-  .art-frame span { padding: 3px 9px; font-size: 12px; gap: 4px }
-  .art-frame span svg { width: 13px; height: 13px }
+  .action { font-size: 14px }
+  .spotlight > div { padding: 19px }
+  .page p { font-size: 14px }
   .workbench .section-title { margin-bottom: 18px; padding-bottom: 16px }
-  .workbench .tabs button { padding: .6em .56em; gap: 4px }
-  .pair-options { gap: 8px }
-  .pair-options select { width: 48%; font-size: 14px; padding: .55em .65em }
-  .parallel { grid-template-columns: 1fr }
-  .seam svg { width: 34px; height: 34px; padding: 4px }
   .canvas-bed { min-height: 165px; padding: 8px }
   .swatch { padding: 14px; gap: 8px; grid-template-columns: 29% minmax(0, 1fr) }
   .swatch label { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; white-space: nowrap }
@@ -414,16 +305,9 @@ select, .code {
   .sample { grid-row: span 2; padding: 6px }
   .button.compact { padding: 0 10px; font-size: 13px; height: 34px }
 }
-@media (max-width: 420px) {
-  .workbench .tabs svg { display: none }
-  .workbench .tabs button { padding-inline: .72em }
-}
 @media (max-width: 365px) {
   .hello p { font-size: 12px }
-  .about span, .concept .page-title .action svg { display: none }
-  .portal h2 { font-size: 13px }
-  .portal p { font-size: 10.5px }
-  .concept .page-title h1 { font-size: 21px }
+  .about span { display: none }
   .code input { font-size: 12px }
 }
 @media (prefers-reduced-motion: reduce) {

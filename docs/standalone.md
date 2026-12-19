@@ -10,13 +10,15 @@ LuckyWebLab 提供作品入口。每件作品都要能单独启动，保留正�
 | --- | --- | --- |
 | LowTide.html | 退潮以后，含开场、八关、商店、结算和通关尾声 | [游戏组件](../src/arcade/low-tide/LowTide.tsx)与 [tide.html](../tide.html) |
 | KoiGarden.html | 水庭，独立网页水面 | [壁纸本体](../src/wallpapers/koi-garden/index.html)，设置成 Windows 桌面见[独立版说明](../windows/README.md) |
-| Compare.html | 画风对照镜，可进画册和取色 | [画册与对比](../src/studio/Arcade.tsx) |
-| Palette.html | 图片取色器，可读本地图片 | [取色](../src/studio/Palette.tsx) |
+| Compare.html | 画风对照镜，保留两轮画册与内部取色，仅供评审 | [画册与对比](../src/standalone/Compare.tsx) · [内部样例](../src/standalone/concepts.ts) |
+| Palette.html | 图片取色器，与网站共用三张成品图，可读本地图片 | [取色](../src/studio/Palette.tsx) |
 | Orbit.html · Pond.html · Beats.html | 星际喵喵、口袋锦鲤池、像素节拍机 | [已下架的六件原型](../src/labs/) |
 | Pixels.html · Light.html · Focus.html | 方格画室、彩虹制造所、番茄专注屋 | [已下架的六件原型](../src/labs/) |
 | KoiPond.html · KoiLeap.html | 互动鱼池实验、鲤跃 · 逐光 | [历史独立原型](../prototypes/README.md) |
 
 [生成脚本](../scripts/offline.mjs)复用站内实现，独立入口在 [src/standalone](../src/standalone/)。单文件不加载站点导航、统计、Service Worker 或外部 CDN。浏览器是否提供本地持久化和剪贴板权限会影响跨次保存及复制。本地分享链接只在有对应在线地址时才有意义。
+
+画风对照镜在本地开发服务中可通过 `/work.html?compare` 单独检查。它自己的 `#/lab/A`、`#/arcade/gold/E` 和 `#/tools/F` 仍可用。工作室不会链接此入口，部署包不含该页面或 A 至 G 样例。
 
 《退潮以后》也可用 `npm run offline:tide` 单独导出到 `offline/LowTide.html`。游戏自带图标、WebP 素材、画布绘制、手写字体子集与许可，以及实时合成的音乐和音效。工作室负责页头、标题和返回链接。独立入口没有路由参数或站点资源依赖。重新打包美术的方法见[定稿目录](design/README.md)。
 

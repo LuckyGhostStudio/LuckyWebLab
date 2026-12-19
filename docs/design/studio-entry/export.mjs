@@ -16,7 +16,7 @@ const proposal = {
   // Reproduce the original review after the real site has adopted B.
   load(id) {
     const path = relative(process.cwd(), id).replaceAll('\\', '/')
-    if (/^src\/studio\/((Studio|Arcade|Palette|index)\.tsx|catalog\.ts|studio\.css)$/.test(path)) {
+    if (/^src\/studio\/((Studio|Arcade|Palette|Shared|index)\.tsx|catalog\.ts|studio\.css)$/.test(path)) {
       return execFileSync('git', ['show', 'eb069e546346a72f3087bdc5f0f62561987dcc2e:' + path], { encoding: 'utf8' })
     }
   },

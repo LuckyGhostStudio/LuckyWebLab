@@ -1,0 +1,103 @@
+import { expect, test } from '@playwright/test'
+
+test.use({ baseURL: 'http://127.0.0.1:4174' })
+test.beforeEach(({ page }) => {
+  page.on('pageerror', error => { throw error })
+})
+test.afterEach(async ({ page }) => {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('第二轮总览保留三种原图比例，放大、对照与取色共用同一组稿件', async ({ page }) => {
+  await page.goto('/work.html?compare')
+  const images = page.locator('.overview img')
+  await expect(images).toHaveCount(3)
+  const sizes = await images.evaluateAll(async imgs => Promise.all(imgs.map(async el => {
+    const img = el as HTMLImageElement
+    await img.decode()
+    return [img.naturalWidth, img.naturalHeight]
+  })))
+  expect(sizes).toEqual([[1448, 1086], [1586, 992], [1536, 1024]])
+  await page.getByText('F · 鼹鼠失物所').click()
+  await page.getByRole('button', { name: '放大概念图' }).click()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('dialog')).toContainText('G · 发条金矿')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('dialog')).toContainText('E · 退潮以后')
+  await page.keyboard.press('Escape')
+  await page.getByText('对比画风').click()
+  await expect(page.locator('.parallel img')).toHaveCount(2)
+  await page.getByLabel('右侧画风').selectOption({ label: 'G · 发条金矿' })
+  await page.getByRole('button', { name: '滑动' }).click()
+  await expect(page.locator('.slider img').last()).toHaveCSS('object-fit', 'contain')
+  await page.goBack()
+  await page.getByRole('link', { name: '取色' }).click()
+  await expect(page.locator('canvas')).toHaveAttribute('width', '1448')
+})
+
+test('首轮概念图切换、放大、跨页对照与四张总览', async ({ page }) => {
+  await page.goto('/work.html?compare')
+  await page.getByText('回看首轮四稿').click()
+  await page.getByText(/看大图/).click()
+  await page.getByRole('button', { name: /现代动画/ }).click()
+  await page.getByRole('button', { name: '放大概念图' }).click()
+  const viewer = page.getByRole('dialog')
+  await viewer.getByRole('button', { name: '下一张' }).click()
+  await expect(viewer).toContainText('微缩世界')
+  await page.keyboard.press('ArrowRight')
+  await expect(viewer).toContainText('西部绘本')
+  await page.keyboard.press('Escape')
+  await page.getByText('对比画风').click()
+  const left = page.getByLabel('左侧画风')
+  const right = page.getByLabel('右侧画风')
+  await expect(left).toHaveValue('3')
+  await right.selectOption('3')
+  await expect(left).toHaveValue('0')
+  const slider = page.getByRole('slider')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveValue('51')
+  await page.getByText('并排').click()
+  await expect(page.locator('.parallel img')).toHaveCount(2)
+  await page.getByText('总览').click()
+  await expect(page.locator('.overview img')).toHaveCount(4)
+  await page.goBack()
+  await expect(page.getByRole('heading', {name:'D · 西部绘本'})).toBeVisible()
+})
+
+test('画册图片迟到也不挤动卡片，两轮均保留原图比例', async ({ page }) => {
+  for (const path of ['lab', 'lab/A']) {
+    let release!: () => void
+    const gate = new Promise<void>(resolve => { release = resolve })
+    const art = /\/art\/[A-G]\.webp$/
+    await page.route(art, async route => { await gate; await route.continue() })
+    await page.goto('/work.html?compare#/' + path, { waitUntil: 'domcontentloaded' })
+    if (path === 'lab/A') await page.getByRole('button', { name: '总览' }).click()
+    const images = page.locator('.overview img')
+    await images.first().waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const boxes = () => images.evaluateAll(nodes => nodes.map(n => [n.getBoundingClientRect().top, n.clientHeight]))
+    const before = await boxes()
+    release()
+    await images.evaluateAll(nodes => Promise.all(nodes.map(n => (n as HTMLImageElement).decode())))
+    expect(before.every(([,height]) => height > 0)).toBeTruthy()
+    expect(await boxes()).toEqual(before)
+    await page.unroute(art)
+  }
+})
+
+test('画册返回恢复选图、模式和分界线，主动打开对照镜从总览开始', async ({ page }) => {
+  await page.goto('/work.html?compare#/lab')
+  await page.getByRole('button', { name: '滑动' }).click()
+  await page.getByLabel('右侧画风').selectOption('2')
+  const slider = page.getByRole('slider')
+  await slider.press('ArrowRight')
+  await page.getByText(/看大图/).click()
+  await page.locator('.art-frame').waitFor()
+  await page.goBack()
+  await expect(slider).toHaveValue('51')
+  await expect(page.getByLabel('左侧画风')).toHaveValue('0')
+  await expect(page.getByLabel('右侧画风')).toHaveValue('2')
+  await page.getByText(/看大图/).click()
+  await page.locator('.back').click()
+  await expect(page.locator('.overview.trio')).toBeVisible()
+})

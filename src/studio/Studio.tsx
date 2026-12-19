@@ -1,25 +1,22 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { warmTitle } from '../arcade/low-tide/assets'
 import LowTide from '../arcade/low-tide/LowTide'
 import {
   ArrowLeft, ArrowRight, ArrowUp, ChevronRight, CircleHelp, Dices,
-  FlaskConical, Gamepad2, House, Images, Info, Menu, Sparkles, Toolbox, X,
+  Gamepad2, House, Images, Info, Menu, Sparkles, X,
 } from 'lucide-react'
 import Gallery from '../wallpapers/Gallery'
 import { Statistics } from '../wallpapers/Statistics'
 import { available } from '../wallpapers/analytics'
-import { areas, route, sky } from './catalog'
-import { Arcade, Compare, Concepts } from './Arcade'
+import { areas, pier, pond as pondCover, route, sky, visitorPath } from './catalog'
+import { Arcade } from './Arcade'
 import { Palette } from './Palette'
 import { usePage } from './usePage'
 import { PaperBox, Wordmark } from '../Paper'
 import island from './art/island.webp'
-import pier from './art/pier.webp'
-import pondCover from './art/pond.webp'
 import './studio.css'
 
-const links = [{ route: '', title: '首页' }, ...areas]
-const navIcons = [House, Gamepad2, Images, FlaskConical, Toolbox]
+const links = [{ route: '', title: '首页', icon: House }, ...areas]
 function Header({ section, pond }: { section: string; pond: React.RefObject<HTMLIFrameElement | null> }) {
   const about = useRef<HTMLDialogElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -55,8 +52,8 @@ function Header({ section, pond }: { section: string; pond: React.RefObject<HTML
             toggle.current?.focus()
           }
         }}>
-        {links.map((item, i) => {
-          const Icon = navIcons[i]
+        {links.map(item => {
+          const Icon = item.icon
           return <a key={item.route} href={'#/' + item.route} onClick={() => setOpen(false)}
             aria-current={section === item.route ? 'page' : undefined}><Icon />{item.title}</a>
         })}
@@ -112,8 +109,7 @@ function Home() {
     return () => { active = false; observer.disconnect() }
   }, [])
   function surprise() {
-    const paths = ['arcade/low-tide', 'wallpapers', 'lab', 'tools']
-    location.hash = '/' + paths[Math.floor(Math.random() * paths.length)]
+    location.hash = '/' + areas[Math.floor(Math.random() * areas.length)].work
   }
   return <>
     <section className="welcome">
@@ -125,8 +121,8 @@ function Home() {
         <div className="hello">
           <span className="byline"><span/>秦线线的创意网页实验室</span>
           <h1>好奇心，<em>未完待续</em></h1>
-          <p>重温童年游戏，逗逗锦鲤，<span>试试新鲜的小发明。</span></p>
-          <button className="action dice" onClick={surprise}><Dices/>随便逛逛<ArrowRight/></button>
+          <p>重温童年游戏，逗逗锦鲤，<span>从图片里挑个颜色。</span></p>
+          <button id="surprise" className="action dice" onClick={surprise}><Dices/>随便逛逛<ArrowRight/></button>
         </div>
       </div>
     </section>
@@ -155,11 +151,14 @@ function Home() {
 
 export default function Studio() {
   const pond = useRef<HTMLIFrameElement>(null)
-  const { path, visit, comparison } = usePage(route)
-  const [section, child, id] = path.split('/')
+  const { path, visit } = usePage(route)
+  const target = visitorPath(path)
+  const [section, child] = target.split('/')
+  useLayoutEffect(() => {
+    if (target !== path) history.replaceState(history.state, '', '#/' + target)
+  }, [path, target, visit])
   useEffect(() => {
     const name = section === 'arcade' && child === 'low-tide' ? '退潮以后'
-      : section === 'arcade' && child === 'gold' ? '淘金时代 · 概念设计'
       : areas.find(item => item.route === section)?.title
     document.title = name ? name + ' · LuckyWebLab' : 'LuckyWebLab · 秦线线的创意网页实验室'
   }, [section, child])
@@ -177,10 +176,9 @@ export default function Studio() {
         </div>
         break
       }
-      content = child === 'gold' ? <Concepts key={visit} initial={id}/> : <Arcade page={child}/>
+      content = <Arcade/>
       break
     case 'wallpapers': content = <Gallery frame={pond}/>; break
-    case 'lab': content = <Compare key={visit} initial={child} memory={comparison}/>; break
     case 'tools': content = <Palette key={visit} initial={child}/>; break
     default: content = <div className="missing"><CircleHelp/><h1>作品暂未开放</h1><a href="#/" className="action">回首页</a></div>
   }

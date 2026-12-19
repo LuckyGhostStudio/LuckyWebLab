@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Copy, ImageUp, Pipette } from 'lucide-react'
-import { samples } from './catalog'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Copy, ImageUp, Pipette } from 'lucide-react'
+import { samples as examples } from './catalog'
 import { SectionTitle } from './Shared'
 
 function readColor(ctx: CanvasRenderingContext2D, x: number, y: number) {
@@ -18,11 +18,16 @@ const arrows: Record<string, number[]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 }
 
-export function Palette({ initial, standalone }: { initial?: string; standalone?: boolean }) {
+type PaletteProps = {
+  initial?: string
+  standalone?: boolean
+  samples?: typeof examples
+  backLink?: (id: string) => ReactNode
+}
+
+export function Palette({ initial, standalone, samples = examples, backLink }: PaletteProps) {
   const [sample, setSample] = useState(() => samples.find(item => item.id === initial) ?? samples[0])
   const [local, setLocal] = useState<string>()
-  const inViewer = !standalone || !!initial
-  const drawing = sample.id !== 'sky' ? sample.id : undefined
   const file = useRef<HTMLInputElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [pixel, setPixel] = useState<ReturnType<typeof readColor>>()
@@ -61,7 +66,7 @@ export function Palette({ initial, standalone }: { initial?: string; standalone?
     setLocal(undefined)
     setSample(next)
     // Never put a local URL, file name or picked color in history.
-    if (inViewer) history.replaceState(history.state, '', '#/tools/' + next.id)
+    if (!standalone || backLink) history.replaceState(history.state, '', '#/tools/' + next.id)
   }
 
   function pick(x: number, y: number) {
@@ -80,9 +85,8 @@ export function Palette({ initial, standalone }: { initial?: string; standalone?
     }
   }
   return <section className="shell page workbench">
-    {!standalone && <SectionTitle index={3}/>}
-    {inViewer && drawing && <a className="text-link back" href={'#/arcade/gold/' + drawing}><ArrowLeft/>返回画册</a>}
-    {standalone && inViewer && !drawing && <a className="text-link back" href="#/lab"><ArrowLeft/>画风对照镜</a>}
+    {!standalone && <SectionTitle route="tools"/>}
+    {backLink?.(sample.id)}
     <div className="page-title">
       <h2>图片取色器</h2>
       <button className="action" onClick={() => file.current?.click()}><ImageUp/>打开图片</button>
@@ -115,7 +119,7 @@ export function Palette({ initial, standalone }: { initial?: string; standalone?
       <div className="swatch panel">
         <label>取色图片<select value={local ?? sample.id} onChange={e => choose(e.target.value)}>
           {local && <option value={source}>本地图片</option>}
-          {samples.map(item => <option key={item.id} value={item.id}>{item.id === 'sky' ? item.name : item.id + ' · ' + item.name}</option>)}
+          {samples.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
         {pixel && <>
           <div className="sample" style={{backgroundColor:pixel.hex}}><Pipette/></div>

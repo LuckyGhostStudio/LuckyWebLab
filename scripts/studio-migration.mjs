@@ -5,7 +5,7 @@ import { publicSite } from './entry.ts'
 const cards = [
   {
     page: '', title: 'LuckyWebLab · 秦线线的创意网页实验室',
-    summary: '在《退潮以后》出钩捞金，去《水庭》投喂锦鲤，试试画风对照和图片取色。',
+    summary: '在《退潮以后》出钩捞金，去《水庭》投喂锦鲤，也可以从自己的图片里取色。',
     image: 'studio.png', alt: '纸团飞过云端小岛', width: 1774, height: 887,
   },
   {

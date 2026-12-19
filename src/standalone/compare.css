@@ -1,0 +1,112 @@
+.tabs, .choices { font-family: var(--heavy); font-weight: 900; line-height: 1.32 }
+.tabs, .tabs button, .page-title h1, .art-frame span, .lightbox > div, .pair-options, .compare-notes, .text-link { display: flex; align-items: center }
+.text-link svg, .tabs svg { width: 1.22em; height: 1.22em; stroke-width: 2.45 }
+.parallel img { background: var(--paper); border: var(--line); border-radius: var(--round); box-shadow: 0 4px var(--ink) }
+.overview img, .art-frame img { width: 100%; height: auto }
+.tabs { width: fit-content; border: var(--line); border-radius: 99px; padding: 4px; background: var(--paper) }
+.tabs > * { padding: .6em 1.17em; border-radius: inherit; gap: 7px }
+.tabs > [aria-current], .tabs > [aria-pressed=true] { background: var(--yellow); box-shadow: inset 0 0 0 1.8px }
+.tabs > :hover:not([aria-pressed=true], [aria-current]) { background: #eee9ff }
+.text-link { gap: 6px; font-weight: 800; width: fit-content }
+.text-link:hover { text-decoration: underline; text-underline-offset: 4px }
+.back { margin-bottom: 20px }
+.page-title h1 { gap: .48em }
+.art-layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(175px, 15vw, 275px); gap: 2.3vw }
+.choices { grid-area: 1/2; display: flex; flex-direction: column; gap: clamp(10px, 1.12vw, 22px) }
+.choices button {
+  background: var(--paper); border: var(--line); border-radius: 15px; overflow: hidden;
+  display: flex; align-items: center; flex-direction: column; box-shadow: 0 2px;
+}
+.choices button:hover { background: #fff2b0 }
+.choices button[aria-pressed=true] { background: var(--yellow); box-shadow: 0 4px }
+.choices img { width: 100%; aspect-ratio: 2.08; object-fit: cover; border-bottom: 2px solid }
+.choices.trio img { aspect-ratio: 1.5; object-fit: contain; background: #f1eee4 }
+.choices span { padding: .48em 0; display: flex; gap: 9px; align-items: center }
+.choices b { font-weight: 1000 }
+.current { min-width: 0 }
+.art-frame { position: relative; width: 100%; cursor: zoom-in; display: block }
+
+.art-frame span {
+  position: absolute; top: calc(100% + 19px); right: 0; font-size: 14px;
+  background: var(--paper); padding: 6px 12px; gap: 7px; border: 2px solid; border-radius: 99px;
+}
+.art-frame:is(:hover,:focus-visible) span { background: var(--yellow) }
+.art-frame span svg { width: 17px; height: 17px }
+.current h2 { margin-block: 22px 10px; padding-right: 90px }
+.collection-link { margin-top: 24px }
+.lightbox {
+  max-width: 100vw; max-height: 100dvh; width: 100vw; height: 100dvh; background: #0d1425;
+  color: white; border: 0; border-radius: 0;
+}
+.lightbox[open] { display: grid; place-content: center; justify-items: center }
+.lightbox img { width: 100vw; max-height: calc(100dvh - 68px); object-fit: contain }
+.lightbox > div { height: 68px; gap: clamp(16px, 3vw, 40px) }
+.lightbox button { padding: 9px; border-radius: 50%; background: #ffffff24 }
+.lightbox button:hover { background: #ffffff44 }
+.lightbox button:last-child { position: absolute; top: 10px; right: 12px; background: #151f36dd; border: 1px solid }
+.back span { display: none }
+.overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px }
+.overview.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px) }
+@media (min-width: 671px) {
+  .overview.trio img { aspect-ratio: 4/3; object-fit: contain; background: #f1eee4 }
+}
+.overview.trio h3 { padding-bottom: 6px }
+.overview.trio p { padding: 0 18px 18px; font-size: 15px }
+.overview .panel { overflow: hidden }
+.overview .panel:hover { background: #ffefac }
+.overview h3 { display: flex; justify-content: space-between; align-items: center; border-top: var(--line); padding: 12px 18px }
+.overview svg { width: 18px; height: 18px }
+.pair-options, .compare-notes { justify-content: space-between; gap: 14px; flex-wrap: wrap }
+.pair-options { margin-bottom: 15px }
+.pair-options select:first-child { background: #c7eefc }
+.pair-options select:last-child { background: #ffdfc5 }
+.slider { position: relative; overflow: hidden; isolation: isolate }
+.slider img { width: 100%; height: auto; user-select: none; object-fit: contain; background: #f1eee4 }
+.slider img + img, .slider input { position: absolute; inset: 0; height: 100%; width: 100% }
+.slider input { cursor: col-resize; opacity: 0; margin: 0; touch-action: pan-y }
+.slider:focus-within { outline: 3px solid #1575d9; outline-offset: 3px }
+.seam {
+  position: absolute; inset-block: 0; width: 4px; background: #fff; box-shadow: 0 0 5px 1px #0009;
+  transform: translateX(-50%); display: grid; place-content: center;
+}
+.seam svg { background: var(--yellow); width: 44px; height: 44px; padding: 6px; border-radius: 50%; border: var(--line) }
+.parallel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: center }
+.parallel img { width: 100%; height: auto }
+.compare-notes { margin-top: 22px }
+@media (max-width: 1100px) {
+  .art-layout { grid-template-columns: minmax(0, 1fr) 160px }
+}
+@media (max-width: 940px) {
+  .art-layout { display: flex; flex-direction: column; gap: 20px }
+  .choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .choices.trio { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .choices span { font-size: 14px }
+}
+@media (max-width: 670px) {
+  .text-link, .tabs { font-size: 14px }
+  .concept .page-title .actions { gap: 12px }
+  .concept .page-title .action { padding: 9px 12px }
+  .concept .page-title h1 { font-size: 24px }
+  .concept .page-title .label { display: none }
+  .back span { display: inline }
+  .overview, .overview.trio { grid-template-columns: 1fr; gap: 16px }
+  .choices { gap: 6px }
+  .choices button { border-radius: 11px }
+  .choices span { flex-direction: column; gap: 2px; font-size: clamp(12px, 3.32vw, 15px) }
+  .choices b { font-size: 1.04em }
+  .art-frame span { padding: 3px 9px; font-size: 12px; gap: 4px }
+  .art-frame span svg { width: 13px; height: 13px }
+  .workbench .tabs button { padding: .6em .56em; gap: 4px }
+  .pair-options { gap: 8px }
+  .pair-options select { width: 48%; font-size: 14px; padding: .55em .65em }
+  .parallel { grid-template-columns: 1fr }
+  .seam svg { width: 34px; height: 34px; padding: 4px }
+}
+@media (max-width: 420px) {
+  .workbench .tabs svg { display: none }
+  .workbench .tabs button { padding-inline: .72em }
+}
+@media (max-width: 365px) {
+  .concept .page-title .action svg { display: none }
+  .concept .page-title h1 { font-size: 21px }
+}

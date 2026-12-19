@@ -105,7 +105,7 @@ async function retry() {
 try {
   if (!early && !demand) {
     await retry()
-    for (const layout of installed ? ['B'] : ['O','B']) {
+    if (!installed) for (const layout of ['O','B']) {
       for (const path of ['lab','lab/A']) await album(layout, path)
     }
   }
