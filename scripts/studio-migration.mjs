@@ -6,7 +6,7 @@ const cards = [
   {
     page: '', title: 'LuckyWebLab · 秦线线的创意网页实验室',
     summary: '在《退潮以后》出钩捞金，去《水庭》投喂锦鲤，也可以从自己的图片里取色。',
-    image: 'studio.png', alt: '纸团飞过云端小岛', width: 1774, height: 887,
+    image: 'studio.png', alt: '纸团和纸飞机乘风飞过白云', width: 1800, height: 920,
   },
   {
     page: 'koi.html', target: './?utm_source=share#/wallpapers', title: '水庭 · LuckyWebLab',
@@ -61,7 +61,7 @@ export async function prepareMigration(dir, release) {
 <body><p><a href="${card.target}">打开${card.title}</a></p>
 <script>location.replace(${JSON.stringify(card.target)})</script></body></html>`)
   }
-  await copyFile('brand/masters/sky-p6.png', dir + '/studio.png')
+  await copyFile('brand/masters/sky-wind.png', dir + '/studio.png')
   await copyFile('docs/design/low-tide/01-title.png', dir + '/low-tide.png')
   await copyFile('public/koi-garden.jpg', dir + '/koi-garden.jpg')
   await writeFile(dir + '/.nojekyll', '')

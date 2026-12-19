@@ -32,7 +32,7 @@ const checks = {
     await expect(p.getByRole('heading', { name: '画风对照镜' })).toBeVisible()
   },
   async Palette(p) {
-    await expect(p.locator('option')).toHaveText(['云端小岛', '退潮以后', '水庭'])
+    await expect(p.locator('option')).toHaveText(['纸团与风', '退潮以后', '水庭'])
     const address = p.url()
     await p.getByRole('combobox').selectOption('pond')
     await expect(p.locator('canvas')).toHaveAttribute('width', '840')

@@ -26,7 +26,7 @@ async function checkOutput() {
   assert.doesNotMatch(pageSource, /noindex|<script[^>]* src=|<link rel="stylesheet"/)
   assert.doesNotMatch(worker, /\.exe|\.zip|umami/)
   assert.doesNotMatch(worker, /assets\/[A-G]-/)
-  for (const asset of ['pier','catch','island','icons','pond','heading']) {
+  for (const asset of ['pier','catch','breeze','wind','sections','sky-wind','pond','heading']) {
     assert.ok(worker.includes('assets/' + asset + '-'), asset + ' missing from offline install')
   }
   const privateHtml = await readFile('dist-studio/index.html', 'utf8')
@@ -38,6 +38,12 @@ async function checkOutput() {
     const tag = key => html.match(new RegExp('(?:property|name)="' + key + '" content="([^"]+)"'))?.[1]
     assert.ok(tag('og:title').includes(name))
     assert.equal(tag('og:url'), publicSite() + file)
+    if (!file) {
+      assert.equal(tag('og:image:alt'), '纸团和纸飞机乘风飞过白云')
+      const png = await readFile(studio + '/studio.png')
+      assert.equal(Number(tag('og:image:width')), png.readUInt32BE(16))
+      assert.equal(Number(tag('og:image:height')), png.readUInt32BE(20))
+    }
     assert.equal(tag('twitter:image'), tag('og:image'))
     assert.ok(tag('og:image').startsWith(publicSite()))
     assert.ok((await readFile(studio + '/' + tag('og:image').slice(publicSite().length))).length > 10000)

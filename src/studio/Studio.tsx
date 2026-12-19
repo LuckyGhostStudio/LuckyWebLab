@@ -8,12 +8,13 @@ import {
 import Gallery from '../wallpapers/Gallery'
 import { Statistics } from '../wallpapers/Statistics'
 import { available } from '../wallpapers/analytics'
-import { areas, pier, pond as pondCover, route, sky, visitorPath } from './catalog'
+import { areas, pier, pond as pondCover, route, visitorPath } from './catalog'
 import { Arcade } from './Arcade'
 import { Palette } from './Palette'
 import { usePage } from './usePage'
 import { PaperBox, Wordmark } from '../Paper'
-import island from './art/island.webp'
+import wind from '../../brand/web/wind.webp'
+import breeze from '../../brand/web/breeze.webp'
 import './studio.css'
 
 const links = [{ route: '', title: '首页', icon: House }, ...areas]
@@ -114,8 +115,8 @@ function Home() {
   return <>
     <section className="welcome">
       <picture>
-        <source media="(max-width:670px)" srcSet={island}/>
-        <img className="sky" ref={skyImage} src={sky} alt="" fetchPriority="high"/>
+        <source media="(max-width:670px)" srcSet={breeze}/>
+        <img className="sky" ref={skyImage} src={wind} alt="" fetchPriority="high"/>
       </picture>
       <div className="shell">
         <div className="hello">

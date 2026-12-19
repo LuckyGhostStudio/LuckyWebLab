@@ -24,7 +24,7 @@ test('工作室的纸团标志在页头、页脚和关于页保持一致', async
     expect(svg).toContain('<title>LuckyWebLab</title>')
     expect(svg).toMatch(/id=["']paper["']/)
   }
-  await expect(page.locator('.sky')).toHaveAttribute('src', /brand\/web\/sky-p6\.webp/)
+  await expect(page.locator('.sky')).toHaveAttribute('src', /brand\/web\/wind\.webp/)
   await page.getByRole('button', { name: '关于' }).click()
   const paper = page.getByRole('img', { name: '纸团' })
   await expect(paper).toBeVisible()
@@ -34,7 +34,7 @@ test('工作室的纸团标志在页头、页脚和关于页保持一致', async
   await expect(page.locator('.paper-box')).toHaveAttribute('data-hiding', 'false')
   await page.keyboard.press('Escape')
   await page.locator('.portal.tools').click()
-  await expect(page.locator('canvas')).toHaveAttribute('width', '1774')
+  await expect(page.locator('canvas')).toHaveAttribute('width', '1800')
   await logos.last().click()
   await expect(page.locator('.welcome')).toBeVisible()
 })
@@ -98,7 +98,7 @@ test('工具箱支持从成品示例、用户本地图片取色，坏文件可�
   await expect(hex).not.toHaveValue(center)
   await canvas.press('ArrowRight')
   await select.selectOption('sky')
-  await expect(canvas).toHaveAttribute('width', '1774')
+  await expect(canvas).toHaveAttribute('width', '1800')
 })
 
 test('外层预览设为深色后，首页和三个栏目仍自带不透明纸面', async ({ page }) => {
@@ -122,7 +122,7 @@ test('首页主打卡直达作品，分区卡进入游戏厅，游戏卡不会�
   for (const card of [game, pond]) await expect(card).toBeInViewport({ ratio: .99 })
   await expect(game.locator('img')).toHaveAttribute('src', /pier\.webp/)
   expect(await page.locator('.sky').evaluate((img: HTMLImageElement) => img.currentSrc))
-    .toMatch(isMobile ? /island\.webp/ : /sky-p6\.webp/)
+    .toMatch(isMobile ? /breeze\.webp/ : /wind\.webp/)
   await game.click()
   await expect(page).toHaveURL(/#\/arcade\/low-tide$/)
   await expect(page.getByRole('button', { name: '开始游戏' })).toBeVisible()
@@ -146,22 +146,48 @@ test('首页主图到齐才自动预取游戏，主动聚焦可优先加载', as
     requests++
     await route.continue()
   })
-  await page.route(isMobile ? '**/island.webp' : '**/sky-p6.webp', async route => {
+  await page.route(isMobile ? '**/breeze.webp' : '**/wind.webp', async route => {
     await gate
     await route.continue()
   })
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await page.locator('.feature.arcade').waitFor()
   await page.evaluate(() => Promise.all(Array.from(document.querySelectorAll<HTMLImageElement>('.feature img'), i => i.decode())))
+  await page.evaluate(async () => { await document.fonts.ready })
+  const layout = () => page.locator('.hello h1, #surprise, .feature, .portal')
+    .evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()))
+  const before = await layout()
   expect(requests).toBe(0)
   if (isMobile) release()
   else await page.locator('.feature.arcade').focus()
   await expect.poll(() => requests).toBe(1)
   release()
   await page.waitForLoadState('load')
+  await page.locator('.sky').evaluate((img: HTMLImageElement) => img.decode())
+  expect(await layout()).toEqual(before)
   await page.locator('.feature.arcade').click()
   await expect(page.locator('.tide-start')).toBeVisible()
   expect(requests).toBe(1)
+})
+
+test('首图缺失不阻塞标题预取，游戏图片失败后可原地重试并用页头返回', async ({ page, isMobile }) => {
+  await page.route(isMobile ? '**/breeze.webp' : '**/wind.webp', route => route.abort(), { times: 1 })
+  let fail = true
+  await page.route('**/art/title.webp', route => fail ? route.abort() : route.continue())
+  const prefetch = page.waitForRequest('**/art/title.webp')
+  await page.goto('/')
+  await prefetch
+  expect(await page.locator('.sky').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(0)
+  const activate = (selector: string) => isMobile ? page.locator(selector).tap() : page.locator(selector).click()
+  await activate('.feature.arcade')
+  const retry = page.getByRole('button', { name: '加载失败，点此重试' })
+  await expect(retry).toBeVisible()
+  await expect(page.locator('header .brand')).toBeInViewport()
+  fail = false
+  await retry.click()
+  await expect(page.getByRole('button', { name: '开始游戏' })).toBeVisible()
+  await activate('header .brand')
+  await page.locator('.sky').evaluate((img: HTMLImageElement) => img.decode())
 })
 
 test('窄屏用 Tab 进入导航，反向和 Esc 返回开关，选中栏目关闭菜单', async ({ page }) => {
@@ -290,8 +316,12 @@ test('旧画册、研究和实验书签替换为有效页面，刷新与前进�
 test('取色器只列出成品示例，能复制 HEX 和 RGB，剪贴板受限时选中文本', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/#/tools')
-  await expect(page.locator('option')).toHaveText(['云端小岛', '退潮以后', '水庭'])
-  await expect(page.locator('canvas')).toHaveAttribute('width', '1774')
+  await expect(page.locator('option')).toHaveText(['纸团与风', '退潮以后', '水庭'])
+  await expect(page.locator('canvas')).toHaveAttribute('width', '1800')
+  const sky = await page.locator('canvas').evaluate((canvas: HTMLCanvasElement) =>
+    [...canvas.getContext('2d')!.getImageData(0, 0, 1, 1).data])
+  expect(sky[3]).toBe(255)
+  expect(sky[2]).toBeGreaterThan(sky[0])
   for (const type of ['HEX', 'RGB']) {
     const value = await page.getByLabel(type, { exact: true }).inputValue()
     await page.getByRole('button', { name: '复制 ' + type }).click()

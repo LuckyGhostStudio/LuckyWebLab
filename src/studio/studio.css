@@ -82,11 +82,11 @@ main { flex: 1 }
 .action:active, .button:active { transform: translateY(2px); box-shadow: 0 1px var(--ink) }
 .welcome {
   position: relative; isolation: isolate; overflow: hidden; border-bottom: var(--line);
-  background: linear-gradient(110deg,#b6efff 0%,#9be7ff 38%,#85ddfa 70%);
+  background: linear-gradient(168deg, #b7e4f7, #cdeffb 78%, #e0f4fa);
 }
 .sky {
-  position: absolute; z-index: -1; right: 0; width: 73%; height: 100%; object-fit: cover; object-position: 50% 43%;
-  mask-image: linear-gradient(to right, transparent, black 27%);
+  position: absolute; z-index: -1; inset: 0 max(0px, 50% - 900px) 0 auto;
+  width: min(60%, 1080px); height: 100%; object-fit: contain; pointer-events: none;
 }
 .hello {
   min-height: clamp(365px, 32vw, 595px); padding-block: 24px clamp(62px, 5vw, 100px);
@@ -113,7 +113,7 @@ main { flex: 1 }
 .portal { background: var(--tint); gap: 5%; padding: 2.5% 4% }
 .illustration {
   display: block; width: 36%; aspect-ratio: 1; flex-shrink: 0;
-  background: url('./art/icons.webp') 0 0/200% 200% no-repeat;
+  background: url('../../brand/web/sections.webp') 0 0/200% 200% no-repeat;
   transition: transform .22s;
 }
 .wallpapers .illustration { background-position: 100% 0 }
@@ -218,9 +218,6 @@ select, .code {
 .code svg { width: 18px; height: 18px }
 .missing { display: grid; gap: 18px; place-items: center; padding: 12vw 0 }
 
-@media (min-width: 1920px) {
-  .sky { width: calc(50% + 450px) }
-}
 @media (max-width: 1100px) {
   .bar nav svg { display: none }
   .bar nav { gap: 2vw }
@@ -243,6 +240,7 @@ select, .code {
   .bar nav a { padding: 13px 16px; gap: 12px; border-radius: 10px }
   .bar nav a::after { display: none }
   .bar nav [aria-current] { background: var(--yellow) }
+  .sky { width: 56% }
   .hello { min-height: 320px }
   .hello h1 { font-size: 4.8vw }
   .hello p { font-size: 15px }
@@ -266,8 +264,7 @@ select, .code {
   .bar { height: 60px }
   .brand { font-size: 21px }
   .about { font-size: 15px }
-  .welcome { background: linear-gradient(#acebff,#70e0ff) }
-  .sky { width: 100%; height: auto; bottom: 0; mask-image: linear-gradient(transparent,black 18%) }
+  .sky { width: 100%; object-position: center bottom }
   .hello { min-height: 0; padding-block: 28px 46vw }
   .hello h1 { font-size: clamp(32px, 8.8vw, 50px); margin-block: .17em .28em }
   .hello p { font-size: clamp(13px, 3.6vw, 17px) }

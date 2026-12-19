@@ -49,7 +49,7 @@ async function cold(layout) {
     const kib = [...resources, ...performance.getEntriesByType('navigation')].reduce((a,r) => a+r.encodedBodySize,0) / 1024
     const end = part => Math.round(resources.find(x => x.name.includes('/assets/' + part + '-'))?.responseEnd || 0)
     return { kib:Math.round(kib), fcp:Math.round(performance.getEntriesByName('first-contentful-paint')[0].startTime),
-      lcp:window.paint, sky:end('island') || end('sky'), icons:end('icons') || end('areas'),
+      lcp:window.paint, sky:end('breeze') || end('island') || end('sky'), icons:end('sections') || end('icons') || end('areas'),
       cover:end('pier') || end('E'), title:end('title') }
   })
   await p.evaluate(() => {

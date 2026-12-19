@@ -5,7 +5,7 @@ import { mkdir, readdir, readFile } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 
 const dir = 'dist-studio/'
-const proofs = 'docs/reviews/studio-cleanup/'
+const proofs = 'docs/reviews/studio-wind/'
 const save = process.argv.includes('--proof')
 const origin = 'https://studio.test/'
 const assets = await readdir(dir + 'assets')
@@ -47,8 +47,25 @@ try {
     await expect(page.locator('.portal')).toHaveCount(3)
     await expect(page).toHaveURL(origin + '#/')
     await inspect('home')
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('DOM.enable')
+    await cdp.send('CSS.enable')
+    const { root } = await cdp.send('DOM.getDocument')
+    for (const selector of ['.hello h1', '#surprise', '.feature h2', '.portal h2']) {
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector })
+      assert.ok(nodeIds.length, selector)
+      for (const nodeId of nodeIds) {
+        const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
+        assert.ok(fonts.length && fonts.every(font => font.isCustomFont), selector + JSON.stringify(fonts))
+      }
+    }
+    await cdp.detach()
+    const homeAssets = [...requests]
+    assert.equal(homeAssets.some(path => /^assets\/(sky-wind|island|sky-p6|icons)-/.test(path)), false)
+    assert.equal(homeAssets.filter(path => /^assets\/(wind|breeze)-/.test(path)).length, 1)
+    assert.equal(await page.locator('.sky').evaluate(img => img.naturalWidth), width === 375 ? 900 : 1800)
     if (width === 1440) {
-      for (const w of [320, 360, 390, 670, 671, 768, 940, 941, 1024, 1440]) {
+      for (const w of [320, 360, 375, 390, 670, 671, 768, 940, 941, 1024, 1920, 1440]) {
         await page.setViewportSize({ width: w, height: 900 })
         const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
           [...document.querySelectorAll('.portal h2, .portal p')].every(el =>
@@ -68,14 +85,16 @@ try {
     await inspect('arcade')
     await page.goto(origin + '#/tools/G')
     await expect(page.getByRole('combobox')).toHaveValue('sky')
+    await expect(page.locator('option:checked')).toHaveText('纸团与风')
+    await expect(page.locator('canvas')).toHaveAttribute('width', '1800')
+    await inspect('tools')
     await page.getByRole('combobox').selectOption('pond')
     await expect(page.locator('canvas')).toHaveAttribute('width', '840')
-    await inspect('tools')
     await page.goto(origin + '?utm_source=x')
     await expect(page.frameLocator('iframe').locator('canvas').first()).toBeVisible()
     await page.getByRole('button', { name: '月夜' }).click()
     await expect(page.getByRole('button', { name: '月夜' })).toHaveAttribute('aria-pressed', 'true')
-    for (const prefix of ['pier', 'pond', 'catch', 'icons', width === 375 ? 'island' : 'sky-p6']) {
+    for (const prefix of ['pier', 'pond', 'catch', 'sections', 'sky-wind', width === 375 ? 'breeze' : 'wind']) {
       assert.ok([...requests].some(path => path.startsWith('assets/' + prefix + '-')), prefix)
     }
     assert.deepEqual([...requests].filter(path => /^assets\/[A-G]-|\.(zip|exe)$/.test(path)), [])

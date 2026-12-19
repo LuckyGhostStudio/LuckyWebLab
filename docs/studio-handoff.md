@@ -7,19 +7,19 @@
 你负责整个工作室网站的内容、设计与开发。《退潮以后》由另一个会话维护。网站可以调整作品入口和展示方式，保留作品自己的画风和独立运行能力。遇到游戏框内问题，记录版本、设备、步骤和截图交给游戏会话。
 
 1. 在 `LuckyGhostStudio/LuckyWebLab` 检查 `git status -sb`，执行 `git fetch origin studio-paper`，比较本地与 `FETCH_HEAD`。在 `studio-paper` 上接续远端最新工作，保留本地改动。下文的提交号用于对照，勿回退到该版本。
-2. 读 [AGENTS.md](../AGENTS.md)、[HANDOFF.md](../HANDOFF.md) 和本页。先看[当前桌面及手机页面](reviews/studio-cleanup/README.md)、[清理前桌面首页](design/studio-entry/B.jpg)、[手机入口对照](design/studio-entry/routes.jpg)、[纸团 P6 母版](../brand/masters/paper-p6.png)、[现有云岛](../brand/masters/sky-p6.png)、[手机插画](../src/studio/art/island.webp)和[四张分区图](../src/studio/art/icons.webp)。结合当前页面实测，旧图仅供定位。
-3. **第一阶段已完成，第二阶段的[三套视觉小样与网页对照](design/studio-scenes/README.md)待秦线线选稿。** 私有站第 8 版对应开发分支 `983babf`。确认插画和图标方向后再进入第三阶段精修。网站入口为 `/studio.html`，游戏独立入口为 `/tide.html`。
+2. 读 [AGENTS.md](../AGENTS.md)、[HANDOFF.md](../HANDOFF.md) 和本页。先看[当前桌面及手机页面](reviews/studio-wind/README.md)、[清理前桌面首页](design/studio-entry/B.jpg)、[手机入口对照](design/studio-entry/routes.jpg)、[纸团 P6 母版](../brand/masters/paper-p6.png)、[纸团与风](../brand/masters/sky-wind.png)、[手机插画](../brand/web/breeze.webp)和[四张分区图](../brand/web/sections.webp)。结合当前页面实测，旧图仅供定位。
+3. **秦线线已选 A 纸团与风和 A 套图标。** 已完成[精修、接入与实测](reviews/studio-wind/README.md)，下一步为第五阶段全站体验复核。网站入口为 `/studio.html`，游戏独立入口为 `/tide.html`。
 
 ### 继承哪些决定
 
 - **已选定**　保留 [B 双主打布局](design/studio-entry/README.md)、纸团 P6、首页标题「好奇心，未完待续」和两件主打作品。首页游戏卡用开场插画，点击直达标题页。点击「童年游戏厅」进入实机封面与玩法介绍。浏览器后退回实际来路。《水庭》保留原分享链接和下载路径。
 - **第 7 版反馈**　当时访客能进入内部选稿、对比和构想页，第一阶段已处理。首页锦鲤、风车等插画及四枚分区图标与纸团和网页不协调。复审插画，不重选首页布局和游戏原画。
-- **待选**　首页新场景、图标造型和配色。第二阶段的方向均为建议。新插画的 A/B/C 与上轮首页布局 A/B/C、游戏结尾 A/B/C 分开编号和存档。
+- **本轮选定**　首页使用 A 插画和 A 套图标，B、C 两套留作对照。新插画的 A/B/C 与上轮首页布局 A/B/C、游戏结尾 A/B/C 分开编号和存档。
 - **创意储备**　双图上传对比工具、未来独立实验、课间游戏、版本收藏和纸团小世界彩蛋均未排期。不要为填满栏目临时增做作品。
 
 ## 第一阶段 把选稿与访客内容分开
 
-已从 `760ed8a` 接手。保留三项可体验的内容，桌面三列，手机三行。随机入口只抽具体作品。游戏厅仅保留实机图、介绍与试玩，游戏本体未动。旧画册、课间和考证链接进游戏厅，旧实验室链接回首页，旧取色样例转到云岛。取色器另有两件主打作品的封面。未完成栏目暂时收起，四区规划保留。
+已从 `760ed8a` 接手。保留三项可体验的内容，桌面三列，手机三行。随机入口只抽具体作品。游戏厅仅保留实机图、介绍与试玩，游戏本体未动。旧画册、课间和考证链接进游戏厅，旧实验室链接回首页，旧取色样例转到 `#/tools/sky`，第一阶段对应云岛，第四阶段起对应纸团与风。取色器另有两件主打作品的封面。未完成栏目暂时收起，四区规划保留。
 
 [实际页面、复测与历史源码索引](reviews/studio-cleanup/README.md) · [当前路由](studio.md#栏目和路由) · [独立画册和取色](standalone.md)
 
@@ -27,7 +27,7 @@
 
 ## 第二阶段 先看三套首屏和分区小样
 
-**已出稿，尚未定稿。** 先看[三张场景与十二枚图标](design/studio-scenes/art.jpg)，再对照[手机](design/studio-scenes/phone.jpg)、[桌面](design/studio-scenes/desktop.jpg)和[图标实寸](design/studio-scenes/icons.jpg)。推荐 A 纸团与风配 A 图标，允许分开选。三稿都用原 P6 和双主打布局，未改站内页面。见[来源、独立选稿页和复测步骤](design/studio-scenes/README.md)。已用 Chromium 验过 12 种宽度的布局，375 和 1440 的点击路径通过。真机触控与新图加载性能仍待验证。
+**选稿记录。** 先看[三张场景与十二枚图标](design/studio-scenes/art.jpg)，再对照[手机](design/studio-scenes/phone.jpg)、[桌面](design/studio-scenes/desktop.jpg)和[图标实寸](design/studio-scenes/icons.jpg)。已选 A 纸团与风配 A 图标。三稿都用原 P6 和双主打布局。见[来源、独立选稿页和复测步骤](design/studio-scenes/README.md)。已用 Chromium 验过 12 种宽度的布局，375 和 1440 的点击路径通过。新图性能记录见下方第四阶段。
 
 纸团的毛边、米白纸纹、不对称眼神和两针红线是主要识别点。现有天空的高饱和渐变、锦鲤高光、风车体积光与细密浮岛挤在右侧，在手机上尤其抢眼。四枚图标也有较重的高光、材质和闪星。复审时同时看笔触、信息量、画面焦点与纸团在做什么。单独调淡蓝色解决不了这些问题。
 
@@ -41,7 +41,11 @@
 
 用相同标题、按钮、封面和布局，分别提供 **1440 桌面与 375 手机** 的真实页面对照，附现版基线。页面按现有三个栏目排版，四枚全套图标另排作评审。先看画稿，再看页面裁切和点击路径。给出推荐与取舍，等秦线线选方向后再精修。独立评审材料不进入工作室导航或部署包。
 
-## 确认方向后
+## 第三、四阶段已完成
+
+[图标、色板和手机规范](../brand/README.md#首页插画与分区图标) · [网页、取色示例和慢网结果](reviews/studio-wind/README.md)。原始 P6、云岛、历史图标和三套候选均保留。首页按宽度加载透明图，取色与分享图使用实底。慢网立即点击游戏入口仍需约 2.5 秒，留意真机上的等待体验。
+
+## 后续复核与阶段范围
 
 3. **精修与规范**　保留原稿和派生方法，在 [品牌目录](../brand/README.md) 记录线条、颜色、纸纹、阴影、最小尺寸与手机裁切。工作室插画遵循同一套画法，各作品保留自己的风格。勿覆盖 P6 母版和旧评审图。
 4. **接入与验证**　同步核对桌面图、手机图、[分区样式](../src/studio/studio.css)、取色示例、[分享图生成](../scripts/studio-migration.mjs)和依赖图片解码的标题预取。沿用[上轮慢网条件](design/studio-entry/README.md#选稿时的冷启动与点击)，比较首次打开、立即点击、停留后点击、加载失败、重试和布局跳动。检查字体、触控与游戏框外导航。

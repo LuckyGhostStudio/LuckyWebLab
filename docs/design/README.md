@@ -1,10 +1,12 @@
 # 设计原稿索引
 
-## 工作室首页 · 插画与分区图标待评审
+## 工作室首页 · 已选 A 纸团与风和 A 套图标
+
+[接入效果与实测](../reviews/studio-wind/README.md) · [品牌规范](../../brand/README.md#首页插画与分区图标)
 
 [三套场景与十二枚图标](studio-scenes/art.jpg) · [现版与候选的手机页面](studio-scenes/phone.jpg) · [桌面页面](studio-scenes/desktop.jpg) · [图标实寸](studio-scenes/icons.jpg) · [独立选稿、原件和验证记录](studio-scenes/README.md)
 
-本轮只选纸团所在的场景和分区图标。三稿都使用下方已确认的 B 双主打布局。
+本轮 A 指插画和图标。已确认的 B 双主打布局不变。
 
 ## 工作室首页 · 已选 B 双主打，首页插画与游戏厅实机封面
 

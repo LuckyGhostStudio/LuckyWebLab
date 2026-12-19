@@ -1,5 +1,5 @@
 import { Gamepad2, Images, Toolbox } from 'lucide-react'
-import sky from '../../brand/web/sky-p6.webp'
+import sky from '../../brand/web/sky-wind.webp'
 import pier from './art/pier.webp'
 import pond from './art/pond.webp'
 
@@ -12,7 +12,7 @@ export const areas = [
 ] as const
 
 export const samples = [
-  { id: 'sky', name: '云端小岛', image: sky },
+  { id: 'sky', name: '纸团与风', image: sky },
   { id: 'low-tide', name: '退潮以后', image: pier },
   { id: 'pond', name: '水庭', image: pond },
 ]
