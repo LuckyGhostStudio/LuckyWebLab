@@ -125,21 +125,8 @@ export const stages: Stage[] = [
   },
 ]
 
-export type Bag = Readonly<{ weight: .5 | 1 | 1.5; reward: 40 | 80 | 175 | 'powder' }>
-
-export function rollBag(random = Math.random): Bag {
-  const mass = random(), prize = random()
-  return {
-    weight: mass < .25 ? .5 : mass < .75 ? 1 : 1.5,
-    reward: prize < .3 ? 40 : prize < .7 ? 80 : prize < .9 ? 175 : 'powder',
-  }
-}
-
-// One bag on each of the five later shores. Keep the draws outside the
-// loadout so retrying or changing a purchase cannot reroll a prize.
-export function rollTrip(random = Math.random) {
-  return stages.map(s => s.pieces.some(([kind]) => kind === 'bag') ? rollBag(random) : undefined)
-}
+// The hook feels the weight first. A discarded bag never rolls a prize.
+type Bag = { weight?: .5 | 1 | 1.5; reward?: 40 | 80 | 175 | 'powder' }
 
 export function shopAfter(index: number, cash: number, powder: number): Offer {
   const next = stages[index + 1]
@@ -206,7 +193,7 @@ export class Round {
   private fraction = 0
 
   constructor(readonly index: number, private cue: (sound: Cue, detail?: number) => void = () => {},
-    readonly loadout: Loadout = { cash: 0, powder: 0 }, bag?: Bag) {
+    readonly loadout: Loadout = { cash: 0, powder: 0 }, private draw: () => number = () => Math.random()) {
     this.stage = stages[index]
     this.score = loadout.cash
     this.powder = loadout.powder
@@ -216,11 +203,7 @@ export class Round {
       if (rock && loadout.ore) points += 95
       if (kind === 'gem' && loadout.glass) points += 135
       if (loadout.gear) speed *= 1.4
-      if (kind === 'bag') {
-        const contents = bag ?? rollBag()
-        return { x, y, kind, rock, radius, bag: contents, speed: speed / contents.weight,
-          points: contents.reward === 'powder' ? 0 : contents.reward }
-      }
+      if (kind === 'bag') return { x, y, kind, rock, radius, bag: {}, speed, points }
       return { x, y, kind, rock, points, speed, radius }
     })
   }
@@ -296,10 +279,15 @@ export class Round {
   private collect(piece: Piece) {
     const met = this.qualified
     this.landed++
-    if (piece.bag?.reward === 'powder') {
-      this.powder++
-      this.cue('supply')
-      return
+    if (piece.bag) {
+      const prize = this.draw()
+      piece.bag.reward = prize < .3 ? 40 : prize < .7 ? 80 : prize < .9 ? 175 : 'powder'
+      if (piece.bag.reward === 'powder') {
+        this.powder++
+        this.cue('supply')
+        return
+      }
+      piece.points = piece.bag.reward
     }
     this.score += piece.points
     if (piece.bag) this.cue('coins')
@@ -332,6 +320,11 @@ export class Round {
         if (this.length === this.destination) {
           this.held = this.next
           if (this.held) this.pieces.splice(this.pieces.indexOf(this.held), 1)
+          if (this.held?.bag) {
+            const mass = this.draw()
+            this.held.bag.weight = mass < .25 ? .5 : mass < .75 ? 1 : 1.5
+            this.held.speed /= this.held.bag.weight
+          }
           this.enter('grip')
           const kind = this.held?.kind
           this.cue(!this.held ? 'miss' : this.held.rock ? 'thud' :

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { Round, stages, shopAfter, rollTrip } from './game'
+import { Round, stages, shopAfter } from './game'
 import { Shop, type Stop } from './Shop'
 import { Title, Ticket, Ending, Help, Loading, Arrival, Mixer } from './Screens'
 import { Digits } from './Digits'
@@ -33,7 +33,6 @@ export default function LowTide() {
   const returnToSettings = useRef(false)
   const [initial] = useState(() => new Round(0, (cue, detail) => audio.play(cue, detail)))
   const round = useRef(initial)
-  const bags = useRef<ReturnType<typeof rollTrip>>([])
   const [state, setState] = useState(() => snapshot(initial))
   const [menu, setMenu] = useState<'title' | 'help' | null>('title')
   const [stop, setStop] = useState<Stop | null>(null)
@@ -73,11 +72,8 @@ export default function LowTide() {
     setArrival(a => ({ show: true, brief, id: a.id + 1 }))
     setMenu(null)
     setStop(null)
-    if (index === 0) {
-      previous.current = null
-      if (!brief) bags.current = rollTrip()
-    }
-    round.current = new Round(index, (cue, detail) => audio.play(cue, detail), loadout, bags.current[index])
+    if (index === 0) previous.current = null
+    round.current = new Round(index, (cue, detail) => audio.play(cue, detail), loadout)
     lastFrame.current = null
     sync()
   }

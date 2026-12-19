@@ -1,7 +1,7 @@
 // Run with Node 24: node --experimental-transform-types scripts/tide-timing.mjs
 // A repeatable sensitivity check, not an estimate of human completion rates.
 // Compare two target schedules on identical casts on the current layouts.
-import { castPath, pivot, rest, rollBag, Round, shopAfter, stages } from '../src/arcade/low-tide/game.ts'
+import { castPath, pivot, rest, Round, shopAfter, stages } from '../src/arcade/low-tide/game.ts'
 import { checkout } from '../src/arcade/low-tide/supplies.ts'
 
 const old = [800, 1900, 3310, 4590, 6020, 7480, 9030, 10680]
@@ -59,7 +59,9 @@ function replay(items, sigma, seed) {
   for (const [i, stage] of stages.entries()) {
     const shop = i && shopAfter(i - 1, cash, powder)
     const start = shop ? checkout(shop, items.filter(k => shop.items.includes(k))) : { cash, powder }
-    const r = new Round(i, undefined, start, rollBag(bags))
+    // Preserve the two seeded inputs per stage used by the V7 comparison.
+    const values = [bags(), bags()]
+    const r = new Round(i, undefined, start, () => values.shift())
     if (i === stages.length - 1) ready = r.qualified
     const reaction = .22 + random() * .22
     while (!r.done) {

@@ -6,7 +6,7 @@ import { routes } from '../tests/tide-routes.ts'
 import { checkout } from '../src/arcade/low-tide/supplies.ts'
 
 // Keep the physical comparison repeatable when a shot is aimed at a bag.
-const controlBag = { weight: 1, reward: 80 }
+const controlBag = () => .5 // normal weight, 80 at landing
 const hz = 240
 const fix = n => Number(n.toFixed(2))
 const gold = ['chip', 'small', 'gold', 'large']
@@ -34,19 +34,19 @@ function scan(stage, i) {
   const hits = [...shots.values()].sort((a, b) => a.distance - b.distance)
   for (const h of hits) {
     const hit = launch(i, h.tick)
-    assert.deepEqual(hit.held, h.piece)
+    assert.deepEqual(hit.held, h.piece.bag ? { ...h.piece, bag: { weight: 1 } } : h.piece)
     h.ms = Math.round(hit.elapsed * hz) * 1000 / hz
   }
   const nearest = hits[0]
   const gems = p => p.kind === 'gem'
-  const ore = r.pieces.filter(p => !p.rock).reduce((sum, p) => sum + p.points, 0)
+  const ore = r.pieces.filter(p => !p.rock).reduce((sum, p) => sum + (p.bag ? 80 : p.points), 0)
   const need = stage.target - (stages[i - 1]?.target ?? 0)
   return {
     stage: stage.name, nearest: nearest.piece.kind, travel: fix(nearest.distance - rest),
     ms: fix(nearest.ms), goldMs: fix(hits.find(h => gold.includes(h.piece.kind))?.ms ?? NaN),
     within100ms: hits.filter(h => h.ms <= 100).length, reachable: hits.length,
     gems: hits.filter(h => gems(h.piece)).length + '/' + r.pieces.filter(gems).length,
-    bag: r.pieces.find(p => p.kind === 'bag')?.points, need, ore, share: fix(100 * need / ore),
+    bag: r.pieces.some(p => p.bag) ? 80 : undefined, need, ore, share: fix(100 * need / ore),
   }
 }
 
