@@ -19,15 +19,16 @@ const arrows: Record<string, number[]> = {
 }
 
 export function Palette({ initial, standalone }: { initial?: string; standalone?: boolean }) {
-  const [selection, setSelection] = useState(initial ?? 'sky')
-  const sample = samples.find(item => item.id === selection) ?? samples[0]
+  const [sample, setSample] = useState(() => samples.find(item => item.id === initial) ?? samples[0])
+  const [local, setLocal] = useState<string>()
+  const inViewer = !standalone || !!initial
+  const drawing = sample.id !== 'sky' ? sample.id : undefined
   const file = useRef<HTMLInputElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [pixel, setPixel] = useState<ReturnType<typeof readColor>>()
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  const local = selection.startsWith('blob:')
-  const source = local ? selection : sample.image
+  const source = local ?? sample.image
   useEffect(() => {
     const image = new Image()
     setPixel(undefined)
@@ -54,6 +55,15 @@ export function Palette({ initial, standalone }: { initial?: string; standalone?
     }
   }, [source, local])
 
+  function choose(id: string) {
+    const next = samples.find(item => item.id === id)
+    if (!next) return
+    setLocal(undefined)
+    setSample(next)
+    // Never put a local URL, file name or picked color in history.
+    if (inViewer) history.replaceState(history.state, '', '#/tools/' + next.id)
+  }
+
   function pick(x: number, y: number) {
     const ctx = canvas.current?.getContext('2d')
     if (ctx) setPixel(readColor(ctx, x, y))
@@ -71,14 +81,15 @@ export function Palette({ initial, standalone }: { initial?: string; standalone?
   }
   return <section className="shell page workbench">
     {!standalone && <SectionTitle index={3}/>}
-    {standalone && initial && <a className="text-link back" href={'#/arcade/gold/' + initial}><ArrowLeft/>返回画册</a>}
+    {inViewer && drawing && <a className="text-link back" href={'#/arcade/gold/' + drawing}><ArrowLeft/>返回画册</a>}
+    {standalone && inViewer && !drawing && <a className="text-link back" href="#/lab"><ArrowLeft/>画风对照镜</a>}
     <div className="page-title">
       <h2>图片取色器</h2>
       <button className="action" onClick={() => file.current?.click()}><ImageUp/>打开图片</button>
       <input ref={file} hidden type="file" accept="image/png,image/jpeg,image/webp"
         onChange={event => {
           const item = event.target.files?.[0]
-          if (item) setSelection(URL.createObjectURL(item))
+          if (item) setLocal(URL.createObjectURL(item))
           event.target.value = ''
         }}/>
     </div>
@@ -102,7 +113,7 @@ export function Palette({ initial, standalone }: { initial?: string; standalone?
         {error && <p role="alert">{error}</p>}
       </div>
       <div className="swatch panel">
-        <label>取色图片<select value={local ? selection : sample.id} onChange={e => setSelection(e.target.value)}>
+        <label>取色图片<select value={local ?? sample.id} onChange={e => choose(e.target.value)}>
           {local && <option value={source}>本地图片</option>}
           {samples.map(item => <option key={item.id} value={item.id}>{item.id === 'sky' ? item.name : item.id + ' · ' + item.name}</option>)}
         </select></label>

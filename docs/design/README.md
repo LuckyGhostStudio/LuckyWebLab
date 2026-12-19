@@ -2,7 +2,7 @@
 
 ## 工作室首页 · 已选 B 双主打，首页插画与游戏厅实机封面
 
-[设计评审、可点击选稿页生成方式与冷启动结果](studio-entry/README.md) · [手机同屏比较](studio-entry/phone.jpg) · [游戏厅实机封面](studio-entry/hall.jpg)
+[设计评审、可点击选稿页生成方式与冷启动结果](studio-entry/README.md) · [手机同屏比较](studio-entry/phone.jpg) · [游戏厅实机封面](studio-entry/hall.jpg) · [接入后两条路径实测](studio-entry/routes.jpg)
 
 | [A 栏目优先](studio-entry/A.jpg) | [B 双主打](studio-entry/B.jpg) | [C 四件直达](studio-entry/C.jpg) |
 | --- | --- | --- |

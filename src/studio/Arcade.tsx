@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
   ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CircleDot, Columns2, Eraser, Grid2X2, Images,
   Layers, Maximize2, MoveHorizontal, Pipette, X,
@@ -8,6 +8,7 @@ import { collection } from './catalog'
 import catchCover from './art/catch.webp'
 import { Share } from '../Share'
 import { SectionTitle } from './Shared'
+import type { Comparison } from './usePage'
 
 const tabs = [
   { name: '经典新作', path: '' },
@@ -85,7 +86,7 @@ export function Concepts({ initial, standalone }: Initial) {
   useEffect(() => {
     // Returning from compare or the eyedropper should restore this drawing.
     const hash = '#/arcade/gold/' + art.id
-    if (location.hash !== hash) history.replaceState(null, '', hash)
+    if (location.hash !== hash) history.replaceState(history.state, '', hash)
   }, [art.id])
   const caption = art.id + ' · ' + art.name
   return <section className="shell page concept">
@@ -129,11 +130,15 @@ export function Concepts({ initial, standalone }: Initial) {
   </section>
 }
 
-export function Compare({ initial, standalone }: Initial) {
+export function Compare({ initial, standalone, memory }: Initial & { memory: RefObject<Comparison | null> }) {
   const { concepts, start, original } = collection(initial)
-  const [pair, setPair] = useState([start, start === 0 ? 1 : 0])
-  const [split, setSplit] = useState(50)
-  const [mode, setMode] = useState<'slide' | 'pair' | 'all'>(!initial ? 'all' : original ? 'slide' : 'pair')
+  const [pair, setPair] = useState(memory.current?.pair ?? [start, start === 0 ? 1 : 0])
+  const [split, setSplit] = useState(memory.current?.split ?? 50)
+  const [mode, setMode] = useState<Comparison['mode']>(memory.current?.mode ??
+    (!initial ? 'all' : original ? 'slide' : 'pair'))
+  useEffect(() => {
+    memory.current = { pair, split, mode }
+  }, [memory, pair, split, mode])
   const parallel = mode === 'pair'
   function choose(side: number, value: number) {
     const next = [...pair]

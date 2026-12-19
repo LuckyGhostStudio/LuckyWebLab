@@ -11,6 +11,7 @@ import { available } from '../wallpapers/analytics'
 import { areas, route, sky } from './catalog'
 import { Arcade, Compare, Concepts } from './Arcade'
 import { Palette } from './Palette'
+import { usePage } from './usePage'
 import { PaperBox, Wordmark } from '../Paper'
 import island from './art/island.webp'
 import pier from './art/pier.webp'
@@ -22,19 +23,23 @@ const navIcons = [House, Gamepad2, Images, FlaskConical, Toolbox]
 function Header({ section, pond }: { section: string; pond: React.RefObject<HTMLIFrameElement | null> }) {
   const about = useRef<HTMLDialogElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
+  const routes = useRef<HTMLElement>(null)
   const [open, setOpen] = useState(false)
   useEffect(() => {
     if (!open) return
     const away = (event: Event) => {
-      if (!(event.target as Element).closest('.masthead')) setOpen(false)
+      if (!(event.target as Element).closest('.burger, #routes')) setOpen(false)
     }
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { setOpen(false); toggle.current?.focus() }
     }
+    const close = () => setOpen(false)
+    window.addEventListener('hashchange', close)
     document.addEventListener('pointerdown', away)
     document.addEventListener('focusin', away)
     document.addEventListener('keydown', escape)
     return () => {
+      window.removeEventListener('hashchange', close)
       document.removeEventListener('pointerdown', away)
       document.removeEventListener('focusin', away)
       document.removeEventListener('keydown', escape)
@@ -43,7 +48,13 @@ function Header({ section, pond }: { section: string; pond: React.RefObject<HTML
   return <header className="masthead">
     <div className="shell bar">
       <a href="#/" className="brand" onClick={() => setOpen(false)}><Wordmark/></a>
-      <nav id="routes" aria-label="主导航" className={open ? 'shown' : ''}>
+      <nav id="routes" ref={routes} aria-label="主导航" className={open ? 'shown' : ''}
+        onKeyDown={e => {
+          if (open && e.key === 'Tab' && e.shiftKey && e.target === routes.current?.firstElementChild) {
+            e.preventDefault()
+            toggle.current?.focus()
+          }
+        }}>
         {links.map((item, i) => {
           const Icon = navIcons[i]
           return <a key={item.route} href={'#/' + item.route} onClick={() => setOpen(false)}
@@ -54,7 +65,12 @@ function Header({ section, pond }: { section: string; pond: React.RefObject<HTML
         <Info/><span>关于</span>
       </button>
       <button className="burger" ref={toggle} aria-label={open ? '收起导航' : '展开导航'} aria-controls="routes"
-        aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
+        aria-expanded={open} onKeyDown={e => {
+          if (open && e.key === 'Tab' && !e.shiftKey) {
+            e.preventDefault()
+            routes.current?.querySelector('a')?.focus()
+          }
+        }} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
     </div>
     <dialog className="bio" ref={about} aria-label="关于 LuckyWebLab"
       onClick={e => { if (e.currentTarget === e.target) about.current?.close() }}>
@@ -139,17 +155,8 @@ function Home() {
 
 export default function Studio() {
   const pond = useRef<HTMLIFrameElement>(null)
-  const [path, setPath] = useState(route)
+  const { path, visit, comparison } = usePage(route)
   const [section, child, id] = path.split('/')
-  useEffect(() => {
-    const update = () => {
-      setPath(route())
-      window.scrollTo(0, 0)
-      document.querySelector('main')?.focus({ preventScroll: true })
-    }
-    window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
-  }, [])
   useEffect(() => {
     const name = section === 'arcade' && child === 'low-tide' ? '退潮以后'
       : section === 'arcade' && child === 'gold' ? '淘金时代 · 概念设计'
@@ -170,11 +177,11 @@ export default function Studio() {
         </div>
         break
       }
-      content = child === 'gold' ? <Concepts key={id} initial={id}/> : <Arcade page={child}/>
+      content = child === 'gold' ? <Concepts key={visit} initial={id}/> : <Arcade page={child}/>
       break
     case 'wallpapers': content = <Gallery frame={pond}/>; break
-    case 'lab': content = <Compare key={child} initial={child}/>; break
-    case 'tools': content = <Palette key={child} initial={child}/>; break
+    case 'lab': content = <Compare key={visit} initial={child} memory={comparison}/>; break
+    case 'tools': content = <Palette key={visit} initial={child}/>; break
     default: content = <div className="missing"><CircleHelp/><h1>作品暂未开放</h1><a href="#/" className="action">回首页</a></div>
   }
   return <>
