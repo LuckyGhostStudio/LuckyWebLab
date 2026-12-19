@@ -77,6 +77,10 @@
   .repo b { color:#77baff }
   .repo p { color:#aab3bd; margin:10px 0 0; font-size:14px }
   .column { display:flex; flex-direction:column; gap:16px; justify-content:space-between }
+  .clouds .pair { flex-direction:column; align-items:center; gap:14px; padding-top:20px }
+  .clouds .pair .face:first-child { width:min(27vw,278px) }
+  .clouds .pair .square { width:min(11vw,112px) }
+  .clouds footer .row .face:first-child { width:98px }
   @media (max-width:870px) {
     .samples { gap:12px }
     .samples .soft { margin-left:0 }
@@ -94,6 +98,10 @@
     .pair { gap:16px; padding:17px 0 12px }
     .pair .face:first-child { width:172px }
     .pair .face + .face { width:74px }
+    .clouds .pair { flex-direction:row; align-items:end; gap:12px }
+    .clouds .pair .face:first-child { width:min(56vw,238px) }
+    .clouds .pair .square { width:min(25vw,100px) }
+    .clouds footer .row .face:first-child { width:18vw }
     article p { margin-bottom:10px }
     .samples { gap:20px; padding:9px 0 }
     .samples .soft { margin-left:10px }
@@ -168,7 +176,18 @@
 </main>
 <script>
   const files = '../../../../brand/'
-  const options = {
+  const clouds = new URLSearchParams(location.search).has('clouds')
+  if (clouds) {
+    document.body.classList.add('clouds')
+    document.querySelector('h1').textContent = '纸团飞过云间'
+    document.querySelector('footer small').innerHTML = '原稿对照　/　C、H1<br>小图按 24、32、48 像素显示。'
+  }
+  const options = clouds ? {
+    C1: ['原味天空','首页的浅蓝天、云朵和弧形航迹'],
+    C2: ['云间飞行','两侧云层升起，露出一段蓝天'],
+    C3: ['轻风纸纹','两朵小云靠近纸团，缩短航迹'],
+    C: ['云间原稿'], H1: ['首页直截']
+  } : {
     A: ['晴空','天蓝底，耳边留两笔风'],
     B: ['暖阳','明黄底，脚下带两笔白'],
     C: ['云间','纸纹天空，留一小段航迹'],
@@ -182,13 +201,13 @@
     + '<span class="size">'+avatar(id,48,'soft')+'48</span>'
   const buttons = []
   for (const [id,[name,caption]] of Object.entries(options)) {
-    const code = caption ? 'H1-'+id : id
+    const code = clouds ? id : caption ? 'H1-'+id : id
     if (caption) {
       const large = '<div class="pair">'+avatar(id,206)+avatar(id,76,'square')+'</div>'
       const label = '<span class="title"><span class="code">'+code+'</span>'+name+'</span>'
       const rows = ['light','night'].map(tone=>'<div class="samples '+tone+'">'+samples(id)+'</div>').join('')
       document.querySelector('.candidates').insertAdjacentHTML('beforeend',
-        '<article><a href="'+files+'avatars/h1/'+code+'.png">'+large+label+'</a><p>'+caption+'</p>'+rows+'</article>')
+        '<article><a href="'+files+'avatars/h1/H1-'+id+'.png">'+large+label+'</a><p>'+caption+'</p>'+rows+'</article>')
     } else {
       document.querySelector('footer').insertAdjacentHTML('beforeend',
         '<div class="row">'+avatar(id,64)+code+' '+name+[24,32,48].map(d=>avatar(id,d)).join('')+'</div>')

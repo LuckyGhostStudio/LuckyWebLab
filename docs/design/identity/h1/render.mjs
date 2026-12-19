@@ -9,7 +9,12 @@ const output = file => fileURLToPath(new URL(file, import.meta.url))
 const root = output('../../../../')
 const browser = await chromium.launch(existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {})
 const errors = []
-const ids = ['A','B','C']
+const clouds = process.argv.includes('--clouds')
+const ids = clouds ? ['C1','C2','C3'] : ['A','B','C']
+const originals = clouds ? ['C','H1'] : ['H1','X1']
+const preview = base + 'index.html' + (clouds ? '?clouds' : '')
+const prefix = clouds ? 'clouds-' : ''
+const buttonCode = id => clouds || !ids.includes(id) ? id : 'H1-' + id
 try {
   async function reviewPage(options) {
     const page = await browser.newPage({ offline:true, ...options })
@@ -69,7 +74,7 @@ try {
     expect(stats.clearance).toBeGreaterThanOrEqual(20)
     await page.locator('main').screenshot({path:root + 'brand/avatars/h1/H1-' + id + '.png'})
   }
-  await page.goto(base + 'index.html')
+  await page.goto(preview)
   const compare = page.locator('#compare')
   const social = page.locator('#social')
   await decode(page)
@@ -77,8 +82,8 @@ try {
   expect(exported).toEqual(ids.map(() => [1254,1254]))
   for (const width of [1032, 768, 701, 390, 320]) {
     await page.setViewportSize({width,height:880})
-    for (const id of ['H1','X1',...ids]) {
-      const code = ids.includes(id) ? 'H1-' + id : id
+    for (const id of [...originals,...ids]) {
+      const code = buttonCode(id)
       const button = page.getByRole('button',{ name: new RegExp('^' + code + ' ') })
       if (width === 1032) await button.press('Enter')
       else await button.click()
@@ -86,13 +91,13 @@ try {
       await expect(button).toHaveAttribute('aria-pressed','true')
       await expect(social.locator('[aria-pressed=true]')).toHaveCount(1)
       await expect(social.locator('h2')).toContainText(code)
-      const file = code === 'H1' ? 'sky-wind' : code
+      const file = id === 'H1' ? 'sky-wind' : id === 'X1' ? id : 'H1-' + id
       const sources = await social.locator('.face img').evaluateAll(imgs => imgs.map(img => img.src.split('/').pop()))
       expect(sources).toEqual(Array(5).fill(file + '.png'))
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
       await button.blur()
       if (width === 1032 && ids.includes(id)) {
-        if (id === 'A') await compare.screenshot({path:output('compare.png')})
+        if (id === ids[0]) await compare.screenshot({path:output(prefix+'compare.png')})
         await social.screenshot({path:output('social-' + id + '.png')})
       }
     }
@@ -101,19 +106,19 @@ try {
     console.log(width,'px · checked all five avatars')
   }
   const phone = await reviewPage({viewport:{width:390,height:844}, isMobile:true, hasTouch:true, deviceScaleFactor:2})
-  await phone.goto(base + 'index.html')
+  await phone.goto(preview)
   await decode(phone)
   const panel = phone.locator('#social')
   await panel.evaluate(el => el.scrollIntoView({block:'start'}))
   await expect.poll(() => panel.evaluate(el => el.firstElementChild.getBoundingClientRect().top - el.getBoundingClientRect().top)).toBeLessThan(1)
   // Chromium scrolls a tall locator to the middle during capture. Keep the sticky
   // toolbar at the start of the full-length image, clear of the card text.
-  await panel.screenshot({path:output('phone.png'), style:'#social header { position:static }'})
-  for (const id of ['B','C','A']) {
-    const button = phone.getByRole('button', {name:new RegExp('^H1-' + id)})
+  await panel.screenshot({path:output(prefix+'phone.png'), style:'#social header { position:static }'})
+  for (const id of [ids[1],ids[2],ids[0]]) {
+    const button = phone.getByRole('button', {name:new RegExp('^' + buttonCode(id) + ' ')})
     await button.tap()
     await decode(phone)
-    await expect(phone.locator('#social h2')).toContainText('H1-' + id)
+    await expect(phone.locator('#social h2')).toContainText(buttonCode(id))
   }
   expect(errors).toEqual([])
 } finally {

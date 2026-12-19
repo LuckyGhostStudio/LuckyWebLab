@@ -78,7 +78,8 @@
 
 ## 角色与头像
 
-- 首页纸团 H1 精修待选。[三稿与小图对照](identity/h1/compare.png) · [晴空](identity/h1/social-A.png) · [暖阳](identity/h1/social-B.png) · [云间](identity/h1/social-C.png) · [手机试戴](identity/h1/phone.png) · [原件和复测](../../brand/avatars/README.md)
+- 首页纸团 H1-C 云间精修待选。[三稿与原 C](identity/h1/clouds-compare.png) · [C1 原味天空](identity/h1/social-C1.png) · [C2 云间飞行](identity/h1/social-C2.png) · [C3 轻风纸纹](identity/h1/social-C3.png) · [手机试戴](identity/h1/clouds-phone.png) · [原件和复测](../../brand/avatars/README.md)
+- 首页纸团 H1 第一轮。[三稿与小图对照](identity/h1/compare.png) · [晴空](identity/h1/social-A.png) · [暖阳](identity/h1/social-B.png) · [云间](identity/h1/social-C.png) · [手机试戴](identity/h1/phone.png)
 
 - 首轮 [L1](origins/Lucky-L1.png) · [L2](origins/Lucky-L2.png) · [L3](origins/Lucky-L3.png) · [L4](origins/Lucky-L4.png)
 - 同场比较 [各自原风格](identity/A-original.png) · [L1 画法](identity/B-L1.png) · [L2 画法](identity/C-L2.png) · [L3 画法](identity/D-L3.png) · [早期头像](identity/L1-L3-avatars.png)

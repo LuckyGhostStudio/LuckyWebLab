@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 444 444" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>原味天空 · 首页两朵云的方形排版</title>
+  <defs>
+    <!-- Same 168-degree wash, two cloud outlines and ink texture as the home scene. -->
+    <linearGradient id="sky" x1="37.67%" y1="-8.01%" x2="62.33%" y2="108.01%">
+      <stop stop-color="#b7e4f7"/><stop offset=".78" stop-color="#cdeffb"/><stop offset="1" stop-color="#e0f4fa"/>
+    </linearGradient>
+    <filter id="brush" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".105" numOctaves="3" seed="22"/>
+      <feDisplacementMap in="SourceGraphic" scale="3.15" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <rect width="444" height="444" fill="url(#sky)"/>
+  <g filter="url(#brush)">
+    <!-- Cloud paths from brand/masters/wind.svg with separate placement for the round window. -->
+    <g transform="translate(-268 -3) scale(.78)">
+      <path fill="#fffdf3" stroke="#5689a2" stroke-width="3.1" d="M675 122q9-17 38-16c2-47 61-63 83-14q28-5 42 17-70 12-163 13Z"/>
+      <path fill="#d2ecf3" d="M694 118q28-4 34-15 13-9 26 5 24-11 38-9l33 9Z"/>
+    </g>
+    <g transform="translate(-281 77) scale(.89)">
+      <path fill="#fffdf3" stroke="#5689a2" stroke-width="3.1" d="M571 345q16-22 53-21c-5-31 17-73 72-63 18-88 135-80 133 8q38-10 49 30 14 1 20 18-145 23-327 28Z"/>
+      <path fill="#d2ecf3" d="M598 340q61-11 60-23 19-29 61-15 19-32 47-19 20 11 41-3 36-18 51 23l31 11q-136 20-291 26"/>
+      <path stroke="#95bfd0" stroke-width="2.6" d="M716 322l11-12m-2 15 11-12m-1 14 11-11M684 279q7-21 25-27"/>
+    </g>
+    <path d="M-12 198C3 242 6 281 64 328c56 46 136 54 192 3" stroke="#294960" stroke-width="4" stroke-dasharray="10 13"/>
+    <path d="M19 183q16-12 35-11m-17 13 10-1M242 397q58 1 95-7m-37 15 27-4" stroke="#fffdf3" stroke-width="5.4"/>
+  </g>
+</svg>

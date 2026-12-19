@@ -1,14 +1,30 @@
 # 纸团 · 社交头像
 
-## H1 精修 · 待评审
+## H1-C 云间精修 · 待评审
 
-秦线线提议把首页飞起来的纸团用作社交头像。三稿均为 1254 × 1254 像素的方形 PNG，平台可自行圆裁。推荐 H1-A，尚未选定或更换账号头像。网站标志继续使用 P6。
+秦线线喜欢首页纸团旁边露出的一点天空和云朵，倾向 H1-C。原 C 的两朵云靠近方图边角，圆裁时右上云几乎消失。新三稿保留 P6 的表情、纸纹、两针红线、12° 倾角及原 C 的大小和位置，重排背景和航迹。推荐 C1，尚未定稿，未更换账号头像或网站标志。
+
+[![C1、C2、C3 的圆形、方形、深浅底小图及原 C、首页直截图](../../docs/design/identity/h1/clouds-compare.png)](../../docs/design/identity/h1/clouds-compare.png)
+
+| 方形原图 | 圆形试戴观察 | 模拟场景 |
+| --- | --- | --- |
+| [C1 原味天空](h1/H1-C1.png) | 右上小云完整露出，右下云衬着红针脚。保留首页的大弧线和浅蓝色调，最接近原插画 | [桌面](../../docs/design/identity/h1/social-C1.png) · [手机](../../docs/design/identity/h1/clouds-phone.png) |
+| [C2 云间飞行](h1/H1-C2.png) | 左右云层从下缘升起，飞行感最强，白色背景下圆形下缘较淡 | [桌面](../../docs/design/identity/h1/social-C2.png) |
+| [C3 轻风纸纹](h1/H1-C3.png) | 保留原 C 的蓝色纸纹风格，两朵小云分居对角。航迹更短，小尺寸蓝白对比更明显 | [桌面](../../docs/design/identity/h1/social-C3.png) |
+
+- [C1 天空](h1/sky-home.svg)沿用[首页](../masters/wind.svg)两朵云的矢量轮廓与配色。以首页和原 C 为参考，单独生成 [C2 云层](h1/sky-banks.png)和 [C3 纸纹天空](h1/sky-breeze.png)。[共用排版](../../docs/design/identity/h1/portrait.html)独立加载 P6，各张原稿均为 1254 × 1254 PNG，保留方形画布。
+- 项目开发服务下访问 `/docs/design/identity/h1/index.html?clouds`，可对照原 C 和 H1。运行 `node docs/design/identity/h1/render.mjs --clouds` 单独导出本轮图片。省略参数仍可复现上一轮。
+- Node.js 24 和离线 Chromium 已检查 320、390、701、768、1032 像素宽度的试戴切换、图片载入、横向溢出和 24、32、48 像素小图。纸团、黄线和右侧风线居中圆裁最小余量为 36 像素。云朵和背景航迹可延伸至画外。手机模拟宽 390 像素、两倍像素密度，已测触摸切换。平台上传后的实际压缩和裁切待验证。
+
+## H1 第一轮精修 · 历史对照
+
+秦线线提议把首页飞起来的纸团用作社交头像。三稿均为 1254 × 1254 像素的方形 PNG，平台可自行圆裁。第一轮优先考虑小尺寸清晰度，曾推荐 H1-A。后续按秦线线对背景的偏好继续精修 H1-C。
 
 [![三张新稿与 H1、X1 的圆形、方形及深浅底实寸对照](../../docs/design/identity/h1/compare.png)](../../docs/design/identity/h1/compare.png)
 
 | 方形原图 | 使用效果 | 场景模拟 |
 | --- | --- | --- |
-| [H1-A 晴空](h1/H1-A.png) | 天蓝底和三笔黄线呼应首页。去掉航迹后，脚尖和红针脚周围更干净，推荐作为统一头像 | [桌面](../../docs/design/identity/h1/social-A.png) · [手机](../../docs/design/identity/h1/phone.png) |
+| [H1-A 晴空](h1/H1-A.png) | 天蓝底和三笔黄线呼应首页。去掉航迹后，脚尖和红针脚周围更干净 | [桌面](../../docs/design/identity/h1/social-A.png) · [手机](../../docs/design/identity/h1/phone.png) |
 | [H1-B 暖阳](h1/H1-B.png) | 黄底在深色信息流里更突出。耳朵旁边三笔也用了黄，主要靠墨线区分 | [桌面](../../docs/design/identity/h1/social-B.png) |
 | [H1-C 云间](h1/H1-C.png) | 保留一小段航迹，方形大图最接近首页。圆形只剩少许云角，缩小时虚线容易和脚尖混在一起 | [桌面](../../docs/design/identity/h1/social-C.png) |
 
