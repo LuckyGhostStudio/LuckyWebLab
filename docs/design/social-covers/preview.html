@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>纸团与风 · 退潮以后</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#f4f6f7; color:#182747; font:15px/1.45 "Noto Sans CJK SC",sans-serif }
+  h1, h2, figure, p { margin:0 }
+  h1 { font-size:22px; font-weight:800; line-height:1.3; letter-spacing:.02em }
+  h2 { font-size:16px; margin-bottom:9px }
+  img { display:block; width:100% }
+  span { color:#66737f; font:500 13px/1.5 "Noto Sans CJK SC",sans-serif }
+  header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:20px }
+  main { width:max-content; padding:25px 28px }
+  .row { display:flex; gap:20px; align-items:flex-start }
+  .account { border-radius:12px; overflow:hidden; background:#fff; position:relative; padding-bottom:15px; box-shadow:0 1px 4px #0f27300e }
+  .account.mobile { background:#101114; color:white }
+  .face { position:relative; margin:-11.5% 0 0 3.5%; width:24%; border:4px solid white; border-radius:50% }
+  .mobile .face { border-color:#101114; width:25%; margin-left:4%; margin-top:-12% }
+  .account b { display:block; padding:5px 0 0 3.5%; font-size:19px }
+  .mobile b { font-size:16px }
+  .account i { float:right; margin:12px 4% 0; font-style:normal; padding:6px 15px; border-radius:24px; border:1px solid #91a0ab9c; font-size:14px; font-weight:bold }
+  .mobile i { font-size:12px; padding:4px 10px }
+  .row + .row { margin-top:23px }
+  figcaption { padding-top:6px; color:#35485c; font-weight:bold; font-size:13px }
+  .cover { position:relative; overflow:hidden; border-radius:7px }
+  .cover img { height:100%; object-fit:cover }
+  .film::after { content:"00:47"; font:bold 11px/17px sans-serif; padding:0 4px; border-radius:4px; background:#101828a6; color:#fff; position:absolute; bottom:6px; right:6px }
+  #sheet { background:#fffdf7 }
+  #sheet header { margin-bottom:21px }
+  #sheet .row { justify-content:space-between }
+  .rule { border-top:1px solid #d6dadb; margin-top:21px; padding-top:18px }
+  .strip { display:flex; flex-direction:column; gap:16px }
+</style>
+<main id="profile">
+  <header><h1>纸团与风　<span>头图与 C3 头像</span></h1><span>桌面 600 px　/　手机 390 px　·　布局模拟</span></header>
+</main>
+<main id="sheet">
+  <header><h1>退潮以后　<span>封面缩略图</span></h1><span>小图与裁切模拟　·　时长只在预览中显示</span></header>
+  <div class="row" id="wechat"></div>
+  <div class="row rule" id="video"></div>
+</main>
+<script>
+// The export pass previews the exact delivery files. Opening this HTML directly
+// on disk or in the development server uses the retained artwork instead.
+const originals = {
+  'X-1500x500.png':'../../../brand/headers/x-wind.png',
+  'X-home-1500x500.png':'../../../brand/headers/x-home.png',
+  'c3.png':'../../../brand/avatars/h1/H1-C3.png',
+  'WeChat-235.jpg':'originals/A-pier.png',
+  'WeChat-square.jpg':'originals/A-square.png',
+  'Video-16x9.jpg':'originals/B-catch.png',
+  'Video-4x3.jpg':'originals/B-standard.png',
+  'Video-3x4.jpg':'originals/B-portrait.png',
+  'Video-9x16.jpg':'originals/B-tall.png'
+}
+const asset = key=>location.hostname==='proofs.test'?key:originals[key]
+const profile=document.querySelector('#profile')
+for (const [name,label] of [['X-1500x500','适配 X'],['X-home-1500x500','保留网站原位置']]) {
+  const row=document.createElement('div')
+  row.className='row'
+  for (const size of [600,390]) {
+    row.innerHTML+='<div><h2>'+label+'</h2><div class="account '+(size===390?'mobile':'')+'" style="width:'+size+'px">'+
+      '<img src="'+asset(name+'.png')+'"><i>编辑个人资料</i><img class="face" src="'+asset('c3.png')+'"><b>秦线线</b></div></div>'
+  }
+  profile.append(row)
+}
+
+const fig=(name,w,h,label,style='')=>'<figure><div class="cover '+(name.startsWith('Video')?'film':'')+
+  '" style="width:'+w+'px;height:'+h+'px"><img style="'+style+'" src="'+asset(name+'.jpg')+'"></div><figcaption>'+label+'</figcaption></figure>'
+document.querySelector('#wechat').innerHTML=fig('WeChat-235',376,160,'公众号　2.35∶1')+fig('WeChat-square',160,160,'单独方图　1∶1')+
+  fig('WeChat-235',160,160,'宽图左侧取方　1∶1','object-position:5% center')+
+  '<div class="strip">'+fig('WeChat-square',72,72,'方图缩略图')+'</div>'
+document.querySelector('#video').innerHTML=
+  '<div class="strip">'+fig('Video-16x9',224,126,'横屏　16∶9')+fig('Video-4x3',224,126,'4∶3 居中裁到 16∶9')+'</div>'+
+  '<div class="strip">'+fig('Video-4x3',192,144,'视频　4∶3')+fig('Video-16x9',192,108,'双列小图　16∶9')+'</div>'+
+  fig('Video-3x4',216,288,'竖版　3∶4')+fig('Video-9x16',162,288,'竖屏　9∶16')
+</script>
+</html>

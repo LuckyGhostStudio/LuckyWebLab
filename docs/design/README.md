@@ -1,5 +1,9 @@
 # 设计原稿索引
 
+## 社交封面 · 待评审
+
+[纸团与风 X 头图和《退潮以后》各比例封面](social-covers/README.md) · [C3 头像与两种位置](social-covers/X-C3-preview.jpg) · [公众号及视频缩略图](social-covers/Thumbnails.jpg)
+
 ## 网站通用全屏 · 已选 A 夜幕
 
 [交互、手机和桌面实拍](studio-fullscreen/README.md) · [A 夜幕](studio-fullscreen/A-844.jpg) · [B 纸边](studio-fullscreen/B-844.jpg) · [自适应鱼池](studio-fullscreen/pond.jpg)
