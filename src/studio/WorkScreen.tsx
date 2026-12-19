@@ -1,12 +1,13 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Maximize, Minimize, RotateCcwSquare } from 'lucide-react'
 import './work-screen.css'
 
 type ScreenProps = {
   /** The site's frame and its direct child. Never move or recreate the work. */
-  stage: HTMLElement
-  surface: HTMLElement
+  stage: React.RefObject<HTMLElement | null>
+  surface: React.RefObject<HTMLElement | null>
+  onNativeEnter?: () => void
   back: { href: string; label: string }
   /** Width / height. Leave unset for a fluid work. */
   ratio?: number
@@ -47,8 +48,8 @@ function fit(area: HTMLElement, stage: HTMLElement, ratio: number) {
 
 /** Mount the trigger in the site's toolbar. The keyboard and sound inside
  * the work stay with its existing DOM nodes throughout a mode change. */
-export function WorkScreen({ stage, surface, back, ratio }: ScreenProps) {
-  const [open, setOpen] = useState(false)
+export function WorkScreen({ stage: frame, surface: work, back, ratio, onNativeEnter }: ScreenProps) {
+  const [open, setOpen] = useState<{ stage: HTMLElement; surface: HTMLElement } | null>(null)
   const enter = useRef<HTMLButtonElement>(null)
   const leave = useRef<HTMLButtonElement>(null)
   const safe = useRef<HTMLDivElement>(null)
@@ -56,14 +57,19 @@ export function WorkScreen({ stage, surface, back, ratio }: ScreenProps) {
   const focus = useRef<HTMLElement | null>(null)
 
   function expand() {
+    const stage = frame.current
+    const surface = work.current
+    if (!stage || !surface || open) return
     active.current = true
-    setOpen(true)
+    setOpen({ stage, surface })
     // Request directly in the trusted click. The CSS mode works on its own
     // on iPhone and in hosts where fullscreen is disallowed.
     if (!document.fullscreenEnabled || document.fullscreenElement) return
     try {
       void stage.requestFullscreen({ navigationUI: 'hide' }).then(() => {
-        if (!active.current && document.fullscreenElement === stage) void document.exitFullscreen().catch(() => {})
+        if (document.fullscreenElement !== stage) return
+        if (active.current) onNativeEnter?.()
+        else void document.exitFullscreen().catch(() => {})
       }).catch(() => {})
     } catch { /* Native support is optional. */ }
   }
@@ -71,13 +77,14 @@ export function WorkScreen({ stage, surface, back, ratio }: ScreenProps) {
   function close() {
     // A native fullscreen element stays out of flow until the browser has
     // actually exited. Restore the document after that, not on the click.
-    if (document.fullscreenElement === stage) {
-      void document.exitFullscreen().catch(() => setOpen(false))
-    } else setOpen(false)
+    if (open && document.fullscreenElement === open.stage) {
+      void document.exitFullscreen().catch(() => setOpen(null))
+    } else setOpen(null)
   }
 
   useLayoutEffect(() => {
     if (!open) return
+    const { stage, surface } = open
     const area = safe.current!
     const trigger = enter.current!
     const path = location.href
@@ -89,7 +96,7 @@ export function WorkScreen({ stage, surface, back, ratio }: ScreenProps) {
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(area)
-    function dismiss() { setOpen(false) }
+    function dismiss() { setOpen(null) }
     function changed() {
       if (document.fullscreenElement !== stage) dismiss()
     }
@@ -130,9 +137,11 @@ export function WorkScreen({ stage, surface, back, ratio }: ScreenProps) {
         target.focus({ preventScroll: true })
       }
     }
-  }, [open, stage, surface, ratio])
+  }, [open, ratio])
 
-  useLayoutEffect(() => {
+  useEffect(() => {
+    const surface = work.current
+    if (!surface) return
     const remember = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement) focus.current = event.target
     }
@@ -141,16 +150,16 @@ export function WorkScreen({ stage, surface, back, ratio }: ScreenProps) {
     }
     surface.addEventListener('focusin', remember)
     return () => surface.removeEventListener('focusin', remember)
-  }, [surface])
+  }, [work])
 
   // Changing presentation with the pointer should not blur a focused work.
   function keepFocus(event: React.PointerEvent) {
-    if (surface.contains(document.activeElement)) event.preventDefault()
+    if (work.current?.contains(document.activeElement)) event.preventDefault()
   }
 
   return <>
     <button className="ws-open" type="button" aria-label="全屏" title="全屏" ref={enter}
-      onPointerDown={keepFocus} onClick={expand} hidden={open}><Maximize/><span>全屏</span></button>
+      onPointerDown={keepFocus} onClick={expand} hidden={!!open}><Maximize/><span>全屏</span></button>
     {open && createPortal(<div ref={safe} className="ws-safe" role="group" aria-label="全屏导航">
       <a className="ws-action ws-back" href={back.href} aria-label={back.label} title={back.label}>
         <ArrowLeft/><span>{back.label}</span>
@@ -158,6 +167,6 @@ export function WorkScreen({ stage, surface, back, ratio }: ScreenProps) {
       <button ref={leave} className="ws-action ws-close" type="button" title="退出全屏" aria-label="退出全屏"
         onPointerDown={keepFocus} onClick={close}><Minimize/><span>退出全屏</span></button>
       {ratio && <div className="ws-hint"><RotateCcwSquare/>横过手机，画面更大</div>}
-    </div>, stage)}
+    </div>, open.stage)}
   </>
 }

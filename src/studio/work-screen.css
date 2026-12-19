@@ -87,3 +87,16 @@
   .ws-action:hover { color: #182747; background: #fff9e9 }
 }
 .ws-action:active { transform: translateY(2px); box-shadow: none }
+
+.ws-fixed .ws-safe[data-art="true"]::after,
+.ws-fixed .ws-safe[data-art="true"]::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: min(160px, var(--ws-gap));
+  height: min(44%, 230px);
+  pointer-events: none;
+  opacity: .42;
+}
+.ws-safe::after { right: 0; background: url('./art/flight.svg?inline') no-repeat right bottom / contain }
+.ws-safe::before { left: 0; background: url('./art/stars.svg?inline') no-repeat left bottom / contain }

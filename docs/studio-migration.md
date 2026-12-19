@@ -49,3 +49,21 @@ STUDIO_BASELINE="$baseline" npm run test:migration
 第二轮演练增加断网查看首页两张封面和游戏厅实机图，验证七张大图未进入安装清单。问号袋已安排为冻结期唯一例外。小卖部盲盒与上新提示仍属创意储备。
 
 [第五阶段复测](reviews/studio-journeys/README.md)在两种路径都用旧快照验证了断网打开 `#/tools/G`，转到纸团与风，依次切换三张示例并取色。断网点 Windows 下载时，使用说明提示联网后重试。这些检查针对迁移演练构建，私有站不安装离线缓存。
+
+## 首发候选的本地核对
+
+秦线线已在手机和电脑验证通用全屏 A。当前可评估《退潮以后》V9 八关网页版。小卖部实验不随本版交付。工作室全屏已在私有构建、迁移构建和单文件中复测。普通构建仍仅含壁纸馆，私有构建禁止索引且没有公开分享入口。以下演练不发布站点。
+
+基线 `f6cea3d` 的旧静态文件有 6 个不在全新迁移目录里，包含两份 JS、两份 CSS、旧背景图和 `assets/koi-garden-svpUIY-h.zip`。当前 Lively 包仍可下载。旧包与当前包的版本说明同为 1.1.1，内部 HTML 不同，不能用新包冒充旧包。只把受信任快照中的 `assets/` 与 `downloads/` 叠入本地临时目录，再放入演练构建，逐个核对旧文件内容。不要复制旧版首页和缓存程序覆盖新入口。
+
+```sh
+# 在上文三个构建完成后执行。以下路径仅用于本地演练。
+baseline=$(mktemp -d)
+git archive f6cea3d7fb37569e8282642d9506de8bab6def36 | tar -xf - -C "$baseline"
+candidate=$(mktemp -d)
+cp -R "$baseline/assets" "$baseline/downloads" "$candidate/"
+cp -R dist-rehearsal/. "$candidate/"
+STUDIO_BASELINE="$baseline" STUDIO_CANDIDATE="$candidate" npm run test:migration
+```
+
+实测通过两个路径的旧文件字节比对、分享卡、断网、损坏资源、回退和统计选择。断网下能从 `low-tide.html` 进入游戏，全屏后出钩、暂停，退出全屏仍保持暂停。鱼池全屏前后保留月夜选项。发布前重新同步双方提交，核对授权范围、原始素材和字体许可，固定可回退的发布快照。若获授权上线，再验匿名直达、真实分享抓取、下载及老用户回访。站内发布、对外发帖和变更社交账号是分开的决定。

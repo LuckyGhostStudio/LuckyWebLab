@@ -27,7 +27,13 @@ const lights = [
   { label: '月夜', icon: Moon, event: 'light_night' },
 ] as const
 
-function Preview({ frame }: { frame: React.RefObject<HTMLIFrameElement | null> }) {
+type PreviewProps = {
+  frame: React.RefObject<HTMLIFrameElement | null>
+  renderScreen?: (stage: React.RefObject<HTMLDivElement | null>, onNativeEnter: () => void) => React.ReactNode
+}
+
+function Preview({ frame, renderScreen }: PreviewProps) {
+  const stage = useRef<HTMLDivElement>(null)
   const [light, setLight] = useState(0)
   const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   function sync() {
@@ -37,7 +43,7 @@ function Preview({ frame }: { frame: React.RefObject<HTMLIFrameElement | null> }
   }
   useEffect(sync, [light, paused])
   return (
-    <div className="pond-preview">
+    <div className="pond-preview" ref={stage}>
       <iframe ref={frame} title="水庭互动预览" srcDoc={garden} onLoad={sync} allowFullScreen />
       <div className="preview-controls">
         <div role="group" aria-label="预览光线">
@@ -63,7 +69,7 @@ function Preview({ frame }: { frame: React.RefObject<HTMLIFrameElement | null> }
           >
             {paused ? <Play /> : <Pause />}
           </button>
-          {document.fullscreenEnabled && (
+          {renderScreen ? renderScreen(stage, () => track('fullscreen')) : document.fullscreenEnabled && (
             <button
               aria-label="全屏预览"
               title="全屏预览"
@@ -79,7 +85,7 @@ function Preview({ frame }: { frame: React.RefObject<HTMLIFrameElement | null> }
   )
 }
 
-export default function Gallery({ frame }: { frame?: React.RefObject<HTMLIFrameElement | null> }) {
+export default function Gallery({ frame, renderScreen }: Partial<PreviewProps>) {
   const localFrame = useRef<HTMLIFrameElement>(null)
   return (
     <section className="wrap gallery">
@@ -88,7 +94,7 @@ export default function Gallery({ frame }: { frame?: React.RefObject<HTMLIFrameE
         <Share label="复制页面链接" href={import.meta.env.STUDIO_RELEASE ? './koi.html' : './?utm_source=share#/wallpapers'} onCopy={() => track('copy_link')} />
       </div>
       <section className="garden" aria-label="水庭">
-        <Preview frame={frame ?? localFrame} />
+        <Preview frame={frame ?? localFrame} renderScreen={renderScreen} />
         <div className="garden-info">
           <div className="garden-title">
             <h2>水庭</h2>

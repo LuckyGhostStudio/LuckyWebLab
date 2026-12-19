@@ -8,11 +8,13 @@
 
 1. 在 `LuckyGhostStudio/LuckyWebLab` 检查 `git status -sb`，执行 `git fetch origin studio-paper`，比较本地与 `FETCH_HEAD`。在 `studio-paper` 上接续远端最新工作，保留本地改动。下文的提交号用于对照，勿回退到该版本。
 2. 读 [AGENTS.md](../AGENTS.md)、[HANDOFF.md](../HANDOFF.md) 和本页。先看[当前桌面及手机页面](reviews/studio-wind/README.md)、[清理前桌面首页](design/studio-entry/B.jpg)、[手机入口对照](design/studio-entry/routes.jpg)、[纸团 P6 母版](../brand/masters/paper-p6.png)、[纸团与风](../brand/masters/sky-wind.png)、[手机插画](../brand/web/breeze.webp)和[四张分区图](../brand/web/sections.webp)。结合当前页面实测，旧图仅供定位。
-3. **秦线线已选 A 纸团与风和 A 套图标。** 已完成[精修、接入与实测](reviews/studio-wind/README.md)，私有站第 9 版对应 `00c6435`。第五阶段已完成[全站复测与网站修复](reviews/studio-journeys/README.md)，私有站第 10 版对应 `64bd267`。秦线线已在电脑和手机体验，主要反馈是游戏画面偏小。网站接下来评审[通用全屏](design/studio-fullscreen/README.md)，优先核验真机的尺寸、旋转和退出。网站入口为 `/studio.html`，游戏独立入口为 `/tide.html`。
+3. **秦线线已选 A 纸团与风和 A 套图标。** 已完成[精修、接入与实测](reviews/studio-wind/README.md)，私有站第 9 版对应 `00c6435`。第五阶段已完成[全站复测与网站修复](reviews/studio-journeys/README.md)，私有站第 10 版对应 `64bd267`。秦线线已在电脑和手机体验，主要反馈是游戏画面偏小。秦线线验证手机与电脑后选定[全屏 A 夜幕](design/studio-fullscreen/README.md)，已接入常规工作室。网站入口为 `/studio.html`，游戏独立入口为 `/tide.html`。
 
-### 当前评审 · 通用全屏
+### 已接入通用全屏 · 准备首发评估
 
-全屏由网站会话负责，适用于多件作品。Sites 第 12 版（`17b7f59`）在 `/screen/` 提供独立体验，A 夜幕和 B 纸边待选。仅在评审页使用原生全屏与网页模式，游戏保持原比例，鱼池保持自适应。主入口不显示选稿。确认方向后再接入常规工作室，保护普通导航、声音与暂停状态。见[入口、原件及复测方法](design/studio-fullscreen/README.md)。
+网站统一负责全屏，游戏保持原比例，鱼池自适应。开发站以后只需打包常规工作室，停用第 12 版的临时评审目录。见[入口、原件及复测方法](design/studio-fullscreen/README.md)。
+
+首发建议以 V9 八关为候选，未授权上线。迁移前保留旧资产，复核[本地演练](studio-migration.md#首发候选的本地核对)。[社交头像](../brand/avatars/README.md)正在比较首页纸团与旧三稿，尚未定稿。独立域名、长期托管方案暂缓。
 
 ### 继承哪些决定
 

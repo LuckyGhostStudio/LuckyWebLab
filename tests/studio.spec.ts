@@ -444,3 +444,27 @@ test('小屏取色不截断半透明颜色值，复制按钮可用，文件名�
   await expect(page).toHaveURL(/#\/tools$/)
   expect(await page.evaluate(() => JSON.stringify(history.state))).not.toMatch(/private-test|blob:|rgba/)
 })
+
+test('工作室的全屏入口支持网页模式，退出后留在当前作品', async ({ page, isMobile }) => {
+  await page.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }))
+  await page.goto('/#/')
+  const enter = page.getByRole('button', { name: '全屏', exact: true })
+  for (const section of ['arcade', 'wallpapers']) {
+    const origin = page.locator('.feature.' + section)
+    await origin.click()
+    await expect(enter).toHaveCount(1)
+    const original = page.url()
+    if (isMobile) await enter.tap()
+    else await enter.press('Enter')
+    await expect(page.getByRole('group', { name: '全屏导航' })).toBeVisible()
+    await expect(page.locator('header')).toHaveAttribute('inert', '')
+    await expect(page.locator('.ws-surface')).toBeInViewport({ ratio: .99 })
+    if (isMobile) await page.getByRole('button', { name: '退出全屏' }).tap()
+    else await page.keyboard.press('Escape')
+    await expect(enter).toBeVisible()
+    await expect(page.locator('header')).not.toHaveAttribute('inert', '')
+    await expect(page).toHaveURL(original)
+    await page.goBack()
+    await expect(origin).toBeFocused()
+  }
+})

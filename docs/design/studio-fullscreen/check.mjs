@@ -1,9 +1,13 @@
 import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-const save = process.argv.includes('--proof')
+// Test the installed UI with the same scenarios as the archived comparison.
+const target = process.argv.includes('--studio') ? 'dist-studio/'
+  : process.argv.includes('--rehearsal') ? 'dist-rehearsal/'
+  : process.argv.includes('--single') ? 'offline/LuckyWebLab-Studio.html' : null
+const save = !target && process.argv.includes('--proof')
 const browser = await chromium.launch(existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {})
-const url = 'https://studio.test/screen/'
+const url = target ? 'https://studio.test/' : 'https://studio.test/screen/'
 const game = '#/arcade/low-tide'
 const errors = []
 async function device(width, height, mode, variant = 'A') {
@@ -15,11 +19,13 @@ async function device(width, height, mode, variant = 'A') {
   page.on('pageerror', error => errors.push(error.message))
   await page.route('**/*', route => {
     const request = new URL(route.request().url())
-    if (request.origin !== new URL(url).origin || !/^\/screen\/(assets\/[\w.-]+)?$/.test(request.pathname)) {
+    const path = request.href.split('?')[0].slice(url.length)
+    if (!request.href.startsWith(url) || !/^(assets\/[\w.-]+)?$/.test(path)) {
       errors.push(request.href)
       return route.abort()
     }
-    return route.fulfill({ path: 'offline/screen/' + (request.pathname.slice(8) || 'index.html') })
+    if (target?.endsWith('.html')) return route.fulfill({ path: target })
+    return route.fulfill({ path: (target ?? 'offline/screen/') + (path || 'index.html') })
   })
   if (mode === 'fallback') await page.addInitScript(() => {
     Object.defineProperty(document, 'fullscreenEnabled', { value: false })
@@ -27,7 +33,7 @@ async function device(width, height, mode, variant = 'A') {
   if (mode === 'refused') await page.addInitScript(() => {
     Element.prototype.requestFullscreen = async () => { throw new Error('Permission denied') }
   })
-  const go = hash => page.goto(url + '?mat=' + variant + hash)
+  const go = hash => page.goto(url + (target ? '' : '?mat=' + variant) + hash)
   const tap = sel => mobile ? page.locator(sel).tap() : page.locator(sel).click()
   const shot = async name => {
     if (save) {
@@ -41,11 +47,11 @@ async function device(width, height, mode, variant = 'A') {
 async function checkSize(p, width, height) {
   await p.setViewportSize({ width, height })
   await expect.poll(() => p.evaluate(() => {
-    const board = document.querySelector('.ws-surface').getBoundingClientRect()
+    const board = document.querySelector('.ws-stage .tide-board').getBoundingClientRect()
     const inside = r => r.x >= -0.5 && r.y >= -0.5 && r.right <= innerWidth + .5 && r.bottom <= innerHeight + .5
     const outside = r => r.right <= board.x + .5 || r.x >= board.right - .5 || r.bottom <= board.y + .5
     const actions = Array.from(document.querySelectorAll('.ws-action'))
-    const controls = actions.every(a => {
+    const controls = actions.length === 2 && actions.every(a => {
       const r = a.getBoundingClientRect()
       return inside(r) && outside(r) && r.width >= 44 && r.height >= 44 &&
         a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
@@ -59,13 +65,15 @@ async function checkSize(p, width, height) {
 }
 
 try {
-  for (const variant of ['A', 'B']) {
+  for (const variant of target ? ['A'] : ['A', 'B']) {
     const {page:p, go, tap, shot} = await device(844,390,'fallback',variant)
     await go(game)
     await p.locator('.tide-start').waitFor()
+    await expect(p.locator('.ws-open')).toHaveCount(1)
     if (variant === 'A') await shot('enter')
     await tap('.ws-open')
     await expect(p.locator('.ws-safe')).toBeVisible()
+    if (target) await expect(p.locator('.ws-stage')).toHaveCSS('background-color', 'rgb(23, 35, 55)')
     assert.equal(await p.evaluate(() => document.fullscreenElement), null)
     for (const [width, height] of [[844,390],[390,844],[1440,900],[320,568],[568,320],[667,375],[812,375],
       [932,430],[1024,768],[768,1024],[1280,720],[740,360],[720,540],[375,667],[915,360],[844,320]]) {
@@ -154,6 +162,8 @@ try {
     await go('#/wallpapers')
     const fish = p.frameLocator('iframe').locator('canvas')
     await expect(fish).toBeVisible()
+    await expect(p.locator('.ws-open')).toHaveCount(1)
+    await expect(p.getByRole('button',{name:'全屏预览'})).toHaveCount(0)
     await p.getByRole('button',{name:'月夜'}).click()
     await p.getByRole('button',{name:'暂停预览'}).click()
     const pond = await fish.elementHandle()

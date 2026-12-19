@@ -12,6 +12,7 @@ import { areas, pier, pond as pondCover, route, visitorPath } from './catalog'
 import { Arcade } from './Arcade'
 import { Palette } from './Palette'
 import { usePage } from './usePage'
+import { WorkScreen } from './WorkScreen'
 import { PaperBox, Wordmark } from '../Paper'
 import wind from '../../brand/web/wind.webp'
 import breeze from '../../brand/web/breeze.webp'
@@ -156,6 +157,20 @@ function Home() {
   </>
 }
 
+function ArcadePlay() {
+  const stage = useRef<HTMLDivElement>(null)
+  const surface = useRef<HTMLDivElement>(null)
+  return <div className="arcade-play" ref={stage}>
+    <div className="arcade-trail">
+      <a href="#/arcade" aria-label="返回童年游戏厅"><ArrowLeft/>童年游戏厅</a>
+      <span aria-hidden="true">/</span><h1>退潮以后</h1>
+      <WorkScreen stage={stage} surface={surface} ratio={4 / 3}
+        back={{ href: '#/arcade', label: '游戏厅' }}/>
+    </div>
+    <div ref={surface}><LowTide/></div>
+  </div>
+}
+
 function backToTop() {
   document.querySelector<HTMLElement>('header .brand')?.focus({ preventScroll: true })
   window.scrollTo({ top: 0, behavior: 'instant' })
@@ -178,19 +193,12 @@ export default function Studio() {
   switch (section) {
     case '': content = <Home/>; break
     case 'arcade':
-      if (child === 'low-tide') {
-        content = <div className="arcade-play">
-          <div className="arcade-trail">
-            <a href="#/arcade" aria-label="返回童年游戏厅"><ArrowLeft/>童年游戏厅</a>
-            <span aria-hidden="true">/</span><h1>退潮以后</h1>
-          </div>
-          <LowTide/>
-        </div>
-        break
-      }
-      content = <Arcade/>
+      content = child === 'low-tide' ? <ArcadePlay/> : <Arcade/>
       break
-    case 'wallpapers': content = <Gallery frame={pond}/>; break
+    case 'wallpapers':
+      content = <Gallery frame={pond} renderScreen={(stage, onNativeEnter) =>
+        <WorkScreen stage={stage} surface={pond} back={{ href: '#/', label: '首页' }} onNativeEnter={onNativeEnter}/>}/>
+      break
     case 'tools': content = <Palette key={visit} initial={child}/>; break
     default: content = <div className="missing"><CircleHelp/><h1>作品暂未开放</h1><a href="#/" className="action">回首页</a></div>
   }

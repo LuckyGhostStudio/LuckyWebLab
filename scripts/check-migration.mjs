@@ -1,7 +1,7 @@
 // A disposable same-origin migration. Only a loopback server and intercepted requests.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
 import { chromium, expect } from '@playwright/test'
@@ -9,7 +9,7 @@ import { publicSite } from './entry.ts'
 import release from '../src/wallpapers/windows.json' with { type: 'json' }
 
 const legacy = resolve(process.env.STUDIO_BASELINE || 'dist')
-const studio = resolve('dist-rehearsal')
+const studio = resolve(process.env.STUDIO_CANDIDATE || 'dist-rehearsal')
 const types = {
   '.js': 'application/javascript', '.html': 'text/html; charset=utf-8', '.css': 'text/css',
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png',
@@ -52,6 +52,21 @@ async function checkOutput() {
     const original = legacy + '/' + downloadDir + file
     const expected = existsSync(original) ? original : 'windows/releases/' + file
     assert.ok((await readFile(studio + '/' + downloadDir + file)).equals(await readFile(expected)), file)
+  }
+  // Check a staged overlay separately from the bare Vite output. Old embedded
+  // links and open gallery tabs can still address the previous hashed files.
+  if (process.env.STUDIO_CANDIDATE) {
+    assert.notEqual(studio, legacy)
+    for (const folder of ['assets', 'downloads']) {
+      const original = legacy + '/' + folder
+      if (!existsSync(original)) continue
+      for (const file of await readdir(original, { recursive: true, withFileTypes: true })) {
+        if (!file.isFile()) continue
+        const path = file.parentPath.slice(legacy.length) + '/' + file.name
+        assert.ok((await readFile(studio + path)).equals(await readFile(legacy + path)), path)
+      }
+    }
+    console.log('Staged candidate retains all legacy assets and download bytes')
   }
   console.log('Inline entry, three share cards, legacy binaries and private build separation passed')
 }
@@ -163,6 +178,9 @@ async function rehearse(browser, prefix) {
     await expect(fish.frameLocator('iframe').locator('canvas').first()).toBeVisible()
     await fish.getByRole('button', { name: '月夜' }).click()
     await expect(fish.getByRole('button', { name: '月夜' })).toHaveAttribute('aria-pressed', 'true')
+    await fish.getByRole('button', { name: '全屏', exact: true }).click()
+    await fish.getByRole('button', { name: '退出全屏' }).click()
+    await expect(fish.getByRole('button', { name: '月夜' })).toHaveAttribute('aria-pressed', 'true')
     await fish.locator('a.garden-download').click()
     await expect(fish.locator('dialog[open] .garden-file')).toContainText('当前离线，联网后可重试下载')
     await fish.close()
@@ -178,8 +196,12 @@ async function rehearse(browser, prefix) {
     await picker.close()
     const offlineGame = await open('low-tide.html', '退潮以后')
     await offlineGame.getByRole('button', { name: '开始游戏' }).click()
+    await offlineGame.getByRole('button', { name: '全屏', exact: true }).click()
+    await expect(offlineGame.locator('.ws-stage')).toBeVisible()
     await offlineGame.locator('canvas').click()
     await offlineGame.keyboard.press('p')
+    await expect(offlineGame.getByRole('dialog', { name: '暂停' })).toBeVisible()
+    await offlineGame.getByRole('button', { name: '退出全屏' }).click()
     await expect(offlineGame.getByRole('dialog', { name: '暂停' })).toBeVisible()
     await offlineGame.close()
     await context.setOffline(false)
