@@ -1,0 +1,75 @@
+/* Only this entry uses viewport-fit=cover. Keep the normal toolbar clear of cutouts. */
+body {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.arcade-trail .ws-open {
+  margin-left: auto;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 2px var(--ink);
+  background: var(--yellow);
+  padding-inline: 12px;
+  height: 37px;
+  position: relative;
+}
+.arcade-trail .ws-open::before { content: ''; position: absolute; inset: -5px -2px }
+.arcade-trail .ws-open span { color: var(--ink) }
+.arcade-trail .ws-open svg { width: 17px; height: 17px; stroke-width: 2.6 }
+.arcade-trail .ws-open:active { transform: translateY(2px); box-shadow: none }
+@media (max-height: 540px) and (orientation: landscape) {
+  .arcade-trail .ws-open { height: 30px; border-radius: 9px }
+  .arcade-trail .ws-open::before { inset-block: -9px -4px }
+}
+@media (max-width: 340px), (max-height: 310px) {
+  .arcade-trail .ws-open { min-width: 44px; padding-inline: 8px }
+  .arcade-trail .ws-open span { display: none }
+}
+.preview-controls:has(.ws-open) [aria-label="全屏预览"] { display: none }
+.preview-controls .ws-open span { display: none }
+@media (min-width: 1100px) {
+  .preview-controls .ws-open span { display: inline }
+}
+.pond-preview.ws-stage {
+  background: #0a363b;
+  grid-template-rows: minmax(0,1fr) auto;
+  grid-template-columns: minmax(0,1fr);
+}
+.pond-preview.ws-stage iframe { min-height: 0; aspect-ratio: auto }
+.pond-preview.ws-stage .preview-controls {
+  padding: 6px max(10px, var(--ws-side)) max(6px, var(--ws-bottom));
+}
+.pond-preview.ws-stage .preview-controls button { min-height: 44px; min-width: 44px }
+.ws-fluid .ws-action { background: #0b3238db; color: white; border-color: #ffffff66 }
+@media (hover: hover) {
+  .ws-fluid .ws-action:hover { background: #0d3a40 }
+}
+/* Sample B uses the studio's dotted paper and ink. */
+[data-mat="paper"] .ws-fixed {
+  background-color: #fff8e6;
+  background-image: radial-gradient(#cbb8915c 1px, transparent 1.3px);
+  background-size: 21px 21px;
+}
+[data-mat="paper"] .ws-fixed .ws-safe { color: var(--ink) }
+[data-mat="paper"] .ws-fixed .ws-action {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px var(--ink);
+}
+[data-mat="paper"] .ws-fixed .ws-close { background: var(--yellow) }
+[data-mat="paper"] .ws-fixed .ws-action:focus-visible { outline-color: #1575d9 }
+[data-mat="paper"] .ws-fixed .ws-action:active { box-shadow: none }
+[data-mat="paper"] .ws-fixed > .ws-surface { box-shadow: 0 0 0 2px var(--ink) }
+.ws-fixed .ws-safe[data-art="true"]::after,
+.ws-fixed .ws-safe[data-art="true"]::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: min(160px, var(--ws-gap));
+  height: min(44%, 230px);
+  pointer-events: none;
+  opacity: .42;
+}
+.ws-safe::after { right: 0; background: url('./flight.svg') no-repeat right bottom / contain }
+.ws-safe::before { left: 0; background: url('./stars.svg') no-repeat left bottom / contain }
+[data-mat="paper"] .ws-safe::before, [data-mat="paper"] .ws-safe::after { filter: brightness(.5) saturate(2) }

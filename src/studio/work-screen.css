@@ -1,0 +1,89 @@
+/* Only the work frame enters the top layer. Normal page layout stays mounted. */
+.ws-lock, .ws-lock body { overflow: hidden; overscroll-behavior: none }
+.ws-open:not([hidden]), .ws-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: 800 14px/1.25 var(--heavy);
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.ws-open[hidden] { display: none !important }
+.ws-stage.ws-stage {
+  --ws-edge: 7px;
+  --ws-top: env(safe-area-inset-top, 0px);
+  --ws-bottom: env(safe-area-inset-bottom, 0px);
+  --ws-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  border: none;
+  padding: 0;
+  z-index: 100;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #172337;
+  background-image: radial-gradient(#b2cbff10 1px, transparent 1.2px),
+    radial-gradient(ellipse at 50% 55%, #2a415e, transparent 80%);
+  background-size: 21px 21px, auto;
+}
+.ws-stage:fullscreen { height: 100% }
+.ws-stage::backdrop { background: #172337 }
+.ws-stage.ws-fixed > :not(.ws-surface, .ws-safe) { display: none }
+.ws-stage.ws-fixed > .ws-surface {
+  position: absolute;
+  top: calc(var(--ws-top) + var(--ws-y));
+  left: 50%;
+  translate: -50% 0;
+  width: var(--ws-width);
+  max-width: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: 0 0 0 1px #09111e33, 0 4px 25px #0a132444;
+}
+.ws-safe {
+  position: absolute;
+  inset: var(--ws-top) var(--ws-side) var(--ws-bottom);
+  pointer-events: none;
+  color: #f9fbff;
+  z-index: 5;
+}
+.ws-action {
+  pointer-events: auto;
+  position: absolute;
+  top: var(--ws-edge);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 9px;
+  border: 1.5px solid #aecce454;
+  background: #24364df2;
+  border-radius: 15px;
+  color: inherit;
+  box-shadow: 0 2px 0 #09142373;
+}
+.ws-action svg { width: 19px; height: 19px; stroke-width: 2.3 }
+.ws-action:focus-visible { outline: 3px solid #ffdc60; outline-offset: 2px }
+.ws-back { left: var(--ws-edge) }
+.ws-close { right: var(--ws-edge) }
+.ws-safe[data-wide="false"] .ws-action span { display: none }
+.ws-hint {
+  display: none;
+  position: absolute;
+  inset: auto 0 max(26px, 6%) 0;
+  font-size: 14px;
+  opacity: .82;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+}
+.ws-hint svg { width: 20px }
+.ws-safe[data-hint="true"] .ws-hint { display: flex }
+@media (hover: hover) {
+  .ws-action:hover { color: #182747; background: #fff9e9 }
+}
+.ws-action:active { transform: translateY(2px); box-shadow: none }

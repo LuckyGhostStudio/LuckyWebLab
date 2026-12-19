@@ -1,0 +1,163 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ArrowLeft, Maximize, Minimize, RotateCcwSquare } from 'lucide-react'
+import './work-screen.css'
+
+type ScreenProps = {
+  /** The site's frame and its direct child. Never move or recreate the work. */
+  stage: HTMLElement
+  surface: HTMLElement
+  back: { href: string; label: string }
+  /** Width / height. Leave unset for a fluid work. */
+  ratio?: number
+}
+
+function isolate(stage: HTMLElement) {
+  const hidden: HTMLElement[] = []
+  for (let node = stage; node.parentElement && node !== document.body; node = node.parentElement) {
+    for (const sibling of node.parentElement.children) {
+      if (sibling !== node && sibling instanceof HTMLElement && !sibling.inert) {
+        sibling.inert = true
+        hidden.push(sibling)
+      }
+    }
+  }
+  document.documentElement.classList.add('ws-lock')
+  return () => {
+    document.documentElement.classList.remove('ws-lock')
+    for (const item of hidden) item.inert = false
+  }
+}
+
+// Measure inside the safe insets. Keep controls off a fixed-format work even
+// when a tablet or split window has no room for buttons on either side.
+function fit(area: HTMLElement, stage: HTMLElement, ratio: number) {
+  const { width, height } = area.getBoundingClientRect()
+  const rail = 58
+  const sides = (width - 2 * rail) / ratio >= height - rail
+  const w = Math.min(width - (sides ? 2 * rail : 0), (height - (sides ? 0 : rail)) * ratio)
+  const y = Math.max(sides ? 0 : rail, (height - w / ratio) / 2)
+  stage.style.setProperty('--ws-width', w + 'px')
+  stage.style.setProperty('--ws-y', y + 'px')
+  area.style.setProperty('--ws-gap', (width - w) / 2 + 'px')
+  area.dataset.art = String(sides && (width - w) / 2 >= 98)
+  area.dataset.wide = String(sides && (width - w) / 2 >= 112 || !sides)
+  area.dataset.hint = String(height - y - w / ratio > 88 && width < height && ratio > 1)
+}
+
+/** Mount the trigger in the site's toolbar. The keyboard and sound inside
+ * the work stay with its existing DOM nodes throughout a mode change. */
+export function WorkScreen({ stage, surface, back, ratio }: ScreenProps) {
+  const [open, setOpen] = useState(false)
+  const enter = useRef<HTMLButtonElement>(null)
+  const leave = useRef<HTMLButtonElement>(null)
+  const safe = useRef<HTMLDivElement>(null)
+  const active = useRef(false)
+  const focus = useRef<HTMLElement | null>(null)
+
+  function expand() {
+    active.current = true
+    setOpen(true)
+    // Request directly in the trusted click. The CSS mode works on its own
+    // on iPhone and in hosts where fullscreen is disallowed.
+    if (!document.fullscreenEnabled || document.fullscreenElement) return
+    try {
+      void stage.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+        if (!active.current && document.fullscreenElement === stage) void document.exitFullscreen().catch(() => {})
+      }).catch(() => {})
+    } catch { /* Native support is optional. */ }
+  }
+
+  function close() {
+    // A native fullscreen element stays out of flow until the browser has
+    // actually exited. Restore the document after that, not on the click.
+    if (document.fullscreenElement === stage) {
+      void document.exitFullscreen().catch(() => setOpen(false))
+    } else setOpen(false)
+  }
+
+  useLayoutEffect(() => {
+    if (!open) return
+    const area = safe.current!
+    const trigger = enter.current!
+    const path = location.href
+    const scroll = [window.scrollX, window.scrollY] as const
+    const restore = isolate(stage)
+    stage.classList.add('ws-stage', ratio ? 'ws-fixed' : 'ws-fluid')
+    surface.classList.add('ws-surface')
+    const resize = () => { if (ratio) fit(area, stage, ratio) }
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(area)
+    function dismiss() { setOpen(false) }
+    function changed() {
+      if (document.fullscreenElement !== stage) dismiss()
+    }
+    function key(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.isComposing) return
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+    }
+    // Same-origin embeds receive their own keyboard events.
+    const embedded = surface instanceof HTMLIFrameElement ? surface.contentDocument : null
+    embedded?.addEventListener('keydown', key, true)
+    document.addEventListener('keydown', key, true)
+    document.addEventListener('fullscreenchange', changed)
+    window.addEventListener('hashchange', dismiss)
+    window.addEventListener('popstate', dismiss)
+    const current = focus.current
+    const target = current && surface.contains(current) && current.getClientRects().length ? current : leave.current
+    target?.focus({ preventScroll: true })
+    return () => {
+      active.current = false
+      document.removeEventListener('fullscreenchange', changed)
+      document.removeEventListener('keydown', key, true)
+      embedded?.removeEventListener('keydown', key, true)
+      window.removeEventListener('hashchange', dismiss)
+      window.removeEventListener('popstate', dismiss)
+      if (document.fullscreenElement === stage) void document.exitFullscreen().catch(() => {})
+      observer.disconnect()
+      stage.classList.remove('ws-stage', 'ws-fixed', 'ws-fluid')
+      stage.style.removeProperty('--ws-width')
+      stage.style.removeProperty('--ws-y')
+      surface.classList.remove('ws-surface')
+      restore()
+      if (location.href === path && trigger.isConnected) {
+        window.scrollTo(...scroll)
+        const last = focus.current
+        const target = last && surface.contains(last) && last.getClientRects().length ? last : trigger
+        target.focus({ preventScroll: true })
+      }
+    }
+  }, [open, stage, surface, ratio])
+
+  useLayoutEffect(() => {
+    const remember = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement) focus.current = event.target
+    }
+    if (document.activeElement instanceof HTMLElement && surface.contains(document.activeElement)) {
+      focus.current = document.activeElement
+    }
+    surface.addEventListener('focusin', remember)
+    return () => surface.removeEventListener('focusin', remember)
+  }, [surface])
+
+  // Changing presentation with the pointer should not blur a focused work.
+  function keepFocus(event: React.PointerEvent) {
+    if (surface.contains(document.activeElement)) event.preventDefault()
+  }
+
+  return <>
+    <button className="ws-open" type="button" aria-label="全屏" title="全屏" ref={enter}
+      onPointerDown={keepFocus} onClick={expand} hidden={open}><Maximize/><span>全屏</span></button>
+    {open && createPortal(<div ref={safe} className="ws-safe" role="group" aria-label="全屏导航">
+      <a className="ws-action ws-back" href={back.href} aria-label={back.label} title={back.label}>
+        <ArrowLeft/><span>{back.label}</span>
+      </a>
+      <button ref={leave} className="ws-action ws-close" type="button" title="退出全屏" aria-label="退出全屏"
+        onPointerDown={keepFocus} onClick={close}><Minimize/><span>退出全屏</span></button>
+      {ratio && <div className="ws-hint"><RotateCcwSquare/>横过手机，画面更大</div>}
+    </div>, stage)}
+  </>
+}

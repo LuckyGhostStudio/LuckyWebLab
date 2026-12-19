@@ -1,0 +1,181 @@
+import { chromium, expect } from '@playwright/test'
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+const save = process.argv.includes('--proof')
+const browser = await chromium.launch(existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {})
+const url = 'https://studio.test/screen/'
+const game = '#/arcade/low-tide'
+const errors = []
+async function device(width, height, mode, variant = 'A') {
+  const mobile = width < 1024
+  const page = await browser.newPage({
+    viewport: { width, height }, offline: true, hasTouch: mobile, isMobile: mobile, locale: 'zh-CN',
+  })
+  page.setDefaultTimeout(6000)
+  page.on('pageerror', error => errors.push(error.message))
+  await page.route('**/*', route => {
+    const request = new URL(route.request().url())
+    if (request.origin !== new URL(url).origin || !/^\/screen\/(assets\/[\w.-]+)?$/.test(request.pathname)) {
+      errors.push(request.href)
+      return route.abort()
+    }
+    return route.fulfill({ path: 'offline/screen/' + (request.pathname.slice(8) || 'index.html') })
+  })
+  if (mode === 'fallback') await page.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+  })
+  if (mode === 'refused') await page.addInitScript(() => {
+    Element.prototype.requestFullscreen = async () => { throw new Error('Permission denied') }
+  })
+  const go = hash => page.goto(url + '?mat=' + variant + hash)
+  const tap = sel => mobile ? page.locator(sel).tap() : page.locator(sel).click()
+  const shot = async name => {
+    if (save) {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: 'docs/design/studio-fullscreen/' + name + '.jpg', quality: 90, animations: 'disabled' })
+    }
+  }
+  return { page, go, tap, shot }
+}
+
+async function checkSize(p, width, height) {
+  await p.setViewportSize({ width, height })
+  await expect.poll(() => p.evaluate(() => {
+    const board = document.querySelector('.ws-surface').getBoundingClientRect()
+    const inside = r => r.x >= -0.5 && r.y >= -0.5 && r.right <= innerWidth + .5 && r.bottom <= innerHeight + .5
+    const outside = r => r.right <= board.x + .5 || r.x >= board.right - .5 || r.bottom <= board.y + .5
+    const actions = Array.from(document.querySelectorAll('.ws-action'))
+    const controls = actions.every(a => {
+      const r = a.getBoundingClientRect()
+      return inside(r) && outside(r) && r.width >= 44 && r.height >= 44 &&
+        a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+    })
+    const max = Math.min(innerWidth, innerHeight * 4 / 3)
+    return { visible: inside(board), ratio: Math.abs(board.height * 4 / 3 - board.width) < 1,
+      controls, large: board.width > max * .84, focused: !document.activeElement?.closest('[inert]') }
+  })).toEqual({visible:true,ratio:true,controls:true,large:true,focused:true})
+  const size = await p.locator('.ws-surface').boundingBox()
+  return [Math.round(size.width), Math.round(size.height)]
+}
+
+try {
+  for (const variant of ['A', 'B']) {
+    const {page:p, go, tap, shot} = await device(844,390,'fallback',variant)
+    await go(game)
+    await p.locator('.tide-start').waitFor()
+    if (variant === 'A') await shot('enter')
+    await tap('.ws-open')
+    await expect(p.locator('.ws-safe')).toBeVisible()
+    assert.equal(await p.evaluate(() => document.fullscreenElement), null)
+    for (const [width, height] of [[844,390],[390,844],[1440,900],[320,568],[568,320],[667,375],[812,375],
+      [932,430],[1024,768],[768,1024],[1280,720],[740,360],[720,540],[375,667],[915,360],[844,320]]) {
+      const size = await checkSize(p,width,height)
+      if ([844,390,1440].includes(width) && height !== 320) {
+        console.log(variant, width, height, size)
+        await shot(variant + '-' + width)
+      }
+    }
+    // Simulate a landscape phone with a camera cutout and gesture bar.
+    await p.setViewportSize({width:812,height:375})
+    await p.addStyleTag({content:'.ws-stage.ws-stage { --ws-side: 48px; --ws-bottom: 21px }'})
+    await expect.poll(async () => Math.round((await p.locator('.ws-surface').boundingBox()).width)).toBe(472)
+    assert.deepEqual(await checkSize(p,812,375),[472,354])
+    const rail = await p.locator('.ws-back').boundingBox()
+    assert.ok(rail.x >= 48)
+    await tap('.ws-close')
+    await expect(p.locator('.ws-stage')).toHaveCount(0)
+    await p.close()
+  }
+  for (const mode of ['native','touch-native','fallback','refused']) {
+    const mobile = mode !== 'native'
+    const {page:p, tap, go, shot} = await device(...(mobile ? [390,844] : [1440,900]),mode)
+    await go('#/')
+    await tap('.feature.arcade')
+    await p.locator('.tide-start').waitFor()
+    const history = () => p.evaluate(() => [location.href, window.history.length])
+    const original = await history()
+    const native = () => p.evaluate(() => !!document.fullscreenElement)
+    const expanded = async () => {
+      await expect(p.locator('.ws-close')).toBeVisible()
+      await expect.poll(native).toBe(mode.endsWith('native'))
+      await expect(p.locator('header')).toHaveAttribute('inert','')
+    }
+    const normal = async () => {
+      await expect(p.locator('.ws-stage, .ws-lock, header[inert], footer[inert]')).toHaveCount(0)
+      await expect.poll(native).toBe(false)
+    }
+    await p.getByRole('button',{name:'声音设置'}).click()
+    const music = p.getByRole('slider',{name:'音乐'})
+    await music.press('Home')
+    await tap('.ws-open')
+    await expanded()
+    await expect(music).toHaveValue('0')
+    await p.keyboard.press('Escape')
+    await normal()
+    await expect(music).toBeFocused()
+    await p.keyboard.press('Escape')
+    await expect(music).toHaveCount(0)
+    await tap('.tide-start')
+    const canvas = p.locator('canvas')
+    const paused = p.getByRole('dialog',{name:'暂停'})
+    await canvas.waitFor()
+    const node = await canvas.elementHandle()
+    await tap('canvas')
+    await expect(canvas).not.toHaveAttribute('data-phase','aim')
+    await tap('.ws-open')
+    await expanded()
+    await expect(paused).toHaveCount(0)
+    if (mobile) assert.deepEqual(await checkSize(p,844,390), [520,390])
+    await tap('.tide-pause')
+    await expect(paused).toBeVisible()
+    const score = await canvas.getAttribute('aria-label')
+    if (mode === 'fallback') await shot('pause')
+    if (mobile) await tap('.ws-close')
+    else await p.evaluate(() => document.exitFullscreen())
+    await normal()
+    await expect(paused).toBeVisible()
+    await expect(canvas).toHaveAttribute('aria-label',score)
+    assert.ok(await node.evaluate(n => n.isConnected))
+    assert.deepEqual(await history(), original)
+    await tap('.ws-open')
+    await expanded()
+    await tap('.ws-back')
+    await normal()
+    await expect(p.locator('.spotlight')).toBeVisible()
+    await tap('.spotlight .action')
+    await p.locator('.tide-start').waitFor()
+    await tap('.ws-open')
+    await expanded()
+    await p.goBack()
+    await normal()
+    await expect(p.locator('.spotlight .action')).toBeFocused()
+    console.log(mode, 'game, sound, pause, controls and navigation OK')
+
+    await go('#/wallpapers')
+    const fish = p.frameLocator('iframe').locator('canvas')
+    await expect(fish).toBeVisible()
+    await p.getByRole('button',{name:'月夜'}).click()
+    await p.getByRole('button',{name:'暂停预览'}).click()
+    const pond = await fish.elementHandle()
+    await p.locator('.ws-open').scrollIntoViewIfNeeded()
+    const offset = await p.evaluate(() => scrollY)
+    await tap('.ws-open')
+    await expanded()
+    await expect(p.locator('iframe')).toBeInViewport({ratio: .99})
+    await expect(p.getByRole('button',{name:'月夜'})).toHaveAttribute('aria-pressed','true')
+    await p.getByRole('button',{name:'继续播放'}).click()
+    await fish.click()
+    if (mode === 'fallback') await shot('pond')
+    await p.keyboard.press('Escape')
+    await normal()
+    await expect.poll(() => p.evaluate(() => scrollY)).toBe(offset)
+    assert.ok(await pond.evaluate(n => n.isConnected))
+    await tap('.ws-open')
+    await tap('.ws-back')
+    await normal()
+    await expect(p.locator('.feature.arcade')).toBeVisible()
+    console.log(mode,'live iframe, light and playback controls, scrolling and exit OK')
+    await p.close()
+  }
+} finally { await browser.close() }
+assert.deepEqual(errors, [])

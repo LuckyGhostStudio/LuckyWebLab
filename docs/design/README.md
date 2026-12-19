@@ -1,5 +1,9 @@
 # 设计原稿索引
 
+## 网站通用全屏 · 待选
+
+[交互、手机和桌面实拍](studio-fullscreen/README.md) · [A 夜幕](studio-fullscreen/A-844.jpg) · [B 纸边](studio-fullscreen/B-844.jpg) · [自适应鱼池](studio-fullscreen/pond.jpg)
+
 ## 工作室首页 · 已选 A 纸团与风和 A 套图标
 
 [接入效果与实测](../reviews/studio-wind/README.md) · [品牌规范](../../brand/README.md#首页插画与分区图标)
