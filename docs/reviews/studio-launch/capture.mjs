@@ -6,11 +6,11 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 
-const out = resolve('offline/studio-launch')
 const proof = process.argv.includes('--proof')
-const fps = 30, head = 105, last = 1290
-const casts = [129,240,350,486,603,702,1007]
-const marks = [-24,0,90,140,164,242,363,400,491,528,612,640,714,910,975,1007,1024,1030,1050,1090,1119,1164,1240]
+const out = resolve('offline/studio-launch',proof ? 'proof' : 'continuous')
+const fps = 30, head = 90, last = 1320, start = -1, shop = 1215
+const casts = [129,240,350,486,603,702,792,922,1022]
+const marks = [-90,-24,-1,0,90,140,164,242,363,400,491,528,612,640,714,812,900,943,975,1022,1028,1030,1050,1090,1134,1164,1240]
 await mkdir(out+'/frames', { recursive:true })
 const browser = await chromium.launch(existsSync('/usr/bin/chromium') ? { executablePath:'/usr/bin/chromium' } : {})
 try {
@@ -75,12 +75,12 @@ try {
       await page.evaluate(f=>window.audioFrame(f),index)
       await page.clock.fastForward(stamp(index)-stamp(index-1))
     }
-    if(f===-1){
+    if(f===start){
       await page.evaluate(()=>document.querySelector('.tide-start').click())
       await ready('.tide-stage canvas')
     }
     if(casts.includes(f)) await page.evaluate(()=>document.querySelector('canvas').click())
-    if(f===1190){
+    if(f===shop){
       await ready('.tide-ticket.won')
       await page.evaluate(()=>document.querySelector('.tide-accept').click())
       await ready('.tide-shop')
@@ -91,10 +91,11 @@ try {
       return canvas?.getAttribute('aria-label') ?? document.querySelector('.tide-shop')?.className ?? 'title'
     },stamp(index))
     if(state!==prev){console.log(f,state);prev=state}
-    if (f===1007) assert.match(state,/余额 705，目标 800，剩余 1 秒/)
-    if (f===1050) assert.match(state,/余额 705，目标 800，剩余 0 秒/)
-    if (f===1164) assert.match(state,/余额 1085/)
-    if(f!==-1 && (!proof || marks.includes(f))){
+    if (f===922) assert.match(state,/余额 770，目标 800，剩余 4 秒/)
+    if (f===1022) assert.match(state,/余额 770，目标 800，剩余 1 秒/)
+    if (f===1050) assert.match(state,/余额 770，目标 800，剩余 0 秒/)
+    if (f===1164) assert.match(state,/余额 1150/)
+    if(!proof || marks.includes(f)){
       const { data } = await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:96})
       await writeFile(out+'/frames/'+String(index).padStart(4,'0')+'.jpg',Buffer.from(data,'base64'))
     }
@@ -103,4 +104,7 @@ try {
   assert.ok(audio.some(v=>v!==0))
   await writeFile(out+'/game.pcm',audio)
   assert.deepEqual(errors,[])
+  if(!proof) await writeFile(out+'/take.json',JSON.stringify({
+    fps, total:head+last, levelFrame:head+start, shopFrame:head+shop,
+  }))
 }finally{await browser.close()}
