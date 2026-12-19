@@ -73,13 +73,19 @@ export async function prepareMigration(dir, release) {
   const assets = (await readdir(dir + '/assets')).sort()
     .filter(name => !/^[A-G]-/.test(name) && /\.(webp|jpg|woff2?)$/.test(name))
     .map(name => 'assets/' + name)
-  const files = ['index.html', 'koi.html', 'low-tide.html', ...assets]
+  const documents = cards.map(card => card.page || 'index.html')
+  const files = [...documents, ...assets]
   const manifest = {}
   for (const file of files) {
     const body = await readFile(dir + '/' + file)
     manifest[file] = 'sha256-' + createHash('sha256').update(body).digest('base64')
   }
-  const worker = await readFile('scripts/studio-worker.js', 'utf8')
+  // Cloudflare Pages redirects .html requests. Fetch canonical same-scope paths
+  // directly so the atomic install can still reject redirects and verify bytes.
+  const routes = new URL(publicSite()).hostname.endsWith('.pages.dev')
+    ? Object.fromEntries(documents.map(file => [file, file === 'index.html' ? './' : file.slice(0, -5)]))
+    : {}
+  const worker = `const htmlRoutes = ${JSON.stringify(routes)}\n` + await readFile('scripts/studio-worker.js', 'utf8')
   const version = createHash('sha256').update(JSON.stringify(manifest)).update(worker).digest('hex').slice(0, 20)
   await writeFile(dir + '/sw.js', `const version = "${version}"\nconst files = ${JSON.stringify(manifest, null, 2)}\n${worker}`)
 }

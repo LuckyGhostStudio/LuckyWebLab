@@ -29,7 +29,7 @@ git archive f6cea3d7fb37569e8282642d9506de8bab6def36 | tar -xf - -C "$baseline"
 STUDIO_BASELINE="$baseline" npm run test:migration
 ```
 
-模拟备用站时，构建和测试使用同一 `CF_PAGES_URL`，例如 `https://testing.luckyweblab.pages.dev`。该值仅用于生成和核对分享卡的永久地址。演练脚本只使用临时回环服务与拦截的浏览器请求，结束后关闭。没有上传步骤。
+模拟备用站时，构建和测试使用同一 `CF_PAGES_URL`，例如 `https://testing.luckyweblab.pages.dev`。它决定分享卡的永久地址、离线安装的文档地址和本地服务模拟的重定向。演练脚本只使用临时回环服务与拦截的浏览器请求，结束后关闭。没有上传步骤。
 
 ## 迁移时保护什么
 
@@ -73,3 +73,27 @@ STUDIO_BASELINE="$baseline" STUDIO_CANDIDATE="$candidate" npm run test:migration
 基于 `5cfbd18`，产品源码与私有站第 13 版的 `f5fcda8` 一致。本轮使用 Node.js 24 重新构建壁纸馆、工作室与迁移演练版，运行 `node scripts/check-studio.mjs` 和 `npm run test:works`，桌面和手机入口、12 件独立作品断网检查均通过。私有构建和迁移候选均含第三方声明及两份字体许可文件的内容。社交头像评审素材未进入构建。
 
 只读核对远端 `gh-pages` 仍为 `f6cea3d`，按上文保留六个旧资源。分别使用默认分享地址和 `CF_PAGES_URL=https://luckyweblab.pages.dev` 构建并复测，两个路径的旧资源、三张分享卡、统计选择、断网、损坏恢复及回退均通过。备用站同样以 GitHub Pages 快照模拟旧版。真实站点的响应、分享抓取及账号操作未在本轮执行。
+
+### 首发前核对两站响应
+
+开发基线 `9740027`，主站快照 `f6cea3d`。两站匿名读取到的首页仍是《水庭》，`sw.js` 相同。主站首页和资源与快照一致。两站当前 EXE、备用 ZIP 和当前 Lively 包均已比对通过。备用站的 EXE 校验文件、两份历史脚本、两份历史样式和旧 Lively 包返回 HTTP 200，内容却是首页。两份候选均从主站快照保留旧文件，另核对了 EXE 的 SHA-256。发布后仍要按内容验证下载，不能只看状态码。
+
+主站直接提供 `index.html`。备用站实测将其以 308 转至 `/`。本地模拟此行为后，旧候选的整批离线安装失败，20 个文件均未写入。现在备用站直接请求作用域根目录、`koi` 和 `low-tide`，主站继续请求带 `.html` 的路径。两站仍拒绝意外重定向，逐个校验内容，整批通过后才启用。带后缀和无后缀的备用站分享地址共用缓存。已安装时，两站都能断网打开带渠道参数的作品链接，附加参数不进入缓存键或作品页。备用站两个新作品地址的跳转规则目前仅经模拟，发布后需在公网核验。
+
+复测备用站时，沿用上文的 `baseline`，先构建再复制。切回主站时，在没有 `CF_PAGES_URL` 的环境重新构建并另建候选目录。
+
+```sh
+(
+  set -e
+  export CF_PAGES_URL=https://luckyweblab.pages.dev
+  npm run build:rehearsal
+  candidate=$(mktemp -d)
+  cp -R "$baseline/assets" "$baseline/downloads" "$candidate/"
+  cp -R dist-rehearsal/. "$candidate/"
+  STUDIO_BASELINE="$baseline" STUDIO_CANDIDATE="$candidate" npm run test:migration
+)
+```
+
+本轮还分别用两站实际返回的旧首页、缓存程序及核实过的文件作本地旧版。逐项比对两份候选的 20 个缓存地址和文件摘要，检查第三方声明、字体许可和全部旧资源。旧标签页刷新曾再次超过 5.5 秒。演练改为先确认新缓存完整且新程序已接管旧标签页，再刷新，保留原超时阈值。随后两站均通过旧标签回访、分享、断网、损坏恢复、回退和隐私检查。原超时原因仍未确定。
+
+仅作一次冷启动抽查。用 Chromium 模拟 390 × 844 触屏、下行 1.6 Mbps、延迟 150 毫秒、无缓存、禁用服务工作线程和原生全屏。从带来源参数的游戏分享地址打开，两份本地候选约 5.2 至 5.4 秒出现开始按钮，约 5.7 秒进入游戏画面。横屏 844 × 390 后触摸出钩、暂停、退出网页全屏、返回游戏厅均通过。上述时间是本地未压缩响应下的单次观测，公网性能、微信和哔哩哔哩内置浏览器仍待实测。

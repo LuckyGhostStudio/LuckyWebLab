@@ -17,9 +17,11 @@ const types = {
 const pageSource = await readFile(studio + '/index.html', 'utf8')
 const worker = await readFile(studio + '/sw.js', 'utf8')
 const version = worker.match(/const version = "(\w+)"/)[1]
+const manifest = JSON.parse(worker.match(/^const files = (\{[\s\S]*?^\})$/m)[1])
 const pond = '动态壁纸馆'
 const downloadDir = 'downloads/koi-garden/' + release.version + '/'
 const choice = 'lucky.koi.analytics.v1'
+const pages = new URL(publicSite()).hostname.endsWith('.pages.dev')
 
 async function checkOutput() {
   assert.match(pageSource, /id="arriving"/)
@@ -76,12 +78,21 @@ async function rehearse(browser, prefix) {
   let fault = ''
   const filesRequested = []
   const server = createServer(async (req, res) => {
-    const path = new URL(req.url, 'http://localhost').pathname
-    const name = path.slice(prefix.length) || 'index.html'
+    const { pathname, search } = new URL(req.url, 'http://localhost')
+    if (!pathname.startsWith(prefix)) return res.writeHead(404).end()
+    const relative = pathname.slice(prefix.length)
+    // Cloudflare Pages normalizes /index.html to / and /work.html to /work. Only
+    // redirect real HTML files, including a direct visit before SW install.
+    if (pages && /^(index|koi|low-tide)\.html$/.test(relative) && existsSync(root + '/' + relative)) {
+      const clean = relative === 'index.html' ? '' : relative.slice(0, -5)
+      if (process.env.DEBUG_MIGRATION) console.log('308', relative, '->', prefix + clean)
+      return res.writeHead(308, { Location: prefix + clean + search }).end()
+    }
+    const name = pages && /^(koi|low-tide)$/.test(relative) ? relative + '.html' : relative || 'index.html'
     const file = resolve(root, name)
     filesRequested.push(name)
     if (process.env.DEBUG_MIGRATION) console.log(root.split("/").pop(), fault, name)
-    if (!path.startsWith(prefix) || !file.startsWith(root + sep)) return res.writeHead(404).end()
+    if (!file.startsWith(root + sep)) return res.writeHead(404).end()
     const data = await readFile(file).catch(() => null)
     if (!data) return res.writeHead(404).end()
     res.setHeader('Content-Type', types[extname(name)] || 'application/octet-stream')
@@ -111,14 +122,19 @@ async function rehearse(browser, prefix) {
     await expect(tab.locator('main h1').first()).toHaveText(heading)
     return tab
   }
+  const expectedKeys = Object.keys(manifest).map(file => {
+    if (!pages) return base + file
+    return base + (file === 'index.html' ? '' : file.replace(/\.html$/, ''))
+  }).sort()
   const cached = async tab => tab.evaluate(async name => {
     const cache = await caches.open('lucky-web-lab:studio:' + location.origin + name.path + '|' + name.version)
-    return (await cache.keys()).length
+    return (await cache.keys()).map(request => request.url).sort()
   }, { path: prefix, version })
   try {
     const previous = await open('?utm_source=x', pond)
     await previous.waitForFunction(() => !!navigator.serviceWorker.controller)
     await previous.evaluate(key => {
+      window.galleryWorker = navigator.serviceWorker.controller
       localStorage.setItem(key, 'no')
       return caches.open('unrelated-cache')
     }, choice)
@@ -129,12 +145,18 @@ async function rehearse(browser, prefix) {
     const interrupted = await open('?utm_source=friends', pond)
     await interrupted.close()
     fault = ''
-    const game = await open('#/arcade/low-tide', '退潮以后')
+    const game = await open('low-tide.html?utm_source=x', '退潮以后')
+    await expect(game).toHaveURL(base + '#/arcade/low-tide')
     await game.getByRole('button', { name: '开始游戏' }).click()
     await game.locator('canvas').click()
     await game.keyboard.press('p')
     await expect(game.getByRole('dialog', { name: '暂停' })).toBeVisible()
-    await expect.poll(() => cached(game), { timeout: 12000 }).toBeGreaterThan(10)
+    await expect.poll(() => cached(game), { timeout: 12000 }).toEqual(expectedKeys)
+    // A committed cache alone does not imply the old tab has been claimed.
+    await previous.waitForFunction(() => {
+      const current = navigator.serviceWorker.controller
+      return current?.state === 'activated' && current !== window.galleryWorker
+    })
     await expect(previous.locator('main h1')).toHaveText(pond)
     await previous.bringToFront()
     await previous.reload({ waitUntil: 'domcontentloaded' })
@@ -174,6 +196,18 @@ async function rehearse(browser, prefix) {
     await offlineHome.locator('.portal.arcade').click()
     await offlineHome.locator('.spotlight img').evaluate(img => img.decode())
     await offlineHome.close()
+    // Social apps may append their own query. Only the explicit work survives.
+    for (const [work, title, target] of [
+      ['koi', pond, '?utm_source=share#/wallpapers'],
+      ['low-tide', '退潮以后', '#/arcade/low-tide'],
+    ]) {
+      for (const suffix of pages ? ['.html', ''] : ['.html']) {
+        const shared = await open(work + suffix + '?utm_source=x&ref=PRIVATE', title)
+        await expect(shared).toHaveURL(base + target)
+        await shared.close()
+      }
+    }
+    assert.deepEqual(await cached(game), expectedKeys)
     const fish = await open('koi.html', pond)
     await expect(fish.frameLocator('iframe').locator('canvas').first()).toBeVisible()
     await fish.getByRole('button', { name: '月夜' }).click()
@@ -224,11 +258,11 @@ async function rehearse(browser, prefix) {
     await expect(tab.locator('.portals')).toBeVisible()
     await tab.waitForFunction(async () => (await caches.keys()).some(k => k.includes('studio:')))
     await tab.waitForFunction(async () => !(await navigator.serviceWorker.getRegistration()))
-    assert.equal(await cached(tab), 0)
+    assert.deepEqual(await cached(tab), [])
     fault = ''
     await tab.reload()
     await tab.waitForFunction(() => !!navigator.serviceWorker.controller)
-    assert.ok(await cached(tab) > 10)
+    assert.deepEqual(await cached(tab), expectedKeys)
     await broken.close()
     console.log(prefix, 'corrupt artwork rejected, reinstall after recovery passed')
   } finally {
