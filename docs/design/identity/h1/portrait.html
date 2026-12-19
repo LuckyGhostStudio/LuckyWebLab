@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>纸团 · H1 方形排版</title>
+<style>
+  body { margin:0; background:#f7f4ec }
+  main { width:min(100vmin,1254px); aspect-ratio:1; margin:auto; position:relative }
+  svg, img { position:absolute; inset:0; width:100%; height:100% }
+  .A { background:#a4dff9 }
+  .B { background:#ffdc67 }
+  .C { background:#8ed7fb }
+  main:not(.C) > img, main:not(.C) #trail, main:not(.B) #swoosh, .B #breeze { display:none }
+</style>
+<main>
+  <img src="../../../../brand/avatars/h1/sky-paper.png" alt="">
+  <svg viewBox="260 -7 444 444" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="纸团">
+    <defs>
+      <!-- Ink texture for the new strokes only. P6 keeps its own paper texture. -->
+      <filter id="brush" x="-15%" y="-15%" width="130%" height="130%">
+        <feTurbulence type="fractalNoise" baseFrequency=".105" numOctaves="3" seed="22"/>
+        <feDisplacementMap in="SourceGraphic" scale="3.15" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+    <g filter="url(#brush)">
+      <path id="trail" d="M313 279Q368 350 445 352q55 0 85-57" stroke="#31526a" stroke-width="4.6" stroke-dasharray="10 13"/>
+      <path id="swoosh" d="M338 306q29 30 82 36m-57-1q10 6 22 9" stroke="#fffdf2" stroke-width="7"/>
+      <path id="breeze" d="M642 145q19 10 22 36m-5-42q9 6 12 16" stroke="#253846" stroke-width="4.5"/>
+      <path d="M334 137q-10-13-24-18l-5 12 25 13ZM348 120l-18-30-12 10 23 26ZM365 105l-4-24-14 2 10 25Z"
+        fill="#ffcf43" stroke="#222839" stroke-width="4.3"/>
+    </g>
+    <!-- Use the exact master, position and rotation from brand/masters/wind.svg. -->
+    <image href="../../../../brand/masters/paper-p6.png" x="296" y="82" width="390" height="242.44" transform="rotate(12 491 203)"/>
+  </svg>
+</main>
+<script>
+  const id = new URLSearchParams(location.search).get('id')
+  document.querySelector('main').className = ['A','B','C'].includes(id) ? id : 'A'
+</script>
+</html>
