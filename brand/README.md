@@ -35,9 +35,9 @@
 
 ## 社交头像
 
-[首页纸团 H1 精修与试戴 · 待评审](avatars/README.md) · [G2 敲代码](avatars/G2.png) · [X1 歪头](avatars/X1.png) · [X2 探个头](avatars/X2.png)
+[C3 轻风纸纹 · 定稿 PNG](avatars/h1/H1-C3.png) · [使用方式、试戴和历轮原稿](avatars/README.md)
 
-头像与网站标志分开保存。网站仍使用 P6。
+社交头像统一使用 C3。保留鲜明的蓝色纸纹、两朵小云和短航迹。网站标志仍使用 P6，首页插画和分享图保持原样。
 
 ## 文件选择
 

@@ -78,11 +78,12 @@
 
 ## 角色与头像
 
-- 首页纸团 H1-C 云间精修待选。[三稿与原 C](identity/h1/clouds-compare.png) · [C1 原味天空](identity/h1/social-C1.png) · [C2 云间飞行](identity/h1/social-C2.png) · [C3 轻风纸纹](identity/h1/social-C3.png) · [手机试戴](identity/h1/clouds-phone.png) · [原件和复测](../../brand/avatars/README.md)
+- 社交头像定稿 [C3 轻风纸纹](../../brand/avatars/h1/H1-C3.png) · [手机试戴](identity/h1/phone-C3.png) · [桌面试戴](identity/h1/social-C3.png) · [原件和复测](../../brand/avatars/README.md)
+- 首页纸团 H1-C 云间精修。[三稿与原 C](identity/h1/clouds-compare.png) · [C1 原味天空](identity/h1/social-C1.png) · [C1 手机试戴](identity/h1/clouds-phone.png) · [C2 云间飞行](identity/h1/social-C2.png)
 - 首页纸团 H1 第一轮。[三稿与小图对照](identity/h1/compare.png) · [晴空](identity/h1/social-A.png) · [暖阳](identity/h1/social-B.png) · [云间](identity/h1/social-C.png) · [手机试戴](identity/h1/phone.png)
 
 - 首轮 [L1](origins/Lucky-L1.png) · [L2](origins/Lucky-L2.png) · [L3](origins/Lucky-L3.png) · [L4](origins/Lucky-L4.png)
 - 同场比较 [各自原风格](identity/A-original.png) · [L1 画法](identity/B-L1.png) · [L2 画法](identity/C-L2.png) · [L3 画法](identity/D-L3.png) · [早期头像](identity/L1-L3-avatars.png)
 - [定稿 P6 和表情原图](../../brand/README.md) · [关于页探头](identity/Studio-About.png) · [躲进纸箱](identity/Studio-Hide.png)
-- [首页纸团与原三稿的圆形小图对照](identity/home-avatars.png) · [圆形与方形试戴页](identity/avatar-window.html) · [评审意见](../../brand/avatars/README.md)。头像待选，不修改账号。
+- [首页纸团与原三稿的圆形小图对照](identity/home-avatars.png) · [圆形与方形试戴页](identity/avatar-window.html) · [评审意见](../../brand/avatars/README.md)
 - 社交头像 [第一轮](identity/Avatar-10.png) · [背景与眼镜](identity/Avatar-11.png) · [分平台比较](identity/Avatar-12.png) · [最终三张候选](identity/Avatar-12-Shortlist.png) · [候选原图](../../brand/avatars/README.md)。试戴页的默认勾选只供比较。

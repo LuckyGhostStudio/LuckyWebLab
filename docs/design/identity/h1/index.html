@@ -223,6 +223,7 @@
     buttons.push(button)
     document.querySelector('nav').append(button)
   }
-  buttons[0].click()
+  const initial = clouds ? buttons.find(button => button.textContent === 'C3') : buttons[0]
+  initial.click()
 </script>
 </html>

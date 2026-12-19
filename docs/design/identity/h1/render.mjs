@@ -109,11 +109,19 @@ try {
   await phone.goto(preview)
   await decode(phone)
   const panel = phone.locator('#social')
+  await expect(panel.locator('h2')).toContainText(clouds ? 'C3' : 'H1-A')
   await panel.evaluate(el => el.scrollIntoView({block:'start'}))
   await expect.poll(() => panel.evaluate(el => el.firstElementChild.getBoundingClientRect().top - el.getBoundingClientRect().top)).toBeLessThan(1)
   // Chromium scrolls a tall locator to the middle during capture. Keep the sticky
   // toolbar at the start of the full-length image, clear of the card text.
-  await panel.screenshot({path:output(prefix+'phone.png'), style:'#social header { position:static }'})
+  const capturePhone = name => panel.screenshot({path:output(name), style:'#social header { position:static }'})
+  if (clouds) {
+    await capturePhone('phone-C3.png')
+    // Retain the original C1 comparison under its existing filename.
+    await phone.getByRole('button', {name:/^C1 /}).click()
+    await decode(phone)
+  }
+  await capturePhone(prefix+'phone.png')
   for (const id of [ids[1],ids[2],ids[0]]) {
     const button = phone.getByRole('button', {name:new RegExp('^' + buttonCode(id) + ' ')})
     await button.tap()
