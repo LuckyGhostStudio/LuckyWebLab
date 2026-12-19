@@ -19,11 +19,12 @@ const weights = {
 type Kind = keyof typeof weights
 export type Piece = {
   x: number; y: number; kind: Kind; rock: boolean
-  radius: number; points: number; speed: number; bag?: Bag
+  radius: number; points: number; speed: number; bag?: Bag; carrier?: Hermit
 }
 type Stage = {
   name: string; target: number; seconds: number; period: number
   pieces: [Kind, number, number][]
+  crab?: { cargo: number; span: number; period: number; startLeft?: boolean }
 }
 
 export const stages: Stage[] = [
@@ -39,6 +40,7 @@ export const stages: Stage[] = [
   },
   {
     name: '碎石滩', target: 1900, seconds: 30, period: 4.15,
+    crab: { cargo: 5, span: 88, period: 6.8 },
     pieces: [
       ['small', 155, 557], ['gold', 321, 901], ['chip', 400, 532],
       ['large', 795, 962], ['small', 714, 613], ['chip', 541, 714],
@@ -99,6 +101,7 @@ export const stages: Stage[] = [
   },
   {
     name: '金砂岬', target: 10300, seconds: 27, period: 3.9,
+    crab: { cargo: 0, span: 110, period: 5.1, startLeft: true },
     pieces: [
       ['gem', 179, 489], ['small', 486, 566], ['small', 835, 540],
       ['bag', 987, 546], ['gem', 1218, 490], ['gold', 389, 661],
@@ -144,6 +147,37 @@ export const flightTime = (p: Piece) => .35 + p.radius * .0009
 export type Phase = 'aim' | 'out' | 'grip' | 'reel' | 'reset' | 'won' | 'lost'
 export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'crank' | 'blast' | 'goal' | 'gem' | 'bag' | 'drop' | 'fuse' | 'coins' | 'supply'
 
+// A carrier borrows one existing piece, including its value, shop bonuses and
+// winch speed. The shell stays on shore and is never a target on its own.
+const tick = 1 / 240
+export class Hermit {
+  time = 0
+  caughtAt?: number
+  constructor(readonly home: number, readonly y: number, readonly span: number, readonly period: number, readonly startLeft = false) {}
+  position(time: number) {
+    return this.home + this.span * .5 * (Math.cos(time * 2 * Math.PI / this.period) * (this.startLeft ? -1 : 1) - 1)
+  }
+  get x() { return this.position(this.time) }
+
+  // The swing freezes at cast time, the crab does not. Sample only the strip
+  // crossed by the tip, on the exact simulation ticks used during extension.
+  intercept(dx: number, dy: number, limit: number, radius: number) {
+    const cy = this.y, ry = radius * .63 + 10, rx = radius + 12
+    const start = (cy - ry - pivot.y) / dy - reach
+    const end = Math.min(limit, (cy + 81 - pivot.y) / dy - reach)
+    const stride = extendSpeed * tick
+    for (let i = Math.max(1, Math.ceil((start - rest) / stride)); ; i++) {
+      const length = rest + i * stride
+      if (length > end) return limit
+      const x = pivot.x + dx * (length + reach) - this.position(this.time + i * tick)
+      const y = pivot.y + dy * (length + reach) - cy
+      // Catch the exposed load or the occupied shell, not the trailing feet.
+      if ((x / rx) ** 2 + (y / ry) ** 2 <= 1 ||
+        ((x + 11) / 45) ** 2 + ((y - 47) / 34) ** 2 <= 1) return length
+    }
+  }
+}
+
 // Find the first contact along the ray. Even at low refresh rates, a claw
 // cannot tunnel through a small target. The middle of the mouth has a small
 // catch margin so a visibly grazed nugget doesn't slip through.
@@ -153,6 +187,11 @@ export function castPath(pieces: Piece[], angle: number) {
   let distance = Math.min(dx ? side / dx : Infinity, (height - pivot.y) / dy) - reach
   let piece: Piece | undefined
   for (const p of pieces) {
+    if (p.carrier) {
+      const hit = p.carrier.intercept(dx, dy, distance, p.radius)
+      if (hit < distance) { piece = p; distance = hit }
+      continue
+    }
     const rx = p.radius + 12, ry = p.radius * .63 + 10
     const x = (p.x - pivot.x) / rx, y = (p.y - pivot.y) / ry
     const vx = dx / rx, vy = dy / ry
@@ -172,6 +211,8 @@ export function castPath(pieces: Piece[], angle: number) {
 export class Round {
   readonly stage: Stage
   readonly pieces: Piece[]
+  readonly crab?: Hermit
+  private cargo?: Piece
   phase: Phase = 'aim'
   score: number
   powder: number
@@ -206,6 +247,13 @@ export class Round {
       if (kind === 'bag') return { x, y, kind, rock, radius, bag: {}, speed, points }
       return { x, y, kind, rock, points, speed, radius }
     })
+    if (this.stage.crab) {
+      const { cargo, span, period } = this.stage.crab
+      this.cargo = this.pieces[cargo]
+      this.crab = new Hermit(this.cargo.x, this.cargo.y, span, period, this.stage.crab.startLeft)
+      this.cargo.carrier = this.crab
+      this.cargo.x = this.crab.x
+    }
   }
 
   get angle() {
@@ -273,7 +321,7 @@ export class Round {
     this.fraction += seconds * 240
     const ticks = Math.floor(this.fraction + 1e-9)
     this.fraction -= ticks
-    for (let i = 0; i < ticks && !this.done; i++) this.step(1 / 240)
+    for (let i = 0; i < ticks && !this.done; i++) this.step(tick)
   }
 
   private collect(piece: Piece) {
@@ -298,6 +346,10 @@ export class Round {
   private step(dt: number) {
     const previousTime = this.time
     this.time += dt
+    if (this.crab && this.cargo) {
+      this.crab.time = this.time
+      this.cargo.x = this.crab.x
+    }
     if (this.unopened && this.time >= this.unopened.at) {
       this.collect(this.unopened.piece)
       this.unopened = undefined
@@ -320,6 +372,10 @@ export class Round {
         if (this.length === this.destination) {
           this.held = this.next
           if (this.held) this.pieces.splice(this.pieces.indexOf(this.held), 1)
+          if (this.held?.carrier) {
+            this.held.carrier.caughtAt = this.time
+            this.cargo = undefined
+          }
           if (this.held?.bag) {
             const mass = this.draw()
             this.held.bag.weight = mass < .25 ? .5 : mass < .75 ? 1 : 1.5

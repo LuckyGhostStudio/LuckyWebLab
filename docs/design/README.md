@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | ![四个分区标出代表作品](studio-entry/A.jpg) | ![先试玩或喂鱼，下方浏览分区](studio-entry/B.jpg) | ![每张作品卡各有直达和分区入口](studio-entry/C.jpg) |
 
-## 《退潮以后》海边手记 · 第一阶段待评审
+## 《退潮以后》海边手记 · V9 已选标题 A 和沿岸八景
 
 [选稿说明](low-tide/coast/README.md) · [标题曲进场对照](low-tide/coast/titles.mp4) · [沿岸八景与动作小样](low-tide/coast/tour.mp4) · [八景总览](low-tide/coast/coast.jpg) · [寄居蟹和杂货箱](low-tide/coast/finds.jpg)
 

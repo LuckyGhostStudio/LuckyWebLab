@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, writeFile, readFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { build } from 'vite'
+import { original } from './baseline.mjs'
 import { chromium } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -21,7 +22,9 @@ const bundle = await build({
       enforce: 'pre',
       transform(code, id) {
         if (id.endsWith('/low-tide/assets.ts')) return 'export const texture = key => globalThis.sprites[key]'
+        if (id.endsWith('/low-tide/game.ts')) return original('game')
         if (!id.endsWith('/low-tide/art.ts')) return
+        code = original('art')
         assert.ok(code.includes('  sea(c, r)'))
         return (
           "import {shore} from '/docs/design/low-tide/coast/shores.ts'\n" +

@@ -5,27 +5,18 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { chromium } from '@playwright/test'
 import ts from 'typescript'
+import { original } from './baseline.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..'),
   out = resolve(root, 'offline/coast')
 await mkdir(out, { recursive: true })
-const game = join(root, 'src/arcade/low-tide')
-const files = [
-  join(import.meta.dirname, 'themes.ts'),
-  ...['instruments', 'coda', 'music'].map((s) => join(game, s + '.ts')),
-]
-const source = (
-  await Promise.all(
-    files.map(async (file) =>
-      ts
-        .transpile(await readFile(file, 'utf8'), {
-          module: ts.ModuleKind.ESNext,
-          target: ts.ScriptTarget.ES2022,
-        })
-        .replace(/^import .*$/gm, '')
-        .replace(/^export /gm, '')
-    )
-  )
+const source = [
+  await readFile(join(import.meta.dirname, 'themes.ts'), 'utf8'),
+  ...['instruments', 'coda', 'music'].map(original),
+].map(code =>
+  ts.transpile(code, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 })
+    .replace(/^import .*$/gm, '')
+    .replace(/^export /gm, '')
 ).join('\n')
 const browser = await chromium.launch(
   existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {}

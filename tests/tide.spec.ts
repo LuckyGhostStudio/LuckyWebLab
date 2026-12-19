@@ -99,6 +99,85 @@ test('空钩收回时张开，不影响下一次抓取', () => {
   expect(r.score).toBe(piece.points)
 })
 
+test('寄居蟹只搬运原有碎金和宝石，整段路径不侵入其他物品', () => {
+  for (const [index, stage] of stages.entries()) {
+    const r = new Round(index)
+    expect(r.pieces).toHaveLength(stage.pieces.length)
+    if (index !== 1 && index !== 6) {
+      expect(r.crab).toBeUndefined()
+      continue
+    }
+    const cargo = r.pieces.find(p => p.carrier)!
+    expect(cargo.kind).toBe(index === 1 ? 'chip' : 'gem')
+    const crab = r.crab!
+    const initial = cargo.x
+    let clearance = Infinity
+    for (let tick = 0; tick < 240; tick++) {
+      for (const p of r.pieces) {
+        if (p !== cargo) clearance = Math.min(clearance, Math.hypot(
+          (cargo.x - p.x) / (p.radius + 55), (cargo.y + 28 - p.y) / (p.radius * .65 + 56)))
+      }
+      r.advance(crab.period / 240)
+    }
+    expect(clearance).toBeGreaterThan(1)
+    expect(cargo.x).toBeCloseTo(initial)
+    expect(r.remaining).toBe(stage.seconds)
+  }
+})
+
+test('钩尖抵达时才碰到寄居蟹，暂停冻结，收线只入账一次，重试复位', () => {
+  for (const [index, frame, amount] of [[1, 488, 65], [6, 580, 420]]) {
+    const load = { glass: true, gear: true, powder: 1, cash: 100 }
+    const r = new Round(index, undefined, load)
+    const p = r.pieces.find(piece => piece.carrier)!
+    const initial = p.x
+    r.advance(frame / 240)
+    const start = p.x
+    r.fire()
+    r.advance(.11)
+    expect(r.phase).toBe('out')
+    r.paused = true
+    const paused = p.x
+    r.advance(5)
+    expect(p.x).toBe(paused)
+    r.paused = false
+    while (r.phase === 'out') r.advance(1 / 240)
+    expect(r.held).toBe(p)
+    expect(r.pieces).not.toContain(p)
+    expect(p.x).not.toBeCloseTo(start)
+    expect(p.x).toBeCloseTo(r.crab!.position(r.time))
+    expect(r.crab!.caughtAt).toBe(r.time)
+    const landedAt = p.x
+    expect(r.score).toBe(100)
+    reel(r)
+    r.advance(2)
+    expect(p.x).toBe(landedAt)
+    expect(r.score).toBe(100 + amount)
+    expect(r.landed).toBe(1)
+    expect(r.reward!.piece).toBe(p)
+    expect(new Round(index, undefined, load).crab!.x).toBe(initial)
+  }
+})
+
+test('丢弃寄居蟹的货物不会得分，压哨钩可正常过关', () => {
+  for (const discard of [true, false]) {
+    const r = new Round(1, undefined, { cash: 1835, powder: 1 })
+    r.advance(488 / 240)
+    r.elapsed = r.stage.seconds - .04
+    r.fire()
+    r.advance(.36)
+    expect(r.held?.carrier).toBe(r.crab)
+    expect(r.remaining).toBe(0)
+    expect(r.done).toBe(false)
+    if (discard) r.detonate()
+    r.advance(4)
+    expect(r.phase).toBe(discard ? 'lost' : 'won')
+    expect(r.powder).toBe(discard ? 0 : 1)
+    expect(r.landed).toBe(discard ? 0 : 1)
+    expect(r.score).toBe(discard ? 1835 : 1900)
+  }
+})
+
 test('八关所有物品离静止钩尖都留有至少 0.1 秒的伸绳空间', () => {
   for (const i of stages.keys()) {
     const r = new Round(i)
@@ -696,6 +775,31 @@ test('手写字随游戏加载，说明和按钮完整留在框内', async ({ pa
       return frame.top <= sheet.top && sheet.bottom <= frame.bottom
     })).toBe(true)
   }
+})
+
+test('标题用海风还早，怎么玩延续原曲，回标题才重新建立标题声部', async ({ page }) => {
+  await page.goto('/tide.html')
+  const sounds = await page.evaluateHandle(() => {
+    // The title has its own 1.8 s stereo room response. Other scenes use
+    // short impulses or one-shot/looping waves. Observe real audio nodes.
+    const create = BaseAudioContext.prototype.createBuffer
+    let rooms = 0
+    BaseAudioContext.prototype.createBuffer = function (channels, length, rate) {
+      if (channels === 2 && Math.abs(length / rate - 1.8) < .001) rooms++
+      return create.call(this, channels, length, rate)
+    }
+    return () => rooms
+  })
+  const count = () => sounds.evaluate(read => read())
+  await page.getByRole('button', { name: '怎么玩' }).click()
+  await expect.poll(count).toBe(1)
+  await page.keyboard.press('Escape')
+  await openRound(page)
+  await page.keyboard.press('p')
+  await expect(page.getByRole('dialog', { name: '暂停' })).toBeVisible()
+  expect(await count()).toBe(1)
+  await page.getByRole('button', { name: '回标题' }).click()
+  await expect.poll(count).toBe(2)
 })
 
 test('关卡曲目跟随海岸光线，八关都能取得对应乐谱', () => {

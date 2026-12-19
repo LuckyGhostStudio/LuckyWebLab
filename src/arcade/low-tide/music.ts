@@ -1,3 +1,4 @@
+import { seaBreeze, titleStep } from './sea-breeze'
 import { coda } from './coda'
 import { studio } from './instruments'
 import { daylight } from './game'
@@ -56,6 +57,7 @@ export class Score {
   private strings: PeriodicWave
   private surf?: AudioBufferSourceNode
   private timer?: number
+  private breeze?: ReturnType<typeof seaBreeze>
   private instruments?: ReturnType<typeof studio>
   private next: number
   private level: number
@@ -64,11 +66,12 @@ export class Score {
     this.bus = ctx.createGain()
     this.bus.connect(ctx.destination)
     this.bus.gain.value = 0
-    this.level = { title: .72, play: .46, afternoon: .56, soda: .69, shop: .72, won: .65, lost: .58, ending: 1 }[part]
+    this.level = { title: .54, play: .46, afternoon: .56, soda: .69, shop: .72, won: .65, lost: .58, ending: 1 }[part]
     if (part === 'afternoon' || part === 'soda') this.instruments = studio(ctx, this.bus)
     this.strings = ctx.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .38, .16, .085, .03, .02]))
     this.next = ctx.currentTime + .04
-    if (part === 'title' || part === 'won' || part === 'lost') this.shore()
+    if (part === 'title') this.breeze = seaBreeze(ctx, this.bus)
+    if (part === 'won' || part === 'lost') this.shore()
     if (part === 'won' || part === 'lost' || part === 'ending') return
     this.schedule()
     this.timer = window.setInterval(() => this.schedule(), 100)
@@ -110,11 +113,16 @@ export class Score {
   private schedule() {
     const shop = this.part === 'shop', play = this.part === 'play'
     const beat = this.part === 'afternoon' ? 20 / 74 : this.part === 'soda' ? 30 / 111 :
-      30 / (shop ? 108 : play ? 94 : 79)
+      30 / (shop ? 108 : 94)
     const now = this.ctx.currentTime
     // Never replay a backlog after a suspended tab or an audio interruption.
     if (this.next < now) this.next = now + .025
     while (this.next < now + .32) {
+      if (this.breeze) {
+        this.breeze(this.cursor++, this.next)
+        this.next += titleStep
+        continue
+      }
       if (this.instruments) {
         this.coast(this.instruments, this.cursor++, this.next, beat)
         this.next += beat

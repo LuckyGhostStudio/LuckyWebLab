@@ -1,4 +1,6 @@
-import { height, pivot, rest, width, daylight, flightTime, loadPose, type Piece, type Round } from './game'
+import { height, pivot, rest, width, flightTime, loadPose, type Piece, type Round } from './game'
+import { sea } from './shores'
+import { hermit } from './hermit'
 import { drawing } from './ink'
 import { texture } from './assets'
 import { glyphs } from './numerals'
@@ -37,34 +39,6 @@ function line(c: Ctx, x: number, y: number, u: number, v: number, w: number, col
   c.strokeStyle = color
   c.lineWidth = w
   c.stroke()
-}
-
-function sea(c: Ctx, r: Round) {
-  const light = daylight[r.index]
-  c.fillStyle = ['#afd6f8', '#a4dfe8', '#ffc9aa'][light]
-  c.fillRect(-155, 0, width + 310, height)
-  if (light === 2) dot(c, 1160, 184, 61, 60, '#ffebaf')
-  for (const [x, y, size] of [[773, 56, .93], [1126, 125, .8]]) {
-    c.save()
-    c.translate(x + 38 * Math.sin(r.time * .09 + size * 11), y)
-    c.scale(size, size)
-    path(c, 'M0 18Q1 7 24 4Q30-12 49-11C61-40 102-31 112-18Q133-27 149-10C175-11 209 8 194 22Q183 33 157 32C144 43 111 42 97 40Q59 50 38 36Q-1 36 0 18Z', '#fffcfa', 2.6)
-    c.restore()
-  }
-  path(c, 'M-155 232L0 235Q107 222 204 231T593 242Q674 245 758 211T908 202Q974 219 1045 200T1201 204Q1299 223 1365 201T1460 202L1603 201V274H-155Z', ['#96bba7','#91b8a2','#ba9e8f'][light], 2)
-  path(c, 'M-155 240L0 241Q701 237 835 234T1195 233L1603 231V300H-155Z', light === 2 ? '#dfad92' : '#81aec0', 1.65)
-  for (let i = 0; i < 9; i++) {
-    const x = 611 + i * 98 + 11 * Math.sin(r.time + i)
-    line(c, x, 240 + (i % 3) * 6, x + 18 + (i * 17 % 31), 240 + (i % 3) * 6, 2.5, '#ffffff99')
-  }
-  path(c, 'M-155 255L0 255Q125 249 310 256Q519 250 705 257T1045 254Q1225 249 1603 254V1090H-155Z', '#c3a37c', 0)
-  path(c, 'M-155 613L-2 610Q137 586 238 600T419 606Q503 594 598 601T797 588Q886 570 998 588T1190 592Q1329 581 1603 595V1090H-155Z', '#b7885c', 0)
-  // A few quiet sand marks, deliberately much fainter than any target.
-  for (let i = 0; i < 14; i++) {
-    const x = (i * 461 + 37) % width, y = 327 + i * 211 % 746
-    dot(c, x, y, 2 + i % 4, 1.8, '#6238172e')
-    if (!(i % 3)) dot(c, x + 9, y - 4, 2, 1.6, '#6238172e')
-  }
 }
 
 function pier(c: Ctx, gullOffset: number) {
@@ -168,8 +142,9 @@ function item(c: Ctx, p: Piece, x = p.x, y = p.y) {
   c.save()
   c.translate(x, y)
   const size = p.radius / 100
-  c.scale(size * (p.x % 3 === 0 ? -1 : 1), size)
-  c.rotate((p.x % 7 - 3) * .044)
+  const seed = p.carrier?.home ?? p.x
+  c.scale(size * (seed % 3 === 0 ? -1 : 1), size)
+  c.rotate((seed % 7 - 3) * .044)
   const w = 2.85 / size
   if (p.kind === 'gem') {
     path(c, 'M-97-16L-61-61L54-61L96-15L3 74Z', '#76e2e3', w)
@@ -188,7 +163,7 @@ function item(c: Ctx, p: Piece, x = p.x, y = p.y) {
     path(c, 'M-99 23Q-98 10-88 5Q-81-23-67-24L-50-25Q-39-42-20-45Q-6-63 9-60Q42-63 54-50L63-38Q92-35 92-15L101 12Q103 34 88 45Q81 58 50 53L22 56Q-4 61-19 52Q-34 47-60 52Q-83 55-87 45Z', '#ffd909', w)
     dot(c, -23, -29, 15, 7, '#fff7a6', 0, -.5)
     dot(c, -46, -10, 8, 5, '#fff7a6', 0, -.66)
-  } else if (p.x % 2) {
+  } else if (seed % 2) {
     path(c, 'M-97 29L-86 7Q-84-26-65-32L-20-46Q-7-65 17-62C51-64 74-53 78-31L92-12Q105 15 94 34L48 51Q10 51-5 57L-46 61Q-76 66-84 52Q-101 50-97 29Z', '#ffd909', w)
     dot(c, 27, -35, 17, 9, '#fff7a6', 0, .2)
   } else {
@@ -469,6 +444,7 @@ export function paint(c: Ctx, r: Round, compact: boolean) {
   pier(c, gullOffset)
   gull(c, r, gullOffset)
   bin(c, r)
+  if (r.crab) hermit(c, r.crab, r.time)
   for (const p of r.pieces) item(c, p)
   hook(c, r, compact)
   powder(c, r)

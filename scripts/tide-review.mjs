@@ -34,7 +34,13 @@ function scan(stage, i) {
   const hits = [...shots.values()].sort((a, b) => a.distance - b.distance)
   for (const h of hits) {
     const hit = launch(i, h.tick)
-    assert.deepEqual(hit.held, h.piece.bag ? { ...h.piece, bag: { weight: 1 } } : h.piece)
+    if (h.piece.carrier) {
+      // The scan continues after a shot is recorded. Compare at contact,
+      // not against the crab's position at the end of the scan.
+      assert.equal(hit.held?.carrier?.home, h.piece.carrier.home)
+      assert.equal(hit.held.x, h.piece.carrier.position(hit.time))
+      assert.equal(hit.held.points, h.piece.points)
+    } else assert.deepEqual(hit.held, h.piece.bag ? { ...h.piece, bag: { weight: 1 } } : h.piece)
     h.ms = Math.round(hit.elapsed * hz) * 1000 / hz
   }
   const nearest = hits[0]
