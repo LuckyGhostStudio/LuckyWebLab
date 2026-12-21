@@ -7,7 +7,7 @@
 | 会话 | 负责范围 | 从哪里继续 |
 | --- | --- | --- |
 | 网站会话（新会话） | LuckyWebLab 整体内容、品牌、页面设计开发、栏目、作品展示与分发、站内导航和适配 | [网站交接单](docs/studio-handoff.md)。已接入 A 纸团与风及分区图标。第五阶段已复核。已接入[通用全屏 A 夜幕](docs/design/studio-fullscreen/README.md)，下一步确认首发范围 |
-| 《退潮以后》会话（原会话） | 游戏本体、画面、音效、手感、关卡、独立版本和后续内容 | [游戏决定](docs/arcade-plans.md)和[游戏源码](src/arcade/low-tide/)。[三阶段路线](docs/low-tide-roadmap.md)进入第二阶段设计。秦线线认可 V9 试玩。[老板的杂货箱](docs/design/low-tide/parcel/README.md)待选，尚未接入 |
+| 《退潮以后》会话（原会话） | 游戏本体、画面、音效、手感、关卡、独立版本和后续内容 | [游戏决定](docs/arcade-plans.md)和[游戏源码](src/arcade/low-tide/)。[三阶段路线](docs/low-tide-roadmap.md)第二阶段。V10 已接入[老板的杂货箱](docs/design/low-tide/parcel/README.md) A 羽毛、C 小鱼干，等秦线线试玩 |
 
 按游戏框分工。框外的入口、封面、导航和容器归网站，框内的输入、弹窗、状态和呈现归游戏。发现跨界问题时记录复现路径、期望和实际表现，交给对应会话。共用[创作与评审流程](docs/creative-workflow.md)。各自维护专项文档，只有分工、跨项目决定或实际部署状态变化时才改这份总交接。
 
@@ -17,7 +17,7 @@
 
 **私有开发站已更新至 Sites 第 13 版**，对应 `studio-paper` 的 `f5fcda8`。秦线线在电脑和手机验证后选择 A 夜幕。常规工作室已接入[通用全屏](docs/design/studio-fullscreen/README.md)，保留《退潮以后》V9 和水庭本体。临时 `/screen/` 目录已撤下，以后照常部署 `dist-studio/`。部署后授权读回全部 24 个文件与通过验证的构建一致，匿名读取首页和脚本均返回 401，权限仅所有者。
 
-当前 V9 八关可作为网页版首发候选。已完成 188 项回归、12 件独立作品断网测试和[保留旧文件的本地迁移](docs/studio-migration.md#首发候选的本地核对)。[社交头像 C3 轻风纸纹](brand/avatars/README.md)已定稿。尚未授权公开上线、发帖或更换账号头像。独立域名与长期托管方案暂缓。
+V9 八关可作为网页版首发候选，V10 的杂货箱仍在私有试玩阶段。已完成 188 项回归、12 件独立作品断网测试和[保留旧文件的本地迁移](docs/studio-migration.md#首发候选的本地核对)。[社交头像 C3 轻风纸纹](brand/avatars/README.md)已定稿。尚未授权公开上线、发帖或更换账号头像。独立域名与长期托管方案暂缓。
 
 第 12 版 `17b7f59` 的全屏评审单独部署过 A 和 B，原件与实拍均已保留。
 
@@ -39,7 +39,7 @@
 
 ## 当前试玩交付
 
-**当前游戏为 V9。** 选定曲目和场景及寄居蟹试玩见[实机与复测](docs/design/low-tide/coast/README.md)。保留 V8 后确认的问号袋重抓重抽。每次勾住抽轻重，落箱独立抽奖，重试和重选道具不沿用上次结果。小卖部盲盒与上新提示已有[三种效果的独立对照](docs/design/low-tide/parcel/README.md)，候选组合、价格和重试方式待选，未改货单。上轮秦线线在第三关左右失败一次，随后一路通关，感觉难度小幅提升。详见[本轮反馈与建议](docs/low-tide-v7.md#v7-真人试玩)。V4 声音与演出通过复试玩，随后按[旧版评审](docs/low-tide-playtest.md)调整了八关出钩距离、问号袋及后段难度。现用[八关目标](docs/studio.md#退潮以后八关试玩)，未改前三关目标、时限、道具价格或消费规则。上轮记录见[声音衔接](docs/arcade-plans.md#第三轮试玩与声音衔接)与[炸药分解图](docs/design/low-tide/blast-sequence.png)。正式站仍只展示《水庭》。
+**当前游戏为 V10。** 选定曲目和场景及寄居蟹试玩见[实机与复测](docs/design/low-tide/coast/README.md)。保留 V8 后确认的问号袋重抓重抽。每次勾住抽轻重，落箱独立抽奖，重试和重选道具不沿用上次结果。第二关后多一箱 [45 元的杂货](docs/design/low-tide/parcel/README.md)。结账时等概率开出羽毛或小鱼干，读完再出发。只在第三关自动生效一次，重试恢复同一件，重选时可放弃已拆出的物品。小磁铁留稿。上轮秦线线在第三关左右失败一次，随后一路通关，感觉难度小幅提升。详见[本轮反馈与建议](docs/low-tide-v7.md#v7-真人试玩)。V4 声音与演出通过复试玩，随后按[旧版评审](docs/low-tide-playtest.md)调整了八关出钩距离、问号袋及后段难度。现用[八关目标](docs/studio.md#退潮以后八关试玩)，未改前三关目标、时限和原有商品价格。上轮记录见[声音衔接](docs/arcade-plans.md#第三轮试玩与声音衔接)与[炸药分解图](docs/design/low-tide/blast-sequence.png)。正式站仍只展示《水庭》。
 
 1. 检查工作区和远端，保留未提交改动。云端可能默认检出 `main`，先取回并切换到最新 `origin/studio-paper` 对应的开发分支。不要把分支重置到历史提交。
 2. 每轮功能改动通过验证后，直接更新已有的「LuckyWebLab · 私有开发站」。在 Sites 中核对所有者、权限和当前版本，按[工作室构建说明](docs/studio.md#私有开发站)操作。GitHub 开发分支推送不会自动更新 Sites。

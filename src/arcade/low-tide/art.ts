@@ -1,5 +1,5 @@
-import { height, pivot, rest, width, flightTime, loadPose, type Piece, type Round } from './game'
-import { sea } from './shores'
+import { gullFlight, height, pivot, rest, width, flightTime, loadPose, type Piece, type Round } from './game'
+import { pen, sea } from './shores'
 import { hermit } from './hermit'
 import { drawing } from './ink'
 import { texture } from './assets'
@@ -64,6 +64,7 @@ function pier(c: Ctx, gullOffset: number) {
 }
 
 function gull(c: Ctx, r: Round, offset: number) {
+  if (r.delivery && r.time - r.delivery.at < gullFlight.home) return
   const hop = r.reward && !r.reward.piece.rock ? Math.max(0, 1 - (r.time - r.reward.at) * 3) : 0
   c.save()
   c.translate(offset, -18 * Math.sin(hop * Math.PI))
@@ -79,6 +80,73 @@ function gull(c: Ctx, r: Round, offset: number) {
   path(c, 'M261 111Q278 111 283 115L261 118Z', '#ffbe24', 2.5)
   dot(c, 253, 112, 2.2, Math.sin(r.time * 2.8) > .98 ? .55 : 2.6, ink)
   c.restore()
+}
+
+function smooth(n: number) {
+  const u = Math.max(0, Math.min(1, n))
+  return u * u * (3 - 2 * u)
+}
+
+function mix(a: number, b: number, u: number) { return a + (b - a) * u }
+
+// Carry the reserved chip from its actual position. Return to the same
+// post that the compact layout uses, even after a mid-flight resize.
+function courier(c: Ctx, r: Round, offset: number) {
+  const { pickup, drop, home: end } = gullFlight
+  if (!r.delivery) return
+  const { piece: chip, at } = r.delivery
+  const age = r.time - at
+  if (age >= end) return
+  const { stroke: p, oval, group: g } = pen(c, ink)
+  const to = smooth(age / pickup), back = smooth((age - pickup) / (drop - pickup))
+  const perch = 246 + offset
+  const x = mix(mix(perch, chip.x - 54, to), 317, back)
+  const y = mix(mix(129, chip.y - 8, to), 154, back) - Math.sin(to * Math.PI) * 58 - Math.sin(back * Math.PI) * 32
+  const pitch = Math.sin(to * Math.PI) * 0.64 - Math.sin(back * Math.PI) * 0.38
+  if (age < pickup) item(c, chip, chip.x, chip.y)
+  else if (age < drop)
+    item(c, chip, mix(x + 54, 399, back ** 9), y + 8 + 54 * Math.sin(pitch) + 68 * back ** 9)
+  const home = smooth((age - drop) / (end - drop))
+  const face = age > drop ? -1 : 1
+  g(
+    mix(x, perch, home),
+    mix(y, 129, home) - Math.sin(home * Math.PI) * 54,
+    1.27 - (offset ? .41 : .27) * home,
+    () => {
+      c.scale(face, 1)
+      p('M-34 6Q-13 -1 -8 -9Q-1 -32 12 -24C23 -20 17 -7 18 2Q19 20 -15 13L-43 12Z', '#fffef7', 3.2)
+      g(
+        -8,
+        1,
+        1,
+        () => {
+          p('M9 -1Q-14 -19 -46 -12Q-26 -2 -18 8Q-6 13 9 -1Z', '#fffcf3', 3.1)
+          p('M-28 -9L-12 -2', undefined, 2, '#958172')
+        },
+        0.98 * Math.sin(age * 21)
+      )
+      p('M18 -14L37 -9L18 -6Z', '#ffc441', 2.3)
+      oval(10, -16, 2.8, 2.8, ink)
+    },
+    pitch
+  )
+}
+
+function feathers(c: Ctx, r: Round) {
+  if (r.featherAt === undefined || !r.held) return
+  const age = r.time - r.featherAt
+  if (age >= 1.12) return
+  const { x, y } = loadPose(r.held, r.length, r.angle, r.grip)
+  const { group, stroke } = pen(c, ink)
+  for (let i = 0; i < 3; i++) {
+    const t = (age - .08 * i) / .91
+    if (t < 0 || t > 1) continue
+    group(x + (129 + 42 * t) * (i === 1 ? -1 : 1), y + 25 + 115 * t + i * 32, .65 - i * .09, () => {
+      c.globalAlpha = Math.sin(t * Math.PI)
+      stroke('M-28 36Q-55 -3 -18 -26L-17 -16L-10 -34Q12 -46 48 -48Q43 -21 27 -2L9 1L21 6Q5 32 -28 36Z', '#fff9e9', 3.7)
+      stroke('M-40 52Q-12 6 26 -28M-11 11L-14 -5M4 -4L14 -5', undefined, 3.2)
+    }, t * 2 + i)
+  }
 }
 
 function winch(c: Ctx, reel: number) {
@@ -370,7 +438,33 @@ function prize(c: Ctx, powder: boolean) {
   c.restore()
 }
 
+function amount(c: Ctx, digits: Path2D[], rock: boolean) {
+  for (const shape of digits) {
+    c.strokeStyle = '#fff5d9'
+    c.lineWidth = 6.1
+    c.stroke(shape)
+    c.strokeStyle = rock ? '#58433b' : '#8a460d'
+    c.lineWidth = 3.6
+    c.stroke(shape)
+    c.translate(25, 0)
+  }
+}
+
 function reward(c: Ctx, r: Round, compact: boolean) {
+  if (r.delivery?.paid) {
+    const dt = r.time - r.delivery.at - gullFlight.drop
+    if (dt < .9) {
+      const digits = [plus, ...Array.from(String(r.delivery.piece.points), n => numbers[+n])]
+      c.save()
+      c.globalAlpha = Math.min(1, (.9 - dt) * 3)
+      c.translate(436, 383 - 70 * dt)
+      const scale = compact ? 1.92 : 1.48
+      c.scale(scale, scale)
+      c.translate(-digits.length * 12.5, 0)
+      amount(c, digits, false)
+      c.restore()
+    }
+  }
   if (r.reward && (!r.done || r.settling)) {
     const { piece, at } = r.reward
     const dt = r.time - at - (piece.bag ? flightTime(piece) : 0)
@@ -387,15 +481,7 @@ function reward(c: Ctx, r: Round, compact: boolean) {
     c.scale(scale, scale)
     c.translate(-digits.length * 12.5, 0)
     if (piece.bag) prize(c, powder)
-    for (const shape of digits) {
-      c.strokeStyle = '#fff5d9'
-      c.lineWidth = 6.1
-      c.stroke(shape)
-      c.strokeStyle = r.reward.piece.rock ? '#58433b' : '#8a460d'
-      c.lineWidth = 3.6
-      c.stroke(shape)
-      c.translate(25, 0)
-    }
+    amount(c, digits, piece.rock)
     c.restore()
     if (!piece.rock && !piece.bag && dt < .48) {
       for (let k = 0; k < 6; k++) {
@@ -446,7 +532,9 @@ export function paint(c: Ctx, r: Round, compact: boolean) {
   bin(c, r)
   if (r.crab) hermit(c, r.crab, r.time)
   for (const p of r.pieces) item(c, p)
+  feathers(c, r)
   hook(c, r, compact)
+  courier(c, r, gullOffset)
   powder(c, r)
   grain(c)
   reward(c, r, compact)

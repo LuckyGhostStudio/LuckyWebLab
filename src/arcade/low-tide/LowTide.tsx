@@ -3,7 +3,8 @@ import { Round, stages, shopAfter } from './game'
 import { Shop, type Stop } from './Shop'
 import { Title, Ticket, Ending, Help, Loading, Arrival, Mixer } from './Screens'
 import { Digits } from './Digits'
-import type { Loadout } from './supplies'
+import { GiftIcon } from './Parcel'
+import { gifts, type Loadout } from './supplies'
 import { paint } from './art'
 import { Sound, savedLevels, type Levels } from './sound'
 import { sceneMusic } from './music'
@@ -14,7 +15,7 @@ import './low-tide.css'
 function snapshot(r: Round) {
   return {
     level: r.index, score: r.score, phase: r.settling ? 'reset' as const : r.phase, paused: r.paused,
-    seconds: Math.ceil(r.remaining), powder: r.powder, canBlast: r.canBlast,
+    seconds: Math.ceil(r.remaining), gift: r.gift, powder: r.powder, canBlast: r.canBlast,
   }
 }
 
@@ -203,7 +204,7 @@ export default function LowTide() {
     function frame(now: number) {
       const r = round.current
       if (r.paused || (r.done && !r.settling)) return
-      const before = r.phase, landed = r.landed
+      const before = r.phase, landed = r.landed, gift = r.gift
       const time = Math.ceil(r.remaining)
       const delta = lastFrame.current === null ? 0 : (now - lastFrame.current) / 1000
       const displayTime = r.time + delta
@@ -211,7 +212,7 @@ export default function LowTide() {
       if (r.settling) r.time = Math.max(r.time, displayTime)
       lastFrame.current = now
       paint(ctx, r, node.clientWidth < 600)
-      if (before !== r.phase || landed !== r.landed || time !== Math.ceil(r.remaining) || (r.done && !r.settling)) sync()
+      if (gift !== r.gift || before !== r.phase || landed !== r.landed || time !== Math.ceil(r.remaining) || (r.done && !r.settling)) sync()
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
@@ -240,8 +241,8 @@ export default function LowTide() {
       {(!ready && group !== 'ticket') ? null
         : menu === 'title' ? <Title start={() => start(0)} help={() => { audio.play('paper'); setMenu('help') }} sound={sound}/>
         : menu === 'help' ? <Help close={() => setMenu('title')}/>
-        : stop ? <Shop shop={stop.shop} sound={sound} pick={adding => audio.play(adding ? 'pick' : 'put')} depart={loadout => {
-          previous.current = stop
+        : stop ? <Shop shop={stop.shop} unpack={() => audio.play('unpack')} sound={sound} pick={adding => audio.play(adding ? 'pick' : 'put')} depart={loadout => {
+          previous.current = loadout.gift ? { ...stop, shop: { ...stop.shop, opened: loadout.gift } } : stop
           start(stop.index, loadout)
         }}/>
         : ending ? <Ending score={state.score} again={advance} home={() => setMenu('title')}/>
@@ -268,7 +269,10 @@ export default function LowTide() {
                 onClick={blast}><PowderSign/><svg className="tide-times" aria-hidden="true" viewBox="0 0 28 32">
                   <path d="M4 7Q10 14 24 25M23 6Q12 15 5 25" stroke="currentColor" strokeWidth="3.2" fill="none" strokeLinecap="round"/>
                 </svg><Digits value={state.powder}/></button>}
-              <button className="tide-cast" disabled={state.phase !== 'aim'} aria-label="出钩" onPointerDown={onCast}
+              {state.gift && <span className="tide-gift" role="img" aria-label={gifts[state.gift].name + ' ×1，' + gifts[state.gift].detail}>
+                <GiftIcon gift={state.gift}/><span aria-hidden="true">×</span><Digits value={1}/>
+              </span>}
+              <button className="tide-cast" disabled={state.phase !== 'aim' || !state.seconds} aria-label="出钩" onPointerDown={onCast}
                 onClick={e => { if (!e.detail) fire() }}><CastSign/></button>
             </div>
           </div>

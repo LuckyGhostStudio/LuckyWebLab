@@ -15,7 +15,7 @@ export function savedLevels(): Levels {
   return { music: 65, effects: 80, muted: false }
 }
 
-type UiCue = 'wood' | 'paper' | 'pick' | 'put'
+type UiCue = 'unpack' | 'wood' | 'paper' | 'pick' | 'put'
 
 export class Sound {
   private ctx?: AudioContext
@@ -128,6 +128,21 @@ export class Sound {
       case 'paper': note(715, 245, .09, .032, 0, 'triangle'); note(430, 220, .09, .033, .06); break
       case 'pick': note(740, 760, .11, .06); note(988, 1046, .18, .05, .07); break
       case 'put': note(660, 620, .1, .05); note(494, 440, .15, .05, .06); break
+      case 'unpack':
+        tap(now, 316, .08, .34)
+        noise(now + .08, 1180, 3260, .63, .18, .14, .46, .06)
+        noise(now + .23, 2200, 590, .5, .21, .12, .4, .04)
+        tap(now + .38, 191, .085, .38)
+        for (const [i, k] of [69, 74, 78].entries()) this.voice.marimba(now + .45 + i * .135, k, .084)
+        break
+      case 'flutter':
+        for (let i = 0; i < 3; i++) noise(now + .06 + i * .16, 650, 2270, 1.4, .43, .104, .27 - i*.2, .11)
+        break
+      case 'gull':
+        for (let i = 0; i < 3; i++) noise(now + i * .24, 1200, 467, .65, .22, .116, -.36, .052)
+        tone(now + .02, 712, 1033, .13, .037, -.4, .033)
+        tone(now + .128, 1033, 529, .17, .034, -.4, .011)
+        break
       case 'cast':
         this.crank = 0
         tap(now, 416, .064, -.1)

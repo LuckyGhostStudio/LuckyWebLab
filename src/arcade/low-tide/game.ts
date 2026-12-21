@@ -1,4 +1,4 @@
-import type { Loadout, Offer } from './supplies'
+import type { Gift, Loadout, Offer } from './supplies'
 
 // Logical coordinates follow the 4:3 E concept. Both the sweep and the art
 // share this pivot. Distances below are measured to the claw's hinge.
@@ -136,16 +136,18 @@ export function shopAfter(index: number, cash: number, powder: number): Offer {
   const gems = next.pieces.some(([kind]) => kind === 'gem')
   return {
     wallet: { cash, powder },
-    items: gems ? ['powder', 'gear', 'ore', 'glass'] : ['powder', 'gear', 'ore'],
+    items: index === 1 ? ['powder', 'gear', 'ore', 'parcel']
+      : gems ? ['powder', 'gear', 'ore', 'glass'] : ['powder', 'gear', 'ore'],
   }
 }
 
 // A single palette index keeps the music and light paired across retries.
 export const daylight = [0, 1, 2, 0, 1, 2, 0, 2] as const
+export const gullFlight = { pickup: .63, drop: 1.34, home: 2.07 } as const
 export const flightTime = (p: Piece) => .35 + p.radius * .0009
 
 export type Phase = 'aim' | 'out' | 'grip' | 'reel' | 'reset' | 'won' | 'lost'
-export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'crank' | 'blast' | 'goal' | 'gem' | 'bag' | 'drop' | 'fuse' | 'coins' | 'supply'
+export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'crank' | 'blast' | 'goal' | 'gem' | 'bag' | 'drop' | 'fuse' | 'coins' | 'supply' | 'flutter' | 'gull'
 
 // A carrier borrows one existing piece, including its value, shop bonuses and
 // winch speed. The shell stays on shore and is never a target on its own.
@@ -225,6 +227,9 @@ export class Round {
   held?: Piece
   reward?: { at: number; piece: Piece; angle: number }
   blast?: { at: number; delay: number; pose: LoadPose; piece: Piece; angle: number; length: number }
+  gift?: Gift
+  featherAt?: number
+  delivery?: { piece: Piece; at: number; paid: boolean }
   private unopened?: { at: number; piece: Piece }
   private sweep = .42
   private destination = 0
@@ -236,6 +241,7 @@ export class Round {
   constructor(readonly index: number, private cue: (sound: Cue, detail?: number) => void = () => {},
     readonly loadout: Loadout = { cash: 0, powder: 0 }, private draw: () => number = () => Math.random()) {
     this.stage = stages[index]
+    this.gift = loadout.gift
     this.score = loadout.cash
     this.powder = loadout.powder
     this.pieces = this.stage.pieces.map(([kind, x, y]) => {
@@ -265,10 +271,12 @@ export class Round {
     return left < 1e-8 ? 0 : left
   }
   get done() { return this.phase === 'won' || this.phase === 'lost' }
-  // Give a final bag enough time to show the revealed prize before the result.
+  private get pending() { return !!this.unopened || !!(this.delivery && !this.delivery.paid) }
+  // A final delivery or bag must land before the player sees the result.
   get settling() {
     if (!this.done) return false
     return !!((this.reward && this.time < this.reward.at + flightTime(this.reward.piece) + (this.reward.piece.bag ? .72 : .08))
+      || (this.delivery && this.time < this.delivery.at + gullFlight.home)
       || (this.blast && this.time < this.blast.at + this.blast.delay + .38))
   }
   get qualified() { return this.score >= this.stage.target }
@@ -350,6 +358,10 @@ export class Round {
       this.crab.time = this.time
       this.cargo.x = this.crab.x
     }
+    if (this.delivery && !this.delivery.paid && this.time >= this.delivery.at + gullFlight.drop) {
+      this.delivery.paid = true
+      this.collect(this.delivery.piece)
+    }
     if (this.unopened && this.time >= this.unopened.at) {
       this.collect(this.unopened.piece)
       this.unopened = undefined
@@ -380,6 +392,22 @@ export class Round {
             const mass = this.draw()
             this.held.bag.weight = mass < .25 ? .5 : mass < .75 ? 1 : 1.5
             this.held.speed /= this.held.bag.weight
+          }
+          if (this.gift === 'feather' && this.held?.kind === 'large') {
+            this.held.speed = weights.small.speed * (this.loadout.gear ? 1.4 : 1)
+            this.gift = undefined
+            this.featherAt = this.time
+            this.cue('flutter')
+          } else if (this.gift === 'fish' && !this.held) {
+            // Reserve the actual chip now, so the next hook cannot take it
+            // while the gull is still flying. A detonation never comes here.
+            const chip = this.pieces.filter(p => p.kind === 'chip').sort((a, b) => a.x - b.x)[0]
+            if (chip) {
+              this.pieces.splice(this.pieces.indexOf(chip), 1)
+              this.delivery = { piece: chip, at: this.time, paid: false }
+              this.gift = undefined
+              this.cue('gull')
+            }
           }
           this.enter('grip')
           const kind = this.held?.kind
@@ -418,12 +446,12 @@ export class Round {
       }
       case 'reset':
         this.length = rest * (1 - (1 - Math.min(1, this.age / .22)) ** 2)
-        if (this.length === rest && (this.remaining || !this.unopened)) this.enter('aim')
+        if (this.length === rest && (this.remaining || !this.pending)) this.enter('aim')
         break
     }
     // Honor the last shot even if time expires while it is still returning.
     if (this.phase === 'aim' || this.phase === 'reset') {
-      if (this.remaining === 0 && !this.unopened) {
+      if (this.remaining === 0 && !this.pending) {
         this.enter(this.qualified ? 'won' : 'lost')
       }
     }

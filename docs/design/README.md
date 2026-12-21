@@ -24,9 +24,9 @@
 | --- | --- | --- |
 | ![四个分区标出代表作品](studio-entry/A.jpg) | ![先试玩或喂鱼，下方浏览分区](studio-entry/B.jpg) | ![每张作品卡各有直达和分区入口](studio-entry/C.jpg) |
 
-## 《退潮以后》老板的杂货箱 · 第二阶段设计待选
+## 《退潮以后》老板的杂货箱 · V10 已选 A 羽毛和 C 小鱼干
 
-[柜台与开箱大图](low-tide/parcel/counter.jpg) · [30 秒三种动作](low-tide/parcel/counter.mp4) · [候选规则与第三关对照](low-tide/parcel/README.md)。仅作评审，当前游戏保留 V9。
+[柜台与开箱大图](low-tide/parcel/counter.jpg) · [30 秒三种动作](low-tide/parcel/counter.mp4) · [实际规则与第三关对照](low-tide/parcel/README.md)。B 小磁铁仅保留设计稿。
 
 ## 《退潮以后》海边手记 · V9 已选标题 A 和沿岸八景
 

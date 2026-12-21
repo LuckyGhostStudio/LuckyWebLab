@@ -4,7 +4,7 @@ import { castPath, pivot, reach, rest, Round, shopAfter, stages, type Piece } fr
 
 import { routes } from './tide-routes'
 import { levelMusic, sceneMusic } from '../src/arcade/low-tide/music'
-import { checkout } from '../src/arcade/low-tide/supplies'
+import { checkout, quote } from '../src/arcade/low-tide/supplies'
 
 test.use({ baseURL: 'http://127.0.0.1:4174' })
 
@@ -993,3 +993,186 @@ test('挑选后反悔，老板恢复原表情，离店期间锁定货单', async
   await page.clock.fastForward(185)
   await expect(canvas).toHaveAttribute('aria-label', /余额 895，目标 1900，剩余 30 秒/)
 })
+
+test('第二关后只卖一箱，报价不抽、结账各半、明牌不重抽', () => {
+  for (let i = 0; i < stages.length - 1; i++) {
+    expect(shopAfter(i, 200, 0).items.includes('parcel')).toBe(i === 1)
+  }
+  const counter = shopAfter(1, 100, 0)
+  let calls = 0
+  const draw = () => ++calls === 1 ? .49999 : .5
+  expect(quote(counter, ['parcel', 'powder'])).toBe(0)
+  expect(checkout(counter, ['parcel', 'gear'], draw)).toBeNull()
+  expect(checkout(counter, ['parcel', 'parcel'], draw)).toBeNull()
+  expect(checkout(shopAfter(0, 800, 0), ['parcel'], draw)).toBeNull()
+  expect(checkout(counter, [], draw)?.gift).toBeUndefined()
+  expect(calls).toBe(0)
+  expect(checkout(counter, ['parcel', 'powder'], draw)).toMatchObject({ gift: 'feather', cash: 0, powder: 1 })
+  expect(checkout(counter, ['parcel'], draw)).toMatchObject({ gift: 'fish', cash: 55 })
+  const open = { ...counter, opened: 'feather' as const }
+  expect(checkout(open, [], draw)?.cash).toBe(100)
+  expect(checkout(open, ['parcel'], draw)?.gift).toBe('feather')
+  expect(calls).toBe(2)
+})
+
+test('羽毛只对首块大金生效，快卷轴可以叠加，炸掉后不返还', () => {
+  for (const gear of [true, false]) {
+    const bill = checkout(shopAfter(1, 2150, 1), gear ? ['parcel', 'gear'] : ['parcel'], () => .1)!
+    const r = new Round(2, undefined, bill)
+    const small = r.pieces.find(p => p.kind === 'small')!
+    r.advance(52 / 240)
+    r.fire()
+    r.advance(.65)
+    expect(r.held?.kind).toBe('large')
+    expect(r.held?.speed).toBe(small.speed)
+    expect(r.gift).toBeUndefined()
+    r.detonate()
+    reel(r)
+    expect(r.score).toBe(bill.cash)
+    // The second nugget is exposed only at its edge behind the rocks.
+    r.advance(432 / 240)
+    expect(castPath(r.pieces, r.angle).piece?.kind).toBe('large')
+    r.fire()
+    r.advance(.65)
+    expect(r.held?.speed).toBe(216 * (gear ? 1.4 : 1))
+    reel(r)
+    expect(r.score).toBe(bill.cash + 380)
+    const retry = new Round(2, undefined, bill)
+    retry.advance(26 / 240)
+    retry.fire()
+    reel(retry)
+    expect(retry.gift).toBe('feather')
+    expect(retry.powder).toBe(1)
+  }
+})
+
+test('小鱼干不因炸药消耗，海鸥先占住碎金，再出钩和暂停都不重复给钱', () => {
+  const loadout = { gift: 'fish' as const, cash: 2105, powder: 1 }
+  const bomb = new Round(2, undefined, loadout)
+  bomb.advance(26 / 240)
+  bomb.fire()
+  bomb.advance(.29)
+  bomb.detonate()
+  reel(bomb)
+  expect(bomb.gift).toBe('fish')
+  const sounds: string[] = []
+  const r = new Round(2, s => sounds.push(s), loadout)
+  const chip = r.pieces.find(p => p.x === 382)!
+  r.advance(104 / 240)
+  r.fire()
+  r.advance(1.3)
+  expect(r.delivery?.piece).toBe(chip)
+  expect(r.pieces).not.toContain(chip)
+  expect(r.gift).toBeUndefined()
+  expect(r.score).toBe(2105)
+  expect(r.phase).toBe('aim')
+  r.fire()
+  r.paused = true
+  r.advance(4)
+  expect(r.delivery?.paid).toBe(false)
+  r.paused = false
+  r.advance(.73)
+  expect(r.score).toBe(2170)
+  expect(r.delivery?.paid).toBe(true)
+  r.advance(6)
+  expect(sounds.filter(s => s === 'gull')).toHaveLength(1)
+  expect(r.score + r.pieces.reduce((n, p) => n + p.points, 0)).toBe(
+    2105 + new Round(2).pieces.reduce((n, p) => n + p.points, 0))
+  const empty = new Round(2, undefined, loadout)
+  for (const chip of empty.pieces.filter(p => p.kind === 'chip')) empty.pieces.splice(empty.pieces.indexOf(chip), 1)
+  empty.advance(104 / 240)
+  empty.fire()
+  empty.advance(3)
+  expect(empty.score).toBe(2105)
+  expect(empty.delivery).toBeUndefined()
+})
+
+test('落日湾压哨空钩等海鸥落箱，3255 加 65 后才过关', () => {
+  const bill = checkout(shopAfter(1, 1900, 0), ['powder', 'parcel'], () => .9)!
+  const cues: string[] = []
+  const r = new Round(2, cue => cues.push(cue), bill)
+  for (const ticks of [46, 373, 439, 240, 189, 496, 125]) {
+    r.advance(ticks / 240)
+    r.fire()
+    while (r.phase !== 'aim' && !r.done) r.advance(1 / 240)
+  }
+  r.advance(316 / 240)
+  r.fire()
+  r.advance(1.4)
+  expect(r.remaining).toBe(0)
+  expect(r.score).toBe(3255)
+  expect(r.done).toBe(false)
+  r.fire()
+  expect(r.throws).toBe(8)
+  r.advance(1)
+  expect(r.score).toBe(3320)
+  expect(r.phase).toBe('won')
+  expect(r.settling).toBe(true)
+  expect(cues.filter(x => x === 'goal')).toHaveLength(1)
+})
+
+for (const gift of ['羽毛', '小鱼干']) {
+  test('杂货箱开出' + gift + '，读完再走，重试、重选都保留同一件', async ({ page, isMobile }) => {
+    const canvas = await enterShop(page, gift === '羽毛' ? '/tide.html' : '/studio.html#/arcade/low-tide')
+    const shop = page.locator('.tide-shop')
+    const next = page.getByRole('button', { name: '下一关' })
+    await expect(page.locator('.parcel')).toHaveCount(0)
+    await next.press('Enter')
+    await page.clock.fastForward(630)
+    await castRoute(page, routes[1])
+    await page.clock.fastForward(40000)
+    await page.getByRole('button', { name: '去小卖部' }).press('Enter')
+    const parcel = shop.getByRole('button', { name: /杂货箱 45 元/ })
+    await expect(parcel).toBeVisible()
+    await expect(shop).toContainText('余额 2150 元')
+    if (isMobile) await parcel.tap()
+    else await parcel.press('Enter')
+    await expect(shop).toContainText('余额 2105 元')
+    await parcel.click()
+    await expect(shop).toContainText('余额 2150 元')
+    await shop.locator('.powder').click()
+    await parcel.click()
+    await page.evaluate(n => { Math.random = () => n }, gift === '羽毛' ? .2 : .8)
+    await shop.locator('.tide-depart').press('Enter')
+    await shop.locator('.tide-depart').press('Enter')
+    await expect(shop).toHaveAttribute('data-sale', 'opening')
+    await page.clock.fastForward(1050)
+    await expect(shop.locator('.tide-detail')).toContainText(gift)
+    await expect(shop).toContainText('余额 2050 元')
+    await page.clock.fastForward(30000)
+    await expect(next).toBeVisible()
+    expect(await shop.evaluate(node => {
+      const a = node.querySelector('.tide-detail')!.getBoundingClientRect()
+      const b = node.querySelector('.tide-depart')!.getBoundingClientRect()
+      return a.right <= b.left && a.top >= node.querySelector('.tide-price')!.getBoundingClientRect().bottom
+    })).toBe(true)
+    await next.press('Enter')
+    await expect(canvas).toHaveAttribute('aria-label', /余额 2050，目标 3310，剩余 27 秒/)
+    const sign = page.locator('.tide-gift')
+    await expect(sign).toHaveAccessibleName(new RegExp(gift))
+    await expect(page.locator('.tide-powder')).toBeVisible()
+    await page.clock.fastForward(16)
+    await page.clock.fastForward(gift === '羽毛' ? 217 : 434)
+    await page.keyboard.press('Space')
+    await page.clock.fastForward(900)
+    await expect(sign).toHaveCount(0)
+    await page.clock.fastForward(2700)
+    await expect(canvas).toHaveAttribute('aria-label', gift === '羽毛' ? /余额 2430/ : /余额 2115/)
+    await page.clock.fastForward(40000)
+    await page.getByRole('button', { name: '再来一次' }).press('Enter')
+    await expect(sign).toHaveAccessibleName(new RegExp(gift))
+    await expect(canvas).toHaveAttribute('aria-label', /余额 2050/)
+    await page.clock.fastForward(16)
+    await page.keyboard.press('Space')
+    await page.clock.fastForward(41000)
+    await page.getByRole('button', { name: '重选道具' }).press('Enter')
+    await expect(shop).toContainText('余额 2150 元')
+    await page.evaluate(n => { Math.random = () => n }, gift === '羽毛' ? .8 : .2)
+    await shop.getByRole('button', { name: new RegExp(gift + ' 45 元') }).click()
+    await next.press('Enter')
+    await page.clock.fastForward(650)
+    await expect(sign).toHaveAccessibleName(new RegExp(gift))
+    await expect(canvas).toHaveAttribute('aria-label', /余额 2105/)
+    await expect(page.locator('.tide-powder')).toHaveCount(0)
+  })
+}
