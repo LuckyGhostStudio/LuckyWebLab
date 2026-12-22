@@ -15,7 +15,7 @@ const cards = [
   },
   {
     page: 'low-tide.html', target: './#/arcade/low-tide', title: '退潮以后 · LuckyWebLab',
-    summary: '守着旧栈桥上的绞盘，看准时机出钩。八关里能捞起多少宝贝？',
+    summary: '守着旧栈桥上的绞盘，看准时机出钩。两天十六关，能捞起多少宝贝？',
     image: 'low-tide.png', alt: '戴绿帽的女孩和海鸥在栈桥上等着出钩', width: 1448, height: 1086,
   },
 ]

@@ -47,11 +47,12 @@ try {
     await expect(page.locator('.portal')).toHaveCount(3)
     await expect(page).toHaveURL(origin + '#/')
     await inspect('home')
+    await expect(page.locator('.feature.arcade small')).toHaveText('两天十六关')
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('DOM.enable')
     await cdp.send('CSS.enable')
     const { root } = await cdp.send('DOM.getDocument')
-    for (const selector of ['.hello h1', '#surprise', '.feature h2', '.portal h2']) {
+    async function checkFonts(selector) {
       const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector })
       assert.ok(nodeIds.length, selector)
       for (const nodeId of nodeIds) {
@@ -59,7 +60,9 @@ try {
         assert.ok(fonts.length && fonts.every(font => font.isCustomFont), selector + JSON.stringify(fonts))
       }
     }
-    await cdp.detach()
+    for (const selector of ['.hello h1', '#surprise', '.feature h2', '.feature.arcade small', '.portal h2']) {
+      await checkFonts(selector)
+    }
     const homeAssets = [...requests]
     assert.equal(homeAssets.some(path => /^assets\/(sky-wind|island|sky-p6|icons)-/.test(path)), false)
     assert.equal(homeAssets.filter(path => /^assets\/(wind|breeze)-/.test(path)).length, 1)
@@ -68,7 +71,7 @@ try {
       for (const w of [320, 360, 375, 390, 670, 671, 768, 940, 941, 1024, 1920, 1440]) {
         await page.setViewportSize({ width: w, height: 900 })
         const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
-          [...document.querySelectorAll('.portal h2, .portal p')].every(el =>
+          [...document.querySelectorAll('.portal h2, .portal p, .feature.arcade small')].every(el =>
             el.getBoundingClientRect().right <= el.closest('a').getBoundingClientRect().right &&
             el.offsetHeight <= parseFloat(getComputedStyle(el).fontSize) * 1.6))
         assert.ok(fits, 'Check section cards at ' + w)
@@ -82,7 +85,10 @@ try {
     await expect(page.getByRole('dialog', { name: '暂停' })).toBeVisible()
     await page.getByRole('link', { name: '返回童年游戏厅' }).click()
     await expect(page.locator('.spotlight')).toBeVisible()
+    await expect(page.locator('.spotlight .label')).toHaveText('单人 · 两章十六关')
     await inspect('arcade')
+    await checkFonts('.spotlight .label')
+    await cdp.detach()
     await page.goto(origin + '#/tools/G')
     await expect(page.getByRole('combobox')).toHaveValue('sky')
     await expect(page.locator('option:checked')).toHaveText('纸团与风')

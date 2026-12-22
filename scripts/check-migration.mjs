@@ -40,6 +40,12 @@ async function checkOutput() {
     const tag = key => html.match(new RegExp('(?:property|name)="' + key + '" content="([^"]+)"'))?.[1]
     assert.ok(tag('og:title').includes(name))
     assert.equal(tag('og:url'), publicSite() + file)
+    if (file === 'low-tide.html') {
+      const summary = tag('description')
+      assert.match(summary, /两天十六关/)
+      assert.equal(tag('og:description'), summary)
+      assert.equal(tag('twitter:description'), summary)
+    }
     if (!file) {
       assert.equal(tag('og:image:alt'), '纸团和纸飞机乘风飞过白云')
       const png = await readFile(studio + '/studio.png')

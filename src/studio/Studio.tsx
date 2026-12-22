@@ -139,7 +139,7 @@ function Home() {
         <a href="#/arcade/low-tide" className="feature arcade"
           onFocus={warmTitle} onPointerEnter={warmTitle} onPointerDown={warmTitle}>
           <img src={pier} alt="" fetchPriority="low"/>
-          <div><small><Gamepad2/>八关试玩</small><h2>退潮以后</h2><b>开始试玩<ArrowRight/></b></div>
+          <div><small><Gamepad2/>两天十六关</small><h2>退潮以后</h2><b>开始试玩<ArrowRight/></b></div>
         </a>
         <a href="#/wallpapers" className="feature wallpapers">
           <img src={pondCover} alt="" fetchPriority="low"/>
