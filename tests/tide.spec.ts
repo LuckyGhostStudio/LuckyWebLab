@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { castPath, pivot, reach, rest, Round, shopAfter, stages, dayTwo, dayTwoStart, dayTwoLast, wharfIndex, wreckIndex, type Piece } from '../src/arcade/low-tide/game'
 
-import { routes, replayRoutes } from './tide-routes'
+import { routes, replayRoutes, secondRoutes } from './tide-routes'
 import { levelMusic, sceneMusic } from '../src/arcade/low-tide/music'
 import { checkout, quote } from '../src/arcade/low-tide/supplies'
 
@@ -783,17 +783,6 @@ test('第二天八关曲目、货架和寄居蟹路线匹配，月光礁有独�
   }
 })
 
-const secondRoutes = [
-    [120,213,597,826,1039],
-    [142,335,467,561,833,914,1103,1339,1591],
-    [111,180,307,558,842,1029,1253],
-    [160,320,414,513,678,808],
-    [17,194,291,367,578,887,1153,1445,1739,1935],
-    [7,206,288,420,778,937,1100,1250,1723],
-    [29,209,331,496,658,918,1183,1578],
-    [29,198,326,433,505,702,976,1343,1614,1908],
-]
-
 test('日历试玩从零出发，八关间保留余额和炸药，晚安后回日历，不写通关', async ({ page }) => {
   test.setTimeout(110000)
   await page.clock.install({ time: new Date(2026, 6, 1, 12) })
@@ -829,6 +818,9 @@ test('日历试玩从零出发，八关间保留余额和炸药，晚安后回�
     await page.clock.fastForward(630)
   }
   const ending = page.getByRole('dialog', { name: '晚安啦，第二天八关全通' })
+  await expect(ending).toBeFocused()
+  // Once the chapter is closed, R must not relaunch its last shore.
+  await page.keyboard.press('r')
   await expect(ending).toBeFocused()
   await expect(ending.locator('.tide-sum')).toContainText('15692 元')
   await expect(button('重玩第二天')).toBeInViewport({ ratio: 1 })
@@ -879,6 +871,34 @@ test('后半段试玩从小卖部出发，月光礁失败能重选，收工可�
   expect(await page.evaluate(() => localStorage.getItem('low-tide.moon.v1'))).toBeNull()
 })
 
+test('老存档在标题就预备日历，慢图不重复取，浏览器组合键不翻页', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('low-tide.next-route.v1', 'alternate'))
+  let count = 0
+  let release!: () => void
+  const delay = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/low-tide/art/ending.webp', async route => {
+    count++
+    await delay
+    await route.continue()
+  })
+  await page.goto('/tide.html')
+  const start = page.getByRole('button', { name: '开始游戏' })
+  await expect(start).toBeVisible()
+  await expect.poll(() => count).toBe(1)
+  await start.click()
+  await expect(page.getByRole('status')).toContainText('准备中')
+  release()
+  const calendar = page.getByRole('dialog', { name: '赶海日历' })
+  await expect(calendar).toBeFocused()
+  expect(count).toBe(1)
+  const allowed = await calendar.evaluate(node => node.dispatchEvent(new KeyboardEvent('keydown',
+    { key: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true })))
+  expect(allowed).toBe(true)
+  await expect(page.locator('.tide-book')).toHaveAttribute('data-day', '2')
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('.tide-book')).toHaveAttribute('data-day', '1')
+})
+
 test('旧版两次收工的 original 仍可翻日历，非法记录从第一天开始', async ({ page }) => {
   await page.goto('/tide.html')
   await page.evaluate(() => localStorage.setItem('low-tide.next-route.v1', 'original'))
@@ -927,6 +947,9 @@ test('完整八关按货单进店，收工只播放一次尾声，可立即从�
   await castRoute(page, routes[7])
   await page.clock.fastForward(40000)
   const ending = page.getByRole('dialog', { name: '收工啦，八关全通' })
+  await expect(ending).toBeFocused()
+  // Once the chapter is closed, R must not relaunch its last shore.
+  await page.keyboard.press('r')
   await expect(ending).toBeFocused()
   await expect(ending.locator('.tide-sum')).toContainText('13390 元')
   await expect(page.locator('.tide-ticket,canvas,.tide-shop')).toHaveCount(0)

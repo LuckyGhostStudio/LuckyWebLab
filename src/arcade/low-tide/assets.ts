@@ -56,7 +56,7 @@ export function warmEnding() { void prepare('ending').catch(() => {}) }
 export function texture(name: Name) { return images.get(name)! }
 export function background(name: Name) { return { backgroundImage: 'url("' + texture(name).src + '")' } }
 
-export function useArtwork(group: Group) {
+export function useArtwork(group: Group, calendarUnlocked: boolean) {
   const [failure, setFailure] = useState<Group>()
   const [, refresh] = useState(0)
   const ready = groups[group].every(name => images.has(name))
@@ -69,9 +69,11 @@ export function useArtwork(group: Group) {
   }, [group, ready, failure])
   useEffect(() => {
     if (group !== 'title' || !ready) return
+    // Returning players open the calendar before they need any play textures.
+    if (calendarUnlocked) warmEnding()
     for (const next of ['play', 'ticket', 'shop'] as const) {
       void prepare(next).catch(() => {}) // Retry on entry if speculative loading failed.
     }
-  }, [group, ready])
+  }, [group, ready, calendarUnlocked])
   return { ready, failed: failure === group, retry: () => setFailure(undefined) }
 }

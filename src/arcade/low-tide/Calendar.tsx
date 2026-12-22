@@ -124,7 +124,7 @@ export function Calendar({ choose, home, turn, sound, finished }: {
   }
   return <section ref={book} tabIndex={-1} data-entry className="tide-calendar" role="dialog" aria-label="赶海日历"
     onKeyDown={e => {
-      if (e.repeat) return
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing) return
       if (e.key === 'Escape') home()
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') flip(e.key === 'ArrowLeft' ? 1 : 2)
       else if (e.target === e.currentTarget && (e.key === 'Enter' || e.code === 'Space')) choose(day)

@@ -107,11 +107,11 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
   const scene = menu ?? (stop ? 'shop' : ending ? 'ending' : ticket ?? 'play')
   const group = menu === 'calendar' ? 'ending' : menu ? 'title' : stop ? 'shop'
     : ending ? (moon ? 'moon' : 'ending') : ticket ? 'ticket' : 'play'
-  // Give the last illustration the whole final round to arrive, away from first load.
+  // The first calendar page uses the sunset, even when day two is on top.
   useEffect(() => {
     if (stop?.index === stages.length - 1 || stop?.index === dayTwoLast) warmEnding()
   }, [stop])
-  const { ready, failed, retry: reload } = useArtwork(group)
+  const { ready, failed, retry: reload } = useArtwork(group, !!nextRoute)
   const playing = ready && scene === 'play'
   const [arrival, setArrival] = useState({ show: false, brief: false, id: 0 })
   function adjust(next: Levels) {
@@ -207,6 +207,7 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
       }
       return
     }
+    if (ending && e.code === 'KeyR') return
     if (ending && e.code === 'Escape') {
       e.preventDefault()
       setMenu('title')
