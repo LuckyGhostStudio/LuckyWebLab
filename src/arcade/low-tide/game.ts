@@ -28,7 +28,8 @@ export type Piece = {
 type Stage = {
   name: string; target: number; seconds: number; period: number
   pieces: [Kind, number, number][]
-  crab?: { cargo: number; span: number; period: number; startLeft?: boolean }
+  crabs?: { cargo: number; span: number; period: number; startLeft?: boolean }[]
+  trialHelp?: string
 }
 
 export const stages: Stage[] = [
@@ -44,7 +45,7 @@ export const stages: Stage[] = [
   },
   {
     name: '碎石滩', target: 1900, seconds: 30, period: 4.15,
-    crab: { cargo: 5, span: 88, period: 6.8 },
+    crabs: [{ cargo: 5, span: 88, period: 6.8 }],
     pieces: [
       ['small', 155, 557], ['gold', 321, 901], ['chip', 400, 532],
       ['large', 795, 962], ['small', 714, 613], ['chip', 541, 714],
@@ -105,7 +106,7 @@ export const stages: Stage[] = [
   },
   {
     name: '金砂岬', target: 10300, seconds: 27, period: 3.9,
-    crab: { cargo: 0, span: 110, period: 5.1, startLeft: true },
+    crabs: [{ cargo: 0, span: 110, period: 5.1, startLeft: true }],
     pieces: [
       ['gem', 179, 489], ['small', 486, 566], ['small', 835, 540],
       ['bag', 987, 546], ['gem', 1218, 490], ['gold', 389, 661],
@@ -132,10 +133,12 @@ export const stages: Stage[] = [
   },
 ]
 
-// The trial is outside both eight-shore routes. No shop, carry-over or ending writes.
+// Trials are outside both eight-shore routes. No shop, carry-over or ending writes.
 export const wharfIndex = stages.length
-export const blastRadius = 204
+export const wreckIndex = stages.length + 1
+const blastRadius = 204
 const wharf: Stage = {
+  trialHelp: '红桶碰到就炸，钩子带回碎木。连着炸的桶会把碎木留在沙里。',
   name: '废弃码头', seconds: 38, target: 1700, period: 4.1,
   pieces: [
     ['barrel', 340, 568], ['boulder', 465, 696], ['rock', 182, 652],
@@ -148,6 +151,24 @@ const wharf: Stage = {
     ['small', 921, 987],
   ],
 }
+
+const wreck: Stage = {
+  name: '沉船滩', seconds: 34, target: 1550, period: 4.1,
+  trialHelp: '看准寄居蟹走的方向，提前出钩。背上的钻石和问号袋都能捞。',
+  crabs: [
+    { cargo: 0, span: 370, period: 6.6, startLeft: true },
+    { cargo: 1, span: 424, period: 8.1 },
+  ],
+  pieces: [
+    ['gem', 790, 564], ['bag', 940, 770],
+    ['bag', 133, 484], ['rock', 218, 548], ['gold', 178, 692],
+    ['bone', 348, 785], ['small', 121, 912], ['gem', 408, 981],
+    ['large', 599, 960], ['gold', 872, 977],
+    ['small', 926, 534], ['gem', 1194, 603], ['bag', 1342, 486],
+    ['slab', 1130, 801], ['bone', 1336, 730], ['large', 1240, 948],
+  ],
+}
+export const trials: Record<number, Stage | undefined> = { [wharfIndex]: wharf, [wreckIndex]: wreck }
 
 export type Route = 'original' | 'alternate'
 
@@ -183,7 +204,7 @@ alternate[6] = relocate(stages[6], [
 type Bag = { weight?: .4 | .5 | 1 | 1.5 | 2.5; reward?: number | 'powder' }
 
 // Draw the reward only at landing. A light bag and a heavy one have the same odds.
-function wharfReward(draw: number) {
+function trialReward(draw: number) {
   if (draw < .6) return 5 + Math.floor(draw / .6 * 96)
   if (draw < .85) return 101 + Math.floor((draw - .6) / .25 * 200)
   if (draw < .9) return 301 + Math.floor((draw - .85) / .05 * 200)
@@ -201,7 +222,7 @@ export function shopAfter(index: number, cash: number, powder: number): Offer {
 }
 
 // A single palette index keeps the music and light paired across retries.
-export const daylight = [0, 1, 2, 0, 1, 2, 0, 2, 1] as const
+export const daylight = [0, 1, 2, 0, 1, 2, 0, 2, 1, 2] as const
 export const gullFlight = { pickup: .63, drop: 1.34, home: 2.07 } as const
 export const flightTime = (p: Piece) => .35 + p.radius * .0009
 
@@ -214,7 +235,7 @@ const tick = 1 / 240
 export class Hermit {
   time = 0
   caughtAt?: number
-  constructor(readonly home: number, readonly y: number, readonly span: number, readonly period: number, readonly startLeft = false) {}
+  constructor(readonly home: number, readonly y: number, readonly span: number, readonly period: number, readonly startLeft = false, readonly facesLeft = false) {}
   position(time: number) {
     return this.home + this.span * .5 * (Math.cos(time * 2 * Math.PI / this.period) * (this.startLeft ? -1 : 1) - 1)
   }
@@ -234,7 +255,7 @@ export class Hermit {
       const y = pivot.y + dy * (length + reach) - cy
       // Catch the exposed load or the occupied shell, not the trailing feet.
       if ((x / rx) ** 2 + (y / ry) ** 2 <= 1 ||
-        ((x + 11) / 45) ** 2 + ((y - 47) / 34) ** 2 <= 1) return length
+        ((x + (this.facesLeft ? -11 : 11)) / 45) ** 2 + ((y - 47) / 34) ** 2 <= 1) return length
     }
   }
 }
@@ -273,8 +294,7 @@ export function castPath(pieces: Piece[], angle: number) {
 export class Round {
   readonly stage: Stage
   readonly pieces: Piece[]
-  readonly crab?: Hermit
-  private cargo?: Piece
+  readonly crabs: { body: Hermit; cargo: Piece }[]
   phase: Phase = 'aim'
   score: number
   powder: number
@@ -303,7 +323,7 @@ export class Round {
   constructor(readonly index: number, private cue: (sound: Cue, detail?: number) => void = () => {},
     readonly loadout: Loadout = { cash: 0, powder: 0 }, private draw: () => number = () => Math.random(),
     readonly route: Route = 'original') {
-    this.stage = index === wharfIndex ? wharf : (route === 'alternate' ? alternate : stages)[index]
+    this.stage = trials[index] ?? (route === 'alternate' ? alternate : stages)[index]
     this.gift = loadout.gift
     this.score = loadout.cash
     this.powder = loadout.powder
@@ -316,13 +336,13 @@ export class Round {
       if (kind === 'bag') return { x, y, kind, rock, radius, bag: {}, speed, points }
       return { x, y, kind, rock, points, speed, radius }
     })
-    if (this.stage.crab) {
-      const { cargo, span, period } = this.stage.crab
-      this.cargo = this.pieces[cargo]
-      this.crab = new Hermit(this.cargo.x, this.cargo.y, span, period, this.stage.crab.startLeft)
-      this.cargo.carrier = this.crab
-      this.cargo.x = this.crab.x
-    }
+    this.crabs = (this.stage.crabs ?? []).map(({ cargo: slot, span, period, startLeft }) => {
+      const cargo = this.pieces[slot]
+      const body = new Hermit(cargo.x, cargo.y, span, period, startLeft, cargo.kind === 'bag')
+      cargo.carrier = body
+      cargo.x = body.x
+      return { body, cargo }
+    })
   }
 
   get angle() {
@@ -400,7 +420,7 @@ export class Round {
     this.landed++
     if (piece.bag) {
       const prize = this.draw()
-      piece.bag.reward = this.index === wharfIndex ? wharfReward(prize)
+      piece.bag.reward = trials[this.index] ? trialReward(prize)
         : prize < .3 ? 40 : prize < .7 ? 80 : prize < .9 ? 175 : 'powder'
       if (piece.bag.reward === 'powder') {
         this.powder++
@@ -416,8 +436,8 @@ export class Round {
   }
 
   // Resolve each wave as a set. A barrel reached by two neighbours bursts once.
-  // The returning claw waits for the last wave before a new ray can be locked.
-  private explode(barrels: Piece[]) {
+  // Only the barrel struck by the claw sends its wood straight back on the line.
+  private explode(barrels: Piece[], hooked?: Piece) {
     const next: Piece[] = []
     for (let i = this.pieces.length - 1; i >= 0; i--) {
       const p = this.pieces[i]
@@ -430,7 +450,9 @@ export class Round {
     }
     for (const piece of barrels) {
       this.bursts.push({ piece, at: this.time })
-      this.pieces.push({ kind: 'wood', x: piece.x, y: piece.y, rock: false, ...weights.wood })
+      const wood: Piece = { kind: 'wood', x: piece.x, y: piece.y, rock: false, ...weights.wood }
+      if (piece === hooked) this.held = wood
+      else this.pieces.push(wood)
     }
     this.cue('barrel', barrels[0].x / width - .5)
     this.chain = next.length ? { at: this.time + .18, barrels: next } : undefined
@@ -440,9 +462,10 @@ export class Round {
     const previousTime = this.time
     this.time += dt
     if (this.chain && this.time >= this.chain.at) this.explode(this.chain.barrels)
-    if (this.crab && this.cargo) {
-      this.crab.time = this.time
-      this.cargo.x = this.crab.x
+    for (const { body, cargo } of this.crabs) {
+      if (body.caughtAt !== undefined) continue
+      body.time = this.time
+      cargo.x = body.x
     }
     if (this.delivery && !this.delivery.paid && this.time >= this.delivery.at + gullFlight.drop) {
       this.delivery.paid = true
@@ -469,19 +492,16 @@ export class Round {
         this.length = Math.min(this.destination, this.length + dt * extendSpeed)
         if (this.length === this.destination) {
           if (this.next?.kind === 'barrel') {
-            this.explode([this.next])
+            this.explode([this.next], this.next)
             this.enter('grip')
             break
           }
           this.held = this.next
           if (this.held) this.pieces.splice(this.pieces.indexOf(this.held), 1)
-          if (this.held?.carrier) {
-            this.held.carrier.caughtAt = this.time
-            this.cargo = undefined
-          }
+          if (this.held?.carrier) this.held.carrier.caughtAt = this.time
           if (this.held?.bag) {
             const mass = this.draw()
-            this.held.bag.weight = this.index === wharfIndex
+            this.held.bag.weight = trials[this.index]
               ? mass < .2 ? .4 : mass < .65 ? 1 : mass < .85 ? 1.5 : 2.5
               : mass < .25 ? .5 : mass < .75 ? 1 : 1.5
             this.held.speed /= this.held.bag.weight
@@ -540,7 +560,7 @@ export class Round {
       }
       case 'reset':
         this.length = rest * (1 - (1 - Math.min(1, this.age / .22)) ** 2)
-        if (this.length === rest && (this.remaining || !this.pending)) this.enter('aim')
+        if (this.length === rest && !this.chain && (this.remaining || !this.pending)) this.enter('aim')
         break
     }
     // Honor the last shot even if time expires while it is still returning.

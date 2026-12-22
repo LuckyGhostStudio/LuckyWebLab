@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
-import { castPath, pivot, reach, rest, Round, shopAfter, stages, wharfIndex, type Piece } from '../src/arcade/low-tide/game'
+import { castPath, pivot, reach, rest, Round, shopAfter, stages, wharfIndex, wreckIndex, type Piece } from '../src/arcade/low-tide/game'
 
 import { routes, replayRoutes } from './tide-routes'
 import { levelMusic, sceneMusic } from '../src/arcade/low-tide/music'
@@ -104,12 +104,12 @@ test('寄居蟹只搬运原有碎金和宝石，整段路径不侵入其他物�
     const r = new Round(index)
     expect(r.pieces).toHaveLength(stage.pieces.length)
     if (index !== 1 && index !== 6) {
-      expect(r.crab).toBeUndefined()
+      expect(r.crabs).toHaveLength(0)
       continue
     }
     const cargo = r.pieces.find(p => p.carrier)!
     expect(cargo.kind).toBe(index === 1 ? 'chip' : 'gem')
-    const crab = r.crab!
+    const crab = r.crabs[0].body
     const initial = cargo.x
     let clearance = Infinity
     for (let tick = 0; tick < 240; tick++) {
@@ -145,8 +145,8 @@ test('钩尖抵达时才碰到寄居蟹，暂停冻结，收线只入账一次�
     expect(r.held).toBe(p)
     expect(r.pieces).not.toContain(p)
     expect(p.x).not.toBeCloseTo(start)
-    expect(p.x).toBeCloseTo(r.crab!.position(r.time))
-    expect(r.crab!.caughtAt).toBe(r.time)
+    expect(p.x).toBeCloseTo(r.crabs[0].body.position(r.time))
+    expect(r.crabs[0].body.caughtAt).toBe(r.time)
     const landedAt = p.x
     expect(r.score).toBe(100)
     reel(r)
@@ -155,7 +155,7 @@ test('钩尖抵达时才碰到寄居蟹，暂停冻结，收线只入账一次�
     expect(r.score).toBe(100 + amount)
     expect(r.landed).toBe(1)
     expect(r.reward!.piece).toBe(p)
-    expect(new Round(index, undefined, load).crab!.x).toBe(initial)
+    expect(new Round(index, undefined, load).crabs[0].body.x).toBe(initial)
   }
 })
 
@@ -166,7 +166,7 @@ test('丢弃寄居蟹的货物不会得分，压哨钩可正常过关', () => {
     r.elapsed = r.stage.seconds - .04
     r.fire()
     r.advance(.36)
-    expect(r.held?.carrier).toBe(r.crab)
+    expect(r.held?.carrier).toBe(r.crabs[0].body)
     expect(r.remaining).toBe(0)
     expect(r.done).toBe(false)
     if (discard) r.detonate()
@@ -561,7 +561,7 @@ async function castRoute(page: Page, route: number[]) {
   }
 }
 
-test('废弃码头单桶清石，原地留木，必须另出一钩才能入账', () => {
+test('废弃码头单桶清石，钩上带回碎木，不在沙里重复留下', () => {
   const r = new Round(wharfIndex, undefined, { cash: 0, powder: 1 })
   expect(stages).toHaveLength(8)
   const gem = r.pieces.find(p => p.x === 420)!
@@ -569,18 +569,18 @@ test('废弃码头单桶清石，原地留木，必须另出一钩才能入账',
   expect(castPath(r.pieces, angle).piece?.kind).toBe('boulder')
   aim(r, p => p.x === 340)
   r.fire()
+  r.advance(.25)
+  expect(r.held?.kind).toBe('wood')
+  expect(r.score).toBe(0)
   reel(r)
   expect(r.pieces.filter(p => p.rock)).toHaveLength(0)
   expect(castPath(r.pieces, angle).piece).toBe(gem)
-  expect([r.score, r.powder, r.bursts.length]).toEqual([0, 1, 1])
-  aim(r, p => p.kind === 'wood')
-  r.fire()
-  reel(r)
-  expect(r.score).toBe(5)
+  expect([r.score, r.powder, r.bursts.length]).toEqual([5, 1, 1])
+  expect(r.pieces.some(p => p.kind === 'wood')).toBe(false)
 })
 
 test('码头连爆逐波传递，暂停冻结，压哨等最后一波，碎木不会互相炸掉', () => {
-  const r = new Round(wharfIndex)
+  const r = new Round(wharfIndex, undefined, { cash: 1695, powder: 0 })
   aim(r, p => p.x === 824)
   r.elapsed = r.stage.seconds - .01
   r.fire()
@@ -594,15 +594,107 @@ test('码头连爆逐波传递，暂停冻结，压哨等最后一波，碎木�
   expect(r.bursts).toHaveLength(2)
   expect(r.done).toBe(false)
   r.advance(.25)
-  expect(r.phase).toBe('lost')
+  expect(r.phase).toBe('reel')
+  expect(r.held?.x).toBe(824)
   expect(r.bursts.map(b => b.piece.x)).toEqual([824, 983, 1150])
-  expect(r.pieces.filter(p => p.kind === 'wood')).toHaveLength(3)
+  expect(r.pieces.filter(p => p.kind === 'wood').map(p => p.x)).toEqual([983, 1150])
   expect(r.pieces.filter(p => p.kind === 'gem').map(p => p.x)).toEqual([420])
   expect(r.pieces.filter(p => p.kind === 'large').map(p => p.x)).toEqual([664])
-  expect(r.score).toBe(0)
+  expect(r.score).toBe(1695)
+  reel(r)
+  expect(r.phase).toBe('won')
+  expect(r.score).toBe(1700)
   expect(r.settling).toBe(true)
   r.time += 1 // The renderer advances the display clock after simulation stops.
   expect(r.settling).toBe(false)
+})
+
+test('连爆中间一桶，钩上只拿一块，连锁碎木可以再捞', () => {
+  const r = new Round(wharfIndex)
+  r.advance(11 * .016)
+  r.fire()
+  reel(r)
+  expect(r.bursts.map(b => b.piece.x).sort((a, b) => a - b)).toEqual([824, 983, 1150])
+  expect(r.reward?.piece.x).toBe(983)
+  expect(r.score).toBe(5)
+  for (const amount of [10, 15]) {
+    aim(r, p => p.kind === 'wood')
+    r.fire()
+    reel(r)
+    expect(r.score).toBe(amount)
+  }
+  expect(r.pieces.some(p => p.kind === 'wood')).toBe(false)
+})
+
+test('沉船滩两条蟹道都留出空间，交错时背货不重叠', () => {
+  const r = new Round(wreckIndex)
+  expect(r.crabs.map(c => c.cargo.kind)).toEqual(['gem', 'bag'])
+  let min = Infinity
+  let crossings = 0
+  for (let i = 0; i < 1200; i++) {
+    const [top, lower] = r.crabs
+    const first = top.body.x < lower.body.x
+    for (const { body, cargo } of r.crabs) {
+      for (const p of r.pieces) {
+        if (p !== cargo) min = Math.min(min, Math.hypot(
+          (body.x - p.x) / (p.radius + 55), (body.y + 28 - p.y) / (p.radius * .65 + 56)))
+      }
+    }
+    r.advance(1 / 30)
+    if (first !== (top.body.x < lower.body.x)) crossings++
+  }
+  expect(min).toBeGreaterThan(1)
+  expect(crossings).toBeGreaterThan(5)
+  expect(r.remaining).toBe(34)
+})
+
+test('沉船滩两种先后顺序都能抓，暂停冻结双蟹，先取的货不会跟着另一只走', () => {
+  for (const [first, second, slot] of [[111, 180, 0], [2, 240, 1]]) {
+    const r = new Round(wreckIndex, undefined, undefined, () => .5)
+    const caught = r.crabs[slot], free = r.crabs[1 - slot]
+    r.advance(first * .016)
+    r.fire()
+    r.advance(.08)
+    const positions = r.crabs.map(c => c.body.x)
+    r.paused = true
+    r.advance(4)
+    expect(r.crabs.map(c => c.body.x)).toEqual(positions)
+    r.paused = false
+    r.advance(.42)
+    expect(r.held).toBe(caught.cargo)
+    expect(caught.body.caughtAt).toBeDefined()
+    const still = caught.body.x, moving = free.body.x
+    r.advance((second - first) * .016 - .5)
+    expect(caught.body.x).toBe(still)
+    expect(free.body.x).not.toBeCloseTo(moving)
+    expect(free.body.caughtAt).toBeUndefined()
+    r.fire()
+    r.advance(4)
+    expect(free.body.caughtAt).toBeDefined()
+    expect(r.pieces.filter(p => p.carrier)).toHaveLength(0)
+    expect([r.score, r.landed]).toEqual([370, 2])
+    expect(new Round(wreckIndex).crabs.map(c => c.cargo.x)).toEqual([420, 940])
+  }
+})
+
+test('蟹背重袋压哨落箱才开奖，炸掉袋子不会开奖或误伤另一只蟹', () => {
+  for (const discard of [false, true]) {
+    const draws = [.999, .89999]
+    const r = new Round(wreckIndex, undefined, { cash: 1050, powder: 1 }, () => draws.shift()!)
+    r.elapsed = r.stage.seconds - .01
+    r.fire()
+    r.advance(.5)
+    expect(r.held).toBe(r.crabs[1].cargo)
+    expect(r.held?.bag?.weight).toBe(2.5)
+    expect(draws).toEqual([.89999])
+    expect(r.done).toBe(false)
+    if (discard) r.detonate()
+    r.advance(6)
+    expect(r.phase).toBe(discard ? 'lost' : 'won')
+    expect(r.score).toBe(discard ? 1050 : 1550)
+    expect(draws.length).toBe(discard ? 1 : 0)
+    expect(r.pieces).toContain(r.crabs[0].cargo)
+  }
 })
 
 test('码头重袋可以只得五元，轻重都能抽到五百或炸药', () => {
@@ -622,25 +714,28 @@ test('码头重袋可以只得五元，轻重都能抽到五百或炸药', () =>
   }
 })
 
-test('开发站码头单关可通关再玩，原八关和重玩记录独立', async ({ page }) => {
+for (const trial of [
+  { id: 'wharf', name: '废弃码头', help: /红桶碰到就炸/, target: 1700, frames: [142, 291, 424, 518, 789, 871, 1060, 1296, 1548] },
+  { id: 'wreck', name: '沉船滩', help: /看准寄居蟹/, target: 1550, frames: [111, 180, 307, 558, 842, 1029, 1253] },
+]) test(trial.name + '单关可通关再玩，原八关和重玩记录独立', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 6, 1, 12) })
   await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
   await page.addInitScript(() => {
     Math.random = () => .5
     localStorage.setItem('low-tide.next-route.v1', 'alternate')
   })
-  await page.goto('/studio.html#/arcade/low-tide?trial=wharf')
-  await expect(page.locator('.tide-wharf-label')).toBeVisible()
+  await page.goto('/studio.html#/arcade/low-tide?trial=' + trial.id)
+  await expect(page.locator('.tide-trial-label')).toHaveText(trial.name)
   await page.getByRole('button', { name: '怎么玩' }).press('Enter')
-  await expect(page.getByText(/红桶碰到就炸/)).toBeVisible()
+  await expect(page.getByText(trial.help)).toBeVisible()
   await page.keyboard.press('Escape')
   await openRound(page)
-  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 1700/)
-  await castRoute(page, [142, 250, 383, 607, 1006, 1136, 1275, 1512, 1764])
+  await expect(page.locator('canvas')).toHaveAttribute('aria-label', new RegExp('余额 0，目标 ' + trial.target))
+  await castRoute(page, trial.frames)
   await page.clock.fastForward(40000)
   await expect(page.getByRole('dialog', { name: '过关啦' })).toBeVisible()
   await page.getByRole('button', { name: '再来一次' }).press('Enter')
-  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 1700/)
+  await expect(page.locator('canvas')).toHaveAttribute('aria-label', new RegExp('余额 0，目标 ' + trial.target))
   expect(await page.evaluate(() => localStorage.getItem('low-tide.next-route.v1'))).toBe('alternate')
   await page.evaluate(() => { location.hash = '/arcade/low-tide' })
   await openRound(page)

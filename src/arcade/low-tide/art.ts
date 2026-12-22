@@ -1,4 +1,4 @@
-import { blastRadius, gullFlight, height, pivot, rest, width, flightTime, loadPose, type Piece, type Round } from './game'
+import { gullFlight, height, pivot, rest, width, flightTime, loadPose, type Piece, type Round } from './game'
 import { pen, sea } from './shores'
 import { hermit } from './hermit'
 import { drawing } from './ink'
@@ -445,17 +445,6 @@ function burst(c: Ctx, x: number, y: number, t: number, piece: Piece) {
   c.restore()
 }
 
-function warning(c: Ctx, p: Piece) {
-  c.save()
-  c.translate(p.x,p.y)
-  c.lineWidth = 3
-  c.strokeStyle = '#9b4b3054'
-  c.setLineDash([10, 17, 4, 13])
-  c.beginPath()
-  c.arc(0,0,blastRadius,0,2*Math.PI)
-  c.stroke()
-  c.restore()
-}
 const numbers = glyphs.map(d => new Path2D(d))
 const plus = new Path2D('M3 16Q12 15 21 16M12 6L11 26')
 
@@ -594,8 +583,7 @@ export function paint(c: Ctx, r: Round, compact: boolean) {
   pier(c, gullOffset)
   gull(c, r, gullOffset)
   bin(c, r)
-  if (r.crab) hermit(c, r.crab, r.time)
-  for (const p of r.pieces) if (p.kind === 'barrel') warning(c, p)
+  for (const { body, cargo } of r.crabs) hermit(c, body, r.time, cargo.kind === 'bag')
   for (const p of r.pieces) item(c, p)
   feathers(c, r)
   hook(c, r, compact)

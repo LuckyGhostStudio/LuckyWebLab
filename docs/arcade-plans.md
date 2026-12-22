@@ -118,3 +118,7 @@ F 和 G 暂未排期。沿用不同作品各自适合的画风，三者分别侧
 ## V13 · 废弃码头
 
 [单关试玩与实机慢放](design/low-tide/wharf/README.md)验证红桶、连爆、碎木、鱼骨、巨石与三个问号袋。原八关的金额、重量、时限和商店均未改动。[第二天八关](low-tide-expansion.md)仍在规划。
+
+## V14 · 沉船滩与码头修订
+
+[沉船滩](design/low-tide/wreck/README.md)的两只寄居蟹分开移动，各自携带钻石和问号袋。[废弃码头](design/low-tide/wharf/README.md)去掉范围圈，钩到的桶直接带回 5 元碎木，连爆留下的碎木仍需另捞。两关仅供独立试玩。[一天一章、每章八关](low-tide-chapters.md)仍是提案，第一天的通关结尾保持完整。

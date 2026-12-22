@@ -3,7 +3,7 @@ import { pen, type Pen } from './shores'
 const red = '#d85d3f',
   cream = '#fff0cc',
   black = '#352a26'
-function shell(c: Pen, time: number, hiding: number) {
+function shell(c: Pen, time: number, hiding: number, jade: boolean) {
   const { group: g, oval, stroke: p } = pen(c, black)
   oval(-7, 9, 61, 6, '#653c252e')
   const step = Math.sin(time * 13),
@@ -53,12 +53,12 @@ function shell(c: Pen, time: number, hiding: number) {
           -0.25 + 0.32 * Math.sin(time * 5)
         )
       })
-    p('M-58 8Q-65 -3 -51 -14Q-53 -29 -34 -32Q-21 -59 5 -46Q28 -39 28 -5L23 6Q-9 15 -58 8Z', '#e8c19a', 3.3)
+    p('M-58 8Q-65 -3 -51 -14Q-53 -29 -34 -32Q-21 -59 5 -46Q28 -39 28 -5L23 6Q-9 15 -58 8Z', jade ? '#89b9b2' : '#e8c19a', 3.3)
     p(
       'M-49 -14Q-39 -11 -41 7M-33 -33Q-21 -21 -24 8M-15 -34C-3 -52 22 -31 12 -15C5 -2 -11 -9 -8 -19Q-7 -25 1 -21',
       undefined,
       2.4,
-      '#96634d'
+      jade ? '#3d6969' : '#96634d'
     )
     p('M-21 -39L-16 -42M-24 -35L-20 -36', undefined, 3.5, cream)
     p('M-61 1Q-16 6 26 -5L25 5Q-24 20 -58 9Z', cream, 2.8)
@@ -66,14 +66,14 @@ function shell(c: Pen, time: number, hiding: number) {
 }
 
 // The load hooks off the shell. The crab ducks, then burrows under the sand.
-export function hermit(c: Pen, crab: Hermit, now: number) {
+export function hermit(c: Pen, crab: Hermit, now: number, jade: boolean) {
   const since = now - (crab.caughtAt ?? Infinity)
   if (since >= 1.05) return
   const tuck = Math.max(0, Math.min(1, since / .19))
   const dig = Math.max(0, Math.min(1, (since - .34) / .54))
   c.save()
   c.translate(crab.x, crab.y + 71)
-  c.scale(.79, .79)
+  c.scale(crab.facesLeft ? -.79 : .79, .79)
   c.save()
   if (dig) {
     c.beginPath()
@@ -81,7 +81,7 @@ export function hermit(c: Pen, crab: Hermit, now: number) {
     c.clip()
     c.translate(Math.sin(35 * since) * 3, 66 * dig * dig)
   }
-  shell(c, crab.time, tuck)
+  shell(c, crab.time, tuck, jade)
   c.restore()
   if (dig) {
     c.globalAlpha = Math.min(1, (1.05 - since) * 6)

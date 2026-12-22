@@ -13,6 +13,7 @@ const palette = [
   ['#9dccdb', '#ffe5b3', '#85b8b4', '#adb69c', '#dbb377', '#c89c60'],
   ['#aeaada', '#ffb89a', '#759dab', '#a995a5', '#cea28c', '#bc8872'],
   ['#94c8d6', '#ffe8bb', '#6aa9ab', '#89a69d', '#d8b890', '#c49b71'],
+  ['#d99da0', '#ffe4ac', '#79a9b3', '#b58885', '#d4ae87', '#be906b'],
 ]
 export function pen(c: Pen, ink = '#484345') {
   function stroke(d: string, fill?: string, w = 2.55, color = ink) {
@@ -59,10 +60,14 @@ export function sea(c: Pen, r: Round) {
   light.addColorStop(1, rim)
   c.fillStyle = light
   c.fillRect(-155, 0, 1758, 266)
-  const late = n === 2 || n === 5 || n === 7
+  const late = n === 2 || n === 5 || n === 7 || n === 9
   const thin = '#ffffffa0',
     white = late ? '#fff0dc' : '#fffdfa'
   if (n === 2 || n === 7) oval(n === 2 ? 1253 : 995, n === 2 ? 170 : 191, n === 2 ? 52 : 49, 51, '#fff1bd')
+  if (n === 9) {
+    oval(926, 151, 43, 43, '#fff2b8')
+    p('M850 133L900 134M946 163L1008 161M786 83L855 85',undefined,3.2,'#ffe8c9')
+  }
   if (n === 5) {
     oval(876, 92, 29, 29, '#ffedce')
     oval(887, 84, 26, 26, '#c1b2cd')
@@ -260,6 +265,39 @@ export function sea(c: Pen, r: Round) {
       flies(883, 111, 0.87)
       flies(867, 148, 0.53)
       break
+    case 9:
+      // The stranded boat leans against the shoal. Only the rag and water move.
+      flies(755, 142, .79)
+      flies(810, 120, .56)
+      crag(1349, 229, .76, '#876e76')
+      crag(992, 236, .58, '#967f7d')
+      g(1144, 231, .97, () => {
+        const rope = '#674a43'
+        p('M-65-42L-45-173L-37-172L-55-40Z', '#ad7c59')
+        p('M-99-127L21-150L25-144L-98-121Z', '#a67756')
+        p('M-152-47Q-64-131-42-167M-40-166Q6-100 122-85M-50-129Q-8-56 55-71', undefined, 2.6, rope)
+        p('M-46-138L15-148Q46-118 85-104L68-91L54-96L52-86L19-96L10-105L11-95Q-19-105-40-126Z', '#fae2be')
+        p('M-29-130Q-9-111 19-105M31-123L58-108', undefined, 2, '#ae8569')
+        g(-40, -168, 1, () => {
+          p('M0 0Q18 7 39-1L31 8L44 14Q17 24-2 14Z', '#bd5441')
+        }, .06 * Math.sin(2.6*t))
+        // Crooked wheelhouse, missing boards and a faded red waterline.
+        p('M-152-35L-148-86L-92-88L-87-41Z', '#dca97d')
+        p('M-160-86L-156-94L-86-96L-80-88Z', '#975548')
+        p('M-138-78L-122-79L-121-59L-139-60ZM-111-79L-99-80L-98-62L-110-61Z', '#57464a')
+        p('M-177-58L-103-56L-63-61L-48-49L-38-61L-21-58L-28-43L-1-56L14-53Q106-75 157-105Q151-48 103-5L-130 35Z', '#b97454')
+        p('M-149-15Q40-29 131-61L106-7L-130 35Z', '#934d43')
+        p('M-178-66L-75-65L-60-56L-174-56ZM9-60Q91-73 158-110L160-99Q98-69 16-51Z', '#f3cca2')
+        p('M-154-35L-76-39M-134-8L-58-15M-53-32L-32-26L-45-13M-6-29L36-38M71-51L115-66', undefined, 2.3, rope)
+        for (const x of [53, 86, 119]) {
+          const y = -39 - (x-53)*.34
+          oval(x,y,9,9,'#e7b580',2.4)
+          oval(x,y,5,5,'#514549')
+        }
+      }, .22)
+      p('M943 237Q1021 226 1097 230L1178 235Q1262 221 1370 236L1382 255H940Z',water,0)
+      p('M955 236Q1040 227 1097 231L1162 235M1194 235Q1273 222 1369 236M1083 244L1127 245M1255 240L1292 238',undefined,3.2,white)
+      break
     case 8:
       flies(850, 113, .85)
       flies(902, 136, .6)
@@ -317,6 +355,7 @@ export function sea(c: Pen, r: Round) {
     'M-155 664Q18 623 238 569Q481 506 697 587T1034 651Q1278 628 1603 596',
     'M-155 593Q134 566 399 619T789 651Q1128 564 1402 601L1603 621',
     'M-155 649Q95 684 293 624T572 620Q810 656 1006 588T1603 661',
+    'M-155 662Q118 617 229 643T594 673Q872 624 1048 631T1603 574',
   ]
   p(contours[n] + 'V1090H-155Z', deep, 0)
   for (let i = 0; i < 23; i++) {

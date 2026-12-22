@@ -61,10 +61,10 @@ function HowLabel() {
   </svg>
 }
 
-export function Title({ trial, start, help, sound }: { trial: boolean; start: () => void; help: () => void; sound: SoundProps }) {
+export function Title({ trial, start, help, sound }: { trial?: string; start: () => void; help: () => void; sound: SoundProps }) {
   const signs = texture('signs').src
   return <section className="tide-title" style={background('title')} data-entry tabIndex={-1} aria-label="退潮以后">
-    {trial && <span className="tide-wharf-label"><Brush>废弃码头</Brush></span>}
+    {trial && <span className="tide-trial-label"><Brush>{trial}</Brush></span>}
     <svg className="tide-blink" viewBox="0 0 1448 1086" aria-hidden="true">
       <path fill="#fad6bf" d="M293 440L425 420L427 467L381 484L301 478ZM468 413L550 404L549 452L476 459Z"/>
       <path stroke="#211e1c" fill="none" strokeWidth="5" strokeLinecap="round" d="M310 452Q370 454 417 432M478 433Q525 434 548 420"/>
@@ -79,13 +79,13 @@ export function Title({ trial, start, help, sound }: { trial: boolean; start: ()
   </section>
 }
 
-export function Help({ trial, close }: { trial: boolean; close: () => void }) {
+export function Help({ trial, close }: { trial?: string; close: () => void }) {
   return <section className="tide-instructions" style={background('title')} role="dialog" aria-label="怎么玩">
     <div>
       <Paper/>
       <h2><span className="tide-sr">怎么玩</span><HowLabel/></h2>
       <p>看准方向，点画面或按空格、↓ 出钩。第一钩开始计时，抓到东西自动收线。</p>
-      {trial ? <p>红桶碰到就炸，旁边的桶会跟着炸。留下的碎木也能捞。</p>
+      {trial ? <p>{trial}</p>
         : <p>时间到，最后一钩收完再结算。达标后去小卖部，余款带到下一关。</p>}
       <p>点炸药或按 ↑ 炸掉钩上的东西。<br/>P 或 Esc 暂停，R 重试本关。</p>
       <button data-entry onClick={close}><Brush>回标题</Brush></button>

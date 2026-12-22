@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
-import { Round, stages, shopAfter, wharfIndex, type Route } from './game'
+import { Round, stages, shopAfter, trials, wharfIndex, wreckIndex, type Route } from './game'
 import { Shop, type Stop } from './Shop'
 import { Title, Ticket, Ending, Help, Loading, Arrival, Mixer } from './Screens'
 import { Digits } from './Digits'
@@ -39,15 +39,20 @@ function watchTrial(change: () => void) {
   window.addEventListener('hashchange', change)
   return () => window.removeEventListener('hashchange', change)
 }
-function wharfTrial() {
-  return !import.meta.env.STUDIO_RELEASE && new URLSearchParams(location.hash.split('?')[1]).get('trial') === 'wharf'
+function trialIndex() {
+  if (import.meta.env.STUDIO_RELEASE) return undefined
+  switch (new URLSearchParams(location.hash.split('?')[1]).get('trial')) {
+    case 'wharf': return wharfIndex
+    case 'wreck': return wreckIndex
+  }
 }
 export default function LowTide() {
-  const trial = useSyncExternalStore(watchTrial, wharfTrial)
-  return <Trip key={Number(trial)} trial={trial}/>
+  const index = useSyncExternalStore(watchTrial, trialIndex)
+  return <Trip key={index ?? 'day-one'} trialIndex={index}/>
 }
 
-function Trip({ trial }: { trial: boolean }) {
+function Trip({ trialIndex }: { trialIndex?: number }) {
+  const trial = trialIndex === undefined ? undefined : trials[trialIndex]
   const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [levels, setLevels] = useState(savedLevels)
@@ -110,7 +115,7 @@ function Trip({ trial }: { trial: boolean }) {
     sync()
   }
   function depart() {
-    if (trial) start(wharfIndex, { cash: 0, powder: 1 })
+    if (trialIndex !== undefined) start(trialIndex, { cash: 0, powder: 1 })
     else start(0, undefined, false, nextRoute.current)
   }
   function retry() {
@@ -274,8 +279,8 @@ function Trip({ trial }: { trial: boolean }) {
     <div inert={mixing}>
       {!ready && <Loading failed={failed} retry={reload}/>}
       {(!ready && group !== 'ticket') ? null
-        : menu === 'title' ? <Title trial={trial} start={depart} help={() => { audio.play('paper'); setMenu('help') }} sound={sound}/>
-        : menu === 'help' ? <Help trial={trial} close={() => setMenu('title')}/>
+        : menu === 'title' ? <Title trial={trial?.name} start={depart} help={() => { audio.play('paper'); setMenu('help') }} sound={sound}/>
+        : menu === 'help' ? <Help trial={trial?.trialHelp} close={() => setMenu('title')}/>
         : stop ? <Shop shop={stop.shop} unpack={() => audio.play('unpack')} sound={sound} pick={adding => audio.play(adding ? 'pick' : 'put')} depart={loadout => {
           previous.current = loadout.gift ? { ...stop, shop: { ...stop.shop, opened: loadout.gift } } : stop
           start(stop.index, loadout)
@@ -311,7 +316,7 @@ function Trip({ trial }: { trial: boolean }) {
                 onClick={e => { if (!e.detail) fire() }}><CastSign/></button>
             </div>
           </div>
-          {ready && ticket && <Ticket trial={trial} kind={ticket} score={state.score}
+          {ready && ticket && <Ticket trial={!!trial} kind={ticket} score={state.score}
             sound={sound} home={() => setMenu('title')} accept={state.paused ? togglePause : advance}
             reselect={result === 'lost' && previous.current ? () => setStop(previous.current) : undefined}/>}
         </>}
