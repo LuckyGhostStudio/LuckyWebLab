@@ -322,6 +322,11 @@ function bin(c: Ctx, r: Round) {
   c.restore()
 }
 
+const openJaw = -.37
+function biteAngle(p: Piece) {
+  return Math.max(-.22, .17 - (p.radius - 28) * .007)
+}
+
 function hook(c: Ctx, r: Round, compact: boolean) {
   const shot = r.blast
   const since = shot ? r.time - shot.at : Infinity
@@ -334,10 +339,15 @@ function hook(c: Ctx, r: Round, compact: boolean) {
   if (shot && !r.held && !frozen && r.phase === 'reel' && since < shot.delay + .09) {
     length += (shot.length - length) * (1 - (since - shot.delay) / .09)
   }
-  const x = pivot.x + Math.sin(angle) * length, y = pivot.y + Math.cos(angle) * length
   const p = frozen?.piece ?? r.held
   const pose = frozen?.pose ?? (p && loadPose(p, length, angle, r.grip))
   const fold = pose?.grip ?? r.grip
+  const close = smooth(fold)
+  const spread = r.phase === 'out' ? smooth(r.age / .05) : p || r.phase === 'grip' ? 1 - close : 0
+  // Opening the rigid jaws shortens their reach. Advance only the drawn pin,
+  // leaving the contact point and the load's path in world space untouched.
+  const pin = length + 11 * spread
+  const x = pivot.x + Math.sin(angle) * pin, y = pivot.y + Math.cos(angle) * pin
   const kick = r.reward ? Math.max(0, 1 - (r.time - r.reward.at) / .19) : 0
   // The empty jaws spring apart on impact and settle on the way back.
   const release = shot && !frozen && r.phase === 'reel' && !p
@@ -346,7 +356,7 @@ function hook(c: Ctx, r: Round, compact: boolean) {
   if (pose && p) {
     c.save()
     c.translate(pose.x, pose.y)
-    c.rotate(-pose.wrist * smooth(fold))
+    c.rotate(-pose.wrist * close)
     item(c, p, 0, 0)
     c.restore()
   }
@@ -355,10 +365,18 @@ function hook(c: Ctx, r: Round, compact: boolean) {
   // Resume from the last loaded angle as the charge releases the jaws.
   const free = shot && release ? mix(angle, shot.pose.wrist, release) : angle
   c.rotate(-(pose?.wrist ?? free + (.18 - free) * kick - Math.sin(kick * Math.PI) * .85))
-  // Rotate rigid jaws around the pin. Grip the crown of a heavy load.
-  const bite = p ? Math.max(-.22, .17 - (p.radius - 28) * .007) : .425
-  const flare = p ? .19 * Math.sin(Math.PI * fold) : 0
-  const turn = smooth(fold) * bite - flare - .32 * kick - .38 * release ** 2
+  // Move both jaws around one pin. Even the widest load gets a visible bite.
+  let turn: number
+  if (p) {
+    const settle = .015 * Math.sin(Math.PI * smooth((fold - .8) / .2))
+    turn = mix(openJaw, biteAngle(p), close) + settle
+  } else if (kick && r.reward) {
+    turn = mix(biteAngle(r.reward.piece), openJaw, smooth((1 - kick) / .2)) * smooth(kick / .8)
+  } else {
+    // A miss stays shut until home. A new cast can interrupt the reopening.
+    const home = 1 - smooth((r.time - r.emptyReturnAt) / .08)
+    turn = .425 * Math.max(close, home * (1 - spread)) + openJaw * spread - .38 * release ** 2
+  }
   for (const sign of [-1, 1]) {
     c.save()
     c.translate(0, 5)

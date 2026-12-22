@@ -392,6 +392,7 @@ export class Round {
   paused = false
   length = rest
   held?: Piece
+  emptyReturnAt = -Infinity
   reward?: { at: number; piece: Piece; angle: number }
   blast?: { at: number; delay: number; pose: LoadPose; piece: Piece; angle: number; length: number }
   readonly bursts: { piece: Piece; at: number }[] = []
@@ -457,11 +458,7 @@ export class Round {
   get age() { return this.time - this.phaseStart }
   get grip() {
     if (this.phase === 'grip') return Math.min(1, this.age / (this.held ? .14 : .08))
-    if (this.phase === 'reel') {
-      if (this.held) return 1
-      if (this.blast?.at === this.phaseStart) return 0
-      return Math.max(0, Math.min(1, (this.length - rest) / 160))
-    }
+    if (this.phase === 'reel' && this.blast?.at !== this.phaseStart) return 1
     return 0
   }
 
@@ -644,6 +641,7 @@ export class Round {
             this.held = undefined
             this.enter('reset')
           } else if (!this.chain) {
+            if (this.blast?.at !== this.phaseStart) this.emptyReturnAt = this.time
             this.enter('aim')
           }
         }

@@ -494,7 +494,7 @@ test('纸签和木牌只跳过开场，长按、连点和松手不会提前出�
   await expect(canvas).toHaveAttribute('data-phase', 'aim')
 })
 
-test('钩爪只绕铆钉开合，斜拉金块和提起大金块都保持原尺寸', async ({ page }) => {
+test('钩爪等大绕轴，出钩张开，碰到大小金块后向内咬合，空钩闭合回程', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 6, 1, 12) })
   await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
   await page.goto('/tide.html')
@@ -523,21 +523,42 @@ test('钩爪只绕铆钉开合，斜拉金块和提起大金块都保持原尺�
       expect(jaw.height).toBeCloseTo(scale)
       expect(jaw.dot).toBeCloseTo(0)
     }
-    return (left.a * right.a + left.b * right.b) / (scale * scale)
+    // Signed rotation relative to idle, independent of the wrist angle.
+    return Math.atan2(left.b * right.a - left.a * right.b, -left.a * right.a - left.b * right.b) / 2
   }
   const scale = await page.locator('canvas').evaluate(node => (node as HTMLCanvasElement).height) / height
-  await check()
+  const canvas = page.locator('canvas')
+  const sample = async (ms: number, phase: string) => {
+    await page.clock.fastForward(ms)
+    await expect(canvas).toHaveAttribute('data-phase', phase)
+    return check()
+  }
+  expect(await check()).toBeCloseTo(0)
   let previous = 0
-  const openings: number[] = []
-  for (const frame of routes[0].slice(0, 3)) {
+  const bites: number[] = []
+  for (const [i, frame] of routes[0].slice(0, 3).entries()) {
     await page.clock.fastForward(frame * 16 - previous)
     await page.keyboard.press('Space')
-    await page.clock.fastForward(900)
-    await expect(page.locator('canvas')).toHaveAttribute('data-phase', 'reel')
-    openings.push(await check())
+    const flight = await sample(64, 'out')
+    expect(flight).toBeCloseTo(-.37)
+    // Midway through the 140 ms bite on the three recorded casts.
+    const mid = [330, 275, 485][i]
+    expect(await sample(mid - 155, 'out')).toBeCloseTo(flight)
+    const closing = await sample(91, 'grip')
+    const bite = await sample(900 - mid, 'reel')
+    expect(closing).toBeGreaterThan(flight)
+    expect(bite).toBeGreaterThan(closing)
+    bites.push(bite)
     previous = frame * 16 + 900
   }
-  expect(openings[2]).not.toBeCloseTo(openings[1], 2)
+  expect(bites[2]).toBeLessThan(bites[1])
+  await page.keyboard.press('r')
+  await finishIntro(page)
+  await page.clock.fastForward(48 * 16)
+  await page.keyboard.press('Space')
+  expect(await sample(500, 'out')).toBeCloseTo(-.37)
+  expect(await sample(600, 'reel')).toBeCloseTo(.425)
+  expect(await sample(200, 'aim')).toBeCloseTo(0)
 })
 
 test('游戏厅能进入试玩，触摸或键盘均可暂停、重来和返回', async ({ page, isMobile }) => {
