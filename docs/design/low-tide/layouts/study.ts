@@ -2,43 +2,11 @@ import { Round, stages } from '../../../../src/arcade/low-tide/game.ts'
 
 export type Coast = 5 | 7
 
-// Keep V10's inventory in order. For the moving cargo, x is its rightmost point.
-const alternate: Record<Coast, [number, number][]> = {
-  5: [
-    [185, 491], [1170, 477], [446, 573],
-    [295, 632], [1028, 1010], [1282, 796],
-    [266, 913], [925, 800], [1330, 604],
-    [111, 726], [580, 809], [703, 983],
-    [654, 592], [963, 510], [431, 784],
-    [139, 612], [1120, 672], [735, 729],
-    [509, 982], [846, 965], [1242, 988],
-  ],
-  7: [
-    [968, 748], [210, 485], [1057, 463],
-    [299, 645], [1294, 529], [326, 787],
-    [810, 585], [544, 971], [1115, 766],
-    [189, 959], [565, 733], [892, 967],
-    [700, 965], [143, 681], [649, 601],
-    [1151, 574], [445, 858], [1281, 993],
-    [1032, 616], [1079, 934], [1321, 713],
-    [706, 801], [317, 511],
-  ],
-}
-
+// Replay the shipped layouts directly so the comparison catches any drift.
 export function round(coast: Coast, variant: boolean) {
   const i = coast - 1
-  const original = stages[i]
   const start = { cash: stages[i - 1].target, powder: 0 }
-  if (!variant) return new Round(i, undefined, start)
-  const coords = alternate[coast]
-  if (coords.length !== original.pieces.length) throw new Error('Check V10 inventory')
-  // This synchronous fixture runs only inside the review. Never change the live level table.
-  try {
-    stages[i] = { ...original, pieces: original.pieces.map(([kind], k) => [kind, ...coords[k]]) }
-    return new Round(i, undefined, start)
-  } finally {
-    stages[i] = original
-  }
+  return new Round(i, undefined, start, undefined, variant ? 'alternate' : 'original')
 }
 
 // Wait in 1/240 s ticks after control returns. Only fire() and advance() drive a replay.

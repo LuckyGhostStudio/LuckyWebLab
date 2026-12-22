@@ -128,6 +128,36 @@ export const stages: Stage[] = [
   },
 ]
 
+export type Route = 'original' | 'alternate'
+
+// Alternate shores borrow each original piece by index, including the moving cargo.
+// The first coordinate of that cargo is the right end of the crab's walk.
+function relocate(stage: Stage, coords: [number, number][]): Stage {
+  if (coords.length !== stage.pieces.length) throw new Error('Layout inventory mismatch: ' + stage.name)
+  return { ...stage, pieces: stage.pieces.map(([kind], i) => [kind, ...coords[i]]) }
+}
+
+const alternate = stages.slice()
+alternate[4] = relocate(stages[4], [
+  [185, 491], [1170, 477], [446, 573],
+  [295, 632], [1028, 1010], [1282, 796],
+  [266, 913], [925, 800], [1330, 604],
+  [111, 726], [580, 809], [703, 983],
+  [654, 592], [963, 510], [431, 784],
+  [139, 612], [1120, 672], [735, 729],
+  [509, 982], [846, 965], [1242, 988],
+])
+alternate[6] = relocate(stages[6], [
+  [968, 748], [210, 485], [1057, 463],
+  [299, 645], [1294, 529], [326, 787],
+  [810, 585], [544, 971], [1115, 766],
+  [189, 959], [565, 733], [892, 967],
+  [700, 965], [143, 681], [649, 601],
+  [1151, 574], [445, 858], [1281, 993],
+  [1032, 616], [1079, 934], [1321, 713],
+  [706, 801], [317, 511],
+])
+
 // The hook feels the weight first. A discarded bag never rolls a prize.
 type Bag = { weight?: .5 | 1 | 1.5; reward?: 40 | 80 | 175 | 'powder' }
 
@@ -239,8 +269,9 @@ export class Round {
   private fraction = 0
 
   constructor(readonly index: number, private cue: (sound: Cue, detail?: number) => void = () => {},
-    readonly loadout: Loadout = { cash: 0, powder: 0 }, private draw: () => number = () => Math.random()) {
-    this.stage = stages[index]
+    readonly loadout: Loadout = { cash: 0, powder: 0 }, private draw: () => number = () => Math.random(),
+    readonly route: Route = 'original') {
+    this.stage = (route === 'alternate' ? alternate : stages)[index]
     this.gift = loadout.gift
     this.score = loadout.cash
     this.powder = loadout.powder

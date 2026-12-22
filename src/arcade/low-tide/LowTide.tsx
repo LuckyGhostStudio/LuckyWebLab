@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { Round, stages, shopAfter } from './game'
+import { Round, stages, shopAfter, type Route } from './game'
 import { Shop, type Stop } from './Shop'
 import { Title, Ticket, Ending, Help, Loading, Arrival, Mixer } from './Screens'
 import { Digits } from './Digits'
@@ -12,9 +12,17 @@ import { CastSign, PowderSign, Timber } from './Paper'
 import { texture, useArtwork, warmEnding } from './assets'
 import './low-tide.css'
 
+const routeKey = 'low-tide.next-route.v1'
+function savedRoute(): Route {
+  try {
+    if (localStorage.getItem(routeKey) === 'alternate') return 'alternate'
+  } catch { /* Standalone previews may block storage. */ }
+  return 'original'
+}
+
 function snapshot(r: Round) {
   return {
-    level: r.index, score: r.score, phase: r.settling ? 'reset' as const : r.phase, paused: r.paused,
+    level: r.index, route: r.route, score: r.score, phase: r.settling ? 'reset' as const : r.phase, paused: r.paused,
     seconds: Math.ceil(r.remaining), gift: r.gift, powder: r.powder, canBlast: r.canBlast,
   }
 }
@@ -33,6 +41,8 @@ export default function LowTide() {
   const [mixing, setMixing] = useState(false)
   const returnToSettings = useRef(false)
   const [initial] = useState(() => new Round(0, (cue, detail) => audio.play(cue, detail)))
+  const [firstRoute] = useState(savedRoute)
+  const nextRoute = useRef(firstRoute)
   const round = useRef(initial)
   const [state, setState] = useState(() => snapshot(initial))
   const [menu, setMenu] = useState<'title' | 'help' | null>('title')
@@ -42,6 +52,13 @@ export default function LowTide() {
   const current = stages[state.level]
   const result = state.phase === 'won' || state.phase === 'lost' ? state.phase : null
   const ending = result === 'won' && state.level === stages.length - 1
+  // Completing a trip picks the next one. Retrying the last shore or revisiting
+  // the ending writes the same choice, even when persistent storage is blocked.
+  useEffect(() => {
+    if (!ending) return
+    nextRoute.current = state.route === 'original' ? 'alternate' : 'original'
+    try { localStorage.setItem(routeKey, nextRoute.current) } catch { /* Session only. */ }
+  }, [ending, state.route])
   const ticket = state.paused ? 'pause' : ending ? null : result
   const scene = menu ?? (stop ? 'shop' : ending ? 'ending' : ticket ?? 'play')
   const group = menu ? 'title' : stop ? 'shop' : ending ? 'ending' : ticket ? 'ticket' : 'play'
@@ -67,16 +84,19 @@ export default function LowTide() {
   function sync() {
     setState(snapshot(round.current))
   }
-  function start(index: number, loadout?: Loadout, brief = false) {
+  function start(index: number, loadout?: Loadout, brief = false, route = round.current.route) {
     audio.unlock()
     audio.play('wood')
     setArrival(a => ({ show: true, brief, id: a.id + 1 }))
     setMenu(null)
     setStop(null)
     if (index === 0) previous.current = null
-    round.current = new Round(index, (cue, detail) => audio.play(cue, detail), loadout)
+    round.current = new Round(index, (cue, detail) => audio.play(cue, detail), loadout, undefined, route)
     lastFrame.current = null
     sync()
+  }
+  function depart() {
+    start(0, undefined, false, nextRoute.current)
   }
   function retry() {
     start(round.current.index, round.current.loadout, true)
@@ -84,7 +104,7 @@ export default function LowTide() {
   function advance() {
     const r = round.current
     if (r.phase === 'lost') retry()
-    else if (r.index === stages.length - 1) start(0)
+    else if (r.index === stages.length - 1) depart()
     else setStop({ index: r.index + 1, shop: shopAfter(r.index, r.score, r.powder) })
   }
   function blast() {
@@ -127,7 +147,7 @@ export default function LowTide() {
     if (menu === 'title') {
       if (target.hasAttribute('data-entry') && (e.code === 'Enter' || e.code === 'Space')) {
         e.preventDefault()
-        if (!e.repeat) start(0)
+        if (!e.repeat) depart()
       }
       return
     }
@@ -239,7 +259,7 @@ export default function LowTide() {
     <div inert={mixing}>
       {!ready && <Loading failed={failed} retry={reload}/>}
       {(!ready && group !== 'ticket') ? null
-        : menu === 'title' ? <Title start={() => start(0)} help={() => { audio.play('paper'); setMenu('help') }} sound={sound}/>
+        : menu === 'title' ? <Title start={depart} help={() => { audio.play('paper'); setMenu('help') }} sound={sound}/>
         : menu === 'help' ? <Help close={() => setMenu('title')}/>
         : stop ? <Shop shop={stop.shop} unpack={() => audio.play('unpack')} sound={sound} pick={adding => audio.play(adding ? 'pick' : 'put')} depart={loadout => {
           previous.current = loadout.gift ? { ...stop, shop: { ...stop.shop, opened: loadout.gift } } : stop

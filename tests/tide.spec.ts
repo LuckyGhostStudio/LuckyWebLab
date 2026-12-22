@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
 import { castPath, pivot, reach, rest, Round, shopAfter, stages, type Piece } from '../src/arcade/low-tide/game'
 
-import { routes } from './tide-routes'
+import { routes, replayRoutes } from './tide-routes'
 import { levelMusic, sceneMusic } from '../src/arcade/low-tide/music'
 import { checkout, quote } from '../src/arcade/low-tide/supplies'
 
@@ -236,6 +236,37 @@ for (const [index, stage] of stages.entries()) {
     expect(new Set(totals).size).toBe(1)
   })
 }
+
+test('重玩仅双子礁和金砂岬换图，物件、购物和初始金额规则不变', () => {
+  for (const [i, original] of stages.entries()) {
+    const cash = stages[i - 1]?.target ?? 0
+    const r = new Round(i, undefined, { cash, powder: 0 }, undefined, 'alternate')
+    const changed = i === 4 || i === 6
+    expect(r.stage === original).toBe(!changed)
+    if (!changed) continue
+    expect({ ...r.stage, pieces: original.pieces }).toEqual(original)
+    expect(r.stage.pieces.map(p => p[0])).toEqual(original.pieces.map(p => p[0]))
+    const loadout = { cash, powder: 1, glass: true }
+    const boosted = new Round(i, undefined, loadout, undefined, 'alternate')
+    const first = [...r.pieces]
+    let previous = 0
+    for (const frame of replayRoutes[i]) {
+      r.advance((frame - previous) * .016)
+      previous = frame
+      expect(r.phase).toBe('aim')
+      const hit = castPath(r.pieces, r.angle).piece!
+      if (r.throws === 0) expect(hit.kind).toBe(i === 4 ? 'large' : 'gold')
+      if (r.throws === 1) {
+        expect(hit.kind).toBe('gem')
+        expect(Boolean(hit.carrier)).toBe(i === 6)
+        expect(boosted.pieces[first.indexOf(hit)].points).toBe(hit.points + 135)
+      }
+      r.fire()
+    }
+    r.advance(40)
+    expect(r.phase).toBe('won')
+  }
+})
 
 test('达标后继续赚钱，计时结束前不弹结算', () => {
   const r = new Round(0)
@@ -576,6 +607,55 @@ test('完整八关按货单进店，收工只播放一次尾声，可立即从�
   expect(await monitor.evaluate(read => read())).toEqual([false])
   await page.getByRole('button', { name: '从头再玩' }).press('Enter')
   await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 800，剩余 30 秒/)
+})
+
+test('通关后换路线，重试和重选留在新图，第二次收工换回原图', async ({ page, isMobile }) => {
+  test.setTimeout(90000)
+  const key = 'low-tide.next-route.v1'
+  // Standalone previews can forbid storage. Immediate replay should still work.
+  if (isMobile) await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage blocked') } })
+  })
+  await reachLastShore(page, isMobile ? '/tide.html' : '/studio.html#/arcade/low-tide')
+  const read = () => page.evaluate(k => localStorage.getItem(k), key)
+  if (!isMobile) expect(await read()).toBeNull()
+  await castRoute(page, routes[7])
+  await page.clock.fastForward(40000)
+  await expect(page.locator('.tide-sum')).toContainText('13390 元')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  if (isMobile) await button('从头再玩').press('Enter')
+  else {
+    expect(await read()).toBe('alternate')
+    await button('回标题').press('Enter')
+    await page.reload()
+    await openRound(page)
+  }
+  for (const [i, frames] of replayRoutes.entries()) {
+    await expect(page.locator('canvas')).toBeVisible()
+    if (i === 4 || i === 6) {
+      const expected = i === 4 ? /余额 5810，/ : /余额 9290，/
+      await castRoute(page, frames.slice(0, 1))
+      await page.clock.fastForward(4000)
+      await expect(page.locator('canvas')).toHaveAttribute('aria-label', expected)
+      await page.keyboard.press('r')
+      await castRoute(page, frames.slice(0, 1))
+      await page.clock.fastForward(4000)
+      await expect(page.locator('canvas')).toHaveAttribute('aria-label', expected)
+      await page.clock.fastForward(40000)
+      await button('重选道具').press('Enter')
+      await button('下一关').press('Enter')
+      await page.clock.fastForward(630)
+      if (!isMobile) expect(await read()).toBe('alternate')
+    }
+    await castRoute(page, frames)
+    await page.clock.fastForward(40000)
+    if (i === 7) break
+    await button('去小卖部').press('Enter')
+    await button('下一关').press('Enter')
+    await page.clock.fastForward(630)
+  }
+  await expect(page.locator('.tide-sum')).toContainText('13380 元')
+  if (!isMobile) expect(await read()).toBe('original')
 })
 
 test('末关失手仍能重试，压哨问号袋入账后才收工，回标题和网站返回均可用', async ({ page, isMobile }) => {

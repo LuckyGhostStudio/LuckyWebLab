@@ -10,3 +10,8 @@ export const routes = [
   [152, 362, 562, 764, 882, 1032, 1363, 1570],
   [136, 217, 403, 527, 854, 1117, 1340, 1790],
 ]
+
+// Alternate route. Only the fifth and seventh shores move their pieces.
+export const replayRoutes = routes.slice()
+replayRoutes[4] = [89, 453, 628, 786, 1015, 1171, 1279]
+replayRoutes[6] = [90, 334, 546, 649, 816, 993, 1285, 1433, 1570]
