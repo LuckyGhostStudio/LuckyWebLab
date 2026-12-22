@@ -668,11 +668,13 @@ export class Round {
 export function loadPose(p: Piece, length: number, angle: number, grip: number) {
   const wind = Math.max(0, 1 - length / Math.min(140, p.speed * .34))
   const ease = wind * wind * (3 - 2 * wind)
-  const wrist = angle + (.18 - angle) * ease + .26 * Math.sin(ease * Math.PI)
+  // Let the load settle below the hinge. The soft bag hangs more freely.
+  const close = grip * grip * (3 - 2 * grip)
+  const hang = angle * (1 - close * (p.kind === 'bag' ? .8 : .55))
+  const wrist = hang + (.18 - hang) * ease + .26 * Math.sin(ease * Math.PI)
   const x = pivot.x + Math.sin(angle) * length
   const y = pivot.y + Math.cos(angle) * length
   const reach = 32 + .47 * p.radius
-  const close = grip * grip * (3 - 2 * grip)
   return {
     wrist, grip,
     x: p.x + (x + Math.sin(wrist) * reach - p.x) * close,

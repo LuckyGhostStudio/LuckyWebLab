@@ -307,7 +307,8 @@ function bin(c: Ctx, r: Round) {
       c.clip()
     }
     c.translate(x, y)
-    c.rotate(heavy ? -.13 * Math.sin(Math.PI * f) : -Math.PI * f * (p.rock ? .29 : p.radius > 50 ? .23 : 1.04))
+    const spin = heavy ? -.13 * Math.sin(Math.PI * f) : -Math.PI * f * (p.rock ? .29 : p.radius > 50 ? .23 : 1.04)
+    c.rotate(spin - from.wrist * (1 - f))
     item(c, p, 0, 0)
     c.restore()
   }
@@ -342,17 +343,28 @@ function hook(c: Ctx, r: Round, compact: boolean) {
   const release = shot && !frozen && r.phase === 'reel' && !p
     ? Math.max(0, 1 - (since - shot.delay) / .16) : 0
   line(c, pivot.x, pivot.y, x, y, compact ? 4.2 : 2.55)
-  if (pose && p) item(c, p, pose.x, pose.y)
+  if (pose && p) {
+    c.save()
+    c.translate(pose.x, pose.y)
+    c.rotate(-pose.wrist * smooth(fold))
+    item(c, p, 0, 0)
+    c.restore()
+  }
   c.save()
   c.translate(x, y)
-  c.rotate(-(pose?.wrist ?? angle + (.18 - angle) * kick - Math.sin(kick*Math.PI) * .85))
+  // Resume from the last loaded angle as the charge releases the jaws.
+  const free = shot && release ? mix(angle, shot.pose.wrist, release) : angle
+  c.rotate(-(pose?.wrist ?? free + (.18 - free) * kick - Math.sin(kick * Math.PI) * .85))
+  // Rotate rigid jaws around the pin. Grip the crown of a heavy load.
+  const bite = p ? Math.max(-.22, .17 - (p.radius - 28) * .007) : .425
+  const flare = p ? .19 * Math.sin(Math.PI * fold) : 0
+  const turn = smooth(fold) * bite - flare - .32 * kick - .38 * release ** 2
   for (const sign of [-1, 1]) {
     c.save()
-    // Keep the metal at full width even on a miss. Close at the hinge.
-    const gap = p ? Math.min(p.radius * .96 + 5, 78) : 30
-    c.scale(sign * (1 + fold * (gap / 30 - 1)), 1 + fold * ((p?.radius ?? 24) - 28) / 115)
-    c.rotate(fold * (p ? .075 : .425) - .32 * kick - .38 * release ** 2)
-    path(c, 'M-2 3Q31 3 35 29Q38 43 29 58Q31 26 6 20L-2 16Z', '#b8bab9', compact ? 4.2 : 3.15)
+    c.translate(0, 5)
+    c.scale(sign, 1)
+    c.rotate(turn)
+    path(c, 'M-2-2Q31-2 35 24Q39 44 26 55Q29 23 6 15L-2 11Z', '#b8bab9', compact ? 4.2 : 3.15)
     c.restore()
   }
   dot(c, 0, 5, 12, 12, '#b1afaa', 3.4)

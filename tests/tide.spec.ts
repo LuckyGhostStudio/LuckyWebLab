@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
-import { castPath, pivot, reach, rest, Round, shopAfter, stages, dayTwo, dayTwoStart, dayTwoLast, wharfIndex, wreckIndex, type Piece } from '../src/arcade/low-tide/game'
+import { castPath, height, pivot, reach, rest, Round, shopAfter, stages, dayTwo, dayTwoStart, dayTwoLast, wharfIndex, wreckIndex, type Piece } from '../src/arcade/low-tide/game'
 
 import { routes, replayRoutes, secondRoutes } from './tide-routes'
 import { levelMusic, sceneMusic } from '../src/arcade/low-tide/music'
@@ -492,6 +492,52 @@ test('纸签和木牌只跳过开场，长按、连点和松手不会提前出�
   await expect(canvas).toHaveAttribute('data-phase', 'aim')
   await page.mouse.up()
   await expect(canvas).toHaveAttribute('data-phase', 'aim')
+})
+
+test('钩爪只绕铆钉开合，斜拉金块和提起大金块都保持原尺寸', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 6, 1, 12) })
+  await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
+  await page.goto('/tide.html')
+  // Measure the two metal fills in canvas space. A rigid jaw's basis vectors
+  // stay orthogonal and keep the idle scale at every rotation and reflection.
+  const read = await page.evaluateHandle(() => {
+    const samples: DOMMatrix[] = []
+    const fill = CanvasRenderingContext2D.prototype.fill
+    CanvasRenderingContext2D.prototype.fill = function (this: CanvasRenderingContext2D, ...args: unknown[]) {
+      if (this.fillStyle === '#b8bab9') samples.push(this.getTransform())
+      Reflect.apply(fill, this, args)
+    }
+    return () => samples.splice(0).slice(-2).map(({ a, b, c, d, e, f }) =>
+      ({ width: Math.hypot(a, b), height: Math.hypot(c, d), dot: a*c + b*d, x: e, y: f, a, b }))
+  })
+  await openRound(page)
+  await finishIntro(page)
+  const check = async () => {
+    const jaws = await read.evaluate(sample => sample())
+    expect(jaws).toHaveLength(2)
+    const [left, right] = jaws
+    expect(left.x).toBeCloseTo(right.x)
+    expect(left.y).toBeCloseTo(right.y)
+    for (const jaw of jaws) {
+      expect(jaw.width).toBeCloseTo(scale)
+      expect(jaw.height).toBeCloseTo(scale)
+      expect(jaw.dot).toBeCloseTo(0)
+    }
+    return (left.a * right.a + left.b * right.b) / (scale * scale)
+  }
+  const scale = await page.locator('canvas').evaluate(node => (node as HTMLCanvasElement).height) / height
+  await check()
+  let previous = 0
+  const openings: number[] = []
+  for (const frame of routes[0].slice(0, 3)) {
+    await page.clock.fastForward(frame * 16 - previous)
+    await page.keyboard.press('Space')
+    await page.clock.fastForward(900)
+    await expect(page.locator('canvas')).toHaveAttribute('data-phase', 'reel')
+    openings.push(await check())
+    previous = frame * 16 + 900
+  }
+  expect(openings[2]).not.toBeCloseTo(openings[1], 2)
 })
 
 test('游戏厅能进入试玩，触摸或键盘均可暂停、重来和返回', async ({ page, isMobile }) => {
