@@ -196,6 +196,21 @@ export class Sound {
         if (detail > .025) noise(now, 6050, 1640, .85, detail, .065, -.15, .013)
         for (let i = .019; i < detail; i += .024) noise(now + i, 3600 + i * 13800, 1320, 1.2, .029, .02)
         break
+      case 'rattle':
+        tap(now, 424, .065)
+        tap(now + .045, 615, .039)
+        noise(now + .013, 3050, 1400, 2, .09, .041)
+        break
+      case 'barrel':
+        // Short, pitched wooden knocks over a soft thump. Leave room for echoes
+        // from the next barrel, 180 ms away.
+        tone(now, 148 + 30 * detail, 46, .38, .126, detail)
+        noise(now, 1290, 158, .53, .43, .194, detail)
+        tap(now + .028, 217, .086, detail)
+        tap(now + .105, 366, .047, detail - .14)
+        tap(now + .23, 501, .037, detail + .1)
+        noise(now + .12, 3100, 760, 1.2, .29, .058, detail)
+        break
       case 'blast':
         tone(now, 159, 52, .39, .105)
         tone(now + .006, 266, 121, .249, .05)

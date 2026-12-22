@@ -61,9 +61,10 @@ function HowLabel() {
   </svg>
 }
 
-export function Title({ start, help, sound }: { start: () => void; help: () => void; sound: SoundProps }) {
+export function Title({ trial, start, help, sound }: { trial: boolean; start: () => void; help: () => void; sound: SoundProps }) {
   const signs = texture('signs').src
   return <section className="tide-title" style={background('title')} data-entry tabIndex={-1} aria-label="退潮以后">
+    {trial && <span className="tide-wharf-label"><Brush>废弃码头</Brush></span>}
     <svg className="tide-blink" viewBox="0 0 1448 1086" aria-hidden="true">
       <path fill="#fad6bf" d="M293 440L425 420L427 467L381 484L301 478ZM468 413L550 404L549 452L476 459Z"/>
       <path stroke="#211e1c" fill="none" strokeWidth="5" strokeLinecap="round" d="M310 452Q370 454 417 432M478 433Q525 434 548 420"/>
@@ -78,13 +79,14 @@ export function Title({ start, help, sound }: { start: () => void; help: () => v
   </section>
 }
 
-export function Help({ close }: { close: () => void }) {
+export function Help({ trial, close }: { trial: boolean; close: () => void }) {
   return <section className="tide-instructions" style={background('title')} role="dialog" aria-label="怎么玩">
     <div>
       <Paper/>
       <h2><span className="tide-sr">怎么玩</span><HowLabel/></h2>
       <p>看准方向，点画面或按空格、↓ 出钩。第一钩开始计时，抓到东西自动收线。</p>
-      <p>时间到，最后一钩收完再结算。达标后去小卖部，余款带到下一关。</p>
+      {trial ? <p>红桶碰到就炸，旁边的桶会跟着炸。留下的碎木也能捞。</p>
+        : <p>时间到，最后一钩收完再结算。达标后去小卖部，余款带到下一关。</p>}
       <p>点炸药或按 ↑ 炸掉钩上的东西。<br/>P 或 Esc 暂停，R 重试本关。</p>
       <button data-entry onClick={close}><Brush>回标题</Brush></button>
     </div>
@@ -92,6 +94,7 @@ export function Help({ close }: { close: () => void }) {
 }
 
 type TicketProps = {
+  trial: boolean
   kind: 'pause' | 'won' | 'lost'
   score: number
   sound: SoundProps
@@ -100,11 +103,11 @@ type TicketProps = {
   reselect?: () => void
 }
 
-export function Ticket({ kind, score, sound, accept, home, reselect }: TicketProps) {
+export function Ticket({ trial, kind, score, sound, accept, home, reselect }: TicketProps) {
   const paused = kind === 'pause'
   const won = kind === 'won'
   const label = paused ? '暂停' : won ? '过关啦' : '时间到'
-  const action = paused ? '继续' : won ? '去小卖部' : '再来一次'
+  const action = paused ? '继续' : won && !trial ? '去小卖部' : '再来一次'
   return <section className={'tide-shade ' + kind} data-entry tabIndex={-1} role="dialog" aria-label={label}>
     <Timber/>
     <div className={'tide-ticket ' + kind} style={background('tickets')}>
@@ -168,11 +171,11 @@ export function Loading({ failed, retry }: { failed: boolean; retry: () => void 
 }
 
 export function Arrival({ index, name, target, brief }: {
-  index: number; name: string; target: number; brief: boolean
+  index?: number; name: string; target: number; brief: boolean
 }) {
   return <div className={'tide-arrival' + (brief ? ' brief' : '')} aria-hidden="true">
     <Paper/>
-    <div>第<Digits value={index + 1}/>关 · {name}</div>
+    <div>{index !== undefined && <>第<Digits value={index + 1}/>关 · </>}{name}</div>
     <div>目标金额 <Digits value={target}/></div>
   </div>
 }

@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { Round, stages, shopAfter, type Route } from './game'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
+import { Round, stages, shopAfter, wharfIndex, type Route } from './game'
 import { Shop, type Stop } from './Shop'
 import { Title, Ticket, Ending, Help, Loading, Arrival, Mixer } from './Screens'
 import { Digits } from './Digits'
@@ -22,7 +22,7 @@ function savedRoute(): Route {
 
 function snapshot(r: Round) {
   return {
-    level: r.index, route: r.route, score: r.score, phase: r.settling ? 'reset' as const : r.phase, paused: r.paused,
+    level: r.index, stage: r.stage, route: r.route, score: r.score, phase: r.settling ? 'reset' as const : r.phase, paused: r.paused,
     seconds: Math.ceil(r.remaining), gift: r.gift, powder: r.powder, canBlast: r.canBlast,
   }
 }
@@ -33,7 +33,21 @@ function SymbolInk({ box }: { box: string }) {
   </svg>
 }
 
+// A link-only playtest, also usable in the standalone file. The public studio
+// build never reads the switch. Normal navigation clears the fragment option.
+function watchTrial(change: () => void) {
+  window.addEventListener('hashchange', change)
+  return () => window.removeEventListener('hashchange', change)
+}
+function wharfTrial() {
+  return !import.meta.env.STUDIO_RELEASE && new URLSearchParams(location.hash.split('?')[1]).get('trial') === 'wharf'
+}
 export default function LowTide() {
+  const trial = useSyncExternalStore(watchTrial, wharfTrial)
+  return <Trip key={Number(trial)} trial={trial}/>
+}
+
+function Trip({ trial }: { trial: boolean }) {
   const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [levels, setLevels] = useState(savedLevels)
@@ -49,7 +63,7 @@ export default function LowTide() {
   const [stop, setStop] = useState<Stop | null>(null)
   const previous = useRef<Stop | null>(null)
   const lastFrame = useRef<number | null>(null)
-  const current = stages[state.level]
+  const current = state.stage
   const result = state.phase === 'won' || state.phase === 'lost' ? state.phase : null
   const ending = result === 'won' && state.level === stages.length - 1
   // Completing a trip picks the next one. Retrying the last shore or revisiting
@@ -96,14 +110,15 @@ export default function LowTide() {
     sync()
   }
   function depart() {
-    start(0, undefined, false, nextRoute.current)
+    if (trial) start(wharfIndex, { cash: 0, powder: 1 })
+    else start(0, undefined, false, nextRoute.current)
   }
   function retry() {
     start(round.current.index, round.current.loadout, true)
   }
   function advance() {
     const r = round.current
-    if (r.phase === 'lost') retry()
+    if (trial || r.phase === 'lost') retry()
     else if (r.index === stages.length - 1) depart()
     else setStop({ index: r.index + 1, shop: shopAfter(r.index, r.score, r.powder) })
   }
@@ -259,8 +274,8 @@ export default function LowTide() {
     <div inert={mixing}>
       {!ready && <Loading failed={failed} retry={reload}/>}
       {(!ready && group !== 'ticket') ? null
-        : menu === 'title' ? <Title start={depart} help={() => { audio.play('paper'); setMenu('help') }} sound={sound}/>
-        : menu === 'help' ? <Help close={() => setMenu('title')}/>
+        : menu === 'title' ? <Title trial={trial} start={depart} help={() => { audio.play('paper'); setMenu('help') }} sound={sound}/>
+        : menu === 'help' ? <Help trial={trial} close={() => setMenu('title')}/>
         : stop ? <Shop shop={stop.shop} unpack={() => audio.play('unpack')} sound={sound} pick={adding => audio.play(adding ? 'pick' : 'put')} depart={loadout => {
           previous.current = loadout.gift ? { ...stop, shop: { ...stop.shop, opened: loadout.gift } } : stop
           start(stop.index, loadout)
@@ -282,7 +297,7 @@ export default function LowTide() {
             </div>
             <button className="tide-pause" aria-label="暂停" onClick={togglePause}><SymbolInk box="175 96 44 50"/></button>
             {playing && arrival.show && !round.current.throws && <Arrival key={arrival.id}
-              index={state.level} name={current.name} target={current.target} brief={arrival.brief}/>}
+              index={trial ? undefined : state.level} name={current.name} target={current.target} brief={arrival.brief}/>}
             <div className="tide-controls">
               <Timber rail/>
               {state.powder > 0 && <button className="tide-powder" disabled={!state.canBlast} aria-label={'炸药 ×' + state.powder}
@@ -296,7 +311,7 @@ export default function LowTide() {
                 onClick={e => { if (!e.detail) fire() }}><CastSign/></button>
             </div>
           </div>
-          {ready && ticket && <Ticket kind={ticket} score={state.score}
+          {ready && ticket && <Ticket trial={trial} kind={ticket} score={state.score}
             sound={sound} home={() => setMenu('title')} accept={state.paused ? togglePause : advance}
             reselect={result === 'lost' && previous.current ? () => setStop(previous.current) : undefined}/>}
         </>}

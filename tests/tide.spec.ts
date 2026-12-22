@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
-import { castPath, pivot, reach, rest, Round, shopAfter, stages, type Piece } from '../src/arcade/low-tide/game'
+import { castPath, pivot, reach, rest, Round, shopAfter, stages, wharfIndex, type Piece } from '../src/arcade/low-tide/game'
 
 import { routes, replayRoutes } from './tide-routes'
 import { levelMusic, sceneMusic } from '../src/arcade/low-tide/music'
@@ -561,6 +561,92 @@ async function castRoute(page: Page, route: number[]) {
   }
 }
 
+test('废弃码头单桶清石，原地留木，必须另出一钩才能入账', () => {
+  const r = new Round(wharfIndex, undefined, { cash: 0, powder: 1 })
+  expect(stages).toHaveLength(8)
+  const gem = r.pieces.find(p => p.x === 420)!
+  const angle = Math.atan2(gem.x - pivot.x, gem.y - pivot.y)
+  expect(castPath(r.pieces, angle).piece?.kind).toBe('boulder')
+  aim(r, p => p.x === 340)
+  r.fire()
+  reel(r)
+  expect(r.pieces.filter(p => p.rock)).toHaveLength(0)
+  expect(castPath(r.pieces, angle).piece).toBe(gem)
+  expect([r.score, r.powder, r.bursts.length]).toEqual([0, 1, 1])
+  aim(r, p => p.kind === 'wood')
+  r.fire()
+  reel(r)
+  expect(r.score).toBe(5)
+})
+
+test('码头连爆逐波传递，暂停冻结，压哨等最后一波，碎木不会互相炸掉', () => {
+  const r = new Round(wharfIndex)
+  aim(r, p => p.x === 824)
+  r.elapsed = r.stage.seconds - .01
+  r.fire()
+  r.advance(.23)
+  expect(r.bursts).toHaveLength(1)
+  r.paused = true
+  r.advance(3)
+  expect(r.bursts).toHaveLength(1)
+  r.paused = false
+  r.advance(.18)
+  expect(r.bursts).toHaveLength(2)
+  expect(r.done).toBe(false)
+  r.advance(.25)
+  expect(r.phase).toBe('lost')
+  expect(r.bursts.map(b => b.piece.x)).toEqual([824, 983, 1150])
+  expect(r.pieces.filter(p => p.kind === 'wood')).toHaveLength(3)
+  expect(r.pieces.filter(p => p.kind === 'gem').map(p => p.x)).toEqual([420])
+  expect(r.pieces.filter(p => p.kind === 'large').map(p => p.x)).toEqual([664])
+  expect(r.score).toBe(0)
+  expect(r.settling).toBe(true)
+  r.time += 1 // The renderer advances the display clock after simulation stops.
+  expect(r.settling).toBe(false)
+})
+
+test('码头重袋可以只得五元，轻重都能抽到五百或炸药', () => {
+  for (const mass of [0, .999]) {
+    for (const [draw, reward] of [[0, 5], [.6, 101], [.85, 301], [.89999, 500], [.9, 'powder']] as const) {
+      const draws = [mass, draw]
+      const r = new Round(wharfIndex, undefined, undefined, () => draws.shift()!)
+      const bag = aim(r, p => p.x === 616)
+      r.fire()
+      r.advance(.25)
+      expect(draws).toEqual([draw])
+      expect(bag.speed).toBe(395 / (mass ? 2.5 : .4))
+      r.advance(5)
+      expect(bag.bag?.reward).toBe(reward)
+      expect([r.score, r.powder]).toEqual(reward === 'powder' ? [0, 1] : [reward, 0])
+    }
+  }
+})
+
+test('开发站码头单关可通关再玩，原八关和重玩记录独立', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 6, 1, 12) })
+  await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
+  await page.addInitScript(() => {
+    Math.random = () => .5
+    localStorage.setItem('low-tide.next-route.v1', 'alternate')
+  })
+  await page.goto('/studio.html#/arcade/low-tide?trial=wharf')
+  await expect(page.locator('.tide-wharf-label')).toBeVisible()
+  await page.getByRole('button', { name: '怎么玩' }).press('Enter')
+  await expect(page.getByText(/红桶碰到就炸/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await openRound(page)
+  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 1700/)
+  await castRoute(page, [142, 250, 383, 607, 1006, 1136, 1275, 1512, 1764])
+  await page.clock.fastForward(40000)
+  await expect(page.getByRole('dialog', { name: '过关啦' })).toBeVisible()
+  await page.getByRole('button', { name: '再来一次' }).press('Enter')
+  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 1700/)
+  expect(await page.evaluate(() => localStorage.getItem('low-tide.next-route.v1'))).toBe('alternate')
+  await page.evaluate(() => { location.hash = '/arcade/low-tide' })
+  await openRound(page)
+  await expect(page.locator('canvas')).toHaveAttribute('aria-label', new RegExp('目标 ' + stages[0].target))
+})
+
 async function reachLastShore(page: Page, url: string) {
   await page.clock.install({ time: new Date(2026, 6, 1, 12) })
   await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
@@ -888,15 +974,15 @@ test('关卡曲目跟随海岸光线，八关都能取得对应乐谱', () => {
   ])
 })
 
-test('说明与暂停延续当前曲目，倒计时不会因暂停变响，结算各有短曲', () => {
+test('说明与暂停延续当前曲目，暂停恢复正常音量，结算各有短曲', () => {
   expect(sceneMusic('title', 0, 30)).toEqual({ part: 'title', ratio: 1 })
   expect(sceneMusic('help', 0, 30)).toEqual({ part: 'title', ratio: .7 })
   for (const i of stages.keys()) {
     const part = levelMusic(i)
     expect(sceneMusic('play', i, 6)).toEqual({ part, ratio: 1 })
-    expect(sceneMusic('pause', i, 6)).toEqual({ part, ratio: .3 })
+    expect(sceneMusic('pause', i, 6)).toEqual({ part, ratio: 1 })
     expect(sceneMusic('play', i, 5)).toEqual({ part, ratio: .2 })
-    expect(sceneMusic('pause', i, 5)).toEqual({ part, ratio: .2 })
+    expect(sceneMusic('pause', i, 5)).toEqual({ part, ratio: 1 })
   }
   for (const part of ['won', 'lost', 'shop', 'ending'] as const) {
     expect(sceneMusic(part, 0, 0)).toEqual({ part, ratio: 1 })
@@ -979,7 +1065,7 @@ test('暂停、试听、继续共用同一路音乐，单独开关设置不改�
   await expect(page.getByRole('dialog', { name: '暂停' })).toBeVisible()
   const paused = await sample()
   expect(paused.buses).toBe(normal.buses)
-  expect(paused.gain).toBeCloseTo(normal.gain * .3)
+  expect(paused.gain).toBeCloseTo(normal.gain)
   const settings = page.getByRole('button', { name: '声音设置' })
   await settings.click()
   await page.keyboard.press('Escape')
@@ -995,6 +1081,15 @@ test('暂停、试听、继续共用同一路音乐，单独开关设置不改�
   expect((await sample()).gain).toBeCloseTo(paused.gain)
   await page.getByRole('button', { name: '继续' }).click()
   await expect.poll(async () => (await sample()).gain).toBeCloseTo(normal.gain)
+  expect((await sample()).buses).toBe(normal.buses)
+  await page.clock.fastForward(16)
+  await page.keyboard.press('Space')
+  await page.clock.fastForward(26000)
+  expect((await sample()).gain).toBeCloseTo(normal.gain * .2)
+  await page.keyboard.press('p')
+  expect((await sample()).gain).toBeCloseTo(normal.gain)
+  await page.keyboard.press('p')
+  expect((await sample()).gain).toBeCloseTo(normal.gain * .2)
   expect((await sample()).buses).toBe(normal.buses)
 })
 

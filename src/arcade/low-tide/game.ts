@@ -15,6 +15,10 @@ const weights = {
   slab:  { radius: 64, points: 15, speed: 173 },
   gem:   { radius: 31, points: 285, speed: 645 },
   bag:   { radius: 36, points: 0, speed: 395 },
+  barrel: { radius: 47, points: 0, speed: 0 },
+  wood: { radius: 28, points: 5, speed: 766 },
+  bone: { radius: 59, points: 7, speed: 740 },
+  boulder: { radius: 123, points: 20, speed: 121 },
 }
 type Kind = keyof typeof weights
 export type Piece = {
@@ -128,6 +132,23 @@ export const stages: Stage[] = [
   },
 ]
 
+// The trial is outside both eight-shore routes. No shop, carry-over or ending writes.
+export const wharfIndex = stages.length
+export const blastRadius = 204
+const wharf: Stage = {
+  name: '废弃码头', seconds: 38, target: 1700, period: 4.1,
+  pieces: [
+    ['barrel', 340, 568], ['boulder', 465, 696], ['rock', 182, 652],
+    ['gem', 420, 925], ['bone', 139, 464], ['bag', 213, 830],
+    ['gold', 134, 983], ['small', 281, 965], ['bag', 616, 618],
+    ['large', 664, 955], ['bone', 749, 793],
+    ['barrel', 824, 573], ['barrel', 983, 680], ['barrel', 1150, 785],
+    ['gem', 993, 507], ['gem', 1165, 597], ['gem', 1324, 832],
+    ['large', 905, 854], ['gold', 1292, 677], ['bag', 1349, 516],
+    ['small', 921, 987],
+  ],
+}
+
 export type Route = 'original' | 'alternate'
 
 // Alternate shores borrow each original piece by index, including the moving cargo.
@@ -159,7 +180,15 @@ alternate[6] = relocate(stages[6], [
 ])
 
 // The hook feels the weight first. A discarded bag never rolls a prize.
-type Bag = { weight?: .5 | 1 | 1.5; reward?: 40 | 80 | 175 | 'powder' }
+type Bag = { weight?: .4 | .5 | 1 | 1.5 | 2.5; reward?: number | 'powder' }
+
+// Draw the reward only at landing. A light bag and a heavy one have the same odds.
+function wharfReward(draw: number) {
+  if (draw < .6) return 5 + Math.floor(draw / .6 * 96)
+  if (draw < .85) return 101 + Math.floor((draw - .6) / .25 * 200)
+  if (draw < .9) return 301 + Math.floor((draw - .85) / .05 * 200)
+  return 'powder'
+}
 
 export function shopAfter(index: number, cash: number, powder: number): Offer {
   const next = stages[index + 1]
@@ -172,12 +201,12 @@ export function shopAfter(index: number, cash: number, powder: number): Offer {
 }
 
 // A single palette index keeps the music and light paired across retries.
-export const daylight = [0, 1, 2, 0, 1, 2, 0, 2] as const
+export const daylight = [0, 1, 2, 0, 1, 2, 0, 2, 1] as const
 export const gullFlight = { pickup: .63, drop: 1.34, home: 2.07 } as const
 export const flightTime = (p: Piece) => .35 + p.radius * .0009
 
 export type Phase = 'aim' | 'out' | 'grip' | 'reel' | 'reset' | 'won' | 'lost'
-export type Cue = 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'crank' | 'blast' | 'goal' | 'gem' | 'bag' | 'drop' | 'fuse' | 'coins' | 'supply' | 'flutter' | 'gull'
+export type Cue = 'barrel' | 'rattle' | 'cast' | 'clink' | 'thud' | 'miss' | 'cash' | 'tick' | 'crank' | 'blast' | 'goal' | 'gem' | 'bag' | 'drop' | 'fuse' | 'coins' | 'supply' | 'flutter' | 'gull'
 
 // A carrier borrows one existing piece, including its value, shop bonuses and
 // winch speed. The shell stays on shore and is never a target on its own.
@@ -224,7 +253,8 @@ export function castPath(pieces: Piece[], angle: number) {
       if (hit < distance) { piece = p; distance = hit }
       continue
     }
-    const rx = p.radius + 12, ry = p.radius * .63 + 10
+    const rx = p.radius + 12
+    const ry = p.kind === 'barrel' ? 62 : p.kind === 'bone' ? 28 : p.radius * .63 + 10
     const x = (p.x - pivot.x) / rx, y = (p.y - pivot.y) / ry
     const vx = dx / rx, vy = dy / ry
     const a = vx * vx + vy * vy
@@ -257,6 +287,8 @@ export class Round {
   held?: Piece
   reward?: { at: number; piece: Piece; angle: number }
   blast?: { at: number; delay: number; pose: LoadPose; piece: Piece; angle: number; length: number }
+  readonly bursts: { piece: Piece; at: number }[] = []
+  private chain?: { at: number; barrels: Piece[] }
   gift?: Gift
   featherAt?: number
   delivery?: { piece: Piece; at: number; paid: boolean }
@@ -271,12 +303,12 @@ export class Round {
   constructor(readonly index: number, private cue: (sound: Cue, detail?: number) => void = () => {},
     readonly loadout: Loadout = { cash: 0, powder: 0 }, private draw: () => number = () => Math.random(),
     readonly route: Route = 'original') {
-    this.stage = (route === 'alternate' ? alternate : stages)[index]
+    this.stage = index === wharfIndex ? wharf : (route === 'alternate' ? alternate : stages)[index]
     this.gift = loadout.gift
     this.score = loadout.cash
     this.powder = loadout.powder
     this.pieces = this.stage.pieces.map(([kind, x, y]) => {
-      const rock = kind === 'rock' || kind === 'slab'
+      const rock = kind === 'rock' || kind === 'slab' || kind === 'boulder'
       let { points, speed, radius } = weights[kind]
       if (rock && loadout.ore) points += 95
       if (kind === 'gem' && loadout.glass) points += 135
@@ -302,11 +334,11 @@ export class Round {
     return left < 1e-8 ? 0 : left
   }
   get done() { return this.phase === 'won' || this.phase === 'lost' }
-  private get pending() { return !!this.unopened || !!(this.delivery && !this.delivery.paid) }
+  private get pending() { return !!this.chain || !!this.unopened || !!(this.delivery && !this.delivery.paid) }
   // A final delivery or bag must land before the player sees the result.
   get settling() {
     if (!this.done) return false
-    return !!((this.reward && this.time < this.reward.at + flightTime(this.reward.piece) + (this.reward.piece.bag ? .72 : .08))
+    return !!(this.bursts.some(b => this.time < b.at + .66) || (this.reward && this.time < this.reward.at + flightTime(this.reward.piece) + (this.reward.piece.bag ? .72 : .08))
       || (this.delivery && this.time < this.delivery.at + gullFlight.home)
       || (this.blast && this.time < this.blast.at + this.blast.delay + .38))
   }
@@ -368,7 +400,8 @@ export class Round {
     this.landed++
     if (piece.bag) {
       const prize = this.draw()
-      piece.bag.reward = prize < .3 ? 40 : prize < .7 ? 80 : prize < .9 ? 175 : 'powder'
+      piece.bag.reward = this.index === wharfIndex ? wharfReward(prize)
+        : prize < .3 ? 40 : prize < .7 ? 80 : prize < .9 ? 175 : 'powder'
       if (piece.bag.reward === 'powder') {
         this.powder++
         this.cue('supply')
@@ -382,9 +415,31 @@ export class Round {
     else if (!piece.bag) this.cue(piece.rock ? 'drop' : 'cash')
   }
 
+  // Resolve each wave as a set. A barrel reached by two neighbours bursts once.
+  // The returning claw waits for the last wave before a new ray can be locked.
+  private explode(barrels: Piece[]) {
+    const next: Piece[] = []
+    for (let i = this.pieces.length - 1; i >= 0; i--) {
+      const p = this.pieces[i]
+      if (p.kind === 'wood' || !barrels.some(b => Math.hypot(p.x - b.x, p.y - b.y) <= blastRadius)) continue
+      if (p.kind === 'barrel' && !barrels.includes(p)) {
+        next.push(p)
+        continue
+      }
+      this.pieces.splice(i, 1)
+    }
+    for (const piece of barrels) {
+      this.bursts.push({ piece, at: this.time })
+      this.pieces.push({ kind: 'wood', x: piece.x, y: piece.y, rock: false, ...weights.wood })
+    }
+    this.cue('barrel', barrels[0].x / width - .5)
+    this.chain = next.length ? { at: this.time + .18, barrels: next } : undefined
+  }
+
   private step(dt: number) {
     const previousTime = this.time
     this.time += dt
+    if (this.chain && this.time >= this.chain.at) this.explode(this.chain.barrels)
     if (this.crab && this.cargo) {
       this.crab.time = this.time
       this.cargo.x = this.crab.x
@@ -413,6 +468,11 @@ export class Round {
       case 'out':
         this.length = Math.min(this.destination, this.length + dt * extendSpeed)
         if (this.length === this.destination) {
+          if (this.next?.kind === 'barrel') {
+            this.explode([this.next])
+            this.enter('grip')
+            break
+          }
           this.held = this.next
           if (this.held) this.pieces.splice(this.pieces.indexOf(this.held), 1)
           if (this.held?.carrier) {
@@ -421,7 +481,9 @@ export class Round {
           }
           if (this.held?.bag) {
             const mass = this.draw()
-            this.held.bag.weight = mass < .25 ? .5 : mass < .75 ? 1 : 1.5
+            this.held.bag.weight = this.index === wharfIndex
+              ? mass < .2 ? .4 : mass < .65 ? 1 : mass < .85 ? 1.5 : 2.5
+              : mass < .25 ? .5 : mass < .75 ? 1 : 1.5
             this.held.speed /= this.held.bag.weight
           }
           if (this.gift === 'feather' && this.held?.kind === 'large') {
@@ -443,6 +505,7 @@ export class Round {
           this.enter('grip')
           const kind = this.held?.kind
           this.cue(!this.held ? 'miss' : this.held.rock ? 'thud' :
+            kind === 'bone' || kind === 'wood' ? 'rattle' :
             kind === 'gem' || kind === 'bag' ? kind : 'clink')
         }
         break
@@ -469,7 +532,7 @@ export class Round {
             } else this.collect(this.held)
             this.held = undefined
             this.enter('reset')
-          } else {
+          } else if (!this.chain) {
             this.enter('aim')
           }
         }

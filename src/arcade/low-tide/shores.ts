@@ -12,6 +12,7 @@ const palette = [
   ['#a5abd2', '#efbac3', '#7c98ad', '#988fa8', '#bca293', '#ab867a'],
   ['#9dccdb', '#ffe5b3', '#85b8b4', '#adb69c', '#dbb377', '#c89c60'],
   ['#aeaada', '#ffb89a', '#759dab', '#a995a5', '#cea28c', '#bc8872'],
+  ['#94c8d6', '#ffe8bb', '#6aa9ab', '#89a69d', '#d8b890', '#c49b71'],
 ]
 export function pen(c: Pen, ink = '#484345') {
   function stroke(d: string, fill?: string, w = 2.55, color = ink) {
@@ -259,6 +260,32 @@ export function sea(c: Pen, r: Round) {
       flies(883, 111, 0.87)
       flies(867, 148, 0.53)
       break
+    case 8:
+      flies(850, 113, .85)
+      flies(902, 136, .6)
+      // Broken trestles, a winch and a loose pennant above the water line.
+      g(1145, 233, .96, () => {
+        const wood = '#99705a', rope = '#5d4540'
+        for (const x of [-130, -74, 55, 146, 212]) {
+          g(x, 0, 1, () => {
+            p('M-8 0L-9-66L7-68L9 0Z',wood)
+            p('M-10-50L10-52M-10-45L9-47',undefined,3,rope)
+            p('M-24 1Q-19-3-6 0L24-1',undefined,3.3,white)
+          },x * .00055)
+        }
+        p('M-176-26L-166-37L-43-38L-32-31L-17-35L-22-24L-53-19L-69-24Z', '#c49c76')
+        p('M-72-25L-19-4L-24 3L-87-23ZM31-12L71-34L240-37L247-24L84-22L31-3Z', '#ad8468')
+        p('M-98-30L-85-136L-72-133L-83-30ZM-152-117L-149-129L-30-106L-35-96Z',wood)
+        p('M-141-122L-141-83Q-153-76-141-71Q-133-72-134-80M-142-127L-82-146L-24-105M-80-141L-74-174', undefined,3,rope)
+        g(-74,-174,1,() => {
+          p('M0 0Q18 5 28-1L53 2L39 12L48 20Q30 14 20 19L-2 17Z','#cd5942')
+        },.06 * Math.sin(3 * t))
+        p('M53-61Q85-26 145-62M147-59Q178-37 210-59',undefined,2.8,rope)
+        oval(154,-28,14,17,'#564845',3)
+        oval(154,-28,7,9,wood,2)
+        p('M154-56L154-43M-102-9L-90-16M-125-29L-98-29',undefined,2.2)
+      })
+      break
     case 7:
       p('M708 225L790 214L831 208L880 215L936 225Z', '#806d83', 2)
       g(
@@ -289,6 +316,7 @@ export function sea(c: Pen, r: Round) {
     'M-155 629Q405 728 677 615T1269 613L1603 593',
     'M-155 664Q18 623 238 569Q481 506 697 587T1034 651Q1278 628 1603 596',
     'M-155 593Q134 566 399 619T789 651Q1128 564 1402 601L1603 621',
+    'M-155 649Q95 684 293 624T572 620Q810 656 1006 588T1603 661',
   ]
   p(contours[n] + 'V1090H-155Z', deep, 0)
   for (let i = 0; i < 23; i++) {

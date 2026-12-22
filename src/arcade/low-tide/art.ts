@@ -1,4 +1,4 @@
-import { gullFlight, height, pivot, rest, width, flightTime, loadPose, type Piece, type Round } from './game'
+import { blastRadius, gullFlight, height, pivot, rest, width, flightTime, loadPose, type Piece, type Round } from './game'
 import { pen, sea } from './shores'
 import { hermit } from './hermit'
 import { drawing } from './ink'
@@ -214,7 +214,46 @@ function item(c: Ctx, p: Piece, x = p.x, y = p.y) {
   c.scale(size * (seed % 3 === 0 ? -1 : 1), size)
   c.rotate((seed % 7 - 3) * .044)
   const w = 2.85 / size
-  if (p.kind === 'gem') {
+  if (p.kind === 'barrel') {
+    // A sun-bleached warning mark painted across separate red staves.
+    path(c, 'M-78-92Q-101-10-78 87Q-72 105 1 105Q65 106 76 87Q99-5 77-90Z', '#c84936', w)
+    path(c, 'M-76-85L-51-82Q-67 18-45 92L-71 88Q-97 14-76-85Z', '#e7714b', 0)
+    path(c, 'M45-80Q67 14 43 93L71 87Q96-7 73-90Z', '#9f392c', 0)
+    path(c, 'M-48-80Q-62 11-45 99M-13-79Q-19 0-12 100M27-79Q36 0 24 101M53-76Q65 0 53 96', undefined, w * .6, '#722f27')
+    dot(c,0,-91,78,17,'#eca06c',w)
+    path(c, 'M-60-90Q-5-97 59-89M5-93Q-2-119 22-124', undefined, w * 1.28)
+    for (const y of [-63, 60]) {
+      c.save()
+      c.translate(0, y)
+      path(c,'M-86-16Q-8 1 84-15L87 5Q4 25-88 6Z','#817972',w)
+      for (const u of [-59,44]) dot(c,u,0,4.9,5.2,'#ffe3a1',w * .55)
+      c.restore()
+    }
+    path(c,'M-44-20L-17-15L-10-44L8-18L36-30L27-5L50 9L24 17L27 40L1 26L-22 44L-23 20L-51 17L-32-1Z','#ffe9ac',w * .64)
+    path(c,'M-7-17L8 2L-2 13M-1-2L13-8', undefined, w * .84, '#a03829')
+  } else if (p.kind === 'wood') {
+    path(c,'M-94-13L-44-17L-70-39L75-51L49-20L91-24L71 2L96 22L-71 49L-55 20L-99 29Z','#bd7850',w)
+    path(c,'M-57-12L22-25L10-11L72-15L39 4L-65 16Z','#df563d',0)
+    path(c,'M-24 29L37 18M-45-28L1-34',undefined,w * .55,'#633e2d')
+    dot(c,41,-3,9,8,'#665043',w * .45)
+  } else if (p.kind === 'bone') {
+    const ivory = '#fff3d9'
+    path(c,'M49 1L93-26L86-1L99 20Z',ivory,w)
+    for (let i = 0; i < 4; i++) {
+      const u = i * 18 - 22, h = 31 - 4 * i
+      const spine = 'M' + (u + 11) + ' ' + -h + 'L' + u + ' 1l14 ' + (h - 3)
+      path(c,spine,undefined,w * 4)
+      path(c,spine,undefined,w * 2,ivory)
+    }
+    path(c,'M-55-4Q4-2 59-7L58 5Q-8 11-55 7Z',ivory,w * .85)
+    path(c,'M-93-4Q-75-36-40-29Q-30-6-40 28Q-75 33-95 12L-76 4Z',ivory,w)
+    dot(c,-62,-9,7,7,ink)
+  } else if (p.kind === 'boulder') {
+    path(c,'M-99 25L-86-10L-61-39L-26-59L10-61L55-47L73-22Q98 0 99 38L69 55L17 52L-7 58L-70 53Q-94 49-99 25Z','#877d78',w)
+    path(c,'M-95 28L-81-8L-58-35L-27-56L7-59L-7-39L-46-11L-60 17Z','#aa9b8d',0)
+    path(c,'M-59 48L-1 31L40 34L71 13L71-15L94 14L96 36L67 52L17 49L-8 54Z','#726762',0)
+    path(c,'M10-60L-4-37L-22-29L-24-18M-4-37L10-14M-84 26L-70 17M72-21L61 0L46 6M-6 56L-4 46L8 37',undefined,w * .86,'#4f4644')
+  } else if (p.kind === 'gem') {
     path(c, 'M-97-16L-61-61L54-61L96-15L3 74Z', '#76e2e3', w)
     path(c, 'M-90-14L-30-11L3 67L-7 60Z M39-13L89-14L5 65Z', '#3085a4', 0)
     path(c, 'M-47-54L-17-54L-37-23L-74-24Z M-22-2L1 44L7-2Z', '#f2ffff', 0)
@@ -256,7 +295,7 @@ function bin(c: Ctx, r: Round) {
     const p = catchUp.piece
     const from = loadPose(p, 0, catchUp.angle, 1)
     const f = t / duration
-    const heavy = p.kind === 'large' || p.bag?.weight === 1.5
+    const heavy = p.kind === 'large' || (p.bag?.weight ?? 1) >= 1.5
     const x = 442 + (from.x - 442) * (1 - f) ** (heavy ? 1.8 : 1.18)
     const lift = heavy ? 315 : p.rock ? 440 : 502
     const y = from.y + (316 - from.y) * f - lift * f * (1 - f)
@@ -347,49 +386,74 @@ function powder(c: Ctx, r: Round) {
     dot(c,2,-44,7,6,'#ffb51a',1.4)
     dot(c,2,-44,3,3,'#fff8b3')
   } else {
-    c.translate(x,y)
-    c.scale(b.piece.x % 2 ? 1 : -1, 1)
-    if (t < .18) {
-      c.save()
-      const progress = t / .18
-      const s = .52 + .63 * Math.sin(Math.PI * progress ** .76)
-      c.scale(s, s)
-      c.rotate(-.09 + progress * .17)
-      c.globalAlpha = Math.min(1, (1 - progress) * 4)
-      // Round scallops alternate with broken strokes, like the ink on the pier.
-      path(c, 'M-110 16Q-92 3-67-8Q-84-28-57-36L-77-69L-33-48Q-29-68-15-62L-3-100Q5-66 19-49Q29-56 36-43L85-63L61-29Q80-25 68-7L102 4L66 16Q79 41 49 44L54 80L21 58Q14 73-5 57L-48 89L-40 48Q-63 52-63 34L-94 40L-79 19Z', '#ffad3e', 3.2)
-      path(c, 'M-65 8L-35-8Q-50-25-27-25L-34-46L-6-29L4-57L15-30Q31-42 29-24L57-33L34-7L70 5L32 16Q47 25 24 34L24 46L5 32L-26 54L-22 26Q-40 35-42 16Z', '#ffe485', 0)
-      path(c, 'M-42 1Q-21-3-24-21L-6-14L5-29L18-8L41 2L18 10L20 25L-4 16L-24 27L-19 10Z', '#fffbdc', 0)
-      path(c, 'M-83-28L-99-35M38-60L47-79M88 38L103 44M-2 76L-6 91', undefined, 4.2, '#603823')
-      c.restore()
-    }
-    for (const [u,v,size,lag] of smoke) {
-      const f = (t - lag - .082) / (.32 + size * .12)
-      if (f <= 0 || f >= 1) continue
-      const d = Math.sqrt(f) * 1.38
-      const s = size * (.55 + Math.sin(f * Math.PI) * .58)
-      c.save()
-      c.globalAlpha = Math.min(1, f * 10, (1-f)*2.2)
-      c.translate(u*d + f*f*26, v*d - f*f*58)
-      c.rotate(v*.05+f*.45)
-      c.scale(s,s)
-      path(c,'M-36 1Q-39-17-25-21C-19-42 10-39 14-27Q34-29 35-9C56 6 32 35 18 27Q-6 43-18 28Q-39 27-36 1Z','#ead2b0',2.6)
-      path(c,'M-31 2Q-35-14-22-18C-15-37 8-36 12-23Q31-26 31-7Q29 7 14 9Q-1 21-12 11Q-30 19-31 2Z','#fff0ce',0)
-      c.restore()
-    }
-    for(let i=0;i<13;i++) {
-      const f=t/(.35 + .05*(i%6))
-      if (f >= 1) continue
-      c.save()
-      c.globalAlpha = Math.min(1, t * 20, (1-f)*3)
-      c.translate(Math.cos(i*2.4)*(92+13*(i%7))*f,(-74-i*16)*f+220*f*f)
-      c.rotate(i+f*(i%2 ? -8 : 9))
-      const size=.5+(i%4)*.24
-      c.scale(size,size)
-      path(c,'M-8 2L-5-6L5-4L8 1L1 6Z',b.piece.rock ? '#907665' : '#ffc842',1.7)
-      c.restore()
-    }
+    burst(c, x, y, t, b.piece)
   }
+  c.restore()
+}
+
+function burst(c: Ctx, x: number, y: number, t: number, piece: Piece) {
+  const barrel = piece.kind === 'barrel'
+  c.save()
+  c.translate(x,y)
+  if (barrel) {
+    c.rotate(piece.x % 5 * .13 - .26)
+    c.scale(1.53,1.53)
+  }
+  c.scale(piece.x % 2 ? 1 : -1, 1)
+  if (t < .18) {
+    c.save()
+    const progress = t / .18
+    const s = .52 + .63 * Math.sin(Math.PI * progress ** .76)
+    c.scale(s, s)
+    c.rotate(-.09 + progress * .17)
+    c.globalAlpha = Math.min(1, (1 - progress) * 4)
+    // Round scallops alternate with broken strokes, like the ink on the pier.
+    path(c, 'M-110 16Q-92 3-67-8Q-84-28-57-36L-77-69L-33-48Q-29-68-15-62L-3-100Q5-66 19-49Q29-56 36-43L85-63L61-29Q80-25 68-7L102 4L66 16Q79 41 49 44L54 80L21 58Q14 73-5 57L-48 89L-40 48Q-63 52-63 34L-94 40L-79 19Z', '#ffad3e', 3.2)
+    path(c, 'M-65 8L-35-8Q-50-25-27-25L-34-46L-6-29L4-57L15-30Q31-42 29-24L57-33L34-7L70 5L32 16Q47 25 24 34L24 46L5 32L-26 54L-22 26Q-40 35-42 16Z', '#ffe485', 0)
+    path(c, 'M-42 1Q-21-3-24-21L-6-14L5-29L18-8L41 2L18 10L20 25L-4 16L-24 27L-19 10Z', '#fffbdc', 0)
+    path(c, 'M-83-28L-99-35M38-60L47-79M88 38L103 44M-2 76L-6 91', undefined, 4.2, '#603823')
+    c.restore()
+  }
+  for (const [u,v,size,lag] of smoke) {
+    const f = (t - lag - .082) / (.32 + size * .12)
+    if (f <= 0 || f >= 1) continue
+    const d = Math.sqrt(f) * 1.38
+    const s = size * (.55 + Math.sin(f * Math.PI) * .58)
+    c.save()
+    c.globalAlpha = Math.min(1, f * 10, (1-f)*2.2)
+    c.translate(u*d + f*f*26, v*d - f*f*58)
+    c.rotate(v*.05+f*.45)
+    c.scale(s,s)
+    path(c,'M-36 1Q-39-17-25-21C-19-42 10-39 14-27Q34-29 35-9C56 6 32 35 18 27Q-6 43-18 28Q-39 27-36 1Z','#ead2b0',2.6)
+    path(c,'M-31 2Q-35-14-22-18C-15-37 8-36 12-23Q31-26 31-7Q29 7 14 9Q-1 21-12 11Q-30 19-31 2Z','#fff0ce',0)
+    c.restore()
+  }
+  for(let i=0;i<13;i++) {
+    const f=t/(.35 + .05*(i%6))
+    if (f >= 1) continue
+    c.save()
+    c.globalAlpha = Math.min(1, t * 20, (1-f)*3)
+    c.translate(Math.cos(i*2.4)*(92+13*(i%7))*f,(-74-i*16)*f+220*f*f)
+    c.rotate(i+f*(i%2 ? -8 : 9))
+    const size=.5+(i%4)*.24
+    c.scale(size,size)
+    if (barrel) {
+      path(c,'M-16-4L5-6L2-2L19-3L10 4L-9 6L-6 2L-14 3Z', i%2 ? '#c04b31' : '#d9a366',1.9)
+    } else path(c,'M-8 2L-5-6L5-4L8 1L1 6Z',piece.rock ? '#907665' : '#ffc842',1.7)
+    c.restore()
+  }
+  c.restore()
+}
+
+function warning(c: Ctx, p: Piece) {
+  c.save()
+  c.translate(p.x,p.y)
+  c.lineWidth = 3
+  c.strokeStyle = '#9b4b3054'
+  c.setLineDash([10, 17, 4, 13])
+  c.beginPath()
+  c.arc(0,0,blastRadius,0,2*Math.PI)
+  c.stroke()
   c.restore()
 }
 const numbers = glyphs.map(d => new Path2D(d))
@@ -531,11 +595,15 @@ export function paint(c: Ctx, r: Round, compact: boolean) {
   gull(c, r, gullOffset)
   bin(c, r)
   if (r.crab) hermit(c, r.crab, r.time)
+  for (const p of r.pieces) if (p.kind === 'barrel') warning(c, p)
   for (const p of r.pieces) item(c, p)
   feathers(c, r)
   hook(c, r, compact)
   courier(c, r, gullOffset)
   powder(c, r)
+  for (const { piece, at } of r.bursts) {
+    if (r.time - at < .62) burst(c, piece.x, piece.y, r.time - at, piece)
+  }
   grain(c)
   reward(c, r, compact)
 }

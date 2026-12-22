@@ -28,7 +28,7 @@ export function levelMusic(index: number) {
 export function sceneMusic(scene: Scene, index: number, seconds: number): { part: Music; ratio: number } {
   if (scene === 'help') return { part: 'title', ratio: .7 }
   if (scene === 'play' || scene === 'pause') {
-    const ratio = seconds <= 5 ? .2 : scene === 'pause' ? .3 : 1
+    const ratio = scene === 'play' && seconds <= 5 ? .2 : 1
     return { part: levelMusic(index), ratio }
   }
   return { part: scene, ratio: 1 }
