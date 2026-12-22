@@ -1,7 +1,7 @@
 import { seaBreeze, titleStep } from './sea-breeze'
 import { coda } from './coda'
 import { studio } from './instruments'
-import { daylight, scenery } from './game'
+import { dayTwoLast, daylight, scenery } from './game'
 
 // Original cue for the pier, in D. Each line spans one bar of eighth notes.
 // The same progression has a lazy fingerpicked and a shorter, swung shop part.
@@ -17,7 +17,7 @@ const tune = [
   [66,0,69,71,73,0,76,0], [0,0,73,0,69,0,66,0], [71,0,0,0,74,0,78,0], [0,0,76,74,71,0,0,0],
   [67,0,71,0,76,0,74,0], [73,0,0,71,69,0,64,0], [66,0,0,64,62,0,0,0], [0,0,0,0,0,0,64,0],
 ]
-export type Music = 'title' | 'play' | 'shop' | 'afternoon' | 'soda' | 'won' | 'lost' | 'ending'
+export type Music = 'title' | 'play' | 'shop' | 'afternoon' | 'soda' | 'won' | 'lost' | 'ending' | 'moon'
 type Scene = 'title' | 'help' | 'play' | 'pause' | 'shop' | 'won' | 'lost' | 'ending'
 
 export function levelMusic(index: number) {
@@ -26,6 +26,7 @@ export function levelMusic(index: number) {
 
 // The mixer is an overlay. Opening it never changes the musical clock.
 export function sceneMusic(scene: Scene, index: number, seconds: number): { part: Music; ratio: number } {
+  if (scene === 'ending' && index === dayTwoLast) return { part: 'moon', ratio: 1 }
   if (scene === 'help') return { part: 'title', ratio: .7 }
   if (scene === 'play' || scene === 'pause') {
     const ratio = scene === 'play' && seconds <= 5 ? .2 : 1
@@ -66,13 +67,13 @@ export class Score {
     this.bus = ctx.createGain()
     this.bus.connect(ctx.destination)
     this.bus.gain.value = 0
-    this.level = { title: .54, play: .46, afternoon: .56, soda: .69, shop: .72, won: .65, lost: .58, ending: 1 }[part]
+    this.level = { title: .54, play: .46, afternoon: .56, soda: .69, shop: .72, won: .65, lost: .58, ending: 1, moon: 1 }[part]
     if (part === 'afternoon' || part === 'soda') this.instruments = studio(ctx, this.bus)
     this.strings = ctx.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .38, .16, .085, .03, .02]))
     this.next = ctx.currentTime + .04
     if (part === 'title') this.breeze = seaBreeze(ctx, this.bus)
     if (part === 'won' || part === 'lost') this.shore()
-    if (part === 'won' || part === 'lost' || part === 'ending') return
+    if (part === 'won' || part === 'lost' || part === 'ending' || part === 'moon') return
     this.schedule()
     this.timer = window.setInterval(() => this.schedule(), 100)
   }
@@ -178,8 +179,8 @@ export class Score {
   // A single answer to the last catch, followed by only the wash of waves.
   // All notes feed this scene's bus so leaving early fades the entire phrase.
   cadence() {
-    if (this.part === 'ending') {
-      this.surf = coda(this.ctx, this.bus)
+    if (this.part === 'ending' || this.part === 'moon') {
+      this.surf = coda(this.ctx, this.bus, this.part === 'moon')
       return
     }
     const win = this.part === 'won'

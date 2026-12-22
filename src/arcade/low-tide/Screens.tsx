@@ -1,3 +1,4 @@
+import { Moonlight } from './Moonlight'
 import type { Levels } from './sound'
 import { Digits } from './Digits'
 import { background, texture } from './assets'
@@ -94,7 +95,6 @@ export function Help({ trial, close }: { trial?: string; close: () => void }) {
 }
 
 type TicketProps = {
-  atBreak: boolean
   trial: boolean
   kind: 'pause' | 'won' | 'lost'
   score: number
@@ -104,11 +104,11 @@ type TicketProps = {
   reselect?: () => void
 }
 
-export function Ticket({ atBreak, trial, kind, score, sound, accept, home, reselect }: TicketProps) {
+export function Ticket({ trial, kind, score, sound, accept, home, reselect }: TicketProps) {
   const paused = kind === 'pause'
   const won = kind === 'won'
   const label = paused ? '暂停' : won ? '过关啦' : '时间到'
-  const action = paused ? '继续' : atBreak ? '回日历' : won && !trial ? '去小卖部' : '再来一次'
+  const action = paused ? '继续' : won && !trial ? '去小卖部' : '再来一次'
   return <section className={'tide-shade ' + kind} data-entry tabIndex={-1} role="dialog" aria-label={label}>
     <Timber/>
     <div className={'tide-ticket ' + kind} style={background('tickets')}>
@@ -128,20 +128,21 @@ export function Ticket({ atBreak, trial, kind, score, sound, accept, home, resel
   </section>
 }
 
-type EndingProps = { tomorrow: () => void; score: number; again: () => void; home: () => void }
+type EndingProps = { moon: boolean; proceed: () => void; score: number; again: () => void; home: () => void }
 
-export function Ending({ score, again, home, tomorrow }: EndingProps) {
-  return <section className="tide-ending" style={background('ending')} role="dialog" aria-label="收工啦，八关全通"
+export function Ending({ score, again, home, moon, proceed }: EndingProps) {
+  return <section className={moon ? 'tide-ending tide-night' : 'tide-ending'} style={moon ? undefined : background('ending')}
+    role="dialog" aria-label={moon ? '晚安啦，第二天八关全通' : '收工啦，八关全通'}
     data-entry tabIndex={-1}>
-    <svg className="tide-reflections" viewBox="0 0 1448 1086" aria-hidden="true" fill="#fff9df">
+    {moon ? <Moonlight/> : <svg className="tide-reflections" viewBox="0 0 1448 1086" aria-hidden="true" fill="#fff9df">
       <path d="M768 633Q784 633 794 631T827 634Q810 636 796 635T768 633Z"/>
       <path d="M843 655Q875 652 919 656L906 658Q875 656 843 655Z"/>
       <path d="M823 689Q840 685 857 689Q841 692 823 689Z"/>
       <path className="tide-glint" d="M684 652Q686 676 705 679Q686 682 683 704Q680 682 662 679Q681 677 684 652Z"/>
-    </svg>
+    </svg>}
     <div className="tide-finish">
       <div className="tide-caption">
-        <strong>收工啦</strong>
+        <strong>{moon ? '晚安啦' : '收工啦'}</strong>
         <span className="tide-seal">八关<br/>全通</span>
         <svg aria-hidden="true" viewBox="0 0 440 42" fill="none">
           <path fill="#e6a331" d="M6 29Q36 15 126 13Q231 3 282 8L306 9L300 12L312 14L303 16Q228 14 121 24L50 30L54 28L4 33Z"/>
@@ -151,9 +152,9 @@ export function Ending({ score, again, home, tomorrow }: EndingProps) {
       <div className="tide-sum">余额<Digits value={score}/><span className="tide-sr">{score} 元</span></div>
     </div>
     <div className="tide-exits">
-      <button onClick={tomorrow}><Brush>第二天</Brush></button>
+      <button onClick={proceed}><Brush>{moon ? '回日历' : '第二天'}</Brush></button>
       <div className="tide-end-links">
-        <button className="tide-home" onClick={again}>重玩第一天</button>
+        <button className="tide-home" onClick={again}>{moon ? '重玩第二天' : '重玩第一天'}</button>
         <button className="tide-home" onClick={home}>回标题</button>
       </div>
     </div>

@@ -53,7 +53,7 @@ export class Sound {
     this.update()
     // Entering the result starts a single phrase. Returning from a hidden
     // tab cannot trigger a second cadence or restart the ending.
-    if (changed && (part === 'won' || part === 'lost' || part === 'ending')) this.score?.cadence()
+    if (changed && (part === 'won' || part === 'lost' || part === 'ending' || part === 'moon')) this.score?.cadence()
   }
 
   previewMusic() {

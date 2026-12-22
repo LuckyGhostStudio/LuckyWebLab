@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync, readFileSync } from 'node:fs'
-import { castPath, pivot, reach, rest, Round, shopAfter, stages, dayTwo, wharfIndex, wreckIndex, type Piece } from '../src/arcade/low-tide/game'
+import { castPath, pivot, reach, rest, Round, shopAfter, stages, dayTwo, dayTwoStart, dayTwoLast, wharfIndex, wreckIndex, type Piece } from '../src/arcade/low-tide/game'
 
 import { routes, replayRoutes } from './tide-routes'
 import { levelMusic, sceneMusic } from '../src/arcade/low-tide/music'
@@ -757,8 +757,45 @@ for (const trial of [
   await expect(page.locator('canvas')).toHaveAttribute('aria-label', new RegExp('目标 ' + stages[0].target))
 })
 
-test('日历试玩从零出发，四关间保留余额和炸药，最后回日历，不写通关', async ({ page }) => {
-  test.setTimeout(60000)
+test('第二天八关曲目、货架和寄居蟹路线匹配，月光礁有独立尾声', () => {
+  expect(dayTwo).toHaveLength(8)
+  expect(dayTwo.map((_, i) => levelMusic(i + dayTwoStart))).toEqual([
+    'play', 'soda', 'afternoon', 'soda', 'play', 'afternoon', 'soda', 'afternoon',
+  ])
+  expect(sceneMusic('ending', dayTwoLast, 0)).toEqual({ part: 'moon', ratio: 1 })
+  for (let i = 1; i < dayTwo.length; i++) {
+    const r = new Round(dayTwoStart + i)
+    const offer = shopAfter(r.index - 1, 1000, 1)
+    expect(offer.items.includes('parcel')).toBe([3, 5, 7].includes(i))
+    if (offer.items.includes('parcel')) {
+      expect(offer.items).toContain('glass')
+      expect(r.pieces.map(p => p.kind)).toEqual(expect.arrayContaining(['chip', 'large', 'gem']))
+    }
+    for (const { body, cargo } of r.crabs) {
+      for (const p of r.pieces) {
+        if (p === cargo) continue
+        const x = Math.max(body.home - body.span, Math.min(body.home, p.x))
+        if (p.kind === 'barrel') expect(Math.hypot(x - p.x, body.y - p.y)).toBeGreaterThan(204)
+        const y = Math.max(body.y, Math.min(body.y + 60, p.y))
+        expect(Math.hypot(x - p.x, y - p.y)).toBeGreaterThan(44 + p.radius * .64)
+      }
+    }
+  }
+})
+
+const secondRoutes = [
+    [120,213,597,826,1039],
+    [142,335,467,561,833,914,1103,1339,1591],
+    [111,180,307,558,842,1029,1253],
+    [160,320,414,513,678,808],
+    [17,194,291,367,578,887,1153,1445,1739,1935],
+    [7,206,288,420,778,937,1100,1250,1723],
+    [29,209,331,496,658,918,1183,1578],
+    [29,198,326,433,505,702,976,1343,1614,1908],
+]
+
+test('日历试玩从零出发，八关间保留余额和炸药，晚安后回日历，不写通关', async ({ page }) => {
+  test.setTimeout(110000)
   await page.clock.install({ time: new Date(2026, 6, 1, 12) })
   await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
   await page.addInitScript(() => { Math.random = () => .5 })
@@ -772,22 +809,16 @@ test('日历试玩从零出发，四关间保留余额和炸药，最后回日�
   await button('声音设置').press('Enter')
   await button('完成').press('Enter')
   await button('开始第二天').press('Enter')
-  const routes = [
-    [120,213,597,826,1039],
-    [142,335,467,561,833,914,1103,1339,1591],
-    [111,180,307,558,842,1029,1253],
-    [160,320,414,513,678,808],
-  ]
-  for (const [i, frames] of routes.entries()) {
+  for (const [i, frames] of secondRoutes.entries()) {
     const shore = dayTwo[i]
     await expect(page.locator('.tide-arrival')).toContainText(shore.name)
     await expect(page.locator('canvas')).toHaveAttribute('aria-label',
-      new RegExp('余额 ' + [0, 1095, 3007, 4622][i] + '，目标 ' + shore.target))
+      new RegExp('余额 ' + [0, 1095, 3007, 4622, 7142, 9367, 11382, 13302][i] + '，目标 ' + shore.target))
     if (i) await expect(button('炸药 ×1')).toBeVisible()
     await castRoute(page, frames)
     await page.clock.fastForward(40000)
+    if (i === 7) break
     await expect(page.getByRole('dialog', { name: '过关啦' })).toBeVisible()
-    if (i === 3) break
     await button('去小卖部').press('Enter')
     if (i === 0) await page.locator('.tide-goods.powder').press('Enter')
     if (i === 2) {
@@ -797,9 +828,15 @@ test('日历试玩从零出发，四关间保留余额和炸药，最后回日�
     await button('下一关').press('Enter')
     await page.clock.fastForward(630)
   }
-  await expect(page.locator('.tide-total')).toContainText('7142 元')
+  const ending = page.getByRole('dialog', { name: '晚安啦，第二天八关全通' })
+  await expect(ending).toBeFocused()
+  await expect(ending.locator('.tide-sum')).toContainText('15692 元')
+  await expect(button('重玩第二天')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.tide-ticket,.tide-shop')).toHaveCount(0)
   await button('回日历').press('Enter')
   await expect(calendar).toBeFocused()
+  await expect(page.locator('.day-2 .tide-seal')).toHaveText('八关全通')
+  expect(await page.evaluate(() => localStorage.getItem('low-tide.moon.v1'))).toBeNull()
   await button('开始第二天').press('Enter')
   await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 1050/)
   await expect(page.locator('.tide-powder')).toHaveCount(0)
@@ -807,6 +844,39 @@ test('日历试玩从零出发，四关间保留余额和炸药，最后回日�
   await page.evaluate(() => { location.hash = '/arcade/low-tide' })
   await openRound(page)
   await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 800/)
+})
+
+
+test('后半段试玩从小卖部出发，月光礁失败能重选，收工可从贝壳湾重玩', async ({page}) => {
+  test.setTimeout(90000)
+  await page.clock.install({ time: new Date(2026, 6, 1, 12) })
+  await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
+  await page.addInitScript(() => { Math.random = () => .5 })
+  await page.goto('/tide.html#?trial=dusk')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.locator('.tide-wallet')).toContainText('5650')
+  for (let i = 4; i < 8; i++) {
+    await button('下一关').press('Enter')
+    await page.clock.fastForward(630)
+    await expect(page.locator('.tide-arrival')).toContainText(dayTwo[i].name)
+    if (i === 7) {
+      await castRoute(page, [29])
+      await page.clock.fastForward(42000)
+      await expect(page.getByRole('dialog', { name: '时间到' })).toBeVisible()
+      await button('重选道具').press('Enter')
+      await expect(page.locator('.tide-wallet')).toContainText('11810')
+      await page.locator('.tide-goods.glass').press('Enter')
+      await button('下一关').press('Enter')
+      await page.clock.fastForward(630)
+    }
+    await castRoute(page, secondRoutes[i])
+    await page.clock.fastForward(42000)
+    if (i < 7) await button('去小卖部').press('Enter')
+  }
+  await expect(page.locator('.tide-night')).toBeVisible()
+  await button('重玩第二天').press('Enter')
+  await expect(page.locator('canvas')).toHaveAttribute('aria-label', /余额 0，目标 1050/)
+  expect(await page.evaluate(() => localStorage.getItem('low-tide.moon.v1'))).toBeNull()
 })
 
 test('旧版两次收工的 original 仍可翻日历，非法记录从第一天开始', async ({ page }) => {

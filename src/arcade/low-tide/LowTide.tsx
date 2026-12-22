@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
-import { Round, stages, shopAfter, trials, dayTwoStart, dayTwoLast, wharfIndex, wreckIndex, type Route } from './game'
+import { Round, stages, shopAfter, trials, dayTwo, dayTwoStart, dayTwoLast, wharfIndex, wreckIndex, type Route } from './game'
 import { Calendar } from './Calendar'
 import { Shop, type Stop } from './Shop'
 import { Title, Ticket, Ending, Help, Loading, Arrival, Mixer } from './Screens'
@@ -12,6 +12,11 @@ import { sceneMusic } from './music'
 import { CastSign, PowderSign, Timber } from './Paper'
 import { texture, useArtwork, warmEnding } from './assets'
 import './low-tide.css'
+
+const moonKey = 'low-tide.moon.v1'
+function savedMoon() {
+  try { return localStorage.getItem(moonKey) === 'complete' } catch { return false }
+}
 
 const routeKey = 'low-tide.next-route.v1'
 // Both valid legacy values are written exclusively on day one's ending.
@@ -49,14 +54,15 @@ function trialIndex() {
     case 'wharf': return wharfIndex
     case 'wreck': return wreckIndex
     case 'calendar': return 'calendar' as const
+    case 'dusk': return 'dusk' as const
   }
 }
 export default function LowTide() {
   const index = useSyncExternalStore(watchTrial, trialIndex)
-  return <Trip key={index ?? 'main'} preview={index === 'calendar'} trialIndex={typeof index === 'number' ? index : undefined}/>
+  return <Trip key={index ?? 'main'} preview={typeof index === 'string' ? index : undefined} trialIndex={typeof index === 'number' ? index : undefined}/>
 }
 
-function Trip({ trialIndex, preview }: { trialIndex?: number; preview: boolean }) {
+function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calendar' | 'dusk' }) {
   const trial = trialIndex === undefined ? undefined : trials[trialIndex]
   const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -65,32 +71,45 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview: boolean }
   const [mixing, setMixing] = useState(false)
   const returnToSettings = useRef(false)
   const [initial] = useState(() => new Round(0, (cue, detail) => audio.play(cue, detail)))
+  const [finished, setFinished] = useState(savedMoon)
   const [nextRoute, setNextRoute] = useState(savedRoute)
   const round = useRef(initial)
   const [state, setState] = useState(() => snapshot(initial))
-  const [menu, setMenu] = useState<'title' | 'help' | 'calendar' | null>(preview ? 'calendar' : 'title')
-  const [stop, setStop] = useState<Stop | null>(null)
+  const [menu, setMenu] = useState<'title' | 'help' | 'calendar' | null>(preview === 'calendar' ? 'calendar' : preview === 'dusk' ? null : 'title')
+  const [stop, setStop] = useState<Stop | null>(() => {
+    if (preview !== 'dusk') return null
+    const halfway = dayTwoStart + 4
+    return { index: halfway, shop: shopAfter(halfway - 1, dayTwo[3].target, 0) }
+  })
   const previous = useRef<Stop | null>(null)
   const lastFrame = useRef<number | null>(null)
   const current = state.stage
   const result = state.phase === 'won' || state.phase === 'lost' ? state.phase : null
-  const atBreak = result === 'won' && state.level === dayTwoLast
-  const ending = result === 'won' && state.level === stages.length - 1
+  const moon = state.level === dayTwoLast
+  const ending = result === 'won' && (state.level === stages.length - 1 || moon)
   // Completing a trip picks the next one. Retrying the last shore or revisiting
   // the ending writes the same choice, even when persistent storage is blocked.
   useEffect(() => {
     if (!ending) return
+    if (moon) {
+      setFinished(true)
+      if (!preview) {
+        try { localStorage.setItem(moonKey, 'complete') } catch { /* Session only. */ }
+      }
+      return
+    }
     const next = state.route === 'original' ? 'alternate' : 'original'
     setNextRoute(next)
     if (preview) return
     try { localStorage.setItem(routeKey, next) } catch { /* Session only. */ }
-  }, [ending, state.route, preview])
+  }, [ending, state.route, preview, moon])
   const ticket = state.paused ? 'pause' : ending ? null : result
   const scene = menu ?? (stop ? 'shop' : ending ? 'ending' : ticket ?? 'play')
-  const group = menu === 'calendar' ? 'ending' : menu ? 'title' : stop ? 'shop' : ending ? 'ending' : ticket ? 'ticket' : 'play'
+  const group = menu === 'calendar' ? 'ending' : menu ? 'title' : stop ? 'shop'
+    : ending ? (moon ? 'moon' : 'ending') : ticket ? 'ticket' : 'play'
   // Give the last illustration the whole final round to arrive, away from first load.
   useEffect(() => {
-    if (stop?.index === stages.length - 1) warmEnding()
+    if (stop?.index === stages.length - 1 || stop?.index === dayTwoLast) warmEnding()
   }, [stop])
   const { ready, failed, retry: reload } = useArtwork(group)
   const playing = ready && scene === 'play'
@@ -140,8 +159,7 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview: boolean }
   function advance() {
     const r = round.current
     if (trial || r.phase === 'lost') retry()
-    else if (ending) choose(2)
-    else if (atBreak) openCalendar()
+    else if (ending) moon ? openCalendar() : choose(2)
     else setStop({ index: r.index + 1, shop: shopAfter(r.index, r.score, r.powder) })
   }
   function blast() {
@@ -297,14 +315,14 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview: boolean }
     <div inert={mixing}>
       {!ready && <Loading failed={failed} retry={reload}/>}
       {(!ready && group !== 'ticket') ? null
-        : menu === 'calendar' ? <Calendar sound={sound} choose={choose} home={() => setMenu('title')} turn={() => audio.play('paper')}/>
+        : menu === 'calendar' ? <Calendar finished={finished} sound={sound} choose={choose} home={() => setMenu('title')} turn={() => audio.play('paper')}/>
         : menu === 'title' ? <Title trial={trial?.name} start={depart} help={() => { audio.play('paper'); setMenu('help') }} sound={sound}/>
         : menu === 'help' ? <Help trial={trial?.trialHelp} close={() => setMenu('title')}/>
         : stop ? <Shop shop={stop.shop} unpack={() => audio.play('unpack')} sound={sound} pick={adding => audio.play(adding ? 'pick' : 'put')} depart={loadout => {
           previous.current = loadout.gift ? { ...stop, shop: { ...stop.shop, opened: loadout.gift } } : stop
           start(stop.index, loadout)
         }}/>
-        : ending ? <Ending score={state.score} again={() => choose(1)} tomorrow={() => choose(2)} home={() => setMenu('title')}/>
+        : ending ? <Ending moon={moon} score={state.score} again={() => choose(moon ? 2 : 1)} proceed={advance} home={() => setMenu('title')}/>
         : <>
           <div className="tide-stage" inert={!playing}>
             <canvas ref={canvas} role="button" aria-label={'出钩，' + status}
@@ -335,7 +353,7 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview: boolean }
                 onClick={e => { if (!e.detail) fire() }}><CastSign/></button>
             </div>
           </div>
-          {ready && ticket && <Ticket atBreak={atBreak} trial={!!trial} kind={ticket} score={state.score}
+          {ready && ticket && <Ticket trial={!!trial} kind={ticket} score={state.score}
             sound={sound} home={() => setMenu('title')} accept={state.paused ? togglePause : advance}
             reselect={result === 'lost' && previous.current ? () => setStop(previous.current) : undefined}/>}
         </>}

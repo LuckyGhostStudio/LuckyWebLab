@@ -2,7 +2,7 @@ import { studio } from './instruments'
 
 // The A–B–C♯ turn from the title, answered by a falling line and a rolled D6/9.
 // A single wash outlasts the instruments. Let the last wave fall silent.
-export function coda(ctx: AudioContext, bus: GainNode) {
+export function coda(ctx: AudioContext, bus: GainNode, moon = false) {
   const { string, reed, marimba } = studio(ctx, bus)
   const t = ctx.currentTime + .08
   const surf = ctx.createBuffer(1, ctx.sampleRate * 7, ctx.sampleRate)
@@ -18,6 +18,20 @@ export function coda(ctx: AudioContext, bus: GainNode) {
   sea.buffer = surf
   sea.connect(low).connect(bus)
   sea.start(t)
+  if (moon) {
+    // The little crab answers the falling reed with the last two bell notes.
+    for (const [at, ...keys] of [[0, 47, 54, 57, 62], [1.52, 43, 50, 59, 66],
+      [3.04, 45, 52, 59, 62], [4.45, 38, 50, 57, 64, 66]]) {
+      keys.forEach((key, i) => string(t + at + .079 * i, key, 2.1, i ? .031 : .052, -.1, !i))
+    }
+    for (const [at, key, length] of [[.2, 74, .58], [.94, 73, .36], [1.55, 71, .88],
+      [2.73, 66, .26], [3.1, 69, .7], [3.91, 64, .4], [4.47, 62, 1.42]]) {
+      reed(t + at, key, length, .026)
+    }
+    marimba(t + 5.13, 81, .022)
+    marimba(t + 5.63, 86, .017)
+    return sea
+  }
   for (const [time, ...chord] of [[0, 43, 54, 59, 62], [1.24, 45, 52, 55, 61],
     [2.52, 47, 54, 57, 62], [3.28, 45, 55, 59, 64], [4.13, 38, 50, 57, 64, 66, 71]]) {
     chord.forEach((key, i) => string(t + time + i * (time > 4 ? .074 : .054), key,

@@ -11,7 +11,10 @@ import { landscape, pen, type Pen } from './shores'
 function postcard(c: Pen, day: Day) {
   c.lineJoin = c.lineCap = 'round'
   if (day === 1) {
-    c.drawImage(texture('ending'), 90, 186, 1358, 699, 0, 0, 1400, 720)
+    c.drawImage(texture('ending'), 90, 193, 1358, 699, 0, 0, 1400, 720)
+    const { stroke: p } = pen(c, '#544541')
+    p('M148 166Q148 139 190 137Q203 114 236 120C256 76 333 85 345 126Q375 119 389 144C440 139 452 181 401 180Q360 191 324 183Q287 199 255 186Q214 195 196 181Q148 186 148 166Z','#ffe6d7',3.6)
+    p('M93 526Q126 520 150 526T209 522M359 484Q387 480 412 484T460 481M279 623Q301 617 326 622T376 619',undefined,4,'#edf0dfcf')
     return
   }
   c.scale(2, 2)
@@ -85,7 +88,7 @@ function Picture({ day }: { day?: Day }) {
   return <canvas ref={ref} width={day ? 1400 : 1448} height={day ? 720 : 1086} aria-hidden="true"/>
 }
 
-function Sheet({ day, active, choose }: { day: Day; active: boolean; choose: (day: Day) => void }) {
+function Sheet({ day, active, choose, complete }: { day: Day; complete: boolean; active: boolean; choose: (day: Day) => void }) {
   const first = day === 1
   return <div inert={!active} className={'tide-day day-' + day}>
     <svg className="tide-leaf" viewBox="0 0 660 668" aria-hidden="true" preserveAspectRatio="none"
@@ -96,7 +99,7 @@ function Sheet({ day, active, choose }: { day: Day; active: boolean; choose: (da
       <path d="M48 83Q48 100 32 99M612 83Q613 102 630 101" fill="none" stroke="#c6a781" strokeWidth="2"/>
     </svg>
     <div className="tide-day-name">{first ? '第一天' : '第二天'}
-      <span className="tide-seal">{first ? '八关' : '四关'}<br/>{first ? '全通' : '试玩'}</span>
+      <span className="tide-seal">{complete ? '八关' : '宜去'}<br/>{complete ? '全通' : '赶海'}</span>
     </div>
     <div className="tide-print"><Picture day={day}/></div>
     <button onClick={() => choose(day)} aria-label={first ? '重玩第一天' : '开始第二天'}>
@@ -105,7 +108,8 @@ function Sheet({ day, active, choose }: { day: Day; active: boolean; choose: (da
   </div>
 }
 
-export function Calendar({ choose, home, turn, sound }: {
+export function Calendar({ choose, home, turn, sound, finished }: {
+  finished: boolean
   sound: SoundProps
   choose: (day: Day) => void; home: () => void; turn: () => void
 }) {
@@ -143,8 +147,8 @@ export function Calendar({ choose, home, turn, sound }: {
         start.current = null
         if (Math.abs(dx) > e.currentTarget.clientWidth * .13) flip(dx > 0 ? 1 : 2)
       }}>
-      <Sheet day={2} active={day === 2} choose={choose}/>
-      <Sheet day={1} active={day === 1} choose={choose}/>
+      <Sheet day={2} complete={finished} active={day === 2} choose={choose}/>
+      <Sheet day={1} complete active={day === 1} choose={choose}/>
       <svg className="tide-rings" viewBox="0 0 660 100" aria-hidden="true">
         {[67,132,264,396,528,593].map(x => <g key={x} transform={'translate('+ x +' 0)'} stroke="#382c24">
           <circle r="12" cy="70" fill="#533e33" strokeWidth="3"/>
@@ -160,6 +164,6 @@ export function Calendar({ choose, home, turn, sound }: {
       </svg>
       {day === 2 ? '第一天' : '第二天'}
     </button>
-    <span aria-live="polite" className="tide-sr">{day === 2 ? '第二天，四关试玩' : '第一天，八关全通'}</span>
+    <span aria-live="polite" className="tide-sr">{day === 2 ? (finished ? '第二天，八关全通' : '第二天，宜去赶海') : '第一天，八关全通'}</span>
   </section>
 }

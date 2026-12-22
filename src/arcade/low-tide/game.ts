@@ -31,6 +31,7 @@ type Stage = {
   crabs?: { cargo: number; span: number; period: number; startLeft?: boolean }[]
   trialHelp?: string
   scenery?: number
+  parcel?: boolean
 }
 
 export const stages: Stage[] = [
@@ -182,7 +183,7 @@ export const dayTwo: Stage[] = [
   { ...wharf, target: 2400 },
   { ...wreck, target: 3950 },
   {
-    scenery: 11, name: '水晶洼', target: 5650, seconds: 30, period: 4.05,
+    scenery: 11, parcel: true, name: '水晶洼', target: 5650, seconds: 30, period: 4.05,
     pieces: [
       ['gem', 135, 509], ['gold', 356, 524], ['gem', 566, 574],
       ['gem', 832, 531], ['small', 1031, 561], ['gem', 1281, 495],
@@ -190,6 +191,57 @@ export const dayTwo: Stage[] = [
       ['gem', 951, 768], ['bone', 1185, 723], ['large', 330, 957],
       ['gem', 578, 954], ['small', 836, 959], ['large', 1127, 949],
       ['chip', 1347, 909],
+    ],
+  },
+  {
+    scenery: 12, name: '碎船湾', target: 7350, seconds: 36, period: 4.05,
+    // A fuse runs across the mouth of the cove. Save the exposed gems first,
+    // or clear the stones in one shot and fish behind them.
+    pieces: [
+      ['gem', 129, 515], ['barrel', 300, 601], ['barrel', 474, 684],
+      ['barrel', 662, 657], ['gem', 488, 543], ['gem', 783, 546],
+      ['slab', 294, 761], ['slab', 683, 808], ['rock', 478, 817],
+      ['large', 203, 952], ['gold', 463, 978], ['gem', 660, 973],
+      ['gold', 974, 517], ['bag', 1272, 510], ['bone', 1103, 668],
+      ['gold', 1328, 745], ['large', 951, 912], ['small', 1238, 967],
+    ],
+  },
+  {
+    scenery: 13, parcel: true, name: '漂流湾', target: 9050, seconds: 32, period: 4.2,
+    pieces: [
+      ['bag', 222, 471], ['bag', 603, 561], ['bag', 1130, 487],
+      ['bone', 401, 592], ['chip', 134, 691], ['small', 263, 773],
+      ['large', 431, 932], ['gem', 104, 954], ['gold', 611, 755],
+      ['gem', 744, 915], ['gold', 845, 536], ['rock', 947, 701],
+      ['large', 1021, 933], ['bone', 1173, 795], ['gem', 1278, 631],
+      ['gold', 1314, 957], ['small', 1355, 459],
+    ],
+  },
+  {
+    scenery: 14, name: '横行滩', target: 10900, seconds: 35, period: 3.95,
+    crabs: [
+      { cargo: 0, span: 345, period: 5.7, startLeft: true },
+      { cargo: 1, span: 365, period: 6.8 },
+      { cargo: 2, span: 424, period: 7.2, startLeft: true },
+    ],
+    pieces: [
+      ['gem', 563, 563], ['gem', 1301, 523], ['bag', 956, 756],
+      ['small', 110, 579], ['gold', 716, 545], ['bone', 219, 778],
+      ['large', 244, 959], ['gem', 503, 959], ['gold', 717, 963],
+      ['small', 943, 971], ['gold', 1125, 736], ['rock', 1322, 750],
+      ['large', 1230, 946], ['bag', 375, 765],
+    ],
+  },
+  {
+    scenery: 15, parcel: true, name: '月光礁', target: 12800, seconds: 39, period: 4.1,
+    crabs: [{ cargo: 0, span: 415, period: 6.4 }],
+    pieces: [
+      ['gem', 1323, 535], ['barrel', 287, 560], ['boulder', 423, 696],
+      ['gem', 450, 510], ['rock', 148, 649], ['bag', 120, 814],
+      ['large', 315, 960], ['gem', 516, 921], ['gold', 640, 583],
+      ['bag', 733, 743], ['large', 787, 966], ['chip', 935, 853],
+      ['gem', 1005, 709], ['bone', 1194, 735], ['gold', 1085, 954],
+      ['gem', 1343, 801], ['small', 1325, 974],
     ],
   },
 ]
@@ -249,15 +301,15 @@ export function shopAfter(index: number, cash: number, powder: number): Offer {
   const gems = next.pieces.some(([kind]) => kind === 'gem')
   return {
     wallet: { cash, powder },
-    // Before the gem cove both gifts have targets, and the lens stays on sale.
-    items: index === dayTwoLast - 1 ? ['powder', 'gear', 'glass', 'parcel']
+    // Keep the lens on the shelf. Both gifts have targets at these three shores.
+    items: next.parcel ? ['powder', 'gear', 'glass', 'parcel']
       : index === 1 ? ['powder', 'gear', 'ore', 'parcel']
       : gems ? ['powder', 'gear', 'ore', 'glass'] : ['powder', 'gear', 'ore'],
   }
 }
 
 // A single palette index keeps the music and light paired across retries.
-export const daylight = [0, 1, 2, 0, 1, 2, 0, 2, 1, 2, 0, 1] as const
+export const daylight = [0, 1, 2, 0, 1, 2, 0, 2, 1, 2, 0, 1, 0, 2, 1, 2] as const
 export const gullFlight = { pickup: .63, drop: 1.34, home: 2.07 } as const
 export const flightTime = (p: Piece) => .35 + p.radius * .0009
 

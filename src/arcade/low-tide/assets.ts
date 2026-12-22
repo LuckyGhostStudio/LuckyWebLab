@@ -14,7 +14,7 @@ const urls = { title, signs, controls, girl, tickets, shop, goods, ending }
 type Name = keyof typeof urls
 const groups = {
   title: ['title', 'signs'], play: ['girl', 'controls'],
-  ticket: ['tickets'], ending: ['ending'], shop: ['shop', 'goods', 'controls'],
+  ticket: ['tickets'], moon: [], ending: ['ending'], shop: ['shop', 'goods', 'controls'],
 } as const
 type Group = keyof typeof groups
 const images = new Map<Name, HTMLImageElement>()
