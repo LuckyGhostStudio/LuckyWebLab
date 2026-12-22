@@ -491,3 +491,59 @@
   .tide-exits .tide-home { height: 11.8cqw; width: 25cqw; font-size: 4.55cqw }
   .tide-exits .tide-brush { height: 86% }
 }
+
+/* A spiral-bound calendar. The upper leaf turns around the actual holes. */
+.tide-calendar, .tide-calendar > canvas, .tide-day, .tide-leaf, .tide-print canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.tide-calendar { line-height: 1; color: #30251e }
+.tide-book {
+  position: absolute; top: 9%; left: 18.5%; width: 63%; height: 84%;
+  perspective: 190cqw; perspective-origin: 50% 6%; touch-action: pan-y; isolation: isolate;
+}
+.tide-book::before, .tide-book::after {
+  content: ''; position: absolute; z-index: -1; inset: 1.4% 1.1% .1% 1%;
+  background: #e8cfac; border: .24cqw solid #382c24; border-radius: 3% 2% 3% 2% / 2% 2% 3% 2%;
+  rotate: 1.25deg; box-shadow: 0 .65cqw 0 #47301c41;
+}
+.tide-book::after { rotate: -.85deg; background: #f6e4c8 }
+.tide-day { transform-origin: 50% 6%; backface-visibility: hidden }
+.tide-book[data-day="2"] .day-1 { transform: rotateX(90deg); pointer-events: none }
+.tide-rings { position: absolute; top: -4.6%; width: 100%; height: 15% }
+.tide-day-name {
+  position: absolute; top: 14.25%; left: 0; width: 100%; text-align: center;
+  font-size: 7.1cqw; rotate: -2deg; -webkit-text-stroke: .032em; letter-spacing: .04em;
+}
+.tide-day-name .tide-seal {
+  position: absolute; top: 6%; left: 73%; font-size: 2.65cqw; letter-spacing: 0;
+  rotate: 10deg; -webkit-text-stroke: .025em;
+}
+.tide-print {
+  position: absolute; left: 7%; top: 29%; width: 86%; height: 44.5%;
+  border-radius: 2% 2.5% 1.5% 2.6% / 4% 3% 4.5% 3%; border: .22cqw solid #493b30;
+  overflow: hidden; rotate: -.55deg;
+}
+.tide-day button { position: absolute; top: 77.8%; left: 24%; width: 52%; height: 16%; font-size: 5cqw }
+.tide-calendar .tide-home { position: absolute; top: 2%; left: 1%; width: 17%; height: 13%; font-size: 3.65cqw }
+.tide-calendar .tide-turn { position: absolute; width: 17%; top: 28%; font-size: 3.55cqw; padding: 1.5cqw 0; gap: .5cqw }
+.tide-turn svg { width: 76% }
+.tide-turn.prev { left: 1% }
+.tide-turn.prev svg { scale: -1 1 }
+.tide-turn.next { right: 1% }
+.tide-end-links { display: flex; align-items: center; width: 100%; margin-top: 1cqw }
+.tide-exits .tide-end-links .tide-home { width: 40%; font-size: 3.9cqw }
+.tide-exits .tide-end-links .tide-home:first-child { width: 60% }
+.tide-end-links .tide-home::after { width: 83%; bottom: 23% }
+.tide-end-links .tide-home + button::before {
+  content: ''; position: absolute; left: 0; top: 33%; width: .2cqw; height: 34%; background: #46302291;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tide-day.day-1 { transition: transform .54s cubic-bezier(.28,.04,.23,1) }
+  .tide-turn:hover svg { translate: .4cqw 0 }
+  .tide-turn.prev:hover svg { translate: -.4cqw 0 }
+}
+
+@container (max-width: 500px) {
+  .tide-calendar :is(.tide-settings, .tide-sound) { width: 9cqw; height: 10cqw }
+  .tide-calendar .tide-settings { right: 10cqw }
+}

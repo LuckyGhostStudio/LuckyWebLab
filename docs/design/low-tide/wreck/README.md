@@ -1,5 +1,7 @@
 # V14 · 沉船滩
 
+已接入[第二天四关试玩](../calendar/README.md)的第三关。下文为 V14 单关记录。
+
 [双蟹实机短片，无声](crossing.mp4) · [手机收线](catch.jpg) · [同轮修改的炸药桶](../wharf/README.md) · [网页两章提案](../../../low-tide-chapters.md)
 
 ![抵达沉船滩](crossing.jpg)

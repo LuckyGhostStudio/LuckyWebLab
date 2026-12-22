@@ -1,7 +1,7 @@
 import { seaBreeze, titleStep } from './sea-breeze'
 import { coda } from './coda'
 import { studio } from './instruments'
-import { daylight } from './game'
+import { daylight, scenery } from './game'
 
 // Original cue for the pier, in D. Each line spans one bar of eighth notes.
 // The same progression has a lazy fingerpicked and a shorter, swung shop part.
@@ -21,7 +21,7 @@ export type Music = 'title' | 'play' | 'shop' | 'afternoon' | 'soda' | 'won' | '
 type Scene = 'title' | 'help' | 'play' | 'pause' | 'shop' | 'won' | 'lost' | 'ending'
 
 export function levelMusic(index: number) {
-  return (['play', 'soda', 'afternoon'] as const)[daylight[index]]
+  return (['play', 'soda', 'afternoon'] as const)[daylight[scenery(index)]]
 }
 
 // The mixer is an overlay. Opening it never changes the musical clock.

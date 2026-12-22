@@ -1,6 +1,6 @@
 // Original scenery in the game's coordinate system. Terrain and actors never share hitboxes.
 import { drawing } from './ink'
-import type { Round } from './game'
+import { scenery, type Round } from './game'
 
 export type Pen = CanvasRenderingContext2D
 const palette = [
@@ -14,6 +14,8 @@ const palette = [
   ['#aeaada', '#ffb89a', '#759dab', '#a995a5', '#cea28c', '#bc8872'],
   ['#94c8d6', '#ffe8bb', '#6aa9ab', '#89a69d', '#d8b890', '#c49b71'],
   ['#d99da0', '#ffe4ac', '#79a9b3', '#b58885', '#d4ae87', '#be906b'],
+  ['#91d2ee', '#fff4d8', '#61b5bc', '#90bda4', '#e0bf96', '#cda077'],
+  ['#93c8d9', '#f9e6ce', '#69a8b7', '#849fab', '#cfb6a3', '#b2998c'],
 ]
 export function pen(c: Pen, ink = '#484345') {
   function stroke(d: string, fill?: string, w = 2.55, color = ink) {
@@ -50,10 +52,12 @@ export function pen(c: Pen, ink = '#484345') {
 }
 
 export function sea(c: Pen, r: Round) {
+  landscape(c, scenery(r.index), r.time)
+}
+
+export function landscape(c: Pen, n: number, t: number) {
   const { stroke: p, oval, group: g } = pen(c)
-  const n = r.index,
-    t = r.time,
-    [sky, rim, water, ridge, sand, deep] = palette[n]
+  const [sky, rim, water, ridge, sand, deep] = palette[n]
   const horizon = 223
   const light = c.createLinearGradient(0, 0, 0, 245)
   light.addColorStop(0, sky)
@@ -265,6 +269,43 @@ export function sea(c: Pen, r: Round) {
       flies(883, 111, 0.87)
       flies(867, 148, 0.53)
       break
+    case 10:
+      // A shell collector's skiff and shallow sand spits.
+      cloud(1210, 72, .62)
+      flies(995, 82, .83)
+      flies(1050, 111, .6)
+      p('M1043 229Q1094 203 1163 218Q1208 191 1272 206T1392 228Z','#efd2a5')
+      g(1202, 214, .9, () => {
+        p('M-5 1L4-96L10-98L1 2Z','#b6805e')
+        p('M-74-74Q-54-115 8-114Q62-111 87-66L79-60Q54-66 39-57Q19-68 2-61Q-19-71-39-64Q-53-76-74-67Z','#fff1cd')
+        p('M-73-74Q-48-114 8-114Q-30-109-39-64Q-57-74-74-67ZM2-61L8-114Q46-100 39-57Q21-67 2-61Z','#ea795e')
+        p('M8-114L10-121M-31-13L-17-16L-14 0L-30 0Z', '#e7ac40')
+        p('M-29-13Q-26-28-18-16',undefined,2.4)
+      })
+      g(868, 236 + Math.sin(1.6*t)*1.5, 1, () => {
+        p('M-59-19Q-4-10 55-23L38 0L-38-1Z','#ca7355')
+        p('M-58-18Q-4-10 55-22M-7-32L30-7',undefined,4,'#674e42')
+        p('M-53 0L-32 0M9 2L64 1',undefined,3,white)
+      }, .04*Math.sin(t))
+      break
+    case 11:
+      flies(872, 111, .86)
+      flies(826, 142, .57)
+      for (const [x,y,size] of [[1174,225,1.42],[1102,228,.88],[1276,230,1.07],[1341,234,.65]]) {
+        g(x,y,size,() => {
+          p('M-46-3L-31-71L-5-98L19-83L34-46L41-2Z','#8c9eac')
+          p('M-31-71L-5-98L6-65L-3-48L-18-7L-44-3Z','#c5d1d3',1.7)
+          p('M-5-98L19-83L6-65Z','#f2dfcf',1.6)
+          p('M6-65L24-39L33-8M-21-57L-34-19',undefined,2.3,'#656379')
+          p('M-54 0Q-29-6-9-3L30 0L51-3',undefined,3,white)
+        }, (x%7-3)*.038)
+      }
+      for (const x of [1033,1134,1239,1371]) {
+        g(x, 70+x%57, .9 + .28*Math.sin(t*1.9+x), () => {
+          p('M0-13Q2-1 9 0Q1 1 0 13Q-1 1-9 0Q-2-1 0-13Z','#fff9da',0)
+        })
+      }
+      break
     case 9:
       // The stranded boat leans against the shoal. Only the rag and water move.
       flies(755, 142, .79)
@@ -356,6 +397,8 @@ export function sea(c: Pen, r: Round) {
     'M-155 593Q134 566 399 619T789 651Q1128 564 1402 601L1603 621',
     'M-155 649Q95 684 293 624T572 620Q810 656 1006 588T1603 661',
     'M-155 662Q118 617 229 643T594 673Q872 624 1048 631T1603 574',
+    'M-155 644Q120 581 281 626T687 631Q981 592 1112 655T1603 630',
+    'M-155 671L135 649L240 661L443 598L645 638L857 615L998 631L1167 587L1391 630L1603 617',
   ]
   p(contours[n] + 'V1090H-155Z', deep, 0)
   for (let i = 0; i < 23; i++) {

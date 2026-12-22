@@ -30,6 +30,7 @@ type Stage = {
   pieces: [Kind, number, number][]
   crabs?: { cargo: number; span: number; period: number; startLeft?: boolean }[]
   trialHelp?: string
+  scenery?: number
 }
 
 export const stages: Stage[] = [
@@ -133,13 +134,11 @@ export const stages: Stage[] = [
   },
 ]
 
-// Trials are outside both eight-shore routes. No shop, carry-over or ending writes.
-export const wharfIndex = stages.length
-export const wreckIndex = stages.length + 1
+// The same shores also have isolated review entrances below.
 const blastRadius = 204
 const wharf: Stage = {
   trialHelp: '红桶碰到就炸，钩子带回碎木。连着炸的桶会把碎木留在沙里。',
-  name: '废弃码头', seconds: 38, target: 1700, period: 4.1,
+  scenery: 8, name: '废弃码头', seconds: 38, target: 1700, period: 4.1,
   pieces: [
     ['barrel', 340, 568], ['boulder', 465, 696], ['rock', 182, 652],
     ['gem', 420, 925], ['bone', 139, 464], ['bag', 213, 830],
@@ -153,7 +152,7 @@ const wharf: Stage = {
 }
 
 const wreck: Stage = {
-  name: '沉船滩', seconds: 34, target: 1550, period: 4.1,
+  scenery: 9, name: '沉船滩', seconds: 34, target: 1550, period: 4.1,
   trialHelp: '看准寄居蟹走的方向，提前出钩。背上的钻石和问号袋都能捞。',
   crabs: [
     { cargo: 0, span: 370, period: 6.6, startLeft: true },
@@ -168,7 +167,41 @@ const wreck: Stage = {
     ['slab', 1130, 801], ['bone', 1336, 730], ['large', 1240, 948],
   ],
 }
+export const dayTwoStart = stages.length
+export const dayTwo: Stage[] = [
+  {
+    scenery: 10, name: '贝壳湾', target: 1050, seconds: 31, period: 4.35,
+    pieces: [
+      ['gold', 185, 505], ['bone', 392, 612], ['bag', 626, 605],
+      ['gem', 936, 529], ['small', 1295, 517], ['rock', 1112, 621],
+      ['small', 116, 738], ['bag', 298, 838], ['large', 617, 908],
+      ['gold', 830, 754], ['gold', 1162, 917], ['gem', 1357, 788],
+      ['chip', 944, 936], ['slab', 434, 958], ['small', 143, 980],
+    ],
+  },
+  { ...wharf, target: 2400 },
+  { ...wreck, target: 3950 },
+  {
+    scenery: 11, name: '水晶洼', target: 5650, seconds: 30, period: 4.05,
+    pieces: [
+      ['gem', 135, 509], ['gold', 356, 524], ['gem', 566, 574],
+      ['gem', 832, 531], ['small', 1031, 561], ['gem', 1281, 495],
+      ['gold', 186, 741], ['rock', 436, 739], ['bag', 684, 715],
+      ['gem', 951, 768], ['bone', 1185, 723], ['large', 330, 957],
+      ['gem', 578, 954], ['small', 836, 959], ['large', 1127, 949],
+      ['chip', 1347, 909],
+    ],
+  },
+]
+export const dayTwoLast = dayTwoStart + dayTwo.length - 1
+export const wharfIndex = dayTwoLast + 1
+export const wreckIndex = dayTwoLast + 2
 export const trials: Record<number, Stage | undefined> = { [wharfIndex]: wharf, [wreckIndex]: wreck }
+
+function stageAt(index: number) {
+  return trials[index] ?? dayTwo[index - dayTwoStart] ?? stages[index]
+}
+export function scenery(index: number) { return stageAt(index).scenery ?? index }
 
 export type Route = 'original' | 'alternate'
 
@@ -204,7 +237,7 @@ alternate[6] = relocate(stages[6], [
 type Bag = { weight?: .4 | .5 | 1 | 1.5 | 2.5; reward?: number | 'powder' }
 
 // Draw the reward only at landing. A light bag and a heavy one have the same odds.
-function trialReward(draw: number) {
+function shoreReward(draw: number) {
   if (draw < .6) return 5 + Math.floor(draw / .6 * 96)
   if (draw < .85) return 101 + Math.floor((draw - .6) / .25 * 200)
   if (draw < .9) return 301 + Math.floor((draw - .85) / .05 * 200)
@@ -212,17 +245,19 @@ function trialReward(draw: number) {
 }
 
 export function shopAfter(index: number, cash: number, powder: number): Offer {
-  const next = stages[index + 1]
+  const next = stageAt(index + 1)
   const gems = next.pieces.some(([kind]) => kind === 'gem')
   return {
     wallet: { cash, powder },
-    items: index === 1 ? ['powder', 'gear', 'ore', 'parcel']
+    // Before the gem cove both gifts have targets, and the lens stays on sale.
+    items: index === dayTwoLast - 1 ? ['powder', 'gear', 'glass', 'parcel']
+      : index === 1 ? ['powder', 'gear', 'ore', 'parcel']
       : gems ? ['powder', 'gear', 'ore', 'glass'] : ['powder', 'gear', 'ore'],
   }
 }
 
 // A single palette index keeps the music and light paired across retries.
-export const daylight = [0, 1, 2, 0, 1, 2, 0, 2, 1, 2] as const
+export const daylight = [0, 1, 2, 0, 1, 2, 0, 2, 1, 2, 0, 1] as const
 export const gullFlight = { pickup: .63, drop: 1.34, home: 2.07 } as const
 export const flightTime = (p: Piece) => .35 + p.radius * .0009
 
@@ -308,6 +343,7 @@ export class Round {
   reward?: { at: number; piece: Piece; angle: number }
   blast?: { at: number; delay: number; pose: LoadPose; piece: Piece; angle: number; length: number }
   readonly bursts: { piece: Piece; at: number }[] = []
+  private holdUntil = 0
   private chain?: { at: number; barrels: Piece[] }
   gift?: Gift
   featherAt?: number
@@ -323,7 +359,7 @@ export class Round {
   constructor(readonly index: number, private cue: (sound: Cue, detail?: number) => void = () => {},
     readonly loadout: Loadout = { cash: 0, powder: 0 }, private draw: () => number = () => Math.random(),
     readonly route: Route = 'original') {
-    this.stage = trials[index] ?? (route === 'alternate' ? alternate : stages)[index]
+    this.stage = route === 'alternate' && index < dayTwoStart ? alternate[index] : stageAt(index)
     this.gift = loadout.gift
     this.score = loadout.cash
     this.powder = loadout.powder
@@ -364,7 +400,7 @@ export class Round {
   }
   get qualified() { return this.score >= this.stage.target }
   get canBlast() {
-    return !this.paused && this.powder > 0 && !!this.held && (this.phase === 'grip' || this.phase === 'reel')
+    return !this.paused && this.time >= this.holdUntil && this.powder > 0 && !!this.held && (this.phase === 'grip' || this.phase === 'reel')
   }
   get age() { return this.time - this.phaseStart }
   get grip() {
@@ -420,7 +456,7 @@ export class Round {
     this.landed++
     if (piece.bag) {
       const prize = this.draw()
-      piece.bag.reward = trials[this.index] ? trialReward(prize)
+      piece.bag.reward = this.index >= dayTwoStart ? shoreReward(prize)
         : prize < .3 ? 40 : prize < .7 ? 80 : prize < .9 ? 175 : 'powder'
       if (piece.bag.reward === 'powder') {
         this.powder++
@@ -454,6 +490,9 @@ export class Round {
       if (piece === hooked) this.held = wood
       else this.pieces.push(wood)
     }
+    // Keep the wrist still through the final puff (.62s) and leave a beat
+    // to see the splinter. The round clock and the other barrels keep running.
+    this.holdUntil = this.time + .87
     this.cue('barrel', barrels[0].x / width - .5)
     this.chain = next.length ? { at: this.time + .18, barrels: next } : undefined
   }
@@ -501,7 +540,7 @@ export class Round {
           if (this.held?.carrier) this.held.carrier.caughtAt = this.time
           if (this.held?.bag) {
             const mass = this.draw()
-            this.held.bag.weight = trials[this.index]
+            this.held.bag.weight = this.index >= dayTwoStart
               ? mass < .2 ? .4 : mass < .65 ? 1 : mass < .85 ? 1.5 : 2.5
               : mass < .25 ? .5 : mass < .75 ? 1 : 1.5
             this.held.speed /= this.held.bag.weight
@@ -530,7 +569,7 @@ export class Round {
         }
         break
       case 'grip':
-        if (this.age >= (this.held ? .17 : .08)) {
+        if (!this.chain && this.time >= this.holdUntil && this.age >= (this.held ? .17 : .08)) {
           this.enter('reel')
           this.crankTime = 0
         }

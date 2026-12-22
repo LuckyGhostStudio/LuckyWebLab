@@ -206,7 +206,7 @@ function girl(c: Ctx, r: Round) {
   if (heavy) dot(c, 469, 131, 4.2, 3.4, ink)
 }
 
-function item(c: Ctx, p: Piece, x = p.x, y = p.y) {
+export function item(c: Ctx, p: Piece, x = p.x, y = p.y) {
   c.save()
   c.translate(x, y)
   const size = p.radius / 100
@@ -550,7 +550,7 @@ function reward(c: Ctx, r: Round, compact: boolean) {
 
 // A subtle, fixed paper grain breaks up the perfectly flat sand and sky.
 const paper = new WeakMap<Ctx, CanvasPattern>()
-function grain(c: Ctx) {
+export function grain(c: Ctx) {
   let pattern = paper.get(c)
   if (!pattern) {
     const tile = document.createElement('canvas')

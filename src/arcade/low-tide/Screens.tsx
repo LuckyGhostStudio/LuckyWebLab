@@ -94,6 +94,7 @@ export function Help({ trial, close }: { trial?: string; close: () => void }) {
 }
 
 type TicketProps = {
+  atBreak: boolean
   trial: boolean
   kind: 'pause' | 'won' | 'lost'
   score: number
@@ -103,11 +104,11 @@ type TicketProps = {
   reselect?: () => void
 }
 
-export function Ticket({ trial, kind, score, sound, accept, home, reselect }: TicketProps) {
+export function Ticket({ atBreak, trial, kind, score, sound, accept, home, reselect }: TicketProps) {
   const paused = kind === 'pause'
   const won = kind === 'won'
   const label = paused ? '暂停' : won ? '过关啦' : '时间到'
-  const action = paused ? '继续' : won && !trial ? '去小卖部' : '再来一次'
+  const action = paused ? '继续' : atBreak ? '回日历' : won && !trial ? '去小卖部' : '再来一次'
   return <section className={'tide-shade ' + kind} data-entry tabIndex={-1} role="dialog" aria-label={label}>
     <Timber/>
     <div className={'tide-ticket ' + kind} style={background('tickets')}>
@@ -127,9 +128,9 @@ export function Ticket({ trial, kind, score, sound, accept, home, reselect }: Ti
   </section>
 }
 
-type EndingProps = { score: number; again: () => void; home: () => void }
+type EndingProps = { tomorrow: () => void; score: number; again: () => void; home: () => void }
 
-export function Ending({ score, again, home }: EndingProps) {
+export function Ending({ score, again, home, tomorrow }: EndingProps) {
   return <section className="tide-ending" style={background('ending')} role="dialog" aria-label="收工啦，八关全通"
     data-entry tabIndex={-1}>
     <svg className="tide-reflections" viewBox="0 0 1448 1086" aria-hidden="true" fill="#fff9df">
@@ -150,8 +151,11 @@ export function Ending({ score, again, home }: EndingProps) {
       <div className="tide-sum">余额<Digits value={score}/><span className="tide-sr">{score} 元</span></div>
     </div>
     <div className="tide-exits">
-      <button onClick={again}><Brush>从头再玩</Brush></button>
-      <button className="tide-home" onClick={home}>回标题</button>
+      <button onClick={tomorrow}><Brush>第二天</Brush></button>
+      <div className="tide-end-links">
+        <button className="tide-home" onClick={again}>重玩第一天</button>
+        <button className="tide-home" onClick={home}>回标题</button>
+      </div>
     </div>
   </section>
 }
