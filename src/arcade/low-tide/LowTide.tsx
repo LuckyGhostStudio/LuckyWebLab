@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { Round, stages, shopAfter, trials, dayTwo, dayTwoStart, dayTwoLast, wharfIndex, wreckIndex, type Route } from './game'
 import { Calendar } from './Calendar'
 import { Shop, type Stop } from './Shop'
@@ -116,6 +116,7 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
   const [arrival, setArrival] = useState<{ brief: boolean; leaving: boolean } | null>(null)
   const opening = playing && arrival !== null
   const ignoreTapUntil = useRef(0)
+  const resumeTap = useRef<{ x: number; y: number; until: number } | null>(null)
 
   // Start only once the artwork is ready. Both natural and skipped exits
   // keep the scene locked until the last frame of the fade.
@@ -152,6 +153,7 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
     audio.unlock()
     audio.play('wood')
     ignoreTapUntil.current = 0
+    resumeTap.current = null
     setArrival({ brief, leaving: false })
     setMenu(null)
     setStop(null)
@@ -197,6 +199,11 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
     lastFrame.current = null
     sync()
   }
+  function resume(e: MouseEvent<HTMLButtonElement>) {
+    // The Continue ticket disappears under the pointer, exposing the canvas.
+    if (e.detail) resumeTap.current = { x: e.clientX, y: e.clientY, until: performance.now() + 250 }
+    togglePause()
+  }
   function fire() {
     const r = round.current
     if (!playing || r.paused || r.phase !== 'aim') return
@@ -210,6 +217,10 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
   function onCast(e: PointerEvent) {
     if (!e.isPrimary || e.button !== 0) return
     e.preventDefault()
+    // Ignore a second tap in place, but allow an immediate aim elsewhere.
+    const tap = resumeTap.current
+    if (tap && e.currentTarget === canvas.current && performance.now() < tap.until
+      && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 24) return
     // A double tap straddling the natural exit must not launch the hook.
     if (opening) ignoreTapUntil.current = performance.now() + 250
     else if (performance.now() < ignoreTapUntil.current) return
@@ -388,7 +399,7 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
             </div>
           </div>
           {ready && ticket && <Ticket trial={!!trial} kind={ticket} score={state.score}
-            sound={sound} home={() => setMenu('title')} accept={state.paused ? togglePause : advance}
+            sound={sound} home={() => setMenu('title')} accept={state.paused ? resume : advance}
             reselect={result === 'lost' && previous.current ? () => setStop(previous.current) : undefined}/>}
         </>}
     </div>

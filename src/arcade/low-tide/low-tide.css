@@ -325,6 +325,8 @@
   .tide-ticket { width: 46%; top: 0 }
   .tide-timber { top: .1% }
   .tide-shade .tide-sound { top: 8% }
+  .tide-ticket.pause .tide-accept { top: 71.5%; height: 12.5% }
+  .tide-ticket.pause .tide-options { inset-block: 86.5% 0 }
   .tide-options { inset-block: 85.8% 1.8%; font-size: 9.2cqw }
   .tide-options.two { inset-inline: 4.5%; font-size: 8.75cqw }
   .tide-options button::after { top: 76% }
@@ -378,6 +380,12 @@
   .tide-shade .tide-settings { top: 8% }
   .tide-shop .tide-settings { top: .5%; right: max(40px, 6.4%) }
   .tide-shop .tide-settings svg { width: 62% }
+}
+
+/* Keep both sound controls clear of the swinging ticket on short screens. */
+@container (max-width: 350px) {
+  .tide-shade .tide-sound { right: 3.5% }
+  .tide-shade .tide-settings { right: 3.5%; top: calc(8% + 43px) }
 }
 
 .tide-keeper { position: absolute; inset: 0; width: 100%; height: 100% }

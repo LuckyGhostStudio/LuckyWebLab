@@ -1,3 +1,4 @@
+import type { MouseEventHandler } from 'react'
 import { Moonlight } from './Moonlight'
 import type { Levels } from './sound'
 import { Digits } from './Digits'
@@ -99,7 +100,7 @@ type TicketProps = {
   kind: 'pause' | 'won' | 'lost'
   score: number
   sound: SoundProps
-  accept: () => void
+  accept: MouseEventHandler<HTMLButtonElement>
   home: () => void
   reselect?: () => void
 }

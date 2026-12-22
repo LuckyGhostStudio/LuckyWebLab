@@ -494,6 +494,47 @@ test('纸签和木牌只跳过开场，长按、连点和松手不会提前出�
   await expect(canvas).toHaveAttribute('data-phase', 'aim')
 })
 
+test('从首页进入，窄屏暂停不挡纸签，连点继续不会误发首钩', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.clock.install({ time: new Date(2026, 6, 1, 12) })
+  await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/studio.html#/')
+  const press = isMobile ? page.touchscreen.tap.bind(page.touchscreen) : page.mouse.click.bind(page.mouse)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const canvas = page.locator('.tide-stage canvas')
+  await page.locator('a[href="#/arcade/low-tide"]').first().click()
+  await openRound(page)
+  await finishIntro(page)
+  await button('暂停').click()
+  for (const [width, height] of [[320, 568], [568, 290], [375, 812]]) {
+    await page.setViewportSize({ width, height })
+    const ticket = (await page.locator('.tide-ticket').boundingBox())!
+    const settings = (await button('声音设置').boundingBox())!
+    const mute = (await button('静音').boundingBox())!
+    expect(settings.x).toBeGreaterThan(ticket.x + ticket.width)
+    expect(mute.x >= settings.x + settings.width || settings.y >= mute.y + mute.height).toBe(true)
+    await expect(button('继续')).toBeInViewport({ ratio: 1 })
+  }
+  const box = (await button('继续').boundingBox())!
+  const x = box.x + box.width / 2, y = box.y + box.height / 2
+  await press(x, y)
+  await page.clock.fastForward(120)
+  await press(x + 3, y - 2)
+  await expect(canvas).toHaveAttribute('data-phase', 'aim')
+  await page.clock.fastForward(1500)
+  await expect(canvas).toHaveAttribute('aria-label', /剩余 30 秒/)
+  await press(x, y)
+  await expect(canvas).toHaveAttribute('data-phase', 'out')
+  await page.keyboard.press('r')
+  await finishIntro(page)
+  await button('暂停').click()
+  await press(x, y)
+  await page.clock.fastForward(40)
+  await press(x, y - 60)
+  await expect(canvas).toHaveAttribute('data-phase', 'out')
+})
+
 test('钩爪等大绕轴，出钩张开，碰到大小金块后向内咬合，空钩闭合回程', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 6, 1, 12) })
   await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
