@@ -5,8 +5,12 @@ import { chromium, expect } from '@playwright/test'
 const checks = {
   async LowTide(p) {
     await p.getByRole('button', { name: '开始游戏' }).click()
-    await p.locator('canvas').click()
-    await expect(p.locator('canvas')).not.toHaveAttribute('data-phase', 'aim')
+    const canvas = p.locator('canvas')
+    await expect(canvas).toHaveAttribute('data-phase', 'arrival')
+    await p.locator('.tide-intro').click()
+    await expect(canvas).toHaveAttribute('data-phase', 'aim')
+    await canvas.click()
+    await expect(canvas).toHaveAttribute('data-phase', /^(out|grip|reel)$/)
     await p.keyboard.press('p')
     await p.getByRole('button', { name: '回标题' }).click()
     await expect(p.getByRole('button', { name: '开始游戏' })).toBeVisible()

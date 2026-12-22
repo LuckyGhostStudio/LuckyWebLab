@@ -113,7 +113,26 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
   }, [stop])
   const { ready, failed, retry: reload } = useArtwork(group, !!nextRoute)
   const playing = ready && scene === 'play'
-  const [arrival, setArrival] = useState({ show: false, brief: false, id: 0 })
+  const [arrival, setArrival] = useState<{ brief: boolean; leaving: boolean } | null>(null)
+  const opening = playing && arrival !== null
+  const ignoreTapUntil = useRef(0)
+
+  // Start only once the artwork is ready. Both natural and skipped exits
+  // keep the scene locked until the last frame of the fade.
+  useLayoutEffect(() => {
+    if (!playing || !arrival) return
+    const ms = arrival.leaving ? (arrival.brief ? 250 : 300) : (arrival.brief ? 950 : 2150)
+    const timer = window.setTimeout(() => {
+      setArrival(arrival.leaving ? null : { ...arrival, leaving: true })
+    }, ms)
+    return () => window.clearTimeout(timer)
+  }, [playing, arrival])
+
+  function skipArrival() {
+    if (arrival && !arrival.leaving) setArrival({ ...arrival, leaving: true })
+    canvas.current?.focus({ preventScroll: true })
+  }
+
   function adjust(next: Levels) {
     audio.configure(next)
     setLevels(next)
@@ -132,7 +151,8 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
   function start(index: number, loadout?: Loadout, brief = false, route = round.current.route) {
     audio.unlock()
     audio.play('wood')
-    setArrival(a => ({ show: true, brief, id: a.id + 1 }))
+    ignoreTapUntil.current = 0
+    setArrival({ brief, leaving: false })
     setMenu(null)
     setStop(null)
     if (index === 0 || index === dayTwoStart) previous.current = null
@@ -163,6 +183,7 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
     else setStop({ index: r.index + 1, shop: shopAfter(r.index, r.score, r.powder) })
   }
   function blast() {
+    if (opening) return
     round.current.detonate()
     sync()
     canvas.current?.focus({ preventScroll: true })
@@ -171,7 +192,7 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
     const r = round.current
     if (r.done) return
     if (!r.paused) audio.play('paper')
-    setArrival(a => ({ ...a, show: false }))
+    setArrival(null)
     r.paused = !r.paused
     lastFrame.current = null
     sync()
@@ -179,6 +200,7 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
   function fire() {
     const r = round.current
     if (!playing || r.paused || r.phase !== 'aim') return
+    if (opening) return skipArrival()
     audio.unlock()
     // Lock the last painted direction on contact, not on pointer release.
     r.fire()
@@ -186,7 +208,12 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
     canvas.current?.focus({ preventScroll: true })
   }
   function onCast(e: PointerEvent) {
-    if (e.isPrimary && e.button === 0) { e.preventDefault(); fire() }
+    if (!e.isPrimary || e.button !== 0) return
+    e.preventDefault()
+    // A double tap straddling the natural exit must not launch the hook.
+    if (opening) ignoreTapUntil.current = performance.now() + 250
+    else if (performance.now() < ignoreTapUntil.current) return
+    fire()
   }
 
   // Keyboard ownership stays with the focused surface. In particular,
@@ -277,6 +304,9 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(node)
+    // Keep one still frame (including moving cargo) and support rotation.
+    // On exit the first live frame establishes a new time origin.
+    if (opening) return () => observer.disconnect()
     let raf = 0
     function frame(now: number) {
       const r = round.current
@@ -304,7 +334,7 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
       observer.disconnect()
       document.removeEventListener('visibilitychange', hide)
     }
-  }, [playing])
+  }, [playing, opening])
 
   const status = '余额 ' + state.score + '，目标 ' + current.target + '，剩余 ' + state.seconds + ' 秒'
   return <div className="tide-board" ref={root} role="region" aria-label="退潮以后" onKeyDown={key}
@@ -326,8 +356,8 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
         : ending ? <Ending moon={moon} score={state.score} again={() => choose(moon ? 2 : 1)} proceed={advance} home={() => setMenu('title')}/>
         : <>
           <div className="tide-stage" inert={!playing}>
-            <canvas ref={canvas} role="button" aria-label={'出钩，' + status}
-              tabIndex={0} data-phase={state.phase} data-entry={playing ? '' : undefined}
+            <canvas ref={canvas} role="button" aria-label={(opening ? current.name + '，跳过开场，' : '出钩，') + status}
+              tabIndex={0} data-phase={opening ? 'arrival' : state.phase} data-entry={playing ? '' : undefined}
               onPointerDown={onCast} onClick={e => { if (!e.detail) fire() }}
               onKeyDown={e => { if (e.key === 'Enter' && !e.repeat) fire() }}
               onContextMenu={e => e.preventDefault()}/>
@@ -339,8 +369,11 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
               <Digits value={state.seconds}/><SymbolInk box="110 96 55 54"/>
             </div>
             <button className="tide-pause" aria-label="暂停" onClick={togglePause}><SymbolInk box="175 96 44 50"/></button>
-            {playing && arrival.show && !round.current.throws && <Arrival key={arrival.id}
-              index={trial ? undefined : state.level >= dayTwoStart ? state.level - dayTwoStart : state.level} name={current.name} target={current.target} brief={arrival.brief}/>}
+            {opening && <div className={'tide-intro' + (arrival.brief ? ' brief' : '') + (arrival.leaving ? ' leaving' : '')}
+              onPointerDown={onCast} onContextMenu={e => e.preventDefault()}>
+              <Arrival index={trial ? undefined : state.level >= dayTwoStart ? state.level - dayTwoStart : state.level}
+                name={current.name} target={current.target}/>
+            </div>}
             <div className="tide-controls">
               <Timber rail/>
               {state.powder > 0 && <button className="tide-powder" disabled={!state.canBlast} aria-label={'炸药 ×' + state.powder}
@@ -350,7 +383,7 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
               {state.gift && <span className="tide-gift" role="img" aria-label={gifts[state.gift].name + ' ×1，' + gifts[state.gift].detail}>
                 <GiftIcon gift={state.gift}/><span aria-hidden="true">×</span><Digits value={1}/>
               </span>}
-              <button className="tide-cast" disabled={state.phase !== 'aim' || !state.seconds} aria-label="出钩" onPointerDown={onCast}
+              <button className="tide-cast" disabled={opening || state.phase !== 'aim' || !state.seconds} aria-label="出钩" onPointerDown={onCast}
                 onClick={e => { if (!e.detail) fire() }}><CastSign/></button>
             </div>
           </div>

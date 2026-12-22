@@ -229,21 +229,34 @@
 }
 .tide-loading > svg { width: 21%; margin-left: 3% }
 .tide-loading .tide-brush { padding: .45em 1em }
+.tide-intro {
+  --enter: .25s;
+  --exit: .3s;
+  position: absolute; inset: 0; z-index: 1;
+  cursor: pointer; touch-action: none;
+  background: #372a2638;
+  -webkit-backdrop-filter: blur(.25cqw);
+  backdrop-filter: blur(.25cqw);
+  transition: opacity var(--exit) ease-in-out;
+}
+.tide-intro.brief { --enter: .15s; --exit: .25s }
+.tide-intro.leaving { opacity: 0 }
+.tide-stage:has(.tide-intro) .tide-pause { z-index: 2 }
 .tide-arrival {
   position: absolute; pointer-events: none; isolation: isolate;
-  left: 50%; top: 46%; translate: -50% -50%; rotate: -1.2deg;
-  text-align: center; line-height: 1; padding: 2.3cqw 4cqw 2.6cqw;
-  font-size: 3.4cqw; white-space: nowrap;
-  animation: tide-arrive 2.4s ease both;
+  left: 50%; top: 48%; translate: -50% -50%; rotate: -1.2deg;
+  text-align: center; line-height: 1; padding: 2.5cqw 4.3cqw 2.9cqw;
+  font-size: 3.85cqw; white-space: nowrap;
+  animation: tide-arrive var(--enter) ease-out both;
+  transition: translate var(--exit) ease-in;
 }
+.tide-intro.leaving .tide-arrival { translate: -50% -58% }
 .tide-arrival div { display: flex; gap: .3em; align-items: center; justify-content: center }
 .tide-arrival div + div { margin-top: .38em; font-size: 1.25em }
 .tide-arrival div + div svg { color: #964215 }
-.tide-arrival.brief { animation-duration: 1.2s }
 @keyframes tide-arrive {
-  from { opacity: 0; transform: translateY(6%) }
-  7.5%, 90% { opacity: 1; transform: translateY(0) }
-  to { opacity: 0; transform: translateY(-6%) }
+  from { opacity: 0; transform: translateY(-12%) }
+  to { opacity: 1; transform: translateY(0) }
 }
 @media (hover: hover) {
   .tide-board :is(.tide-start,.tide-how,.tide-sound,.tide-pause,.tide-controls button):enabled:hover svg:not(.tide-number) {
@@ -287,8 +300,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .tide-blink { animation: none }
-  .tide-arrival { animation-name: tide-still }
-  @keyframes tide-still { 0%, 85% { opacity: 1 } 100% { opacity: 0 } }
+  .tide-arrival { animation: none }
+  .tide-intro.leaving .tide-arrival { translate: -50% -50% }
 }
 @container (max-width: 600px) {
   .tide-shop .tide-sound { top: .5%; right: .1% }
@@ -317,7 +330,7 @@
   .tide-options button::after { top: 76% }
   .tide-ticket .tide-accept { inset-inline: 12%; font-size: 12.1cqw }
   .tide-instructions h2 { width: 19cqw }
-  .tide-arrival { font-size: 4.8cqw; padding: 3cqw 5cqw }
+  .tide-arrival { font-size: 5.25cqw; padding: 3cqw 5cqw }
   .tide-depart::after { inset: -20% -5% }
 }
 

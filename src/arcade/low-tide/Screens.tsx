@@ -175,10 +175,10 @@ export function Loading({ failed, retry }: { failed: boolean; retry: () => void 
   </div>
 }
 
-export function Arrival({ index, name, target, brief }: {
-  index?: number; name: string; target: number; brief: boolean
+export function Arrival({ index, name, target }: {
+  index?: number; name: string; target: number
 }) {
-  return <div className={'tide-arrival' + (brief ? ' brief' : '')} aria-hidden="true">
+  return <div className="tide-arrival" aria-hidden="true">
     <Paper/>
     <div>{index !== undefined && <>第<Digits value={index + 1}/>关 · </>}{name}</div>
     <div>目标金额 <Digits value={target}/></div>

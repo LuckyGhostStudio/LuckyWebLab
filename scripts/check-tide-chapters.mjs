@@ -48,6 +48,11 @@ try {
       await expect(canvas).toBeVisible()
       await expect(button('出钩')).toBeInViewport({ ratio: .99 })
       if (i === 0) await expect(canvas).toHaveAttribute('aria-label', day ? /余额 0，目标 1050/ : /余额 0，目标 800/)
+      await expect(button('出钩')).toBeDisabled()
+      await page.clock.fastForward(2150)
+      await expect(board.locator('.tide-intro.leaving')).toHaveCount(1)
+      await page.clock.fastForward(300)
+      await expect(button('出钩')).toBeEnabled()
       await page.clock.fastForward(16)
       let last = 0
       for (const frame of frames) {
@@ -79,6 +84,9 @@ try {
   await button('翻到第一天').tap()
   await button('重玩第一天').tap()
   await expect(canvas).toHaveAttribute('aria-label', /余额 0，目标 800/)
+  await board.locator('.tide-intro').tap()
+  await page.clock.fastForward(300)
+  await expect(canvas).toHaveAttribute('data-phase', 'aim')
   await page.clock.fastForward(16)
   await canvas.tap()
   await page.clock.fastForward(41000)

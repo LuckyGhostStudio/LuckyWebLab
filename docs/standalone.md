@@ -8,7 +8,7 @@ LuckyWebLab 提供作品入口。每件作品都要能单独启动，保留正�
 
 | 文件 | 作品 | 实现 |
 | --- | --- | --- |
-| LowTide.html | 退潮以后，含开场、八关、商店、结算和通关尾声 | [游戏组件](../src/arcade/low-tide/LowTide.tsx)与 [tide.html](../tide.html) |
+| LowTide.html | 退潮以后，含关卡开场、赶海日历、两章十六关、小卖部和两段收工尾声 | [游戏组件](../src/arcade/low-tide/LowTide.tsx)与 [tide.html](../tide.html) |
 | KoiGarden.html | 水庭，独立网页水面 | [壁纸本体](../src/wallpapers/koi-garden/index.html)，设置成 Windows 桌面见[独立版说明](../windows/README.md) |
 | Compare.html | 画风对照镜，保留两轮画册与内部取色，仅供评审 | [画册与对比](../src/standalone/Compare.tsx) · [内部样例](../src/standalone/concepts.ts) |
 | Palette.html | 图片取色器，与网站共用三张成品图，可读本地图片 | [取色](../src/studio/Palette.tsx) |
