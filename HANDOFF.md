@@ -2,11 +2,12 @@
 
 **请在 `LuckyGhostStudio/LuckyWebLab` 的 `studio-paper` 分支继续。** 先读 [AGENTS.md](AGENTS.md) 和本文，再按分工接手。后续用户的新决定优先，历史探索稿只供追溯。
 
-## 两个会话的分工
+## 会话分工
 
 | 会话 | 负责范围 | 从哪里继续 |
 | --- | --- | --- |
 | 网站会话（新会话） | LuckyWebLab 整体内容、品牌、页面设计开发、栏目、作品展示与分发、站内导航和适配 | [网站交接单](docs/studio-handoff.md)。已接入 A 纸团与风及分区图标。第五阶段已复核。已接入[通用全屏 A 夜幕](docs/design/studio-fullscreen/README.md)，下一步确认首发范围 |
+| 社交平台发布 | 实机视频、字幕、封面、各渠道发布准备和反馈 | [社交发布交接](docs/social-handoff.md)。旧版 47 秒演示未发布。以最新实机为准，不改游戏或部署网站，实际发帖另行确认 |
 | 《退潮以后》会话（原会话） | 游戏本体、画面、音效、手感、关卡、独立版本和后续内容 | [游戏决定](docs/arcade-plans.md)和[游戏源码](src/arcade/low-tide/)。[三阶段路线](docs/low-tide-roadmap.md)第二阶段。V11 已接入[重玩路线](docs/design/low-tide/layouts/README.md)。[V16 第二天后四关和月夜收工](docs/design/low-tide/moon/README.md)已接入。[V17 两章体验评审](docs/low-tide-v17.md)已完成。[V18 场景式开场](docs/design/low-tide/arrival/README.md)已认可。V19 固定尺寸钩爪已试玩。[V19.1 出钩张开，触物咬合](docs/design/low-tide/claw/README.md)已认可。[V20 首发前体验复核](docs/low-tide-v20.md)已修暂停连点和窄屏布局。待真机初玩反馈与网站会话核对文案。V12 留稿，每次交付列开发路线 |
 
 按游戏框分工。框外的入口、封面、导航和容器归网站，框内的输入、弹窗、状态和呈现归游戏。发现跨界问题时记录复现路径、期望和实际表现，交给对应会话。共用[创作与评审流程](docs/creative-workflow.md)。各自维护专项文档，只有分工、跨项目决定或实际部署状态变化时才改这份总交接。
