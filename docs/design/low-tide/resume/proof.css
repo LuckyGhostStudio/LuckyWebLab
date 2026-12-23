@@ -1,0 +1,59 @@
+@font-face { font-family: Proof; src:url('/proof.ttf') }
+html,body { margin:0; min-width:0; overflow:hidden }
+.study { width:100vw; font-family: Proof,'Tide Hand',sans-serif; color:#30251e; line-height:1; white-space:nowrap }
+.study .memo {
+  position:absolute; display:grid; justify-items:center; text-align:center;
+  align-content:center; isolation:isolate; color:#2e231d;
+}
+.study .memo > *:not(.tide-paper,.tape) { position:relative }
+.study .tape { position:absolute; top:-3%; width:27%; rotate:-4deg }
+.study .which { font-size:3.7cqw; color:#765037; letter-spacing:.02em; -webkit-text-stroke:.025em }
+.study .place { font-size:6cqw; -webkit-text-stroke:.025em; letter-spacing:.06em }
+.study .memo .go { width:29cqw; height:9.3cqw; font-size:5cqw }
+.study .memo .go .tide-brush { -webkit-text-stroke:.01em }
+.study.A.note .memo { width:40.8%; height:47.6%; left:57.5%; top:47.6%; rotate:-1.5deg }
+.A.note .which { margin-top:1.6cqw; font-size:3.18cqw }
+.A.note .place { margin-top:1cqw; font-size:5.5cqw }
+.A.note .waves { width:19cqw; margin:.25cqw 0 .5cqw }
+.study.A.note .go { width:26cqw; height:8cqw; font-size:4.7cqw }
+.A.note .links { display:flex; font-size:3.55cqw; height:7.2cqw; margin-top:.4cqw }
+.A.note .links button { padding:0 1.6cqw; position:relative }
+.A.note .links button+button::before { content:""; position:absolute; left:0; height:43%; border-left:.16cqw solid #a08c73; rotate:3deg }
+.B.note .memo { width:53%; height:80%; left:23.5%; top:10.5% }
+.B.note .sleep { width:36cqw; height:13.5cqw; margin-top:1cqw; margin-bottom:2.4cqw }
+.B.note .sleep img { width:72%; margin:0 auto; display:block; rotate:1deg }
+.B.note .sleep svg { position:absolute; width:100%; inset:0 }
+.B.note .place { margin:1.3cqw 0 1.8cqw }
+.B.note .reset { font-size:3.85cqw; height:7cqw; margin-top:.65cqw }
+.B.note .reset:after { content:''; position:absolute; height:.27cqw; bottom:.7cqw; width:100%; background:#40352a; border-radius:48%; rotate:-1.3deg }
+.marker { position:absolute; display:grid; place-items:center; --flag:#ffebbc; color:#30251e }
+.marker svg { position:absolute; width:100%; height:100%; inset:0 }
+.marker span { position:relative; margin-right:2% }
+.study .tide-day-name { font-size:6.25cqw; top:13.1% }
+.study .tide-day-name .tide-seal { left:71% }
+.study.A .tide-print { top:25%; height:39%; width:76%; left:12% }
+.study.A .marker { width:62%; height:11.7%; top:65.1%; left:19%; rotate:-1.2deg; font-size:3.63cqw }
+.study.A.shop .marker { width:66%; left:17% }
+.study.A .tide-day .go { width:43%; left:8%; top:79%; height:14%; font-size:4.6cqw }
+.study.A .tide-day .reset { width:36%; left:54%; top:79.2%; height:14%; font-size:3.91cqw }
+.study.B .tide-print { top:29%; width:77%; height:39.6%; left:11.5% }
+.study.B .marker { width:56%; height:10.3%; top:23.9%; left:1.15%; rotate:-1.25deg; font-size:3.43cqw; --flag:#fff1cd }
+.study.B .marker:after { content:''; position:absolute; left:1.1%; top:3%; height:94%; width:7.2%; background:#5b9189; clip-path:polygon(0 5%,99% 2%,94% 98%,0 98%) }
+.study.B.shop .marker { width:64% }
+.study.B.shop .marker:after { background:#ce6851 }
+.study.B .tide-day .go { top:69.7%; width:48%; left:26%; height:14.7%; font-size:4.9cqw }
+.study.B .tide-day .reset { top:84.5%; width:36%; left:32%; height:12.6%; font-size:3.8cqw }
+.study.B .tide-day .reset:after { content:''; position:absolute; width:68%; background:currentColor; height:.24cqw; bottom:18%; rotate:-1.2deg; border-radius:48% }
+.study .veil { position:absolute; inset:0; background:#1e354979; backdrop-filter:blur(.26cqw) }
+.study.confirm .memo { width:64%; height:48%; left:18%; top:26%; rotate:-.45deg }
+.question { font-size:5.35cqw; margin:1cqw 0 2cqw; -webkit-text-stroke:.03em }
+.hint { font-size:3.75cqw; color:#614331 }
+.study .answers { display:flex; align-items:center; gap:3.7cqw; margin-top:3cqw }
+.study .answers .go { width:21cqw; height:8cqw; font-size:4.4cqw }
+.study .answers .reset { font-size:4cqw; color:#87391f }
+.study .mooring { position:absolute; width:100%; inset:0 }
+.study .memo .tide-paper path { stroke-width:max(1.15px,.21cqw) }
+.study.B .tide-day-name { top:12.65%; font-size:5.8cqw }
+.study.B.note .go { margin-top:.4cqw }
+.study.B.note .sleep { margin-bottom:2.6cqw }
+.study.confirm .tide-calendar button { visibility:hidden }
