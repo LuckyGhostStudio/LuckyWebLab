@@ -62,7 +62,7 @@ export async function prepareMigration(dir, release) {
 <script>location.replace(${JSON.stringify(card.target)})</script></body></html>`)
   }
   await copyFile('brand/masters/sky-wind.png', dir + '/studio.png')
-  await copyFile('docs/design/low-tide/01-title.png', dir + '/low-tide.png')
+  await copyFile('docs/design/low-tide/01-title-B.png', dir + '/low-tide.png')
   await copyFile('public/koi-garden.jpg', dir + '/koi-garden.jpg')
   await writeFile(dir + '/.nojekyll', '')
   const downloads = dir + '/downloads/koi-garden/' + release.version + '/'

@@ -22,6 +22,8 @@ LuckyWebLab 提供作品入口。每件作品都要能单独启动，保留正�
 
 《退潮以后》也可用 `npm run offline:tide` 单独导出到 `offline/LowTide.html`。游戏自带图标、WebP 素材、画布绘制、手写字体子集与许可，以及实时合成的音乐和音效。工作室负责页头、标题和返回链接。独立入口没有路由参数或站点资源依赖。重新打包美术的方法见[定稿目录](design/README.md)。
 
+验证时直接读取本轮命令的输出路径。单独导出不会刷新 `offline/works/LowTide.html`。回放前先检查版本特征，例如 V20.1 标题页的 `.tide-bracket`，以免把旧包的结果计入本轮。
+
 ### 会话中交付试玩页面
 
 工作室在线试玩可用[私有开发站](studio.md#私有开发站)。离线版用 `npm run offline:studio` 生成 `offline/LuckyWebLab-Studio.html`。需要独立游戏时用上面的 `offline:tide`。检查导出文件后，直接给出会话中可点击的 HTML 文件。不要用依赖开发服务的源码页代替。

@@ -1330,6 +1330,35 @@ test('重试和重选道具后重新抓袋，奖励重抽且不继承上次的�
   await expect(canvas).toHaveAttribute('aria-label', new RegExp('余额 ' + (before + 40) + '，'))
 })
 
+test('怎么玩只留海面，退出后吊牌和两条绳子一起恢复', async ({ page }) => {
+  await page.goto('/studio.html#/arcade/low-tide')
+  const sign = page.getByRole('button', { name: '开始游戏' })
+  const bracket = page.locator('.tide-bracket')
+  await expect(bracket).toBeVisible()
+  await page.getByRole('button', { name: '怎么玩' }).click()
+  const help = page.getByRole('dialog', { name: '怎么玩' })
+  await expect(help).toBeVisible()
+  await expect(sign).toHaveCount(0)
+  await expect(bracket).toHaveCount(0)
+  // Check the actual background pixels below the horizon. Hiding the button
+  // alone used to leave the upper half of each cord in the sea.
+  const ink = await help.evaluate(async element => {
+    const image = new Image()
+    image.src = getComputedStyle(element).backgroundImage.slice(5, -2)
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(image, 850, 590, 580, 420, 0, 0, 300, 150)
+    const { data } = ctx.getImageData(0, 0, 300, 150)
+    return data.some((value, index) => index % 4 === 1 && value < 100)
+  })
+  expect(ink).toBe(false)
+  await help.getByRole('button', { name: '回标题' }).click()
+  await expect(bracket).toBeVisible()
+  await sign.click()
+  await expect(page.locator('.tide-stage')).toBeVisible()
+})
+
 test('图片慢到时不展示残缺开场、不放钩，纸签加载中保持冻结', async ({ page }) => {
   const pending = new Map<string, () => void>()
   const requests: string[] = []

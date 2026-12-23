@@ -57,22 +57,26 @@ export function Mixer({ levels, change, preview, close }: MixerProps) {
   </div>
 }
 
-function HowLabel() {
-  return <svg viewBox="0 184 200 90" aria-hidden="true">
-    <image href={texture('signs').src} width="448" height="274"/>
+function SignArt({ viewBox, className }: { viewBox: string; className?: string }) {
+  return <svg className={className} viewBox={viewBox} aria-hidden="true">
+    <image href={texture('signs').src} width="600" height="874"/>
   </svg>
 }
 
+function HowLabel() {
+  return <SignArt viewBox="0 784 250 90"/>
+}
+
 export function Title({ trial, start, help, sound }: { trial?: string; start: () => void; help: () => void; sound: SoundProps }) {
-  const signs = texture('signs').src
   return <section className="tide-title" style={background('title')} data-entry tabIndex={-1} aria-label="退潮以后">
     {trial && <span className="tide-trial-label"><Brush>{trial}</Brush></span>}
     <svg className="tide-blink" viewBox="0 0 1448 1086" aria-hidden="true">
-      <path fill="#fad6bf" d="M293 440L425 420L427 467L381 484L301 478ZM468 413L550 404L549 452L476 459Z"/>
-      <path stroke="#211e1c" fill="none" strokeWidth="5" strokeLinecap="round" d="M310 452Q370 454 417 432M478 433Q525 434 548 420"/>
+      <path fill="#fdd4bb" d="M305 364L431 345L433 385L385 409L322 402ZM463 339L544 330L542 371L504 385L466 376Z"/>
+      <path stroke="#211e1c" fill="none" strokeWidth="5" strokeLinecap="round" d="M316 382Q373 383 421 363M474 361Q515 362 539 347"/>
     </svg>
+    <SignArt className="tide-bracket" viewBox="0 0 600 524"/>
     <button className="tide-start" aria-label="开始游戏" onClick={start}>
-      <svg viewBox="0 0 436 180" aria-hidden="true"><image href={signs} width="448" height="274"/></svg>
+      <SignArt viewBox="0 530 420 246"/>
     </button>
     <button className="tide-how" aria-label="怎么玩" onClick={help}>
       <HowLabel/>

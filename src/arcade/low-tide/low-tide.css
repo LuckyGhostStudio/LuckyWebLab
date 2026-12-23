@@ -66,8 +66,12 @@
   font-size: 3.5cqw; rotate: -5deg;
 }
 .tide-trial-label .tide-brush { width: 100%; height: 100% }
-.tide-start { left: 63.12%; top: 64.73%; width: 30.11% }
-.tide-how { left: 71.13%; top: 81.8%; width: 13.81%; height: 11.5% }
+/* Move the assembly down 40 design pixels to clear the horizon. The cords
+   reach above the hit area, pivoting at the knots on the fixed beam. */
+.tide-bracket { position: absolute; left: 58.564%; top: 52.118%; width: 41.436% }
+.tide-start { left: 60.083%; top: 64.457%; width: 29.006%; aspect-ratio: 420 / 182 }
+.tide-start svg { position: absolute; bottom: 0; transform-origin: center top }
+.tide-how { left: 65.61%; top: 82.1%; width: 17.27%; height: 11.5% }
 .tide-sound { top: .8%; right: .8%; width: max(40px, 6.4%); aspect-ratio: 1.15 }
 .tide-how::after, .tide-start::after, .tide-cast::after, .tide-depart::after {
   content: ''; position: absolute; inset: -5% -14%;
@@ -270,7 +274,8 @@
 .tide-options button:focus-visible::after { scale: 1 }
 .tide-board button:active:enabled .tide-brush { translate: 0 3%; scale: .97 }
 .tide-board button:active:enabled .tide-brush svg { fill: #f7b032 }
-.tide-board :is(.tide-how, .tide-start, .tide-sound, .tide-pause, .tide-depart):active svg,
+.tide-start:active svg { scale: 1 .98; filter: brightness(.96) }
+.tide-board :is(.tide-how, .tide-sound, .tide-pause, .tide-depart):active svg,
 .tide-goods:enabled:active .tide-item { scale: .96; translate: 0 2% }
 .tide-options button:active { color: #894213 }
 @media (prefers-reduced-motion: no-preference) {
@@ -285,8 +290,9 @@
   }
   .tide-stage[inert]::after { display: none }
   .tide-check { animation: tide-show .13s ease-out }
+  .tide-start svg { animation: tide-breeze 4.8s ease-in-out infinite }
   @media (hover: hover) {
-    .tide-start:hover svg { animation: tide-sway .55s ease-in-out; transform-origin: center 5% }
+    .tide-start:hover svg { animation: tide-sway .7s ease-in-out }
     .tide-board button:hover .tide-brush svg { scale: 1.035 1.045 }
   }
   @keyframes tide-pin {
@@ -294,7 +300,8 @@
     54% { transform: rotate(1.3deg) }
     to { transform: rotate(0) }
   }
-  @keyframes tide-sway { 24% { rotate: -1.6deg } 64% { rotate: 1deg } }
+  @keyframes tide-breeze { 25% { transform: skewX(-.55deg) } 75% { transform: skewX(.55deg) } }
+  @keyframes tide-sway { 24% { transform: skewX(-1.6deg) } 64% { transform: skewX(1deg) } }
   @keyframes tide-show { from { opacity: .35 } }
   @keyframes tide-reveal { from { opacity: .48 } to { opacity: 0 } }
 }
@@ -307,7 +314,7 @@
   .tide-shop .tide-sound { top: .5%; right: .1% }
   .tide-shop .tide-sound svg { width: 72%; justify-self: end; margin-right: 5% }
   .tide-shelf .tide-goods { font-size: 3.8cqw }
-  .tide-how { height: 13%; top: 81.4%; width: 16%; left: 70% }
+  .tide-how { height: 13%; width: 20%; left: 64.25% }
   .tide-balances { font-size: 3.2cqw; left: 1.5%; top: .7% }
   .tide-balances .tide-symbol { width: 7.8cqw }
   .tide-time { right: max(40px, 8%); top: 1.4%; font-size: 3.6cqw }

@@ -7,7 +7,7 @@ import { chromium } from '@playwright/test'
 
 const dir = 'src/arcade/low-tide/art'
 await mkdir(dir, { recursive: true })
-const sheets = await Promise.all(['01-title', '02-play', '03-shop', '04-states', 'ending/C'].map(async name =>
+const sheets = await Promise.all(['01-title-B', '02-play', '03-shop', '04-states', 'ending/C'].map(async name =>
   'data:image/png;base64,' + (await readFile('docs/design/low-tide/' + name + '.png')).toString('base64')))
 
 const browser = await chromium.launch(existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {})
@@ -28,8 +28,8 @@ try {
       canvas.height = h
       return canvas.getContext('2d', { willReadFrequently: true })
     }
-    function save(name, ctx) {
-      output[name] = ctx.canvas.toDataURL('image/webp', .95).split(',')[1]
+    function save(name, ctx, quality = .95) {
+      output[name] = ctx.canvas.toDataURL('image/webp', quality).split(',')[1]
     }
     function region(image, x = 0, y = 0, w = image.width, h = image.height) {
       const ctx = surface(w, h)
@@ -78,15 +78,47 @@ try {
       }
       ctx.putImageData(pixels, 0, 0)
     }
+    // B: keep all the wood and rope off the shared background (help and
+    // studio cover). Sample the adjoining island, horizon and clear water.
     const title = region(cover)
-    const buttons = surface(448, 274)
-    buttons.drawImage(key(region(cover, 914, 703, 436, 180)), 0, 0)
-    buttons.drawImage(key(region(cover, 1030, 905, 200, 90)), 0, 184)
-    title.drawImage(cover, 860, 703, 54, 180, 914, 703, 436, 180)
-    title.drawImage(cover, 860, 905, 162, 90, 1030, 905, 200, 90)
-    title.drawImage(cover, 1200, 0, 120, 90, 1328, 0, 120, 90)
-    save('title', title)
-    save('signs', buttons)
+    title.drawImage(cover, 1250, 529, 70, 28, 1340, 529, 70, 28)
+    title.drawImage(cover, 865, 530, 475, 19, 855, 550, 555, 15)
+    for (let x = 855; x < 1410; x += 139) {
+      title.drawImage(cover, 713, 565, 139, 12, x, 565, 139, 12)
+    }
+    title.fillStyle = title.createPattern(region(cover, 1000, 603, 160, 60).canvas, 'repeat')
+    title.fillRect(855, 577, 555, 25)
+    title.fillRect(941, 600, 308, 78)
+    title.fillRect(870, 670, 420, 175)
+    title.fillRect(1255, 600, 155, 46)
+    title.fillRect(1320, 642, 90, 325)
+    title.fillRect(1270, 966, 174, 90)
+    title.fillRect(950, 864, 255, 100)
+    save('title', title, .88)
+    const pier = surface(960, 720)
+    pier.imageSmoothingQuality = 'high'
+    pier.drawImage(title.canvas, 0, 0, 960, 720)
+    save('pier', pier, .88)
+
+    // Pack the fixed bracket, the moving sign including both cords and
+    // the help lettering. Overlap the knots by a few pixels at the join.
+    const buttons = surface(600, 874)
+    const frame = surface(600, 87)
+    frame.translate(-848, -526)
+    frame.clip(new Path2D('M856 551H1340V528H1408V612H1336L1250 601H856Z'))
+    frame.drawImage(cover, 0, 0)
+    frame.clearRect(856, 564, 5, 10)
+    frame.clearRect(1405, 564, 3, 10)
+    trimPaper(frame)
+    buttons.drawImage(frame.canvas, 0, 0)
+    buttons.drawImage(key(region(cover, 1250, 587, 158, 56)), 402, 61)
+    buttons.drawImage(key(region(cover, 1316, 643, 92, 32)), 468, 117)
+    buttons.drawImage(key(region(cover, 1335, 669, 73, 308)), 487, 143)
+    buttons.drawImage(cover, 1275, 968, 170, 82, 427, 442, 170, 82)
+    buttons.drawImage(key(region(cover, 941, 596, 281, 79)), 71, 530)
+    buttons.drawImage(key(region(cover, 870, 660, 420, 182)), 0, 594)
+    buttons.drawImage(key(region(cover, 950, 868, 250, 90)), 0, 784)
+    save('signs', buttons, .9)
 
     // Only the resting arm and the shirt are part of the portrait. The
     // cranking arm and handle are drawn from the rope length in art.ts.
@@ -195,7 +227,8 @@ try {
   }, sheets)
   for (const [name, data] of Object.entries(textures)) {
     if (process.argv.includes('--ending-only') && name !== 'ending') continue
-    const file = dir + '/' + name + '.webp'
+    if (process.argv.includes('--title-only') && !['title', 'signs', 'pier'].includes(name)) continue
+    const file = name === 'pier' ? 'src/studio/art/pier.webp' : dir + '/' + name + '.webp'
     await writeFile(file, Buffer.from(data, 'base64'))
     console.log(file, Buffer.byteLength(data, 'base64'))
   }
