@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { SoundButton, type SoundProps } from './Screens'
+import { ConfirmRestart, Resume, type Actions, type Choose } from './Resume'
+import type { Bookmarks, Day } from './checkpoints'
 import { Brush } from './Paper'
 import { texture } from './assets'
 import { grain, item } from './art'
@@ -36,7 +38,7 @@ function postcard(c: Pen, day: Day) {
   grain(c)
 }
 
-function seaside(c: Pen) {
+function seaside(c: Pen, single: boolean) {
   c.lineCap = c.lineJoin = 'round'
   const { stroke: p, oval, group: g } = pen(c,'#403530')
   const sky = c.createLinearGradient(0, 0, 0, 660)
@@ -61,7 +63,7 @@ function seaside(c: Pen) {
       p('M-49 55Q-2 65 54 52M-50 67Q-3 77 55 64',undefined,7.5,'#f2d8a2')
     })
   }
-  const rope = 'M-14 951L60 907M158 911Q306 990 455 1006M1004 1015Q1183 982 1310 882M1411 875L1466 894'
+  const rope = single ? 'M-14 951L60 907M158 911Q674 1125 1310 882M1411 875L1466 894' : 'M-14 951L60 907M158 911Q306 990 455 1006M1004 1015Q1183 982 1310 882M1411 875L1466 894'
   p(rope,undefined,17)
   p(rope,undefined,10,'#f2d8a2')
   // The gull keeps watch on the near mooring post.
@@ -75,22 +77,21 @@ function seaside(c: Pen) {
   grain(c)
 }
 
-type Day = 1 | 2
-function Picture({ day }: { day?: Day }) {
+function Picture({ day, single = false }: { day?: Day; single?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
     const c = ref.current!.getContext('2d')!
     c.save()
     if (day) postcard(c,day)
-    else seaside(c)
+    else seaside(c, single)
     c.restore()
-  }, [day])
+  }, [day, single])
   return <canvas ref={ref} width={day ? 1400 : 1448} height={day ? 720 : 1086} aria-hidden="true"/>
 }
 
-function Sheet({ day, active, choose, complete }: { day: Day; complete: boolean; active: boolean; choose: (day: Day) => void }) {
+function Sheet({ day, active, choose, restart, complete, mark }: Actions & { day: Day; complete: boolean; active: boolean; mark?: Bookmarks[Day] }) {
   const first = day === 1
-  return <div inert={!active} className={'tide-day day-' + day}>
+  return <div inert={!active} aria-hidden={!active} className={'tide-day day-' + day + (mark ? ' bookmarked' : '')}>
     <svg className="tide-leaf" viewBox="0 0 660 668" aria-hidden="true" preserveAspectRatio="none"
       stroke="#382c24" strokeWidth="3.5" strokeLinejoin="round">
       <path fill="#fff4dc" d="M12 12Q90 6 198 10L332 9Q412 7 491 10L644 9Q655 8 652 22L654 227L651 356L653 526L651 647Q650 660 637 658L502 660Q332 655 227 660L20 658Q8 661 8 645L7 507L10 366L7 219L8 30Q7 17 12 12Z"/>
@@ -102,27 +103,35 @@ function Sheet({ day, active, choose, complete }: { day: Day; complete: boolean;
       <span className="tide-seal">{complete ? '八关' : '宜去'}<br/>{complete ? '全通' : '赶海'}</span>
     </div>
     <div className="tide-print"><Picture day={day}/></div>
-    <button onClick={() => choose(day)} aria-label={first ? '重玩第一天' : '开始第二天'}>
+    {mark ? <Resume mark={mark} choose={choose} restart={restart}/> : <button onClick={() => choose(day)} aria-label={first ? '重玩第一天' : '开始第二天'}>
       <Brush>{first ? '再玩一次' : '去赶海'}</Brush>
-    </button>
+    </button>}
   </div>
 }
 
-export function Calendar({ choose, home, turn, sound, finished }: {
+export function Calendar({ choose, home, turn, sound, finished, single, marks }: {
+  single: boolean
+  marks: Bookmarks
   finished: boolean
   sound: SoundProps
-  choose: (day: Day) => void; home: () => void; turn: () => void
+  choose: Choose; home: () => void; turn: () => void
 }) {
-  const [day, setDay] = useState<Day>(2)
+  const [day, setDay] = useState<Day>((marks[1]?.at ?? 0) > (marks[2]?.at ?? 0) ? 1 : 2)
+  const [confirm, setConfirm] = useState(false)
+  function restart() { setConfirm(true) }
+  function cancel() {
+    setConfirm(false)
+    requestAnimationFrame(() => book.current?.focus({ preventScroll: true }))
+  }
   const start = useRef<number | null>(null)
   const book = useRef<HTMLElement>(null)
   function flip(to: Day) {
-    if (day === to) return
+    if (single || day === to) return
     turn()
     setDay(to)
     book.current?.focus({ preventScroll: true })
   }
-  return <section ref={book} tabIndex={-1} data-entry className="tide-calendar" role="dialog" aria-label="赶海日历"
+  return <><section inert={confirm} aria-hidden={confirm} ref={book} tabIndex={-1} data-entry className="tide-calendar" role="dialog" aria-label={single ? '接着玩第一天' : '赶海日历'}
     onKeyDown={e => {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing) return
       if (e.key === 'Escape') home()
@@ -131,39 +140,43 @@ export function Calendar({ choose, home, turn, sound, finished }: {
       else return
       e.preventDefault()
     }}>
-    <Picture/>
+    <Picture single={single}/>
     <SoundButton {...sound}/>
     <button className="tide-home" onClick={home}>回标题</button>
-    <div className="tide-book" data-day={day}
-      onPointerDown={e => {
-        if (!e.isPrimary || e.button || (e.target as Element).closest('button')) return
-        start.current = e.clientX
-        e.currentTarget.setPointerCapture(e.pointerId)
-      }}
-      onPointerCancel={() => { start.current = null }}
-      onPointerUp={e => {
-        if (start.current === null || !e.isPrimary) return
-        const dx = e.clientX - start.current
-        start.current = null
-        if (Math.abs(dx) > e.currentTarget.clientWidth * .13) flip(dx > 0 ? 1 : 2)
-      }}>
-      <Sheet day={2} complete={finished} active={day === 2} choose={choose}/>
-      <Sheet day={1} complete active={day === 1} choose={choose}/>
-      <svg className="tide-rings" viewBox="0 0 660 100" aria-hidden="true">
-        {[67,132,264,396,528,593].map(x => <g key={x} transform={'translate('+ x +' 0)'} stroke="#382c24">
-          <circle r="12" cy="70" fill="#533e33" strokeWidth="3"/>
-          <path d="M-8 32C-11-3 11-4 5 42L3 69Q-1 78-8 69Q0 7-8 32Z" strokeWidth="3.4" fill="#ffe5b2"/>
-        </g>)}
-      </svg>
-    </div>
-    <button className={'tide-turn ' + (day === 2 ? 'prev' : 'next')} onClick={() => flip(day === 2 ? 1 : 2)}
-      aria-label={day === 2 ? '翻到第一天' : '翻到第二天'}>
-      <svg viewBox="0 0 140 90" aria-hidden="true">
-        <path fill="#fff4dc" stroke="#372b23" strokeLinejoin="round" strokeWidth="4.5" d="M10 29Q53 29 76 26L74 6Q93 10 134 42L131 49L77 84L76 63Q39 66 11 62Q4 55 10 29Z"/>
-        <path fill="none" stroke="#b49065" strokeWidth="3" d="M16 55L45 56M81 73L111 52"/>
-      </svg>
-      {day === 2 ? '第一天' : '第二天'}
-    </button>
-    <span aria-live="polite" className="tide-sr">{day === 2 ? (finished ? '第二天，八关全通' : '第二天，宜去赶海') : '第一天，八关全通'}</span>
+    {single ? <Resume single mark={marks[1]!} choose={choose} restart={restart}/> : <>
+      <div className="tide-book" data-day={day}
+        onPointerDown={e => {
+          if (!e.isPrimary || e.button || (e.target as Element).closest('button')) return
+          start.current = e.clientX
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerCancel={() => { start.current = null }}
+        onPointerUp={e => {
+          if (start.current === null || !e.isPrimary) return
+          const dx = e.clientX - start.current
+          start.current = null
+          if (Math.abs(dx) > e.currentTarget.clientWidth * .13) flip(dx > 0 ? 1 : 2)
+        }}>
+        <Sheet day={2} restart={restart} mark={marks[2]} complete={finished} active={day === 2} choose={choose}/>
+        <Sheet day={1} restart={restart} mark={marks[1]} complete active={day === 1} choose={choose}/>
+        <svg className="tide-rings" viewBox="0 0 660 100" aria-hidden="true">
+          {[67,132,264,396,528,593].map(x => <g key={x} transform={'translate('+ x +' 0)'} stroke="#382c24">
+            <circle r="12" cy="70" fill="#533e33" strokeWidth="3"/>
+            <path d="M-8 32C-11-3 11-4 5 42L3 69Q-1 78-8 69Q0 7-8 32Z" strokeWidth="3.4" fill="#ffe5b2"/>
+          </g>)}
+        </svg>
+      </div>
+      <button className={'tide-turn ' + (day === 2 ? 'prev' : 'next')} onClick={() => flip(day === 2 ? 1 : 2)}
+        aria-label={day === 2 ? '翻到第一天' : '翻到第二天'}>
+        <svg viewBox="0 0 140 90" aria-hidden="true">
+          <path fill="#fff4dc" stroke="#372b23" strokeLinejoin="round" strokeWidth="4.5" d="M10 29Q53 29 76 26L74 6Q93 10 134 42L131 49L77 84L76 63Q39 66 11 62Q4 55 10 29Z"/>
+          <path fill="none" stroke="#b49065" strokeWidth="3" d="M16 55L45 56M81 73L111 52"/>
+        </svg>
+        {day === 2 ? '第一天' : '第二天'}
+      </button>
+      <span aria-live="polite" className="tide-sr">{day === 2 ? (finished ? '第二天，八关全通' : '第二天，宜去赶海') : '第一天，八关全通'}</span>
+    </>}
   </section>
+  {confirm && <ConfirmRestart day={day} cancel={cancel} restart={() => choose(day, 'restart')}/>}
+  </>
 }

@@ -1158,6 +1158,7 @@ test('完整八关按货单进店，收工只播放一次尾声，可立即从�
   await page.keyboard.press('r')
   await expect(ending).toBeFocused()
   await expect(ending.locator('.tide-sum')).toContainText('13390 元')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('low-tide.resume.v1.1')!))).not.toHaveProperty('index')
   await expect(page.locator('.tide-ticket,canvas,.tide-shop')).toHaveCount(0)
   await expect.poll(() => monitor.evaluate(read => read())).toEqual([false])
   await page.evaluate(() => {
@@ -1323,7 +1324,9 @@ test('重试和重选道具后重新抓袋，奖励重抽且不继承上次的�
   await expect(powder).toHaveCount(0)
   await page.keyboard.press('p')
   await page.getByRole('button', { name: '回标题' }).click()
-  await begin()
+  await page.getByRole('button', { name: '开始游戏' }).press('Enter')
+  await page.getByRole('button', { name: '接着玩' }).press('Enter')
+  expect(await balance()).toBe(bought)
   const before = await balance()
   await pullBag(.05)
   await expect(powder).toHaveCount(0)

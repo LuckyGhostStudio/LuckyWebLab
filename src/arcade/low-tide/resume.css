@@ -1,0 +1,60 @@
+.tide-memo {
+  position: absolute; display: grid; justify-items: center; align-content: center;
+  text-align: center; isolation: isolate; color: #2e231d; line-height: 1; white-space: nowrap;
+  width: 53%; height: 80%; left: 23.5%; top: 10.5%;
+}
+.tide-memo .tide-paper path { stroke-width: max(1.15px, .21cqw) }
+.tide-tape { position: absolute; top: -3%; width: 27%; rotate: -4deg }
+.tide-which { font-size: 3.7cqw; color: #765037; letter-spacing: .02em; -webkit-text-stroke: .025em }
+.tide-place { font-size: 6cqw; -webkit-text-stroke: .025em; letter-spacing: .06em; margin: 1.3cqw 0 2.2cqw }
+.tide-memo .tide-go { width: 29cqw; height: 9.3cqw; font-size: 5cqw }
+.tide-nap { position: relative; width: 36cqw; height: 13.5cqw; margin: 1cqw 0 2.6cqw }
+.tide-nap div { position: relative; width: 72%; margin: 0 auto; rotate: 1deg }
+.tide-nap img { width: 100%; display: block }
+.tide-nap svg { position: absolute; width: 100%; inset: 0 }
+.tide-nap div svg { opacity: 0 }
+.tide-memo:has(.tide-go:is(:hover,:focus-visible,:active)) .tide-nap div svg { opacity: 1 }
+.tide-memo:has(.tide-go:is(:hover,:focus-visible,:active)) .tide-nap > svg path:last-child { opacity: 0 }
+.tide-restart { display: flex; width: 100%; justify-content: center; align-items: center; margin-top: .65cqw; gap: 2.3cqw }
+.tide-board .tide-restart button { position: relative; inset: auto; font-size: 3.85cqw; width: auto; padding: 0 1cqw; height: 7.5cqw }
+.tide-restart button::after {
+  content: ''; position: absolute; height: .27cqw; bottom: .7cqw; width: 90%; background: currentColor;
+  border-radius: 80%; rotate: -1.3deg;
+}
+.tide-restart button + button::before { content: ''; position: absolute; left: -1.15cqw; height: 45%; border-left: .18cqw solid #af906b }
+.bookmarked .tide-day-name { top: 12.65%; font-size: 5.8cqw }
+.bookmarked .tide-day-name .tide-seal { left: 71% }
+.bookmarked .tide-print { top: 29%; width: 77%; height: 39.6%; left: 11.5% }
+.tide-marker {
+  position: absolute; display: grid; place-items: center; color: #30251e;
+  width: 56%; height: 10.3%; top: 23.9%; left: 1.15%; rotate: -1.25deg; font-size: 3.43cqw;
+}
+.tide-marker.wide { width: 64% }
+.tide-marker svg { position: absolute; width: 100%; height: 100%; inset: 0 }
+.tide-marker span { position: relative; margin-right: 2% }
+.tide-marker::after {
+  content: ''; position: absolute; left: 1.1%; top: 3%; height: 94%; width: 7.2%; background: #5b9189;
+  clip-path: polygon(0 5%,99% 2%,94% 98%,0 98%);
+}
+.day-1 .tide-marker::after { background: #ce6851 }
+.tide-day button.tide-go { top: 69.7%; width: 48%; left: 26%; height: 14.7%; font-size: 4.9cqw }
+.bookmarked .tide-restart { position: absolute; top: 84.5%; left: 0; height: 12.6%; margin: 0 }
+.tide-confirm { position: absolute; inset: 0; background: #1e354979; backdrop-filter: blur(.26cqw) }
+.tide-confirm .tide-memo { width: 64%; height: 48%; left: 18%; top: 26%; rotate: -.45deg }
+.tide-question { font-size: 5.35cqw; margin: 1cqw 0 2cqw; -webkit-text-stroke: .03em }
+.tide-hint { font-size: 3.75cqw; color: #614331 }
+.tide-answers { display: flex; align-items: center; gap: 3.7cqw; margin-top: 3cqw }
+.tide-answers button:first-child { width: 21cqw; height: 8cqw; font-size: 4.4cqw }
+.tide-answers button:last-child { font-size: 4cqw; color: #87391f; height: 8cqw }
+.tide-notice {
+  position: absolute; top: 2%; left: 50%; translate: -50%; padding: .55em 1em; border-radius: .65em;
+  background: #fff1d8; font-size: 3.15cqw; pointer-events: none; white-space: nowrap; z-index: 5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tide-nap div { animation: tide-bob 3.6s ease-in-out infinite }
+  @keyframes tide-bob { 50% { transform: translateY(-5%) rotate(-2deg) } }
+  .tide-memo { animation: tide-pin .29s ease-out; transform-origin: center top }
+}
+@media (hover: hover) {
+  .tide-restart button:hover { color: #884720 }
+}

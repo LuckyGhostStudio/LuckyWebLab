@@ -12,7 +12,7 @@ source = Path(sys.argv[1])
 if hashlib.sha256(source.read_bytes()).hexdigest() != 'e2f68daf0e72777a8cf58bc83de1b98634b251e537ddbfca24b0ae50d1802da2':
     raise ValueError('Use https://github.com/lxgw/kose-font/releases/download/v3.126/Xiaolai-Regular.ttf')
 text = ''.join(p.read_text(encoding='utf-8') for p in root.glob('*.ts*'))
-chars = set(re.findall(r'[\u3400-\u9fff]', text) + list(' ，。、·！：↑↓…%×+-0123456789PEscR'))
+chars = set(re.findall(r'[\u3400-\u9fff]', text) + list(' ，。、·！？：↑↓…%×+-0123456789PEscR'))
 font = TTFont(source, recalcTimestamp=False)
 missing = chars.difference(map(chr, font.getBestCmap()))
 if missing:

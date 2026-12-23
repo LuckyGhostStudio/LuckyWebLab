@@ -1,0 +1,198 @@
+import { expect, test, type Page } from '@playwright/test'
+import { routes } from './tide-routes'
+
+test.use({ baseURL: 'http://127.0.0.1:4174' })
+const one = 'low-tide.resume.v1.1'
+const two = 'low-tide.resume.v1.2'
+const unlock = 'low-tide.next-route.v1'
+const first = { day: 1, index: 2, at: 10, wallet: { cash: 2150, powder: 0 }, route: 'original', place: 'play', basket: [] }
+const second = { ...first, day: 2, index: 10, at: 20, wallet: { cash: 2900, powder: 2 }, place: 'lost' }
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const press = (page: Page, name: string) => button(page, name).press('Enter')
+const record = (page: Page, key = one) => page.evaluate(k => localStorage.getItem(k), key)
+async function seed(page: Page, data: Record<string, unknown>) {
+  await page.evaluate(values => {
+    for (const [key, value] of Object.entries(values)) {
+      localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value))
+    }
+  }, data)
+}
+async function resume(page: Page) {
+  await page.reload()
+  await press(page, '开始游戏')
+  await press(page, '接着玩')
+}
+async function cast(page: Page, frames: number[]) {
+  const canvas = page.locator('.tide-stage canvas')
+  await expect(canvas).toHaveAttribute('data-phase', 'arrival')
+  await page.keyboard.press('Space')
+  await page.clock.fastForward(300)
+  await expect(canvas).toHaveAttribute('data-phase', 'aim')
+  await page.clock.fastForward(16)
+  let last = 0
+  for (const frame of frames) {
+    await page.clock.fastForward((frame - last) * 16)
+    await page.keyboard.press('Space')
+    last = frame
+  }
+}
+
+test.beforeEach(async ({ page }) => {
+  test.setTimeout(90000)
+  await page.clock.install({ time: new Date(2026, 6, 1, 12) })
+  await page.clock.pauseAt(new Date(2026, 6, 1, 12, 1))
+})
+
+test('工作室过关即存，未付款不扣钱，关内退出从入场余额和完整时间重来', async ({ page }) => {
+  await page.goto('/studio.html#/arcade/low-tide')
+  await press(page, '开始游戏')
+  await cast(page, routes[0])
+  await page.clock.fastForward(5000)
+  expect(await record(page)).toBeNull()
+  await page.clock.fastForward(25000)
+  await expect(button(page, '去小卖部')).toBeVisible()
+  await resume(page)
+  await expect(page.locator('.tide-wallet')).toContainText('895')
+  await page.locator('.powder').press('Enter')
+  await resume(page)
+  await expect(page.locator('.tide-wallet')).toContainText('895')
+  await press(page, '下一关')
+  await page.clock.fastForward(630)
+  await cast(page, routes[1])
+  await page.clock.fastForward(40000)
+  await press(page, '去小卖部')
+  await press(page, '下一关')
+  await page.clock.fastForward(630)
+  await cast(page, [12])
+  await page.clock.fastForward(3000)
+  await press(page, '暂停')
+  await press(page, '回标题')
+  await page.reload()
+  await press(page, '开始游戏')
+  await expect(page.locator('.tide-memo')).toContainText('第一天 · 第三关落日湾')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('canvas')).toHaveAccessibleName(/落日湾，跳过开场，余额 2150，目标 3310，剩余 27 秒/)
+})
+
+test('在老板表情与开箱动画期间刷新，只付款一次，失败仍可重选同一件礼物', async ({ page }) => {
+  await page.goto('/tide.html')
+  await seed(page, { [one]: { ...first, place: 'shop' } })
+  await press(page, '开始游戏')
+  await press(page, '接着玩')
+  await page.locator('.powder').press('Enter')
+  await press(page, '下一关')
+  await resume(page)
+  await expect(page.locator('canvas')).toHaveAccessibleName(/余额 2095/)
+  await expect(button(page, '炸药 ×1')).toBeVisible()
+  await cast(page, [1])
+  await page.clock.fastForward(40000)
+  await press(page, '重选道具')
+  await page.evaluate(() => { Math.random = () => .2 })
+  await page.locator('.parcel').press('Enter')
+  await press(page, '结账')
+  await expect(page.locator('.tide-shop')).toHaveAttribute('data-sale', 'opening')
+  await resume(page)
+  await expect(page.locator('.tide-detail')).toContainText('羽毛')
+  await expect(page.locator('.tide-wallet')).toContainText('2105')
+  await press(page, '下一关')
+  await resume(page)
+  await expect(page.locator('.tide-gift')).toHaveAccessibleName(/羽毛/)
+  await expect(page.locator('canvas')).toHaveAccessibleName(/余额 2105/)
+  await cast(page, [1])
+  await page.clock.fastForward(40000)
+  await expect(button(page, '再来一次')).toBeVisible()
+  await page.reload()
+  await press(page, '开始游戏')
+  await press(page, '重选道具')
+  await expect(page.locator('.tide-wallet')).toContainText('2150')
+  await expect(page.locator('.parcel')).toHaveAccessibleName(/羽毛/)
+})
+
+test('日历优先最近一天，取消和翻页不改档，重开只清当天且保留通关章', async ({ page, isMobile }) => {
+  await page.goto('/tide.html')
+  await seed(page, { [one]: first, [two]: second, [unlock]: 'original', 'low-tide.moon.v1': 'complete' })
+  await press(page, '开始游戏')
+  await expect(page.locator('.tide-book')).toHaveAttribute('data-day', '2')
+  await expect(page.locator('.day-2 .tide-marker')).toHaveText('第三关 · 沉船滩')
+  await press(page, '翻到第一天')
+  await expect(page.locator('.day-1 .tide-marker')).toHaveText('第三关 · 落日湾')
+  await press(page, '翻到第二天')
+  await press(page, '从头开始')
+  await expect(button(page, '取消')).toBeFocused()
+  await page.keyboard.press('Enter')
+  expect(await record(page, two)).toEqual(JSON.stringify(second))
+  await press(page, '从头开始')
+  if (isMobile) {
+    await button(page, '从头开始').tap()
+    await expect(button(page, '取消')).toBeVisible()
+    await page.clock.fastForward(350)
+    await button(page, '从头开始').tap()
+  } else await press(page, '从头开始')
+  await expect(page.locator('canvas')).toHaveAccessibleName(/贝壳湾.*余额 0/)
+  expect(JSON.parse((await record(page, two))!)).not.toHaveProperty('index')
+  expect(await record(page)).toEqual(JSON.stringify(first))
+  await page.reload()
+  await press(page, '开始游戏')
+  await expect(page.locator('.tide-book')).toHaveAttribute('data-day', '1')
+  await expect(page.locator('.day-2 .tide-seal')).toHaveText('八关全通')
+})
+
+test('未解锁不能用第二天记录跳关，损坏的杂货箱和过期页面不能覆盖新进度', async ({ page }) => {
+  await page.goto('/tide.html')
+  await seed(page, { [one]: { ...first, basket: ['parcel'] }, [two]: second })
+  await press(page, '开始游戏')
+  await expect(page.locator('canvas')).toHaveAccessibleName(/旧栈桥/)
+  await seed(page, { [one]: first })
+  await page.reload()
+  await press(page, '开始游戏')
+  await expect(button(page, '接着玩')).toBeVisible()
+  await seed(page, { [one]: { day: 1, at: 123 } })
+  await press(page, '接着玩')
+  await expect(button(page, '开始游戏')).toBeVisible()
+  await expect(page.locator('.tide-notice')).toContainText('其他页面')
+  expect(await record(page)).toEqual('{"day":1,"at":123}')
+  await page.goto('/tide.html#?trial=calendar')
+  await press(page, '开始第二天')
+  await expect(page.locator('canvas')).toHaveAccessibleName(/贝壳湾/)
+  expect(await record(page, two)).toEqual(JSON.stringify(second))
+})
+
+test('拒绝本地存储时在游戏内提示，回标题仍能暂存到本页关闭', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked') } })
+  })
+  await page.goto('/tide.html')
+  await press(page, '开始游戏')
+  await cast(page, routes[0])
+  await page.clock.fastForward(40000)
+  await expect(page.locator('.tide-notice')).toContainText('暂存')
+  await press(page, '去小卖部')
+  await press(page, '下一关')
+  await page.clock.fastForward(630)
+  await press(page, '暂停')
+  await press(page, '回标题')
+  await press(page, '开始游戏')
+  await press(page, '接着玩')
+  await expect(page.locator('canvas')).toHaveAccessibleName(/余额 895/)
+  await page.reload()
+  await press(page, '开始游戏')
+  await expect(page.locator('canvas')).toHaveAccessibleName(/旧栈桥/)
+})
+
+test('第一天再次收工只切换首章路线，继续第二天先展示已有的书签', async ({ page }) => {
+  await page.goto('/tide.html')
+  const last = { ...first, index: 7, at: 30, wallet: { cash: 11165, powder: 0 } }
+  await seed(page, { [one]: last, [two]: second, [unlock]: 'original' })
+  await press(page, '开始游戏')
+  await press(page, '接着玩')
+  await cast(page, routes[7])
+  await page.clock.fastForward(40000)
+  await press(page, '第二天')
+  expect(await record(page, unlock)).toBe('alternate')
+  expect(JSON.parse((await record(page))!)).not.toHaveProperty('index')
+  expect(await record(page, two)).toEqual(JSON.stringify(second))
+  await expect(page.locator('.tide-book')).toHaveAttribute('data-day', '2')
+  await press(page, '接着玩')
+  await expect(page.locator('canvas')).toHaveAccessibleName(/沉船滩.*余额 2900/)
+  await expect(button(page, '炸药 ×2')).toBeVisible()
+})

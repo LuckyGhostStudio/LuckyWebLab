@@ -6,8 +6,9 @@ import { Digits } from './Digits'
 import { Carton, Reveal } from './Parcel'
 import { gifts, stock, checkout, quote, type Loadout, type Offer, type Supply } from './supplies'
 
-export type Stop = { index: number; shop: Offer }
+export type Stop = { index: number; shop: Offer; read?: Supply[] }
 type Props = {
+  read?: Supply[]; pay: (items: Supply[], loadout: Loadout, reveal: boolean) => boolean
   shop: Offer; depart: (loadout: Loadout) => void
   sound: SoundProps; pick: (adding: boolean) => void; unpack: () => void
 }
@@ -48,11 +49,11 @@ function Keeper({ mood }: { mood: Mood }) {
   </svg>
 }
 
-export function Shop({ shop, depart, sound, pick, unpack }: Props) {
-  const [basket, setBasket] = useState<Supply[]>([])
+export function Shop({ shop, read, pay, depart, sound, pick, unpack }: Props) {
+  const [basket, setBasket] = useState<Supply[]>(read ?? [])
   const [inspected, inspect] = useState<Supply>()
-  const [phase, setPhase] = useState<'shopping' | 'opening' | 'read' | 'leaving'>('shopping')
-  const [paid, setPaid] = useState<Loadout>()
+  const [phase, setPhase] = useState<'shopping' | 'opening' | 'read' | 'leaving'>(read ? 'read' : 'shopping')
+  const [paid, setPaid] = useState<Loadout | undefined>(() => read ? checkout(shop, read)! : undefined)
   const timer = useRef<number | undefined>(undefined)
   const unseal = basket.includes('parcel') && !shop.opened
   const balance = quote(shop, basket)!
@@ -69,6 +70,7 @@ export function Shop({ shop, depart, sound, pick, unpack }: Props) {
       return
     }
     const next = checkout(shop, basket)!
+    if (!pay(basket, next, unseal)) return
     inspect(undefined)
     if (unseal) {
       setPaid(next)
