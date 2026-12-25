@@ -1,10 +1,14 @@
 # 设计原稿索引
 
-## 纸团的夜晚和一刀两半 · 待评审
+## 纸团的夜晚 · 已选 D 月亮和睡帽
+
+[接入实拍与验证](../reviews/studio-night/README.md) · [桌面开关](../reviews/studio-night/menu-1440.jpg) · [手机开关](../reviews/studio-night/menu-375.jpg)
 
 [暗色主题四稿与其他页面](studio-night/README.md) · [插画](studio-night/art.jpg) · [手机首屏](studio-night/phone.jpg) · [桌面首屏](studio-night/desktop.jpg) · [一刀两半分镜与尺度说明](scale-cut/README.md)
 
-均为独立评审稿。另见[童年游戏厅第二作调研](../arcade-selection.md)。
+## 创意实验室 · 网站入口待评审
+
+[《一刀两半》入口提案](studio-lab/README.md) · [夜间四区](studio-lab/dark-1440.jpg) · [日间四区](studio-lab/light-375.jpg)。另见[童年游戏厅第二作原版射击调研](../arcade-shooters.md)。
 
 ## 社交封面 · 待评审
 

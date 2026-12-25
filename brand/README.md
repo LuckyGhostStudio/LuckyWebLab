@@ -21,6 +21,10 @@
 | 图标 | [四枚原件](masters/sections.svg)从左上按行排斜摇杆、云窗与纸飞机、冒泡锥形瓶、半开工具箱。壁纸馆可容纳不同风景。实验室预留，不增加入口。网页每格 280 像素，卡片中最小显示 64 CSS 像素，375 宽时约 71，1440 宽时约 137。更小的导航沿用线性符号 |
 | 裁切 | [场景原件](masters/wind.svg)保留 900∶460。桌面右侧等比完整显示，最大宽 1080，671 至 940 宽时缩至 56%。670 及以下切换手机图，贴底居中，标题下预留 46vw。手机版飞机下移 11 个画布单位，云边、航迹和红线加粗，略去云上的细排线。320 宽时仍需完整看见两耳、针脚、航迹及下方风线 |
 
+### 夜景 D · 月亮与睡帽
+
+工作室在暗色下使用[夜间桌面图](web/wind-night.webp)和[手机图](web/breeze-night.webp)。[D 组合原稿](../docs/design/studio-night/scene.mjs)将[小弯月](../docs/design/studio-night/moon.svg)、[睡帽](../docs/design/studio-night/cap.svg)与原有风线、P6 合成。执行 `node scripts/studio-night.mjs` 重建。页头和页脚只将横排字标换成暖白，保持 P6。浏览器图标、社交头像、日间插画和取色样例不变。[实际网页](../docs/reviews/studio-night/README.md)
+
 ### 保留与派生
 
 用 Node.js 24 和项目的 Playwright Chromium，在仓库根目录执行 `node scripts/studio-wind.mjs`。脚本将 [P6 原稿](masters/paper-p6.png)嵌入 SVG 后栅格化，外部查看器可能会屏蔽 SVG 的相对图片引用。请用[合成图](masters/sky-wind.png)核对。原件、旧版和[选稿](../docs/design/studio-scenes/art.jpg)分开保留。再执行 `node docs/reviews/studio-wind/sheet.mjs` 可重建上图。改稿后另按[实测记录](../docs/reviews/studio-wind/README.md)检查网页和点击路径。
