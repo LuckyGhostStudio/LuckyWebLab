@@ -1,3 +1,4 @@
+#stage,
 #variant {
   background: #18314b;
   box-shadow:
@@ -6,6 +7,8 @@
     0 0.39cqw #0d1b32;
   color: #fff8dc;
 }
+[data-mode='paused'] #stage,
+[data-phase]:not([data-phase='idle']) #route,
 [data-mode='paused'] #variant {
   display: none;
 }
@@ -39,6 +42,10 @@
   [data-mode='start'] .panel {
     transform: translate(-6%, -19%);
   }
+  [data-phase]:not([data-phase='idle']) #notice {
+    top: auto;
+    bottom: 7%;
+  }
   #notice {
     top: 20%;
     font-size: 12px;
@@ -48,6 +55,11 @@
   }
   #menu:not([hidden]) .panel {
     max-width: 98%;
+  }
+  #menu .actions button {
+    padding-inline: 1.8cqw;
+    font-size: clamp(13px, 4.1cqw, 15px);
+    white-space: nowrap;
   }
   #touchHelp {
     font-size: 3.15vw;

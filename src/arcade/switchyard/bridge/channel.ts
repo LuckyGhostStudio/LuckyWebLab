@@ -1,5 +1,18 @@
 import { Run, deck, bot, clamp, type Bot, type Cue, type Input, type Vector } from '../world.ts'
 import {
+  Winch,
+  room,
+  stopLine,
+  exit,
+  spindle,
+  departureTicks,
+  extension,
+  updateTrap,
+  trapWarning,
+  platformY,
+  type Extension,
+} from './stage.ts'
+import {
   Squad,
   rush,
   dropTicks,
@@ -12,7 +25,7 @@ import {
 } from './yard.ts'
 
 // All coordinates are in V1 world units. The camera follows the player, not the falling span.
-export const pier = 170,
+export const pier = platformY,
   edge = 600,
   gap = 56,
   span = edge + gap,
@@ -31,6 +44,8 @@ export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (s
 export class Channel extends Run {
   readonly turret = bot(muzzle, surface - 13, 'turret')
   readonly yard: boolean
+  readonly freight?: Extension
+  readonly winch?: Winch
   readonly squads: Squad[] = []
   readonly platforms = [deck(span, terrace, 96), deck(1032, pier - 47, 114), deck(1280, pier - 55, 111)]
   get gateX() {
@@ -64,9 +79,9 @@ export class Channel extends Run {
   splashTime = 0
   private returnToBank = false
 
-  constructor(cue?: (c: Cue) => void, yard = false) {
+  constructor(cue?: (c: Cue) => void, yard: boolean | 'stage' = false) {
     super(cue)
-    this.yard = yard
+    this.yard = !!yard
     if (yard) {
       this.exitX = yardExit
       const training = deck(360, pier - 44, 112)
@@ -96,6 +111,17 @@ export class Channel extends Run {
         bot(3250, pier - 13, 'guard'),
         bot(yardExit, pier - 16, 'lock'),
       )
+      if (yard === 'stage') {
+        this.exitX = exit
+        this.winch = new Winch()
+        const f = (this.freight = extension())
+        this.bots.splice(-1, 1, ...f.bots)
+        this.decks[1].w += exit - yardExit
+        this.decks.splice(-1, 0, ...f.platforms, ...f.lifts, ...f.crates)
+        this.platforms.push(...f.platforms)
+        this.squads.push(...f.squads)
+        this.items.push(...f.items)
+      }
       for (const e of this.bots) {
         if (e.kind === 'flyer') e.timer = 48
         if (e.kind === 'guard') {
@@ -107,7 +133,7 @@ export class Channel extends Run {
     this.player.y = pier
     this.bots[0].timer = 66
     const gate = this.bots.at(-1)!
-    gate.max = gate.hp = 14
+    if (gate.kind === 'lock') gate.max = gate.hp = 14
   }
 
   get broken() {
@@ -126,6 +152,34 @@ export class Channel extends Run {
 
   protected override scan() {
     const p = this.player
+    const w = this.winch
+    if (w && (w.engaged || p.x >= room + 150)) {
+      this.camera = room
+      if (!w.engaged) {
+        this.bullets.length = this.bots.length = 0
+        w.resetCycle()
+        this.cue('snap')
+      }
+      if (w.advance(p)) this.hurt()
+      if (w.age === 0 && (w.phase === 'roll' || w.phase === 'wire')) this.cue('snap')
+      if (w.age === 0 && w.phase === 'open') this.cue('pickup')
+      if (w.phase === 'depart') {
+        if (w.age < 55 && w.age % 8 === 0) {
+          this.shake = 4
+          this.cue('break')
+          this.burst(spindle + Math.sin(w.age) * 34, pier - 15 - w.age * 1.7, '#ffae46', 24)
+        }
+        if (w.age === 92) this.cue('jump')
+        if (w.age === 134) this.cue('bolt')
+        if (w.age >= departureTicks) this.result = 'won'
+      }
+      return
+    }
+    if (this.freight && !p.respawn)
+      for (const t of this.freight.traps) {
+        if (updateTrap(t, p)) this.hurt()
+        if (t.age === trapWarning) this.cue('snap')
+      }
     if (this.bridge || p.x >= edge - 150) {
       if (++this.bridge === 1) this.cue('hit')
       if (this.bridge === warning + 1) {
@@ -155,7 +209,29 @@ export class Channel extends Run {
   }
 
   protected override canFire() {
+    if (this.winch?.phase === 'depart') return false
     return this.mode === 'land' || (this.mode === 'swim' && this.player.y <= surface && !this.submerged)
+  }
+
+  protected override intercept(b: Vector & { hostile: boolean }) {
+    if (!this.freight) return false
+    for (const d of this.freight.crates) {
+      if (b.x >= d.x && b.x <= d.x + d.w && b.y >= d.y && b.y <= pier) {
+        this.burst(b.x, b.y, '#ffbf65', 2)
+        return true
+      }
+    }
+    if (b.hostile) return false
+    const contact = this.winch?.impact(b)
+    if (!contact) return false
+    this.burst(b.x, b.y, contact === 'armor' ? '#9fb9c6' : '#ffa340', contact === 'armor' ? 2 : 5)
+    if (contact !== 'armor') this.cue(contact)
+    if (contact === 'break' || contact === 'clear') {
+      this.burst(spindle, pier - 15, '#ff8531', 27)
+      this.shake = 6
+    }
+    if (contact === 'clear') this.kills++
+    return true
   }
 
   protected override hits(b: Vector, e: Bot) {
@@ -264,6 +340,21 @@ export class Channel extends Run {
     const p = this.player
     if (p.invincible || this.finish) return
     super.hurt()
+    if (this.winch?.engaged && p.lives) {
+      this.winch.resetCycle()
+      Object.assign(p, {
+        x: room + 115,
+        y: pier,
+        dir: 1,
+        vy: 0,
+        axis: 0,
+        spin: 0,
+        angle: 0,
+        crouch: false,
+        support: 1,
+      })
+      this.bullets.length = 0
+    }
     if (this.mode !== 'land' || (p.y > pier && p.x > edge && p.x < jetty)) this.returnToBank = true
   }
 
@@ -293,7 +384,21 @@ export class Channel extends Run {
     }
     const landing = this.mode === 'land'
     if (landing) {
+      if (this.winch?.phase === 'depart') {
+        this.winch.board(p)
+        return
+      }
+      const oldX = p.x
       super.travel(input)
+      if (this.winch?.engaged) {
+        p.x = clamp(p.x, room + 42, room + stopLine)
+        if (oldX === p.x) p.axis = 0
+      } else if (this.freight)
+        for (const d of this.freight.crates) {
+          if (p.y <= d.y) continue
+          if (oldX <= d.x - 4 && p.x > d.x - 4) p.x = d.x - 4
+          if (oldX >= d.x + d.w + 4 && p.x < d.x + d.w + 4) p.x = d.x + d.w + 4
+        }
       if (p.y < surface) return
       this.mode = 'swim'
       this.wetTicks = 0

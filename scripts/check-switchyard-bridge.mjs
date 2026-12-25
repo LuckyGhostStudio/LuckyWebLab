@@ -46,7 +46,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
     }
     Object.defineProperty(performance, 'now', { value: () => now })
   })
-  await p.goto(host + (yard ? '?route=yard' : ''))
+  await p.goto(host + (yard === 'stage' ? '?route=stage' : yard ? '?route=yard' : ''))
   await expect(p.locator('#loading')).toHaveCount(0)
   await expect(p.locator('canvas')).toHaveAttribute('width', '480')
   return p
@@ -69,7 +69,97 @@ async function clear(p, upper) {
   await expect(p.locator('#weapon')).toHaveText(upper ? '散射枪' : '脉冲枪')
   await expect(p.locator('#lives .empty')).toHaveCount(0)
 }
+// Record input edges at 60 Hz. Use in-game controls and the unmodified shipping bundle.
+const over = [205, 427, 593, 861, 1008, 1220, 1508, 1687, 1772, 1950, 2334, 2455, 2557, 2726, 3347, 3776]
+const under = [
+  483, 649, 810, 917, 1064, 1152, 1274, 1564, 1743, 1828, 1897, 2006, 2390, 2511, 2613, 2699, 2782, 3378,
+  3790,
+]
+const ducks = [
+  [2103, 2173],
+  [3010, 3128],
+  [3560, 3700],
+]
+const swimDucks = [
+  [2159, 2229],
+  [3066, 3184],
+  [3581, 3712],
+]
+async function fullStage(p, upper, controls, suffix) {
+  const actions = []
+  for (const tick of upper ? over : under) {
+    actions.push([tick - 1, 'jump'], [tick + 6, 'release'])
+  }
+  for (const [from, until] of upper ? ducks : swimDucks) {
+    actions.push([from - 1, 'down'], [until - 1, 'right'])
+  }
+  const offset = upper ? 0 : 56
+  const shots = [
+    [1495 + offset, 'freight'],
+    [1530 + offset, 'vault-crate'],
+    [1660 + offset, 'warning-roller'],
+    [1705 + offset, 'roller'],
+    [2145 + offset, 'cable'],
+    [2948 + offset, 'arrival', 'ready'],
+    [3020 + offset, 'tension', 'tension'],
+    [3100 + offset, 'wire', 'wire'],
+    [3157 + offset, 'open', 'open'],
+    [upper ? 3307 : 3350, 'wind', 'wind'],
+    [upper ? 3364 : 3395, 'roll', 'roll'],
+    [upper ? 3600 : 3620, 'third', 'tension'],
+    [upper ? 3956 : 3960, 'release-car', 'depart'],
+    [4040, 'board', 'depart'],
+    [4085, 'train', 'depart'],
+  ]
+  for (const [tick, name, phase] of shots)
+    actions.push([
+      tick,
+      async () => {
+        if (phase) await expect(p.locator('#cabinet')).toHaveAttribute('data-phase', phase)
+        await shot(p, name + suffix)
+      },
+    ])
+  let last = 0
+  for (const [tick, action] of actions.sort((a, b) => a[0] - b[0])) {
+    await step(p, tick - last)
+    last = tick
+    if (typeof action === 'function') await action()
+    else await controls(action)
+  }
+  await step(p, 4190 - last)
+  await state(p, 'won')
+  await expect(p.locator('#title')).toHaveText('拆船滩突破')
+  await expect(p.locator('#weapon')).toHaveText(upper ? '散射枪' : '脉冲枪')
+  await expect(p.locator('#lives .empty')).toHaveCount(0)
+  await shot(p, 'breakthrough' + suffix)
+  console.log('Full stage', suffix, await p.locator('#summary').textContent())
+}
 try {
+  const stage = await pageFor(1120, 630, false, 'stage')
+  await expect(stage.locator('#primary')).toContainText('完整第一关')
+  await shot(stage, 'stage-title')
+  await stage.locator('#primary').click()
+  await keys(stage, true)
+  await fullStage(
+    stage,
+    false,
+    async (action) => {
+      const keyboard = stage.keyboard
+      if (action === 'jump') await keyboard.down('k')
+      if (action === 'release') await keyboard.up('k')
+      if (action === 'down' || action === 'right') {
+        await keyboard.up(action === 'down' ? 'd' : 's')
+        await keyboard.down(action === 'down' ? 's' : 'd')
+      }
+    },
+    '-keys',
+  )
+  await keys(stage, false)
+  await stage.keyboard.press('r')
+  await step(stage, 3)
+  await expect(stage.locator('#cabinet')).toHaveAttribute('data-phase', 'idle')
+  await bridge(stage, 'intact')
+  await stage.close()
   const p = await pageFor(1120, 630)
   await shot(p, 'start')
   await p.locator('#primary').click()
@@ -202,6 +292,8 @@ try {
   ]) {
     const p = await pageFor(w, h, true)
     await shot(p, 'title-' + w)
+    const actions = await p.locator('#stage').boundingBox()
+    expect(actions.x + actions.width <= w && actions.y + actions.height <= h).toBeTruthy()
     await p.locator('#primary').tap()
     const touch = await p.context().newCDPSession(p)
     const send = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })
@@ -285,6 +377,25 @@ try {
       await step(p, 1500 - elapsed)
       await send('touchEnd', [])
       await clear(p, true)
+      await p.locator('#stage').tap()
+      expect(new URL(p.url()).search).toBe('?route=stage')
+      await press()
+      await fullStage(
+        p,
+        true,
+        async (action) => {
+          if (action === 'jump') await send('touchStart', [pad, fire, jump])
+          if (action === 'release') await send('touchEnd', [jump])
+          if (action === 'down' || action === 'right') {
+            await send('touchMove', [action === 'down' ? prone : pad, fire])
+            await expect
+              .poll(() => p.locator('#stick').evaluate((el) => el.style.transform))
+              .toContain(action === 'down' ? '(0%,' : ', 0%)')
+          }
+        },
+        '-' + w,
+      )
+      await send('touchEnd', [])
     }
     await p.locator('#primary').tap()
     await step(p, 4)

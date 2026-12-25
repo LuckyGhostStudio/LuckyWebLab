@@ -3,37 +3,45 @@ import { Channel, edge, jetty, lockX as shortExit, yardExit } from './channel.ts
 import { railShot, hatchShot, hatchPeriod } from './yard.ts'
 import type { Cue } from '../world.ts'
 
-let extended = new URLSearchParams(location.search).get('route') === 'yard'
-export let lockX = extended ? yardExit : shortExit
+import { exit, stageMessage, trapWarning, wireTicks, rollTicks, rollingX } from './stage.ts'
+
+type Route = 'short' | 'yard' | 'stage'
+const route = new URLSearchParams(location.search).get('route')
+let selection: Route = route === 'stage' || route === 'yard' ? route : 'short'
+export let lockX: number, complete: string, objective: string
 export class Run extends Channel {
   constructor(cue: (c: Cue) => void) {
-    super(cue, extended)
+    super(cue, selection === 'stage' ? 'stage' : selection === 'yard')
   }
-}
-
-const choice = document.getElementById('variant')!
-const primary = document.getElementById('primary')!
-function setLabels() {
-  if (document.getElementById('cabinet')!.dataset.mode === 'start') {
-    primary.querySelector('span')!.textContent = extended ? '货台试战' : '断桥试玩'
-  }
-  choice.textContent = extended ? '断桥短段' : '货台试战'
-}
-setLabels()
-choice.onclick = () => {
-  extended = !extended
-  lockX = extended ? yardExit : shortExit
-  const url = new URL(location.href)
-  if (extended) url.searchParams.set('route', 'yard')
-  else url.searchParams.delete('route')
-  history.replaceState(null, '', url)
-  setLabels()
-  primary.click()
 }
 export { makePainter } from './paint.ts'
-
-export const complete = '抵达绞盘室'
-export const objective = '向右过桥，击破绞盘室外的红色闸锁'
+const choices = { short: '断桥短段', yard: '货台试战', stage: '完整第一关' }
+const primary = document.getElementById('primary')!
+function setLabels() {
+  const stage = selection === 'stage'
+  lockX = stage ? exit : selection === 'yard' ? yardExit : shortExit
+  complete = stage ? '拆船滩突破' : '抵达绞盘室'
+  objective = stage ? '穿过吊运区，击破绞盘的三枚锁销' : '向右过桥，击破绞盘室外的红色闸锁'
+  document.querySelector('canvas')!.setAttribute('aria-label', '拆船滩，' + objective)
+  if (document.getElementById('cabinet')!.dataset.mode === 'start')
+    primary.querySelector('span')!.textContent = selection === 'short' ? '断桥试玩' : choices[selection]
+  selectButton('variant', selection === 'yard' ? 'short' : 'yard')
+  selectButton('stage', stage ? 'short' : 'stage')
+}
+function selectButton(id: string, next: Route) {
+  const button = document.getElementById(id)!
+  button.textContent = choices[next]
+  button.onclick = () => {
+    selection = next
+    const url = new URL(location.href)
+    if (next === 'short') url.searchParams.delete('route')
+    else url.searchParams.set('route', next)
+    history.replaceState(null, '', url)
+    setLabels()
+    primary.click()
+  }
+}
+setLabels()
 export const quickRetry = true
 
 export function message(run: Channel) {
@@ -48,6 +56,22 @@ export function message(run: Channel) {
     if (!run.turret.hp) return '炮塔已毁　·　向右上岸'
     return run.wetTicks < 13 ? '' : '沿舷梯上岸'
   }
+  if (run.winch?.engaged) return stageMessage(run.winch)
+  if (run.freight) {
+    for (const t of run.freight.traps) {
+      if (
+        t.age > 0 &&
+        p.x <= t.x &&
+        p.x >= t.x - 330 &&
+        t.age < trapWarning + (t.type === 'wire' ? wireTicks : rollTicks) &&
+        (t.type === 'wire' || t.age < trapWarning || p.x <= rollingX(t.x, t.age - trapWarning) + 10)
+      )
+        return t.type === 'wire' ? '钢缆横扫　·　按住 ↓ 趴下' : '贴地缆头　·　跳过'
+    }
+    if (run.freight.crates.some((d) => d.x >= p.x && d.x - p.x < 148 && p.y > d.y)) return '跳上货箱'
+    if (p.x > 3430 && p.x < 3600) return '吊运区'
+    if (p.x > 5510 && p.x < 5660) return '绞盘室外围'
+  }
   if (run.pickup) return '获得散射枪'
   if (run.tick < 100) return '拆船滩　/　向右前进'
   if (run.yard) {
@@ -59,7 +83,7 @@ export function message(run: Channel) {
   }
   if (run.yard && run.bots.some((e) => e.kind === 'saw' && e.hp && e.active && e.x > p.x && e.x - p.x < 248))
     return '切缆锯　·　趴射或跳过'
-  if (p.x > lockX - 356) return '击破红色闸锁'
+  if (!run.freight && p.x > lockX - 356) return '击破红色闸锁'
   if (run.broken && p.x < edge && p.x > edge - 143 && run.bridge > 145) return '跳上高台，或从水下通过'
   if (p.x > jetty && p.x < jetty + 100 && run.wetTicks) return '已上岸'
   return ''

@@ -313,11 +313,16 @@ export class Run {
     return Math.abs(b.x - e.x) <= size && Math.abs(b.y - e.y) <= size
   }
 
+  protected intercept(_b: Bullet) {
+    return false
+  }
+
   private tickShot(b: Bullet) {
     const p = this.player
     b.x += b.vx
     b.y += b.vy
     if (b.x < this.camera - 22 || b.x > this.camera + width + 12 || b.y < 0 || b.y > ground + 3) return false
+    if (this.intercept(b)) return false
     if (b.hostile) {
       // Descending enemy rounds stop at the pier. The water gun fires horizontally below it.
       if (b.vy > 0 && b.y > this.floorY + 3) return false

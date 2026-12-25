@@ -5,6 +5,8 @@ import { operator, ordnance, machine } from '../trial/actors.ts'
 import { clamp, width, height } from '../world.ts'
 import { gunpost, patrolArt, hatchArt } from './enemies.ts'
 import { railHeight } from './yard.ts'
+import { room } from './stage.ts'
+import { freightArt, freightScenery, winchArt } from './stage-art.ts'
 import port from '../trial/assets/A1.webp'
 
 const image = new Image()
@@ -97,6 +99,7 @@ function piers(r: Channel) {
     b.end()
     b.c.restore()
   }
+  if (r.freight) freightScenery(b, r.freight)
   if (r.yard) yardScenery(b, r)
   for (const { x, y, w } of r.platforms) {
     b.c.save()
@@ -139,6 +142,7 @@ function piers(r: Channel) {
     b.block(x, pier - 7, 65, 1, '#443341')
     b.block(x + 7, pier - 6, 6, 6, iron)
   }
+  if (r.freight) return b.canvas
   // The winch-room door frames the breakable lock.
   b.at(lockX, pier)
   b.block(-30, -109, 106, 109, dark)
@@ -275,7 +279,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
       x = r.camera
     c.save()
     if (r.shake) c.translate(Math.round(sin(t * 7) * r.shake * 0.45), Math.round(cos(t * 9) * r.shake * 0.4))
-    b.stamp(sky.canvas, -6 - x * 0.009, -15)
+    b.stamp(sky.canvas, -6 - Math.min(19, x * 0.009), -15)
     c.globalAlpha = 0.22
     const off = (x * 0.21 + 28) % 640
     b.stamp(layer, -off, 66)
@@ -304,6 +308,8 @@ export function makePainter(canvas: HTMLCanvasElement) {
       const v = (i * 17) % 54
       b.block(x + xx + sin(i + t * 0.03) * 2, water + v, 2 + (i % 9), 1, v < 12 ? '#9dfbf999' : '#4ab4c33b')
     }
+    if (r.freight) freightArt(b, r.freight, x)
+    if (r.winch && x > room - width) winchArt(b, r.winch, t)
     for (const s of r.squads) {
       if (s.door < x - 16 || s.door > x + 496) continue
       const lit = s.age > 0 && s.age < 23
@@ -339,6 +345,8 @@ export function makePainter(canvas: HTMLCanvasElement) {
     // Mirror the simulation state without putting an input or debug API on window.
     const mode = p.respawn ? 'respawn' : r.submerged ? 'dive' : r.mode
     if (cabinet.dataset.motion !== mode) cabinet.dataset.motion = mode
+    const phase = r.winch?.phase ?? 'idle'
+    if (cabinet.dataset.phase !== phase) cabinet.dataset.phase = phase
     const cannon = String(r.turret.hp)
     if (cabinet.dataset.turret !== cannon) cabinet.dataset.turret = cannon
     const state = r.broken ? 'open' : r.bridge ? 'warning' : 'intact'
