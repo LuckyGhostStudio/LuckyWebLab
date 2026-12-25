@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 34 版**，对应 `studio-paper` 的 `80d2e9c`。仅更新 `/scale-cut/` 的[《一刀两半》第三轮独立原型](docs/design/scale-cut/prototype-03/README.md)，加入微缩地形、晶体沙粒和第二刀。保留第 33 版工作室、`/switchyard/` 和 `/switchyard-art/`。回读 38 个静态文件与验证构建一致，仍仅所有者可访问，公开站未变。下次更新请保留三个独立目录，见[重建命令](docs/studio.md#并行开发与私有试玩)。
+**私有开发站已更新至 Sites 第 35 版**，对应 `studio-paper` 的 `1084be6`。新增[《锈海快线》A1 与 A2 单人试玩](docs/design/switchyard/trial/README.md)，`/rust-sea/` 默认 A2，Q 或右上角按钮原地切换。保留第 34 版全部 38 个文件，授权回读 44 个文件与构建一致，仅所有者可访问，公开站未变。下次更新请保留 `/rust-sea/`、`/scale-cut/`、`/switchyard/` 和 `/switchyard-art/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
+
+**Sites 第 34 版**，对应 `studio-paper` 的 `80d2e9c`。仅更新 `/scale-cut/` 的[《一刀两半》第三轮独立原型](docs/design/scale-cut/prototype-03/README.md)，加入微缩地形、晶体沙粒和第二刀。保留第 33 版工作室、`/switchyard/` 和 `/switchyard-art/`。回读 38 个静态文件与验证构建一致，仍仅所有者可访问，公开站未变。
 
 **Sites 第 33 版**，对应 `studio-paper` 的 `c31679b`。新增[童年游戏厅第二作世界与画风初选](docs/design/switchyard/worlds/README.md)，从 `/switchyard-art/` 独立查看三种题材的同步回放。保留第 32 版全部 29 个文件。授权回读 38 个静态文件与构建一致，仍仅所有者可访问，公开站未变。下次更新请保留 `/switchyard-art/`、`/switchyard/` 和 `/scale-cut/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 
