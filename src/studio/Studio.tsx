@@ -3,12 +3,13 @@ import { warmTitle } from '../arcade/low-tide/assets'
 import LowTide from '../arcade/low-tide/LowTide'
 import {
   ArrowLeft, ArrowRight, ArrowUp, ChevronRight, CircleHelp, Dices,
-  Gamepad2, House, Images, Info, Menu, Sparkles, X,
+  Gamepad2, House, Images, Info, Menu, MoonStar, Sparkles, Sun, X,
 } from 'lucide-react'
 import Gallery from '../wallpapers/Gallery'
 import { Statistics } from '../wallpapers/Statistics'
 import { available } from '../wallpapers/analytics'
 import { areas, pier, pond as pondCover, route, visitorPath } from './catalog'
+import { ThemeOptions, useAppearance, type Appearance } from './Appearance'
 import { Arcade } from './Arcade'
 import { Palette } from './Palette'
 import { usePage } from './usePage'
@@ -16,28 +17,42 @@ import { WorkScreen } from './WorkScreen'
 import { PaperBox, Wordmark } from '../Paper'
 import wind from '../../brand/web/wind.webp'
 import breeze from '../../brand/web/breeze.webp'
+import windNight from '../../brand/web/wind-night.webp'
+import breezeNight from '../../brand/web/breeze-night.webp'
 import './studio.css'
+import './appearance.css'
 
 const links = [{ route: '', title: '首页', icon: House }, ...areas]
-function Header({ section, pond, visit }: { section: string; visit: number; pond: React.RefObject<HTMLIFrameElement | null> }) {
+
+type HeaderProps = {
+  appearance: Appearance
+  section: string
+  visit: number
+  pond: React.RefObject<HTMLIFrameElement | null>
+}
+
+function Header({ appearance, section, pond, visit }: HeaderProps) {
   const about = useRef<HTMLDialogElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const routes = useRef<HTMLElement>(null)
-  const [open, setOpen] = useState(false)
+  const look = useRef<HTMLButtonElement>(null)
+  const [menu, setMenu] = useState<'routes' | 'appearance' | null>(null)
+  const open = menu === 'routes'
+  const choosing = menu === 'appearance'
   useLayoutEffect(() => {
     // Close before the parent restores focus on back/forward navigation.
     about.current?.close()
-    setOpen(false)
+    setMenu(null)
   }, [visit])
   useEffect(() => {
-    if (!open) return
+    if (!open && !choosing) return
     const away = (event: Event) => {
-      if (!(event.target as Element).closest('.burger, #routes')) setOpen(false)
+      if (!(event.target as Element).closest(open ? '.burger, #routes' : '.appearance')) setMenu(null)
     }
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setOpen(false); toggle.current?.focus() }
+      if (event.key === 'Escape') { setMenu(null); (open ? toggle : look).current?.focus() }
     }
-    const close = () => setOpen(false)
+    const close = () => setMenu(null)
     const narrow = window.matchMedia('(max-width: 940px)')
     narrow.addEventListener('change', close)
     document.addEventListener('pointerdown', away)
@@ -49,10 +64,10 @@ function Header({ section, pond, visit }: { section: string; visit: number; pond
       document.removeEventListener('focusin', away)
       document.removeEventListener('keydown', escape)
     }
-  }, [open])
+  }, [open, choosing])
   return <header className="masthead">
     <div className="shell bar">
-      <a href="#/" className="brand" onClick={() => setOpen(false)}><Wordmark/></a>
+      <a href="#/" className="brand" onClick={() => setMenu(null)}><Wordmark dark={appearance.dark}/></a>
       <nav id="routes" ref={routes} aria-label="主导航" className={open ? 'shown' : ''}
         onKeyDown={e => {
           if (open && e.key === 'Tab' && e.shiftKey && e.target === routes.current?.firstElementChild) {
@@ -62,20 +77,31 @@ function Header({ section, pond, visit }: { section: string; visit: number; pond
         }}>
         {links.map(item => {
           const Icon = item.icon
-          return <a key={item.route} href={'#/' + item.route} onClick={() => setOpen(false)}
+          return <a key={item.route} href={'#/' + item.route} onClick={() => setMenu(null)}
             aria-current={section === item.route ? 'page' : undefined}><Icon />{item.title}</a>
         })}
+        {open && <ThemeOptions appearance={appearance}/>}
       </nav>
-      <button className="about" aria-label="关于" onClick={() => { setOpen(false); about.current?.showModal() }}>
-        <Info/><span>关于</span>
-      </button>
+      <div className="header-actions">
+        <div className="appearance">
+          <button className="look-toggle" ref={look} aria-label="网站外观" title="网站外观"
+            aria-expanded={choosing} aria-controls={choosing ? 'theme-options' : undefined}
+            onClick={() => setMenu(choosing ? null : 'appearance')}>
+            {appearance.dark ? <MoonStar/> : <Sun/>}
+          </button>
+          {choosing && <ThemeOptions id="theme-options" appearance={appearance}/>}
+        </div>
+        <button className="about" aria-label="关于" onClick={() => { setMenu(null); about.current?.showModal() }}>
+          <Info/><span>关于</span>
+        </button>
+      </div>
       <button className="burger" ref={toggle} aria-label={open ? '收起导航' : '展开导航'} aria-controls="routes"
         aria-expanded={open} onKeyDown={e => {
           if (open && e.key === 'Tab' && !e.shiftKey) {
             e.preventDefault()
             routes.current?.querySelector('a')?.focus()
           }
-        }} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
+        }} onClick={() => setMenu(open ? null : 'routes')}>{open ? <X/> : <Menu/>}</button>
     </div>
     <dialog className="bio" ref={about} aria-label="关于 LuckyWebLab"
       onClick={e => { if (e.currentTarget === e.target) about.current?.close() }}>
@@ -95,7 +121,7 @@ function Header({ section, pond, visit }: { section: string; visit: number; pond
   </header>
 }
 
-function Home() {
+function Home({ dark }: { dark: boolean }) {
   const skyImage = useRef<HTMLImageElement>(null)
   const picks = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -122,8 +148,8 @@ function Home() {
   return <>
     <section className="welcome">
       <picture>
-        <source media="(max-width:670px)" srcSet={breeze}/>
-        <img className="sky" ref={skyImage} src={wind} alt="" fetchPriority="high"/>
+        <source media="(max-width:670px)" srcSet={dark ? breezeNight : breeze}/>
+        <img className="sky" ref={skyImage} src={dark ? windNight : wind} alt="" fetchPriority="high"/>
       </picture>
       <div className="shell">
         <div className="hello">
@@ -178,6 +204,7 @@ function backToTop() {
 
 export default function Studio() {
   const pond = useRef<HTMLIFrameElement>(null)
+  const appearance = useAppearance()
   const { path, visit } = usePage(route)
   const target = visitorPath(path)
   const [section, child] = target.split('/')
@@ -191,7 +218,7 @@ export default function Studio() {
   }, [section, child])
   let content
   switch (section) {
-    case '': content = <Home/>; break
+    case '': content = <Home dark={appearance.dark}/>; break
     case 'arcade':
       content = child === 'low-tide' ? <div className="ws-host"><ArcadePlay/></div> : <Arcade/>
       break
@@ -203,14 +230,14 @@ export default function Studio() {
     default: content = <div className="missing"><CircleHelp/><h1>作品暂未开放</h1><a href="#/" className="action">回首页</a></div>
   }
   return <>
-    <Header section={section} pond={pond} visit={visit}/>
+    <Header appearance={appearance} section={section} pond={pond} visit={visit}/>
     <main tabIndex={-1}>{content}</main>
     <footer className="shell">
       <a href="#/" className="brand" onClick={event => {
         if (section || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
         event.preventDefault()
         backToTop()
-      }}><Wordmark/></a>
+      }}><Wordmark dark={appearance.dark}/></a>
       <span>好奇心未完待续</span>
       <button onClick={backToTop}>回到顶部 <ArrowUp/></button>
     </footer>

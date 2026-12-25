@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import wordmark from '../brand/web/LuckyWebLab.svg?inline'
+import wordmark from '../brand/web/LuckyWebLab.svg?raw'
 import paper from '../brand/web/paper-p6-420.webp?inline'
 import './paper.css'
 
-export function Wordmark() {
-  return <img className="paper-logo" src={wordmark} width={883} height={124} alt="LuckyWebLab" />
+const mark = (svg: string) => 'data:image/svg+xml,' + encodeURIComponent(svg)
+const dayLogo = mark(wordmark)
+const nightLogo = mark(wordmark.replace('#182747', '#fff5dd'))
+
+export function Wordmark({ dark = false }: { dark?: boolean }) {
+  return <img className="paper-logo" src={dark ? nightLogo : dayLogo} width={883} height={124} alt="LuckyWebLab" />
 }
 
 export function PaperBox() {
