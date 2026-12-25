@@ -2,7 +2,9 @@
 
 [新会话提示词](scale-cut-prompt.md) · [总交接](../HANDOFF.md) · [创作工作流](creative-workflow.md) · [独立运行](standalone.md) · [网站入口样图](design/studio-lab/README.md)
 
-**接手点**　秦线线认为第六轮基本可以了，同意继续。[第七轮独立原型](design/scale-cut/prototype-07/README.md)已连通「可观测宇宙 → 螺旋星系 → 蓝色星球 → 一座小岛 → 一粒沙」，功能提交 `52f1de8`，私有站第 43 版。[从宇宙开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/) · [从星系开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/?start=galaxy) · [直接切星球](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/?start=planet) · [小岛单独试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/)。本轮采用虚构的海洋行星，行星系统在放大镜头中经过。星球切面随刀线偏移显露不同深度。沙粒之后暂回到宇宙。两段新转场、星球手感与整趟节奏待真人试玩，尚未接入工作室。
+**接手点**　秦线线同意在五幕后进入微观世界。[第八轮独立原型](design/scale-cut/prototype-08/README.md)已在沙粒之后接入石英晶格与硅原子，七幕可连玩。功能提交 `a0bf7e9`，私有站第 45 版。[从沙粒开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/?start=grain) · [直接切晶格](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/?start=quartz) · [直接切电子云](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/?start=atom)。微观画面均标示为示意。硅原子后暂回到宇宙。原子核、质子和结尾仍待评审，尚未交给工作室接入。
+
+**第七轮**　秦线线认为第六轮基本可以了，同意继续。[第七轮独立原型](design/scale-cut/prototype-07/README.md)已连通「可观测宇宙 → 螺旋星系 → 蓝色星球 → 一座小岛 → 一粒沙」，功能提交 `52f1de8`，私有站第 43 版。[从宇宙开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/) · [从星系开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/?start=galaxy) · [直接切星球](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/?start=planet) · [小岛单独试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/)。本轮采用虚构的海洋行星，行星系统在放大镜头中经过。星球切面随刀线偏移显露不同深度。该轮沙粒后回到宇宙。
 
 **第六轮**　秦线线反馈螺旋星系边缘有抠图感，也希望能滚轮放大缩小。[第六轮独立原型](design/scale-cut/prototype-06/README.md)已处理星尘透明度和断面末端。两段均支持滚轮缩放，点倍率按钮只还原视图。功能提交 `c4cf95e`，私有站第 41 版。秦线线体验后认为基本可以，继续沿用。
 
@@ -38,11 +40,11 @@
 3. 检查远端是否已有本作后续进展。原始分镜见 `a0bf7f4`，网站入口样图见 `d2f93c7`。提交号供追溯，始终从最新分支接续。
 4. 有价值的源码、素材原件、授权信息、评审结论和复测步骤及时归档。提交与推送前再次同步远端，只提交自己的文件。提交标题沿用 `[CF-Pages-Skip]` 前缀。不要在 `main` 开发、合并到 `main` 或强推。
 
-## 五幕试玩重点
+## 七幕试玩重点
 
 目前没有固定刀数。第一刀保留平分读数，之后单独切开一块时短暂显示局部占比，快速连切或贯穿多块时只报块数。碎片太小或切得太窄时可以换目标，所有现存岛块仍可放大。触摸、鼠标、键盘均可操作。重切恢复完整轮廓，保留旧切线并比较整块的第一刀。结算体验后续再议。
 
-**下一轮观察**　保留自由连切。留意能否从选中的旋臂跟上那颗蓝色行星，切过亮核与切到外层的区别是否明显，穿过云带时能否一路看清岛的位置。如果连续五幕仍有探索欲，再试沙粒内部的微观尺度。愿意一直切到很碎本身也是有效玩法。正式旅程的站数仍待讨论。
+**下一轮观察**　保留自由连切。观察晶格能否让人看懂沙粒与硅原子的联系，镜头是否跟住点选的金色硅，电子云的边缘是否容易判断。若继续进入原子核，先处理选中碎块不含中心亮光时的镜头来源。正式旅程站数与终点演出仍待讨论。
 
 - 先独立评估原分镜，指出最值得留下和最可能失效的部分。若探索新画风，先提供少量有区分度的概念稿和实际手机、桌面网页效果，写明推荐及取舍。独立验证稿可先做，待秦线线确认后再将视觉用于完整作品。
 - 用鼠标和单指都能操作。落刀前让人看清切线，松手后再揭晓比例。未切穿、擦边、手势取消时可直接重划。测试凹形海岸产生多片的情况，按切线两侧合计面积。浪花、辉光、阴影和分离间隙不计入面积。
