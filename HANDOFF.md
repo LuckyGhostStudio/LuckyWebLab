@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 29 版**，对应 `studio-paper` 的 `dc5e6ba`。工作室接入[暗色主题 D](docs/reviews/studio-night/README.md)，仅调整网站外观。秦线线反馈整体效果可以，保留浅色宽笔触和暗色细金线。私有站仅所有者可访问。回读 Sites 源码版本的 27 个站点文件与已验证构建一致，匿名访问首页、脚本、夜景图均为 401。没有更新正式站。仅在下一次单独授权后发布。
+**私有开发站已更新至 Sites 第 30 版**，对应 `studio-paper` 的 `c4301ce`。新增[《一刀两半》两幕独立原型](docs/design/scale-cut/prototype/README.md)，仅所有者可从 `/scale-cut/` 试玩，尚未接入网站。保留第 29 版全部 27 个文件。下次更新私有站请保留该目录，或运行 `node scripts/build-scale-cut.mjs` 后将 `offline/scale-cut/` 一起放入私有站静态目录。正式站未变。
+
+**Sites 第 29 版**，对应 `studio-paper` 的 `dc5e6ba`。工作室接入[暗色主题 D](docs/reviews/studio-night/README.md)，仅调整网站外观。秦线线反馈整体效果可以，保留浅色宽笔触和暗色细金线。私有站仅所有者可访问。回读 Sites 源码版本的 27 个站点文件与已验证构建一致，匿名访问首页、脚本、夜景图均为 401。没有更新正式站。仅在下一次单独授权后发布。
 
 **Sites 第 28 版**，对应 `studio-paper` 的 `4c396b9`。通用全屏新增[手动横屏和换边](docs/design/studio-fullscreen/README.md#手动横屏)，覆盖《退潮以后》和《水庭》。游戏侧仅适配画布尺寸读取与日历滑动坐标。全站 258 项回归、12 件独立作品断网检查通过。补充触屏手势复测，全屏相关用例重复两轮通过。工作室与发布演练构建均通过全屏专项。授权读回 25 个文件与工作室构建逐字节一致，匿名读取首页和脚本均为 401，仅本人可见。秦线线已反馈测试通过。正式站与本版采用相同功能源码，发布时另含分享入口、统计和离线缓存。
 
