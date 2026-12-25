@@ -2,7 +2,7 @@
 
 [新会话提示词](scale-cut-prompt.md) · [总交接](../HANDOFF.md) · [创作工作流](creative-workflow.md) · [独立运行](standalone.md) · [网站入口样图](design/studio-lab/README.md)
 
-**接手点**　秦线线认可[第三轮](design/scale-cut/prototype-03/README.md)的 B 微缩景观与切割手感，切完第二刀仍想接着切，也想进入下一尺度。[第四轮独立原型](design/scale-cut/prototype-04/README.md)已开放连续切割，保留两幕和第一刀的平分挑战，新增内陆晶砂、材质音效和静音，功能提交 `8228e47`。[私有站第 36 版独立试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/)仅所有者可访问。秦线线反馈几乎切到无法再切才深入，认为当前原型差不多可以了。[第四轮反馈和开场分镜建议](design/scale-cut/review-04/README.md)已记录。下一阶段建议先试「可观测宇宙 → 一座螺旋星系」，具体演出待评审，尚未制作。未接入工作室，正式作品完成后交回网站会话。
+**接手点**　秦线线认可[第三轮](design/scale-cut/prototype-03/README.md)的 B 微缩景观与切割手感，切完第二刀仍想接着切，也想进入下一尺度。[第四轮独立原型](design/scale-cut/prototype-04/README.md)已开放连续切割，保留两幕和第一刀的平分挑战，新增内陆晶砂、材质音效和静音，功能提交 `8228e47`。[私有站独立试玩（自第 36 版起）](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/)仅所有者可访问。秦线线反馈几乎切到无法再切才深入，认为当前原型差不多可以了。[第四轮反馈和开场分镜建议](design/scale-cut/review-04/README.md)已记录。已制作[可观测宇宙的三套美术概念稿](design/scale-cut/universe/README.md)，含同步落刀短片、手机与桌面排版、十刀后 26 块的对照。建议选 A 宇宙丝网，待秦线线评审。下一步拟试「可观测宇宙 → 一座螺旋星系」，现有试玩仍只有小岛和沙粒。未接入工作室，正式作品完成后交回网站会话。
 
 **第三轮选择**　秦线线在[第二轮试玩与美术比较](design/scale-cut/review-02/README.md)后选了 B，认为 C 的透视可能不适合平分玩法。继续沿用正交俯视、翻开岩层的微缩岛与晶体沙粒。
 
