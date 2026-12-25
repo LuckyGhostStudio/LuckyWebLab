@@ -4,8 +4,8 @@
 
 GitHub Pages 主站已有[《退潮以后》](arcade-plans.md)、《水庭》和图片取色器。Cloudflare 备用站保留原壁纸馆。早期六个作品的入口在开发环境的 `archive.html`。当前分工与发布状态见[网站专项交接](studio-handoff.md)。
 
-- **童年游戏厅**　第二作方向为射击游戏，先看[六款具体原版](arcade-shooters.md)。作品选择待定，制作交给单独会话。网站会话负责原作调研与网站整合。
-- **创意实验室**　秦线线认可[《一刀两半》由大到小的方向](design/scale-cut/README.md)。作品会话负责独立成品，网站会话负责[网页入口](design/studio-lab/README.md)。待有独立成品、确认收录后再开放栏目。《风的形状》暂缓。
+- **童年游戏厅**　第二作优先秦线线熟悉的射击游戏。优先核对电视卡带[《魂斗罗》与《闪客快打》系列](arcade-shooters.md)，具体版本和选题未定。制作交给单独会话。网站会话负责原作调研与网站整合。
+- **创意实验室**　秦线线认可[《一刀两半》由大到小的方向](design/scale-cut/README.md)。[入口方案](design/studio-lab/README.md)已认可。[作品会话](scale-cut-handoff.md)完成独立成品后，由网站会话接入并开放栏目。《风的形状》暂缓。
 
 ## 早期灵感存档
 

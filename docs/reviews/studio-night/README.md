@@ -11,6 +11,10 @@
 
 [导出脚本](../../../scripts/studio-night.mjs)只读取 D，用 Chromium 离线合成透明 WebP。原件位置见[品牌说明](../../../brand/README.md)。两张图按主题和宽度选其一，不在网页中运行选稿脚本。重绘时执行 `node scripts/studio-night.mjs`。
 
+## 选中线的设计决定
+
+秦线线查看第 29 版后反馈暗色整体没问题，接受两套主题各自的顶部页签标记。[浅色](../../../src/studio/studio.css)用 0.56em 的宽黄笔触衬深蓝字。[暗色](../../../src/studio/appearance.css)用金色字配下移的 0.12em 细金线，保持文字与背景的对比。两者都保留轻微倾斜。窄屏菜单继续用整行底色标记当前栏目。
+
 ## 验证
 
 使用 Node.js 24。运行 `npm run build:studio`、`node scripts/check-studio.mjs` 和 `node scripts/check-appearance.mjs`。最后一项加 `--proof` 可更新本目录实拍。

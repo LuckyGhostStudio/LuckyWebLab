@@ -7,7 +7,8 @@
 | 会话 | 负责范围 | 从哪里继续 |
 | --- | --- | --- |
 | 网站会话（新会话） | LuckyWebLab 整体内容、品牌、页面设计开发、栏目、作品展示与分发、站内导航和适配 | [网站交接单](docs/studio-handoff.md)。已接入 A 纸团与风及分区图标。第五阶段已复核。已接入[通用全屏 A 夜幕](docs/design/studio-fullscreen/README.md)，手动横屏已通过试玩并更新到正式站 |
-| 第二款童年游戏、创意实验室作品 | 各作品独立会话负责本体与独立运行，网站会话负责原作调研、入口和整合 | [射击原作候选](docs/arcade-shooters.md) · [《一刀两半》入口提案](docs/design/studio-lab/README.md) |
+| 《一刀两半》作品会话 | 从可观测宇宙向小尺度深入。先独立开发、验证和交付作品，完成后交回网站会话接入 | [专项交接单](docs/scale-cut-handoff.md) · [新会话提示词](docs/scale-cut-prompt.md) · [分镜](docs/design/scale-cut/journey.jpg) |
+| 第二款童年游戏 | 网站会话只做原作调研和日后的网站整合。优先秦线线自己玩过的作品，尚未定题 | [《魂斗罗》与《闪客快打》版本线索](docs/arcade-shooters.md) |
 | 社交平台发布 | 实机视频、字幕、封面、各渠道发布准备和反馈 | [社交发布交接](docs/social-handoff.md)。旧版 47 秒演示未发布。以最新实机为准，不改游戏或部署网站，实际发帖另行确认 |
 | 《退潮以后》会话（原会话） | 游戏本体、画面、音效、手感、关卡、独立版本和后续内容 | [游戏决定](docs/arcade-plans.md)和[游戏源码](src/arcade/low-tide/)。[三阶段路线](docs/low-tide-roadmap.md)第二阶段。V11 已接入[重玩路线](docs/design/low-tide/layouts/README.md)。[V16 第二天后四关和月夜收工](docs/design/low-tide/moon/README.md)已接入。[V17 两章体验评审](docs/low-tide-v17.md)已完成。[V18 场景式开场](docs/design/low-tide/arrival/README.md)已认可。V19 固定尺寸钩爪已试玩。[V19.1 出钩张开，触物咬合](docs/design/low-tide/claw/README.md)已认可。[V20 首发前体验复核](docs/low-tide-v20.md)已修暂停连点和窄屏布局。[V21.2 按天自动续玩](docs/low-tide-v21.md)已试玩认可。[V22 首发前评审](docs/low-tide-v22.md)已完成，建议保持当前内容，待初玩观察和横向分享图复核。V12 留稿，每次交付列开发路线 |
 
@@ -19,7 +20,7 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 29 版**，对应 `studio-paper` 的 `dc5e6ba`。工作室接入[暗色主题 D](docs/reviews/studio-night/README.md)，仅调整网站外观。私有站仅所有者可访问。回读 Sites 源码版本的 27 个站点文件与已验证构建一致，匿名访问首页、脚本、夜景图均为 401。没有更新正式站。仅在下一次单独授权后发布。
+**私有开发站已更新至 Sites 第 29 版**，对应 `studio-paper` 的 `dc5e6ba`。工作室接入[暗色主题 D](docs/reviews/studio-night/README.md)，仅调整网站外观。秦线线反馈整体效果可以，保留浅色宽笔触和暗色细金线。私有站仅所有者可访问。回读 Sites 源码版本的 27 个站点文件与已验证构建一致，匿名访问首页、脚本、夜景图均为 401。没有更新正式站。仅在下一次单独授权后发布。
 
 **Sites 第 28 版**，对应 `studio-paper` 的 `4c396b9`。通用全屏新增[手动横屏和换边](docs/design/studio-fullscreen/README.md#手动横屏)，覆盖《退潮以后》和《水庭》。游戏侧仅适配画布尺寸读取与日历滑动坐标。全站 258 项回归、12 件独立作品断网检查通过。补充触屏手势复测，全屏相关用例重复两轮通过。工作室与发布演练构建均通过全屏专项。授权读回 25 个文件与工作室构建逐字节一致，匿名读取首页和脚本均为 401，仅本人可见。秦线线已反馈测试通过。正式站与本版采用相同功能源码，发布时另含分享入口、统计和离线缓存。
 
