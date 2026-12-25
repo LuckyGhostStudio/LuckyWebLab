@@ -1,8 +1,10 @@
 # 《一刀两半》第二轮试玩与美术比较
 
-[专项交接单](../../../scale-cut-handoff.md) · [当前可玩的两幕](../prototype-02/README.md) · [视角对照](compare.jpg) · [材质对照](material.jpg) · [手机示意](phone.jpg) · [桌面示意](desktop.jpg)
+[专项交接单](../../../scale-cut-handoff.md) · [第二轮原型](../prototype-02/README.md) · [视角对照](compare.jpg) · [材质对照](material.jpg) · [手机示意](phone.jpg) · [桌面示意](desktop.jpg)
 
-秦线线反馈，从岛到砂砾的镜头比较自然，去掉刻度后趣味有所增加，选一半的感觉也不错。看到两半后，会想顺手再切一刀，发现当前版本只能重来或选边放大。本轮讨论连切和美术方向。**尚未决定画风或连切规则**。下面都是独立的静帧试验，试玩代码维持 `44a742e`，未更新私有站。
+秦线线反馈，从岛到砂砾的镜头比较自然，去掉刻度后趣味有所增加，选一半的感觉也不错。看到两半后，会想顺手再切一刀。以下是以 `44a742e` 为基线的独立静帧试验。
+
+**评审后续**　秦线线选了 B，认为 C 的透视可能不适合当前玩法。[第三轮独立原型](../prototype-03/README.md)按推荐方案实现了日光微缩景观、切口暖光和可选的第二刀。手感和材质仍待试玩。
 
 ## 第二刀
 
@@ -43,7 +45,7 @@
 
 ## 重绘
 
-使用 Node.js 24、项目依赖、Chromium 和 Blender 4.3.2。Blender 的 Python 需能导入 NumPy 与 SciPy。仓库根目录执行以下命令。
+为复现当时的平面画风和界面，在提交 `9958861` 的独立检出目录内重绘。使用 Node.js 24、项目依赖、Chromium 和 Blender 4.3.2。Blender 的 Python 需能导入 NumPy 与 SciPy。仓库根目录执行以下命令。
 
 ```sh
 node scripts/build-scale-cut.mjs
