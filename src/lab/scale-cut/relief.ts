@@ -142,7 +142,8 @@ function triangle(face:Face, size:number, pixels:Uint32Array, z:Float32Array, id
       z[i] = depth
       const color = tex[Math.min(height-1,(v*width/400)|0)*width + ((u*width/400)|0)]
       ids[i] = id
-      const lit = color>>>24 ? color : 0xff8fceee
+      // Space textures carry real alpha, including empty interstellar space.
+      const lit = color>>>24 || face.map.emissive ? color : 0xff8fceee
       pixels[i] = alpha === 255 ? lit : (lit & 0xffffff) | (alpha << 24)
     }
   }

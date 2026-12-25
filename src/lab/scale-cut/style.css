@@ -225,3 +225,44 @@
 }
 #scale-cut.aiming .results { visibility: hidden }
 #scale-cut.aiming { cursor: crosshair }
+
+/* Only the artwork follows the wheel. Keep text, controls and hit targets legible. */
+#scale-cut nav .fit {
+  width: auto;
+  min-width: 88px;
+  padding: 0 12px;
+  gap: 7px;
+  font: 600 14px/1 system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+  background: #081221bd;
+}
+#scale-cut .fit svg { width: 18px }
+#scale-cut.scaled .field { isolation: isolate }
+#scale-cut.scaled .results { position:absolute; inset:0; pointer-events:none }
+#scale-cut.scaled .share:enabled { pointer-events:auto }
+#scale-cut.inspecting .subject,
+#scale-cut.inspecting .hint,
+#scale-cut.diving .fit { visibility: hidden }
+#scale-cut.inspecting nav button,
+#scale-cut.inspecting .retry { background: #081221ce }
+#scale-cut.inspecting .brand, #scale-cut.inspecting .score p {
+  text-shadow: 0 1px 4px #060916, 0 0 12px #070b17, 0 1px 22px #040613;
+}
+#scale-cut.inspecting .score {
+  position: relative;
+  isolation: isolate;
+}
+#scale-cut.inspecting .score::before {
+  content: "";
+  position: absolute;
+  inset: -36px -70px;
+  z-index: -1;
+  background: radial-gradient(ellipse,#071324c9 16%,transparent 72%);
+  pointer-events: none;
+}
+@container (max-width: 460px) {
+  #scale-cut.scaled .brand { font-size: 0 }
+  #scale-cut.scaled .brand svg { width: 28px }
+  #scale-cut.scaled nav { gap: 6px }
+}

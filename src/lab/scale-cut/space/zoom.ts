@@ -91,7 +91,9 @@ export function dive(surface:HTMLCanvasElement,dial:HTMLCanvasElement,galaxy:Can
       glow(ctx,0,0,15,'#ffe69adb')
       dot(ctx,0,0,3,'#fff8dc')
       ctx.globalAlpha=ramp(t,.56,.98)
-      ctx.drawImage(galaxy,-200-u,-200-v,400,400)
+      const field=dial.parentElement!.getBoundingClientRect()
+      ctx.setTransform(px,0,0,px,0,0)
+      ctx.drawImage(galaxy,field.left-screen.left,field.top-screen.top,field.width,field.height)
     } else {
       // Let the source flare before it travels, including off-centre taps.
       const pulse=1-ramp(t,.105,.31)

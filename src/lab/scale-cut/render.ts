@@ -210,7 +210,7 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
       })
       return
     }
-    const px = Math.min(1560,Math.round(canvas.clientWidth*Math.min(3,devicePixelRatio||1)))
+    const px = Math.min(1560,Math.round(canvas.getBoundingClientRect().width*Math.min(3,devicePixelRatio||1)))
     if (canvas.width !== px) {
       canvas.width = canvas.height = still.width = still.height = px
       cached = undefined

@@ -5,7 +5,7 @@ import grainURL from './models/grain.webp?inline'
 import islandMesh from './models/island.bin?url&inline'
 import grainMesh from './models/grain.bin?url&inline'
 
-export type Map2D = { pixels: Uint32Array, width: number, height: number }
+export type Map2D = { pixels: Uint32Array, width: number, height: number, emissive?: boolean }
 function texture(c: CanvasRenderingContext2D): Map2D {
   const { width, height } = c.canvas
   const pixels = new Uint32Array(c.getImageData(0,0,width,height).data.buffer)

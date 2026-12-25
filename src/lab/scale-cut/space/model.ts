@@ -2,7 +2,7 @@ import { dot, glow, path, random } from '../art'
 import type { Material, Map2D } from '../materials'
 import webURL from '../models/web.webp?inline'
 import galaxyURL from '../models/spiral.webp?inline'
-import { web, spiral } from './shapes'
+import { web, spiral, spiralHeight } from './shapes'
 
 function bitmap(ctx:CanvasRenderingContext2D):Map2D {
   const {width,height}=ctx.canvas
@@ -51,15 +51,17 @@ async function build(galaxy:boolean):Promise<Material> {
   const s=image.width/400
   c.setTransform(s,0,0,s,image.width/2,image.height/2)
   c.drawImage(source,-200,-200,400,400)
-  const top=bitmap(c)
-  c.globalCompositeOperation='destination-in'
-  c.fill(path(points))
+  const top={...bitmap(c),emissive:galaxy}
+  if (!galaxy) {
+    c.globalCompositeOperation='destination-in'
+    c.fill(path(points))
+  }
 
   // Rings become denser near the horizon. A thicker central bulge and
   // shallow outer arms give the second cut a different cross section.
   const xyz:number[]=[], indices:number[]=[]
   const rings=galaxy ? 10 : 12
-  const height=(r:number)=>galaxy ? 4+10*(1-r*r)+19*Math.exp(-18*r*r) : 53*Math.sqrt(Math.max(0,1-r*r))
+  const height=(r:number)=>galaxy ? spiralHeight(r) : 53*Math.sqrt(Math.max(0,1-r*r))
   xyz.push(0,0,height(0))
   let previous=0, count=1
   for(let j=1;j<=rings;j++){

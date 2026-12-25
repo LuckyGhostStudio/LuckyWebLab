@@ -191,7 +191,9 @@ export function camera(surface: HTMLCanvasElement, dial: HTMLCanvasElement, mate
       c.globalAlpha = 1 - dusk
       c.drawImage(crystal, x - 16, y - 16, 32, 32)
       c.globalAlpha = dusk
-      c.drawImage(crystal, -200, -200, 400, 400)
+      const destination=dial.parentElement!.getBoundingClientRect()
+      c.setTransform(px,0,0,px,0,0)
+      c.drawImage(crystal,destination.left-rect.left,destination.top-rect.top,destination.width,destination.height)
       c.restore()
     } else {
       const size = 200 * zoom / 900

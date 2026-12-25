@@ -3,7 +3,7 @@ import { distance, labels, shift, type Line, type Point } from './geometry'
 import type { Frame, renderer as terrain } from './render'
 import { effects } from './sound'
 import { pose, separate, stroke, whole, type Piece } from './pieces'
-
+import { inspection } from './view'
 
 const container = document.querySelector<HTMLElement>('#scale-cut')!
 const spark = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0 Q22 18 40 20 Q22 22 20 40 Q18 22 0 20 Q18 18 20 0" fill="currentColor"/></svg>'
@@ -35,6 +35,10 @@ export function mount(root:HTMLElement, {space,outlines,backdrop,renderer,locate
         <path d="M5 29A17 17 0 0 1 28 5ZM35 11A17 17 0 0 1 12 35Z" fill="currentColor"/>
         <path d="M2 38 38 2" stroke="currentColor" stroke-width="1.8"/></svg>一刀两半</div>
       <nav aria-label="画面控制">
+        <button class="fit" hidden title="还原视图，保留切痕" aria-label="还原视图，保留切痕">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg>
+          <span></span>
+        </button>
         <button class="sound" aria-label="切割音效" aria-pressed="true">
           <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg>
         </button>
@@ -103,6 +107,11 @@ export function mount(root:HTMLElement, {space,outlines,backdrop,renderer,locate
   const busy = () => animation !== 0
   const outline = () => outlines[Number(state.grain)]
   const scale = () => canvas.getBoundingClientRect().width / 400
+  const view=inspection(root,canvas,el('.fit'),motion,()=>{
+    if(pointer!==null || (busy() && !cutting))return false
+    finishCut()
+    return true
+  },positionResults,paint,listeners.signal)
   function place(item: HTMLElement, [x, y]: Point) {
     item.style.left = 50 + x / 4 + '%'
     item.style.top = 50 + y / 4 + '%'
@@ -181,9 +190,11 @@ export function mount(root:HTMLElement, {space,outlines,backdrop,renderer,locate
     const h = shares[0].offsetHeight / 2 + 3
     const [a,b] = pair()
     const cut = state.last.splits[0].cut
-    const from = state.last.line.from
-    const centers: [Point,Point] = [pose(a).project(a.center),pose(b).project(b.center)]
-    const positions = labels({from,normal:cut.normal,centers},0,w/scale(),h/scale())
+    const from = view.project(state.last.line.from)
+    const center=(p:Piece)=>view.project(pose(p).project(p.center))
+    const centers: [Point,Point] = [center(a),center(b)]
+    const unit=field.getBoundingClientRect().width/400
+    const positions = labels({from,normal:cut.normal,centers},0,w/unit,h/unit)
     shares.forEach((item,i) => place(item,positions[i]))
   }
   function highlight(piece?: Piece) {
@@ -266,12 +277,14 @@ export function mount(root:HTMLElement, {space,outlines,backdrop,renderer,locate
     state.pieces = [whole(outline())]
     root.classList.remove('diving')
     reveal(false)
+    view.reset()
     scene()
     clearLine()
   }
   function retry() {
     finishCut()
     if (!state.first || busy() || pointer !== null) return
+    view.stop()
     stopCue()
     if (state.preview || state.focus) clearLine(false)
     reveal(false)
@@ -293,6 +306,7 @@ export function mount(root:HTMLElement, {space,outlines,backdrop,renderer,locate
   function next(piece?: Piece, aim?: Point) {
     finishCut()
     if (!state.first || busy() || pointer !== null) return
+    view.stop()
     if (state.grain) { reset(); return }
     const chosen = piece ?? state.pieces.reduce((a,b) => a.area>=b.area ? a : b)
     const follow = hinted?.piece===chosen && (!aim ||
@@ -309,6 +323,7 @@ export function mount(root:HTMLElement, {space,outlines,backdrop,renderer,locate
     paint()
     animate(reduced ? 850 : 2850,t => {
       journey.t = t
+      if(!reduced)view.travel(t)
       root.classList.toggle('grain', t > .6)
     },() => {
       reset(true,source.mineral)
@@ -317,7 +332,7 @@ export function mount(root:HTMLElement, {space,outlines,backdrop,renderer,locate
   }
   function preview(line: Line) {
     if (state.cue || cueTimer) stopCue()
-    const plan = stroke(state.pieces,line,Math.min(7,5/scale()),selection)
+    const plan = stroke(state.pieces,pointer===null ? line : view.span(line),Math.min(7,5/scale()),selection)
     const valid = !!plan.splits.length
     if (state.first) {
       root.classList.add('aiming')
@@ -395,6 +410,7 @@ export function mount(root:HTMLElement, {space,outlines,backdrop,renderer,locate
     if (pointer!==null || e.button!==0 || !e.isPrimary || (e.target as Element).closest('button:not(.share)')) return
     finishCut()
     if (busy()) return
+    view.stop()
     if (state.focus || state.preview) clearLine()
     down = point(e)
     atShare = !!shareAt(e.target)
@@ -429,6 +445,7 @@ export function mount(root:HTMLElement, {space,outlines,backdrop,renderer,locate
   window.addEventListener('blur', () => { if (pointer !== null) clearLine() }, options)
   canvas.addEventListener('keydown', e => {
     if (pointer !== null) return
+    view.stop()
     if (e.key.startsWith('Arrow') || /^[1-9]$/.test(e.key) || e.key==='[' || e.key===']') finishCut()
     if (busy()) return
     if (state.first && !state.grain && /^[1-9]$/.test(e.key)) {

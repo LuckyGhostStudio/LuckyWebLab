@@ -5,6 +5,7 @@ import { depth, pose, type Piece } from '../pieces'
 import { guide, type Frame } from '../render'
 import { relief } from '../relief'
 import { dive, hint } from './zoom'
+import { spiralHeight, spiralRadius } from './shapes'
 
 type Pen=CanvasRenderingContext2D
 type Matrix=ReturnType<typeof pose>
@@ -35,14 +36,14 @@ function rims(c:Pen,p:Piece,m:Matrix,galaxy:boolean,flash:number,open:number) {
     const a=pts[i],b=pts[(i+1)%pts.length]
     const plane=p.planes.find(s=>Math.abs(depth(s,a))<.001 && Math.abs(depth(s,b))<.001)
     if (!plane)continue
-    const n=Math.ceil(distance(a,b)/2.1)
+    const n=Math.max(1,Math.ceil(distance(a,b)/2.1))
     const hot=plane===p.planes.at(-1) ? flash : 0
     const rim=new Path2D()
     for(let k=0;k<=n;k++){
       const f=k/n
       const x=a[0]+(b[0]-a[0])*f, y=a[1]+(b[1]-a[1])*f
       const d=(x*x+y*y)/(146*146)
-      const z=galaxy ? 4+10*Math.max(0,1-d*1.35)+19*Math.exp(-22*d) : 53*Math.sqrt(Math.max(0,1-d))
+      const z=galaxy ? spiralHeight(spiralRadius(x,y)) : 53*Math.sqrt(Math.max(0,1-d))
       const tip=m.project([x,y],z)
       rim.lineTo(...tip)
       if(hot) {
@@ -70,7 +71,17 @@ function rims(c:Pen,p:Piece,m:Matrix,galaxy:boolean,flash:number,open:number) {
       }
     }
     c.globalAlpha=Math.min(1,.53+hot)*open
-    c.strokeStyle=galaxy ? '#ffa965' : '#8abeff'
+    if(galaxy) {
+      const u=m.project(a,spiralHeight(spiralRadius(...a)))
+      const v=m.project(b,spiralHeight(spiralRadius(...b)))
+      const gradient=c.createLinearGradient(...u,...v)
+      const fade=Math.min(.45,17/distance(u,v))
+      gradient.addColorStop(0,spiralRadius(...a)>.95 ? '#ffa96500':'#ffa965')
+      gradient.addColorStop(fade,'#ffa965')
+      gradient.addColorStop(1-fade,'#ffa965')
+      gradient.addColorStop(1,spiralRadius(...b)>.95 ? '#ffa96500':'#ffa965')
+      c.strokeStyle=gradient
+    } else c.strokeStyle='#8abeff'
     c.lineWidth=.94+hot*3
     c.stroke(rim)
     if(hot){
@@ -92,7 +103,7 @@ export function renderer(canvas:HTMLCanvasElement,surface:HTMLCanvasElement,mode
   function draw(frame:Frame) {
     const {pieces,grain:galaxy,first,last,lift,progress,open,focus,journey,preview,cue}=frame
     if(journey) { travel(journey,still); return }
-    const px=Math.max(1,Math.min(1500,Math.round(canvas.clientWidth*Math.min(3,devicePixelRatio||1))))
+    const px=Math.max(1,Math.min(1500,Math.round(canvas.getBoundingClientRect().width*Math.min(3,devicePixelRatio||1))))
     if (still.width!==px) {
       canvas.width=canvas.height=still.width=still.height=px
       cached=undefined
@@ -110,8 +121,10 @@ export function renderer(canvas:HTMLCanvasElement,surface:HTMLCanvasElement,mode
       const size=moving ? Math.min(530,px) : Math.min(1440,Math.max(960,px))
       const image=first ? mesh.draw(pieces,galaxy,matrices,size) : models[Number(galaxy)].image
       ctx.save()
-      ctx.shadowColor=galaxy ? '#7985ff63' : '#6b9cff90'
-      ctx.shadowBlur=scale*(first ? 6 : 15)
+      if (!galaxy) {
+        ctx.shadowColor='#6b9cff90'
+        ctx.shadowBlur=scale*(first ? 6 : 15)
+      }
       ctx.drawImage(image,-200,-200,400,400)
       ctx.restore()
       if(first) pieces.forEach((p,i)=>rims(ctx,p,matrices[i],galaxy,parents.has(p)?frame.flash:0,open))

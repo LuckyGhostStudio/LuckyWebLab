@@ -11,12 +11,16 @@ V projectDisc(V p) {
     return {(x*cosf(.4f)+y*sinf(.4f))/146,(y*cosf(.4f)-x*sinf(.4f))/146,0};
 }
 
+float radius(float d,float angle){
+    float n=(angle/tau+1)*steps;
+    int i=int(n);
+    return d/mix(edge[i%steps],edge[(i+1)%steps],n-i);
+}
+
 V emission(V p, float scatter) {
     float d=mag(p);
     float angle=atan2f(p.y,p.x);
-    float n=(angle/tau+1)*steps;
-    int i=int(n);
-    float r=d/mix(edge[i%steps],edge[(i+1)%steps],n-i);
+    float r=radius(d,angle);
     if(r>1.14f)return {};
     float warp=fb(p*4.2f+V{4,5,19},6,.57f);
     float streak=angle-3.65f*logf((d+.15f)/1.2f)+.12f+warp*.165f;
@@ -33,7 +37,8 @@ V emission(V p, float scatter) {
     float absorb=expf(-(.55f*lane+1.37f*veil+.08f)*expf(.85f*clumps+.78f*lanes));
     float dust=smooth((d-.056f)*5);
     float thin=mix(1.f,absorb,dust);
-    float fade=smooth((1.055f-r+.042f*gas)*4.5f);
+    // The last arm breaks into knots and sparse stars, with no painted rim.
+    float fade=smooth((1.01f-r+.083f*gas+.058f*warp)*3.7f);
     float granules=.47f+1.18f*scatter;
     float rich=expf(.58f*lanes+.92f*clumps+.46f*gas);
     V blue{.18f,.63f,1.62f}, amber{1.47f,.65f,.21f}, pearl{1.2f,.93f,.67f};
@@ -47,7 +52,7 @@ V emission(V p, float scatter) {
     body+=V{1.9f,.94f,.36f}*((.71f*g(d*5.15f)+.14f*g(d*3.65f))*thin*granules);
     float nucleus=mag(V{p.x,.84f*p.y,0});
     body+=V{1.3f,1.f,.74f}*(1.1f*g(nucleus*8)+2.9f*g(nucleus*24)+9.f*g(nucleus*60));
-    return body+V{.012f,.055f,.17f}*(.6f*g(30*(1-r)));
+    return body;
 }
 
 int main(){
@@ -84,9 +89,19 @@ int main(){
         for(int j=0;j<45;j++)point(p+V{rnd.n(),rnd.n(),0}*.01f,col*(.25f*b));
     }
     Field near=blur(light,4),mid=blur(light,16),far=blur(light,49);
-    printf("P6\n%d %d\n255\n",W,W);
+    // Convert emitted light into straight RGBA. Background stars can show
+    // through faint clouds. Preserve small bright points longer than the haze.
+    printf("P7\nWIDTH %d\nHEIGHT %d\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n",W,W);
     for(int i=0;i<W*W;i++){
+        float x=(i%W+.5f-W*.5f)*400/W,y=(i/W+.5f-W*.5f)*400/W;
+        float u=(x*cosf(.4f)-y*sinf(.4f))/139, w=(x*sinf(.4f)+y*cosf(.4f))/112;
+        float r=radius(hypotf(u,w),atan2f(w,u));
         V v=light[i]+near[i]*.29f+mid[i]*.2f+far[i]*.13f;
-        for(float channel:{v.x,v.y,v.z})putchar((int)(255*sqrtf(sat(1-expf(-channel)))));
+        float peak=sqrtf(sat(1-expf(-max({v.x,v.y,v.z}))));
+        float opacity=max(smooth((.88f-r)*2.7f),peak);
+        float taper=smooth((1-r)*(5.4f+19*peak*peak));
+        for(float channel:{v.x,v.y,v.z})
+            putchar(int(255*sat(sqrtf(sat(1-expf(-channel)))/max(.01f,opacity))));
+        putchar(int(255*opacity*taper));
     }
 }
