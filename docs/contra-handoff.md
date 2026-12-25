@@ -8,7 +8,9 @@
 
 **已选 A1 像素风**　秦线线试玩 [V1《落日货场》](design/switchyard/README.md)后反馈“有那种感觉，操作也比较顺手”，保留操作手感。[第一轮选稿](design/switchyard/worlds/README.md)倾向 A《锈海快线》，停止 B、C。经过[第二轮概念与模型验证](design/switchyard/rust-sea/README.md)和[同场试玩](design/switchyard/trial/README.md)，秦线线认为 A2 有点 AI 味道，选定 A1。后续按 A1 制作，注意人物比例、来弹辨识和手机表现。
 
-**下一步**　按[开发路线](contra-roadmap.md)第三阶段做第一关。先看[《拆船滩》草案](design/switchyard/first-stage.md)，用一段能打通、能重试的流程试吊板分路、散射枪和关底吊机。游戏名称、角色和关卡细节暂定。练习场不计入八关，正式第一关尚未实现。[玩法调研](contra-research.md)留档。
+**结构评审**　秦线线希望逐关对应童年版布局，特别提到第一关会断的桥。先设计，再制作。尚未收到关卡地图。当前的[八关结构稿](design/switchyard/plan/README.md)与[第一关断桥剖面](design/switchyard/first-stage.md)采用原创示意布局，均待评审。原吊机方案搁置。名称、机位、路线和关底都还没定。[玩法调研](contra-research.md)留档。
+
+**下一步**　按[开发路线](contra-roadmap.md)第三阶段先试一段能重开的断桥。验证跳上高台拿散射枪、落水潜行与舷梯上岸，再做汇合战和关底。目前只在现有物理代码中验证了静态跳跃和拾取。正式第一关尚未实现，练习场不计入八关。
 
 **独立入口**　私有站 `/rust-sea/` 默认 A1。`/rust-sea/#A2` 保留对照稿，右上角或 Q 可原地切换。`/switchyard-art/` 保留第一轮三稿，`/switchyard/` 保留 V1。更新私有站时同时保留工作室和 `/scale-cut/`。见[重建命令](studio.md#并行开发与私有试玩)。
 
