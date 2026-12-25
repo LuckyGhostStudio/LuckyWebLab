@@ -2,7 +2,9 @@
 
 [新会话提示词](scale-cut-prompt.md) · [总交接](../HANDOFF.md) · [创作工作流](creative-workflow.md) · [独立运行](standalone.md) · [网站入口样图](design/studio-lab/README.md)
 
-**接手点**　秦线线同意按 A 宇宙丝网、少量 C 星尘的建议开发。[第五轮独立原型](design/scale-cut/prototype-05/README.md)已实现「可观测宇宙 → 一座螺旋星系」，功能提交 `327bc31`。私有站第 40 版有[宇宙试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/)和[小岛试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/)两个入口。重点等真人体验任意碎块内的亮点放大和星系连切。两段尚未串联，均未接入工作室。
+**接手点**　秦线线反馈螺旋星系边缘有抠图感，也希望能滚轮放大缩小。[第六轮独立原型](design/scale-cut/prototype-06/README.md)已处理星尘透明度和断面末端。两段均支持滚轮缩放，点倍率按钮只还原视图。功能提交 `c4cf95e`，私有站第 41 版。待真人试玩反馈星系轮廓、放大后的切割手感与滚轮灵敏度。
+
+**宇宙验证**　秦线线同意按 A 宇宙丝网、少量 C 星尘的建议开发。[第五轮独立原型](design/scale-cut/prototype-05/README.md)已实现「可观测宇宙 → 一座螺旋星系」，功能提交 `327bc31`。私有站第 40 版有[宇宙试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/)和[小岛试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/)两个入口。重点等真人体验任意碎块内的亮点放大和星系连切。两段尚未串联，均未接入工作室。
 
 **小岛验证**　秦线线认可[第三轮](design/scale-cut/prototype-03/README.md)的 B 微缩景观与切割手感，切完第二刀仍想接着切，也想进入下一尺度。[第四轮独立原型](design/scale-cut/prototype-04/README.md)已开放连续切割，保留两幕和第一刀的平分挑战，新增内陆晶砂、材质音效和静音，功能提交 `8228e47`。[私有站独立试玩（自第 36 版起）](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/)仅所有者可访问。秦线线反馈几乎切到无法再切才深入，认为当前原型差不多可以了。[第四轮反馈和开场分镜建议](design/scale-cut/review-04/README.md)已记录。已制作[可观测宇宙的三套美术概念稿](design/scale-cut/universe/README.md)，含同步落刀短片、手机与桌面排版、十刀后 26 块的对照。正式作品完成后交回网站会话。
 
