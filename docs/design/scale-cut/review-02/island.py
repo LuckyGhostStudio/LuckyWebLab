@@ -474,7 +474,9 @@ def glaze():
 
 left.matrix_world = pose(-1,25,27)
 right.matrix_world = pose(1,25,27)
-if 'dusk' in options:
+if 'bake' in options:
+    pass
+elif 'dusk' in options:
     twilight()
     shot('dusk',(0,0,600),(0,0,0),390)
 elif 'measure' in options:

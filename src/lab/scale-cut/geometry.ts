@@ -2,6 +2,7 @@ export type Point = [number, number]
 export type Line = { from: Point, to: Point }
 export type Cut = Line & {
   normal: Point
+  polygons: [Point[], Point[]]
   shares: [number, number] // thousandths of the silhouette
   centers: [Point, Point]
 }
@@ -14,7 +15,7 @@ export function shift([x, y]: Point, [dx, dy]: Point, amount: number): Point {
   return [x + dx * amount, y + dy * amount]
 }
 
-function measure(polygon: Point[]) {
+export function measure(polygon: Point[]) {
   let sum = 0, x = 0, y = 0
   for (const [i, a] of polygon.entries()) {
     const b = polygon[(i + 1) % polygon.length]
@@ -47,20 +48,24 @@ export function slice(polygon: Point[], { from, to }: Line, slack = 0): Cut | nu
     if (d && e) for (const side of sides) side.push(hit)
     hits.push((hit[0] - from[0]) * dx + (hit[1] - from[1]) * dy)
   }
-  const first = Math.min(...hits), last = Math.max(...hits)
-  if (hits.length < 2 || first < -slack - 1e-7 || last > length + slack + 1e-7) return null
+  // Clipping a concave silhouette can leave paired, oppositely directed
+  // closing edges between disjoint lobes. A second swipe can ignore those.
+  hits.sort((a, b) => a - b)
+  const crossings = hits.filter((d, i) => i % 2 ? d - hits[i - 1] > 1e-7 : hits[i + 1] - d > 1e-7)
+  const first = Math.min(...crossings), last = Math.max(...crossings)
+  if (crossings.length < 2 || first < -slack - 1e-7 || last > length + slack + 1e-7) return null
   const [a, b] = sides.map(measure)
   if (!a.area || !b.area) return null
   const n = Math.round(1000 * a.area / (a.area + b.area))
   if (!n || n === 1000) return null // indistinguishable from grazing the edge at 0.1% precision
   return {
-    from, to, normal: [-dy, dx],
+    from, to, normal: [-dy, dx], polygons: sides,
     shares: [n, 1000 - n], centers: [a.center, b.center],
   }
 }
 
 // Keep both readouts visible even when one piece is a sliver.
-export function labels(cut: Cut, gap: number, halfWidth: number, halfHeight: number) {
+export function labels(cut: Pick<Cut, 'normal' | 'from' | 'centers'>, gap: number, halfWidth: number, halfHeight: number) {
   const [nx, ny] = cut.normal
   const positions: Point[] = []
   for (const [i, center] of cut.centers.entries()) {

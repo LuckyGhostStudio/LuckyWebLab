@@ -1,7 +1,9 @@
-import { dot, glow, illustration, island, path, random, sand } from './art'
-import { type Cut, type Line } from './geometry'
-import { camera, clipPiece, type Journey } from './journey'
-import { gap } from './shore'
+import { dot, glow, island, path, random } from './art'
+import { shift, type Cut, type Line, type Point } from './geometry'
+import { camera, type Journey } from './journey'
+import type { Material } from './materials'
+import { pose, type Piece, type Stroke } from './pieces'
+import { relief } from './relief'
 
 type Pen = CanvasRenderingContext2D
 
@@ -61,64 +63,149 @@ function guide(c: Pen, line: Line, old: boolean, valid: boolean) {
   c.restore()
 }
 
-function split(c: Pen, art: HTMLCanvasElement, grain: boolean, cut: Cut, amount: number) {
-  for (const side of [-1, 1]) {
-    c.save()
-    const { a, b } = clipPiece(c, cut, side, gap * amount)
-    c.drawImage(art, -200, -200, 400, 400)
-    c.clip(path(grain ? sand : island))
-    c.beginPath()
-    c.moveTo(...a)
-    c.lineTo(...b)
-    c.strokeStyle = '#fff4b9'
-    c.lineWidth = 2.4
-    c.shadowColor = '#ffc149'
-    c.shadowBlur = 10
-    c.stroke()
-    c.restore()
-  }
-}
-
-function birds(c: Pen) {
-  for (const [x, y, scale, angle] of [[-142,-65,1,-.35],[-129,-79,.64,-.15],[-126,-54,.58,-.4],[116,-79,.83,.28],[128,-88,.5,.12]]) {
-    c.save()
-    c.translate(x, y)
-    c.scale(scale, scale)
-    c.rotate(angle)
-    c.shadowColor = '#01354999'
-    c.shadowOffsetY = 6
-    c.fillStyle = '#fff7d9'
-    c.fill(new Path2D('M-10 -3 Q-4 -4 0 0 Q4 -4 10 -3 Q4 -2 0 3 Q-4 -2 -10 -3'))
-    c.restore()
-  }
-}
-
 export type Frame = {
   grain: boolean
-  cut?: Cut
+  pieces: Piece[]
+  first?: Cut
+  second?: Stroke
   prior?: Cut
-  line?: Line
-  valid: boolean
-  splitAmount: number
+  preview?: Stroke
+  open: number
+  extra: number
+  lift: number
+  flash: number
   journey?: Journey
 }
 
-export function renderer(canvas: HTMLCanvasElement, surface: HTMLCanvasElement) {
-  const art = [illustration(false), illustration(true)]
-  const c = canvas.getContext('2d')!
-  const travel = camera(surface, canvas, art)
-  return (frame: Frame) => {
-    const { grain, cut, prior, line, splitAmount, journey } = frame
-    if (journey && cut) return travel(cut, journey)
-    const img = art[Number(grain)]
-    const px = Math.min(1800, Math.round(canvas.clientWidth * Math.min(3, window.devicePixelRatio || 1)))
-    if (canvas.width !== px) canvas.width = canvas.height = px
-    c.setTransform(px / 400, 0, 0, px / 400, px / 2, px / 2)
-    c.clearRect(-200, -200, 400, 400)
-    if (!grain) birds(c)
-    if (cut) split(c, img, grain, cut, splitAmount)
-    else c.drawImage(img, -200, -200, 400, 400)
-    if (prior && !cut) guide(c, prior, true, true)
-    if (line) guide(c, line, false, frame.valid)
+function surf() {
+  const layer = document.createElement('canvas')
+  layer.width = layer.height = 1000
+  const c = layer.getContext('2d')!
+  c.setTransform(2.5,0,0,2.5,500,500)
+  const r = random(514)
+  c.fillStyle = '#44ebcc21'
+  c.fill(path(island.map(([x,y])=>[x*1.062,y*1.062])))
+  for (const [x,y] of island) for (let i=0; i<9; i++) {
+    const scale = 1 + r()**2*.125
+    dot(c,x*scale+r()*2,y*scale+r()*2,.15+r()**3*1.13, r()<.46?'#93ffef85':'#dcfff481')
   }
+  return layer
+}
+
+function glimmer(c:Pen, frame:Frame) {
+  if (!frame.flash) return
+  const r = random(frame.second ? 96 : 372)
+  const amount = frame.flash
+  c.save()
+  c.globalAlpha = amount
+  c.globalCompositeOperation = 'lighter'
+  // Sparks stay with the freshly exposed edge, even for a multi-piece stroke.
+  for (const piece of frame.pieces) {
+    if (piece.planes.length !== (frame.second ? 2 : 1)) continue
+    const plane = piece.planes.at(-1)!
+    const {project} = pose(piece,frame.open,frame.extra,frame.lift)
+    const {polygon} = piece
+    for (let i=0; i<polygon.length; i++) {
+      const a = polygon[i], b = polygon[(i+1)%polygon.length]
+      if ([a,b].some(([x,y])=>Math.abs(plane.normal[0]*x+plane.normal[1]*y-plane.offset)>.001)) continue
+      const count = Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/6)
+      for (let j=0; j<count; j++) {
+        const k = r()
+        const p:Point = [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]
+        const [x,y] = project(p,frame.grain ? 4 : -20)
+        glow(c,x,y,16+r()*8,frame.grain?'#fff6a63e':'#ff993853')
+        const [u,v] = shift([x,y],plane.normal,(1-amount)*(r()*24-21))
+        dot(c,u,v,r()*(frame.grain ? 2 : 1.1)+.24,'#ffdf99')
+      }
+    }
+  }
+  c.restore()
+}
+
+export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, materials:Material[]) {
+  const c = canvas.getContext('2d')!
+  const travel = camera(surface,canvas,materials)
+  const foam = surf()
+  const mesh = relief(materials)
+  const still = document.createElement('canvas')
+  const layer = still.getContext('2d')!
+  let cached: Piece[] | undefined
+
+  function drawObject(ctx:Pen, frame:Frame, px:number, moving:boolean, flatten=0, fall=0) {
+    const {pieces,grain,open,extra,lift,journey} = frame
+    const material = materials[Number(grain)]
+    const transforms = pieces.map(piece=>{
+      const chosen = !journey || piece === journey.piece
+      const t = chosen ? 1-flatten : 1
+      const m = pose(piece,open*t,extra*t,frame.second && piece.planes.length===1 ? 0 : lift)
+      if (!chosen && journey && !journey.reduced) {
+        const [x,y] = piece.center
+        const k = fall*210/Math.max(20,Math.hypot(x,y))
+        m.tx += k*x
+        m.ty += k*y
+      }
+      return m
+    })
+    if (!grain) pieces.forEach((piece,i)=>{
+      const m = transforms[i]
+      ctx.save()
+      if (journey && piece !== journey.piece) ctx.globalAlpha *= 1-fall
+      ctx.transform(m.a,m.b,m.b,m.d,m.tx,m.ty)
+      for (const {normal:[x,y],offset} of piece.planes) {
+        const a: Point = [x*offset+240*y,y*offset-240*x], b: Point = [x*offset-240*y,y*offset+240*x]
+        ctx.clip(path([a,b,shift(b,[x,y],400),shift(a,[x,y],400)]))
+      }
+      ctx.drawImage(foam,-200,-200,400,400)
+      ctx.restore()
+    })
+    const image = frame.first ? mesh.draw(pieces,grain,transforms,px,journey?.piece,fall) : material.image
+    ctx.save()
+    if (!moving) {
+      const unit = ctx.getTransform().a
+      ctx.shadowColor = grain ? '#5c1c04bf' : '#011b2cbd'
+      ctx.shadowBlur = unit*(grain ? 19 : 7)
+      ctx.shadowOffsetY = 6*unit
+      ctx.shadowOffsetX = 4*unit
+    }
+    ctx.drawImage(image,-200,-200,400,400)
+    ctx.restore()
+  }
+  function draw(frame: Frame) {
+    const {first,prior,preview,journey,pieces} = frame
+    if (journey) {
+      travel(journey,(ctx,flatten,fall)=>{
+        if (journey.reduced) ctx.drawImage(still,-200,-200,400,400)
+        else drawObject(ctx,frame,520,true,flatten,fall)
+      })
+      return
+    }
+    const px = Math.min(1560,Math.round(canvas.clientWidth*Math.min(3,devicePixelRatio||1)))
+    if (canvas.width !== px) {
+      canvas.width = canvas.height = still.width = still.height = px
+      cached = undefined
+    }
+    const scale = px/400
+    c.setTransform(scale,0,0,scale,px/2,px/2)
+    c.clearRect(-200,-200,400,400)
+    const animating = !!(frame.lift || frame.flash || frame.open<1 || (frame.second && frame.extra<1))
+    if (cached !== pieces || animating) {
+      layer.setTransform(scale,0,0,scale,px/2,px/2)
+      layer.clearRect(-200,-200,400,400)
+      drawObject(layer,frame,animating ? Math.min(px,520) : Math.min(1440,Math.max(px,940)),animating)
+      cached = animating ? undefined : pieces
+    }
+    c.drawImage(still,-200,-200,400,400)
+    glimmer(c,frame)
+    if (prior && !first) guide(c,prior,true,true)
+    if (preview) {
+      if (first) for (const {parent} of preview.splits) {
+        const {project} = pose(parent)
+        c.strokeStyle = '#ffec9cdb'
+        c.lineWidth = 1.7
+        c.stroke(path(parent.polygon.map(p=>project(p))))
+      }
+      guide(c,preview.line,false,!!preview.splits.length)
+    }
+  }
+  return { draw, pick: mesh.pick }
 }

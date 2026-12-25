@@ -1,13 +1,15 @@
 import './style.css'
 import { island, sand } from './art'
-import { distance, labels, shift, slice, type Line, type Point } from './geometry'
+import { distance, labels, shift, type Line, type Point } from './geometry'
 import { backdrop, renderer, type Frame } from './render'
-import { beachPoint, gap, hitIsland } from './shore'
+import { beachPoint } from './shore'
+import { pose, separate, stroke, whole, type Piece } from './pieces'
+import { loadMaterials, type Material } from './materials'
 
 const container = document.querySelector<HTMLElement>('#scale-cut')!
 const spark = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0 Q22 18 40 20 Q22 22 20 40 Q18 22 0 20 Q18 18 20 0" fill="currentColor"/></svg>'
 
-export function mount(root: HTMLElement) {
+export function mount(root: HTMLElement, materials: Material[]) {
   root.innerHTML = `
     <canvas class="sea" aria-hidden="true"></canvas>
     <canvas class="closeup" aria-hidden="true"></canvas>
@@ -29,7 +31,7 @@ export function mount(root: HTMLElement) {
     </div>
     <div class="field">
       <canvas class="dial" tabindex="0" aria-describedby="keys"></canvas>
-      <span id="keys" hidden>方向键旋转或平移切线，回车落刀，退出键取消。</span>
+      <span id="keys" hidden>方向键旋转或平移切线，回车落刀，退出键取消。每幕可切两刀。切开后按数字键选择岛块放大。</span>
       <div class="results" hidden><button class="share"></button><button class="share"></button></div>
     </div>
     <footer>
@@ -47,16 +49,18 @@ export function mount(root: HTMLElement) {
   const sea = el<HTMLCanvasElement>('.sea')
   const field = el('.field')
   const shares = Array.from(root.querySelectorAll<HTMLButtonElement>('.share'))
-  const draw = renderer(canvas, el<HTMLCanvasElement>('.closeup'))
+  const { draw, pick } = renderer(canvas, el<HTMLCanvasElement>('.closeup'), materials)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const listeners = new AbortController()
   const options = { signal: listeners.signal }
-  const state: Frame = { grain: false, valid: false, splitAmount: 0 }
+  const state: Frame = { grain:false, pieces:[], open:1, extra:1, lift:0, flash:0 }
   const paint = () => draw(state)
   const percent = (n: number) => (n / 10).toFixed(1) + '%'
   const subject = () => state.grain ? '沙粒' : '小岛'
   let pointer: number | null = null
-  let selection: ReturnType<typeof hitIsland>
+  let down: Point | undefined
+  let selection: Piece | undefined
+  let atShare = false
   let animation = 0
   let angle = 0, offset = 0
   const busy = () => animation !== 0
@@ -77,27 +81,43 @@ export function mount(root: HTMLElement) {
     root.classList.toggle('grain', state.grain)
     el('h1').textContent = state.grain ? '一粒沙' : '一座小岛'
     canvas.setAttribute('aria-label', '划过' + subject() + '，试着平分它')
+    el('.retry').textContent = state.grain ? '重切沙粒' : '重切整岛'
     el('.next').innerHTML = state.grain ? '回到小岛' : spark + '继续'
     if (sea.dataset.scene !== subject()) backdrop(sea, state.grain)
     sea.dataset.scene = subject()
     hint()
   }
+  const pair = () => state.second?.splits[0].pair ?? state.pieces
+  const four = () => state.second?.splits.length === 2
+  function title() {
+    if (state.journey) return
+    let text = state.grain ? '约 0.4 毫米' : '约 1.2 千米'
+    if (state.first) {
+      if (state.grain) text = state.second ? '约 0.4 毫米' : '还能再划一刀'
+      else text = state.second ? '点一块，放大沙滩' : '轻点放大，划过再切'
+    }
+    el('.size').textContent = text
+  }
   function reveal(show: boolean) {
     el('.hint').hidden = show
-    el('.score').hidden = el('.results').hidden = !show
-    if (!state.journey) {
-      el('.size').textContent = state.grain ? '约 0.4 毫米' : show ? '选一半，放大沙滩' : '约 1.2 千米'
-    }
+    el('.score').hidden = !show
+    el('.results').hidden = !show || four()
     highlight()
     root.classList.toggle('revealed', show)
-    if (!show || !state.cut) return
-    const cut = state.cut
+    root.dataset.pieces = String(state.pieces.length)
+    if (!show || !state.first) return
+    title()
+    if (four()) {
+      el('.score p').textContent = '一刀穿过两块，切成了四块'
+      return
+    }
+    const cut = state.second?.splits[0].cut ?? state.first
     const delta = Math.abs(cut.shares[0] - 500)
     const change = state.prior && Math.abs(state.prior.shares[0] - 500) - delta
-    let message = '距平分差 ' + (delta / 10).toFixed(1) + ' 个百分点'
-    if (!delta) message = '正好平分！'
-    else if (change === 0) message = '和上一刀一样接近平分'
-    else if (change) message = '偏差比上一刀' + (change > 0 ? '小' : '大') + '了 ' + (Math.abs(change) / 10).toFixed(1) + ' 个百分点'
+    let message = delta ? '距平分差 ' + (delta / 10).toFixed(1) + ' 个百分点' : '正好平分！'
+    if (state.second) message = '刚切的这块，' + message
+    else if (delta && change === 0) message = '和上一刀一样接近平分'
+    else if (delta && change) message = '偏差比上一刀' + (change > 0 ? '小' : '大') + '了 ' + (Math.abs(change) / 10).toFixed(1) + ' 个百分点'
     el('.score p').textContent = message
     shares.forEach((item, i) => {
       const value = percent(cut.shares[i])
@@ -108,16 +128,19 @@ export function mount(root: HTMLElement) {
     positionResults()
   }
   function positionResults() {
-    if (!state.cut || el('.results').hidden) return
+    if (!state.first || el('.results').hidden) return
     const w = Math.max(...shares.map(o => o.offsetWidth)) / 2 + 3
     const h = shares[0].offsetHeight / 2 + 3
-    const positions = labels(state.cut, gap, w / scale(), h / scale())
-    shares.forEach((item, i) => place(item, positions[i]))
+    const [a,b] = pair()
+    const cut = state.second?.splits[0].cut ?? state.first
+    const from = state.second ? state.second.line.from : cut.from
+    const centers: [Point,Point] = [pose(a).project(a.center),pose(b).project(b.center)]
+    const positions = labels({from,normal:cut.normal,centers},0,w/scale(),h/scale())
+    shares.forEach((item,i) => place(item,positions[i]))
   }
-  function highlight(side?: number) {
-    canvas.style.cursor = side ? 'pointer' : ''
-    shares[0].classList.toggle('aimed', side === -1)
-    shares[1].classList.toggle('aimed', side === 1)
+  function highlight(piece?: Piece) {
+    canvas.style.cursor = piece ? 'pointer' : ''
+    shares.forEach((item,i) => item.classList.toggle('aimed',!!piece && piece === pair()[i]))
   }
   function animate(duration: number, step: (t: number) => void, done: () => void) {
     const start = performance.now()
@@ -133,121 +156,154 @@ export function mount(root: HTMLElement) {
   function clearLine() {
     if (pointer !== null && root.hasPointerCapture(pointer)) root.releasePointerCapture(pointer)
     pointer = null
-    selection = undefined
-    state.line = undefined
+    down = selection = state.preview = undefined
+    atShare = false
     angle = offset = 0
-    if (!state.cut) hint()
+    root.classList.remove('aiming')
+    if (state.first) reveal(true)
+    else { title(); hint() }
     paint()
   }
   function reset(grain = false) {
     cancelAnimationFrame(animation)
     animation = 0
     state.grain = grain
-    state.journey = state.cut = state.prior = undefined
-    state.splitAmount = 0
+    state.journey = state.first = state.second = state.prior = undefined
+    state.open = state.extra = 1
+    state.lift = state.flash = 0
+    state.pieces = [whole(outline())]
     root.classList.remove('diving')
     reveal(false)
     scene()
     clearLine()
   }
   function retry() {
-    if (!state.cut || busy() || pointer !== null) return
+    if (!state.first || busy() || pointer !== null) return
+    if (state.preview) clearLine()
     reveal(false)
-    state.prior = state.cut
+    state.prior = state.first
     hint()
-    animate(motion.matches ? 1 : 245, t => { state.splitAmount = (1 - t) ** 2 }, () => {
-      state.cut = undefined
+    animate(motion.matches ? 1 : 285,t => {
+      state.open = state.extra = (1-t)**2
+    },() => {
+      state.first = state.second = undefined
+      state.open = state.extra = 1
+      state.pieces = [whole(outline())]
+      root.dataset.pieces = '1'
       clearLine()
-      canvas.focus({ preventScroll: true })
+      canvas.focus({preventScroll:true})
     })
   }
-  function next(side?: number, aim?: Point) {
-    if (!state.cut || busy() || pointer !== null) return
+  function next(piece?: Piece, aim?: Point) {
+    if (!state.first || busy() || pointer !== null) return
     if (state.grain) { reset(); return }
-    const chosen = side ?? (state.cut.shares[0] >= 500 ? -1 : 1)
-    const beach = beachPoint(state.cut, chosen, aim)
+    const chosen = piece ?? state.pieces.reduce((a,b) => a.area>=b.area ? a : b)
+    const beach = beachPoint(chosen,aim && pose(chosen).local(aim))
     const reduced = motion.matches
-    const journey = { side: chosen, beach, t: 0, reduced }
+    const journey = { piece:chosen, beach, t:0, reduced }
     state.journey = journey
+    state.preview = undefined
+    root.classList.remove('aiming')
     root.classList.add('diving')
     reveal(false)
     paint()
-    animate(reduced ? 850 : 2850, t => {
+    animate(reduced ? 850 : 2850,t => {
       journey.t = t
       root.classList.toggle('grain', t > .6)
-    }, () => {
+    },() => {
       reset(true)
-      canvas.focus({ preventScroll: true })
+      canvas.focus({preventScroll:true})
     })
   }
-  function canSlice(line: Line) {
-    return distance(line.from, line.to) > 18 ? slice(outline(), line, Math.min(7, 5 / scale())) : null
-  }
   function preview(line: Line) {
-    const valid = Boolean(canSlice(line))
-    if (!state.line || state.valid !== valid) hint(valid ? '松手落刀' : '让线穿过整个' + subject())
-    state.line = line
-    state.valid = valid
+    const plan = stroke(state.pieces,line,Math.min(7,5/scale()),selection)
+    const valid = !!plan.splits.length
+    if (state.first) {
+      root.classList.add('aiming')
+      el('.size').textContent = plan.splits.length===2 ? '松手，同时切开两块' : valid ? '松手切开这一块' : '划过想切的那一块'
+      highlight()
+    } else if (!state.preview || !!state.preview.splits.length!==valid) {
+      hint(valid ? '松手落刀' : '让线穿过整个' + subject())
+    }
+    state.preview = plan
     paint()
   }
   function release() {
-    const cut = state.line && canSlice(state.line)
+    const plan = state.preview
     clearLine()
-    if (!cut) {
-      hint('从一边划到另一边，再试一次')
+    if (!plan?.splits.length) {
+      if (!state.first) hint('从一边划到另一边，再试一次')
       return
     }
+    const extra = !!state.first
+    const key = extra ? 'extra' : 'open'
+    state.pieces = separate(state.pieces,plan)
+    if (extra) state.second = plan
+    else state.first = plan.splits[0].cut
+    reveal(false)
     el('.hint').hidden = true
-    state.cut = cut
-    animate(motion.matches ? 1 : 335, t => { state.splitAmount = 1 - (1 - t) ** 3 }, () => reveal(true))
+    state[key] = 0
+    animate(motion.matches ? 1 : 505,t => {
+      state[key] = 1-(1-t)**3
+      state.lift = motion.matches || t===1 ? 0 : Math.sin(Math.PI*t)
+      state.flash = motion.matches ? 0 : Math.max(0,1-t*1.1)
+    },() => reveal(true))
   }
   function point(e: PointerEvent): Point {
     const rect = canvas.getBoundingClientRect()
     return [(e.clientX - rect.left) * 400 / rect.width - 200, (e.clientY - rect.top) * 400 / rect.height - 200]
   }
-  // Only the play surface owns swipe gestures. Suppress emulated mouse/fling
-  // handling so the first tap on a freshly revealed button is delivered.
+  function shareAt(target: EventTarget | null) {
+    const index = shares.indexOf(target as HTMLButtonElement)
+    if (index>=0) return pair()[index]
+  }
   root.addEventListener('touchstart', e => {
-    if (e.cancelable && !(e.target as Element).closest('button')) e.preventDefault()
+    if (e.cancelable && !(e.target as Element).closest('button:not(.share)')) e.preventDefault()
   }, { ...options, passive: false })
   root.addEventListener('pointerdown', e => {
-    if (busy() || pointer !== null || e.button !== 0 || !e.isPrimary || (e.target as Element).closest('button')) return
-    const from = point(e)
-    if (state.cut) {
-      if (state.grain) return
-      selection = hitIsland(state.cut, from)
-      if (!selection) return
-    }
+    if (busy() || pointer!==null || e.button!==0 || !e.isPrimary || (e.target as Element).closest('button:not(.share)')) return
+    if (state.second && state.grain) return
+    down = point(e)
+    atShare = !!shareAt(e.target)
+    if (state.first) selection = shareAt(e.target) ?? pick(state.pieces,down)
     pointer = e.pointerId
     root.setPointerCapture(pointer)
-    if (!state.cut) preview({ from, to: from })
-  }, options)
+    if (!state.first) preview({from:down,to:down})
+  },options)
+  function drag(to: Point) {
+    if (!down || state.second) return
+    if (!state.first || state.preview || distance(down,to)*scale()>8) preview({from:down,to})
+  }
   root.addEventListener('pointermove', e => {
-    if (!busy() && state.cut && !state.grain && e.pointerType === 'mouse') {
-      highlight(hitIsland(state.cut, point(e))?.side)
+    if (!busy() && state.first && !state.grain && e.pointerType==='mouse' && pointer===null) {
+      highlight(shareAt(e.target) ?? pick(state.pieces,point(e)))
     }
-    if (e.pointerId === pointer && state.line) preview({ from: state.line.from, to: point(e) })
+    if (e.pointerId === pointer) drag(point(e))
   }, options)
   root.addEventListener('pointerup', e => {
-    if (e.pointerId !== pointer) return
-    if (selection && state.cut) {
-      const up = hitIsland(state.cut, point(e))
-      const down = selection
-      clearLine()
-      if (up?.side === down.side) next(down.side, down.point)
-    } else if (state.line) {
-      state.line.to = point(e)
-      release()
-    }
-  }, options)
+    if (e.pointerId!==pointer || !down) return
+    const to = point(e)
+    drag(to)
+    if (state.preview) { release(); return }
+    const tap = distance(down,to)*scale()<=8
+    const piece = selection, aim = atShare ? undefined : down
+    clearLine()
+    if (tap && piece && !state.grain) next(piece,aim)
+  },options)
   for (const type of ['lostpointercapture', 'pointercancel'] as const) {
     root.addEventListener(type, e => { if (e.pointerId === pointer) clearLine() }, options)
   }
   window.addEventListener('blur', () => { if (pointer !== null) clearLine() }, options)
   canvas.addEventListener('keydown', e => {
-    if (busy() || state.cut || pointer !== null) return
+    if (busy() || pointer !== null) return
+    if (state.first && !state.grain && /^[1-4]$/.test(e.key)) {
+      const piece = state.pieces[Number(e.key)-1]
+      if (piece) next(piece)
+      return
+    }
+    if (state.second) return
     if (e.key === 'Escape') { clearLine(); return }
-    if (e.key === 'Enter' && state.line) { release(); return }
+    if (e.key === 'Enter' && state.preview) { release(); return }
     if (!e.key.startsWith('Arrow')) return
     e.preventDefault()
     const sign = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 1
@@ -256,12 +312,15 @@ export function mount(root: HTMLElement) {
     const center: Point = [-Math.sin(angle) * offset, Math.cos(angle) * offset]
     const dir: Point = [Math.cos(angle), Math.sin(angle)]
     preview({ from: shift(center, dir, -181), to: shift(center, dir, 181) })
-    hint(state.valid ? '按回车落刀' : '调整切线，穿过整个' + subject())
+    if (!state.first) hint(state.preview?.splits.length ? '按回车落刀' : '调整切线，穿过整个' + subject())
   }, options)
   el('.reset').addEventListener('click', () => reset())
   el('.retry').addEventListener('click', retry)
   el('.next').addEventListener('click', () => next())
-  shares.forEach((item, i) => item.addEventListener('click', () => next(i ? 1 : -1)))
+  // Pointer gestures are owned by the surface. Preserve native keyboard clicks.
+  shares.forEach((item,i) => item.addEventListener('click', e => {
+    if (!e.detail && !state.grain) next(pair()[i])
+  }))
   const full = el<HTMLButtonElement>('.full')
   full.hidden = !document.fullscreenEnabled
   full.addEventListener('click', async () => {
@@ -293,5 +352,9 @@ export function mount(root: HTMLElement) {
   }
 }
 
-const unmount = mount(container)
-if (import.meta.hot) import.meta.hot.dispose(unmount)
+let disposed = false
+let unmount: (() => void) | undefined
+if (import.meta.hot) import.meta.hot.dispose(() => { disposed = true; unmount?.() })
+loadMaterials().then(materials => {
+  if (!disposed) unmount = mount(container,materials)
+})

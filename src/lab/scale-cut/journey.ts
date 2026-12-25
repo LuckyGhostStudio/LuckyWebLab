@@ -1,22 +1,12 @@
 import { dot, glow, island, path, random, tau } from './art'
-import { shift, type Cut, type Point } from './geometry'
-import { gap, inland } from './shore'
+import type { Point } from './geometry'
+import { pose, type Piece } from './pieces'
+import { inland } from './shore'
+import type { Material } from './materials'
 
 type Pen = CanvasRenderingContext2D
-export type Journey = { side: number, beach: Point, t: number, reduced: boolean }
+export type Journey = { piece: Piece, beach: Point, t: number, reduced: boolean }
 const ease = (n: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, n)))) / 2
-
-// Both the opening cut and the close-up use the same local coordinate system.
-// The caller restores the clip after painting the visible layers of the piece.
-export function clipPiece(c: Pen, { from, normal }: Cut, side: number, offset: number) {
-  const [nx, ny] = normal
-  const direction: Point = [ny, -nx]
-  const center = shift([0, 0], normal, from[0] * nx + from[1] * ny)
-  const a = shift(center, direction, -400), b = shift(center, direction, 400)
-  c.translate(nx * side * offset, ny * side * offset)
-  c.clip(path([a, b, shift(b, normal, side * 400), shift(a, normal, side * 400)]))
-  return { a, b }
-}
 
 // Cache the neighbouring grains. The centre is reserved for the playable one.
 function grains() {
@@ -79,12 +69,13 @@ function marker(c: Pen, x: number, y: number, t: number, zoom: number) {
   c.restore()
 }
 
-export function camera(surface: HTMLCanvasElement, dial: HTMLCanvasElement, [base, crystal]: HTMLCanvasElement[]) {
+export function camera(surface: HTMLCanvasElement, dial: HTMLCanvasElement, materials: Material[]) {
+  const [base, crystal] = materials.map(m=>m.image)
   const c = surface.getContext('2d')!
   const layer = grains()
   const beach = path(island)
   beach.addPath(path(inland))
-  return (cut: Cut, { side, beach: focus, t, reduced }: Journey) => {
+  return ({ piece, beach: focus, t, reduced }: Journey, drawOpening: (ctx:Pen, flatten:number, fall:number) => void) => {
     // Extend to the viewport while keeping the pivot aligned to the playfield,
     // including the off-centre landscape layout and mid-flight resizes.
     const rect = surface.getBoundingClientRect(), field = dial.getBoundingClientRect()
@@ -100,25 +91,23 @@ export function camera(surface: HTMLCanvasElement, dial: HTMLCanvasElement, [bas
     c.translate(field.left - rect.left + field.width / 2, field.top - rect.top + field.height / 2)
     c.scale(field.width / 400, field.width / 400)
 
-    const [px0, py0] = shift(focus, cut.normal, side * gap)
+    const flatten = reduced ? 0 : ease(t / .28)
+    const [px0, py0] = pose(piece,1-flatten,1-flatten).project(focus,1.6)
     const lock = reduced ? 0 : ease((t - .09) / .39)
-    const x = px0 * (1 - lock), y = py0 * (1 - lock)
+    const [startX,startY] = pose(piece).project(focus,1.6)
+    const x = startX * (1 - lock), y = startY * (1 - lock)
     const zoom = reduced ? 1 : 900 ** ease((t - .15) / .85)
-    const fall = ease((t - .04) / .28)
+    const fall = ease((t - .02) / .26)
     const dusk = ease((t - .6) / .29)
     c.save()
     c.translate(x, y)
     c.scale(zoom, zoom)
     c.translate(-px0, -py0)
-    if (fall < 1) {
-      c.save()
-      c.globalAlpha = 1 - fall
-      clipPiece(c, cut, -side, gap + (reduced ? 0 : 190 * fall))
-      c.drawImage(base, -200, -200, 400, 400)
-      c.restore()
-    }
-    if (dusk < 1) {
-      clipPiece(c, cut, side, gap)
+    if (flatten < 1) {
+      if (reduced) c.globalAlpha = 1 - dusk
+      drawOpening(c, flatten, fall)
+    } else if (dusk < 1) {
+      c.clip(path(piece.polygon))
       c.globalAlpha = 1 - dusk
       c.drawImage(base, -200, -200, 400, 400)
       if (zoom > 5) {

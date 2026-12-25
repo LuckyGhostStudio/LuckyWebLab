@@ -4,7 +4,8 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import { distance, labels, shift, slice } from '../src/lab/scale-cut/geometry.ts'
-import { beachPoint, gap, hitIsland, inland, inside } from '../src/lab/scale-cut/shore.ts'
+import { beachPoint, inland } from '../src/lab/scale-cut/shore.ts'
+import { gap, hit, inside, pose, separate, stroke as plan, whole } from '../src/lab/scale-cut/pieces.ts'
 import { island, sand } from '../src/lab/scale-cut/art.ts'
 
 const square = [[0, 0], [10, 0], [10, 10], [0, 10]]
@@ -20,20 +21,23 @@ for (const line of [horizontal(0), horizontal(10), horizontal(-1), horizontal(5,
 const bays = [[0,0], [3,0], [3,7.5], [7,7.5], [7,0], [10,0], [10,10], [0,10]]
 assert.deepEqual(slice(bays, horizontal(5)).shares, [429,571])
 assert.equal(slice(bays, horizontal(5, -1, 4)), null)
-function checkBeach(cut, side) {
-  const point = beachPoint(cut, side)
-  const visible = shift(point, cut.normal, gap * side)
+function split(cut) {
+  return plan([whole(island)],cut,0).splits[0].pair
+}
+function checkBeach(piece) {
+  const point = beachPoint(piece)
   assert.ok(inside(island, point) && !inside(inland, point))
-  assert.equal(hitIsland(cut, visible)?.side, side)
-  // The playable grain must fit between the shoreline and the cut.
-  assert.equal(hitIsland(cut, shift(visible, cut.normal, -.23 * side))?.side, side)
-  assert.equal(hitIsland(cut, shift(visible, cut.normal, .23 * side))?.side, side)
+  for (const k of [-.23,0,.23]) {
+    const p = shift(point,piece.planes[0].normal,k)
+    const visible = pose(piece).project(p)
+    assert.equal(hit([piece],visible),piece)
+  }
   return point
 }
-const level = slice(island, horizontal(8, -180, 180))
-assert.equal(hitIsland(level, [0, 8]), undefined)
-assert.equal(hitIsland(level, [190, 90]), undefined)
-assert.ok(distance(beachPoint(level, 1, [90, 88]), beachPoint(level, 1, [-90, 88])) > 100)
+const level = split(slice(island, horizontal(8,-180,180)))
+assert.equal(hit(level,[0,8]),undefined)
+assert.equal(hit(level,[190,90]),undefined)
+assert.ok(distance(beachPoint(level[1],[90,88]),beachPoint(level[1],[-90,88])) > 100)
 let valid = 0
 for (const shape of [island, sand]) {
   for (let i = 0; i < 36; i++) {
@@ -49,8 +53,9 @@ for (const shape of [island, sand]) {
       const [a, b] = labels(result, gap, 58, 27)
       assert.ok(Math.abs(a[0] - b[0]) >= 116 || Math.abs(a[1] - b[1]) >= 54)
       if (shape === island) {
-        const reversed = slice(shape, { from: to, to: from })
-        for (const side of [-1, 1]) assert.deepEqual(checkBeach(result, side), beachPoint(reversed, -side))
+        const reversed = split(slice(shape, { from: to, to: from }))
+        const pieces = split(result)
+        for (const i of [0,1]) assert.deepEqual(checkBeach(pieces[i]), beachPoint(reversed[1-i]))
       }
     }
   }
@@ -70,12 +75,41 @@ for (let i = 0; i < 3600; i++) {
     cut = slice(island, { from, to })
   }
   assert.ok(cut)
-  checkBeach(cut, 1)
+  checkBeach(split(cut)[1])
 }
 console.log('Tiny island pieces: 3600 directions')
 
+// A local cut can create three pieces. A full sweep may separate both
+// existing halves. Test the inverse projection, conservation and visible focus.
+const diagonal = split(slice(island,{from:[-128,140],to:[140,-152]}))
+let three=0, four=0, anchors=0
+for (let i=0;i<90;i++) {
+  const n = [Math.cos(i*Math.PI/90),Math.sin(i*Math.PI/90)]
+  for (let k=-130;k<=130;k+=10) {
+    const c = [-n[1]*k,n[0]*k]
+    const line = {from:shift(c,n,-215),to:shift(c,n,215)}
+    const cut = plan(diagonal,line,0)
+    if (!cut.splits.length) continue
+    const parts = separate(diagonal,cut)
+    if (parts.length===3) three++
+    else if (parts.length===4) four++
+    else assert.fail('Bad second cut')
+    assert.ok(Math.abs(parts.reduce((a,p)=>a+p.area,0)-whole(island).area)<.0001)
+    for (const piece of parts) {
+      const p = beachPoint(piece)
+      const m = pose(piece)
+      assert.ok(distance(m.local(m.project(p)),p)<1e-6)
+      assert.ok(inside(island,p) && !inside(inland,p))
+      assert.ok(piece.planes.every(({normal:[x,y],offset})=>x*p[0]+y*p[1]-offset>=.23))
+      anchors++
+    }
+  }
+}
+assert.ok(three>100 && four>100)
+console.log('Projected second strokes:',{three,four,anchors})
+
 const html = await readFile('offline/scale-cut/index.html', 'utf8')
-const proofs = 'docs/design/scale-cut/prototype-02'
+const proofs = 'docs/design/scale-cut/prototype-03'
 const save = process.argv.includes('--proof')
 if (save) await mkdir(proofs, { recursive: true })
 const browser = await chromium.launch(existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {})
@@ -147,6 +181,7 @@ try {
     }
     const click = selector => phone ? page.locator(selector).tap() : page.locator(selector).click()
     await expect(page.locator('h1')).toHaveText('一座小岛')
+    await dial.waitFor()
     await shot('island')
     await swipe(.04, .05, .96, .05)
     await expect(page.locator('.hint strong')).toContainText('再试一次')
@@ -157,7 +192,7 @@ try {
     await swipe(.05, .52, .97, .52)
     const first = await check()
     await expect(results).toBeEnabled()
-    await expect(page.locator('.size')).toContainText('选一半')
+    await expect(page.locator('.size')).toContainText('划过再切')
     await click('.retry')
     await expect(page.locator('.hint p')).toContainText((first[0] / 10).toFixed(1))
     await page.waitForTimeout(350)
@@ -186,6 +221,10 @@ try {
     await page.waitForTimeout(350)
     await swipe(.92,.49,.08,.55)
     assert.deepEqual((await check(final)).reverse(), final)
+    await swipe(.45,.05,.57,.96)
+    await expect(page.locator('.score p')).toContainText('四块')
+    await expect(results).toBeHidden()
+    await shot('grain-four')
     await click('.next')
     await expect(page.locator('h1')).toHaveText('一座小岛')
     await swipe(.855,.07,.855,.93)
@@ -221,6 +260,38 @@ try {
     await expect(page.locator('h1')).toHaveText('一粒沙', { timeout: 6000 })
     await click('.reset')
     await expect(page.locator('h1')).toHaveText('一座小岛')
+    // Re-cut one half, abort one stroke before committing it, then pick the
+    // untouched summit. A retry must restore the entire silhouette.
+    await swipe(.18,.85,.85,.12)
+    await check()
+    await swipe(.5,.5,.85,.83,true)
+    await check()
+    await swipe(.5,.5,.85,.83)
+    await expect(page.locator('.score p')).toContainText('刚切的这块')
+    await expect(page.locator('#scale-cut')).toHaveAttribute('data-pieces','3')
+    await fits()
+    await shot('three')
+    await tap(.32,.38)
+    await expect(page.locator('.closeup')).toBeVisible()
+    await click('.reset')
+    await swipe(.05,.52,.97,.52)
+    await check()
+    await swipe(.5,.04,.5,.97)
+    await expect(page.locator('.score p')).toContainText('四块')
+    await expect(results).toBeHidden()
+    await fits()
+    await shot('four')
+    await click('.retry')
+    await expect(page.locator('#scale-cut')).toHaveAttribute('data-pieces','1')
+    await swipe(.05,.52,.97,.52)
+    assert.deepEqual(await check(first),first)
+    // A drag that starts on the share is still a blade. No synthetic tap.
+    const tag = await results.boundingBox()
+    await swipe((tag.x+tag.width/2-rect.x)/rect.width,(tag.y+tag.height/2-rect.y)/rect.height,.86,.23)
+    await expect(page.locator('.score p')).toContainText('刚切的这块')
+    await expect(page.locator('.closeup')).toBeHidden()
+    await click('.share:last-child')
+    await expect(page.locator('h1')).toHaveText('一粒沙',{timeout:6500})
     await page.reload()
     await expect(page.locator('.hint strong')).toContainText('划过小岛')
     assert.deepEqual(errors, [])
@@ -236,6 +307,7 @@ try {
   await view.clock.install()
   await view.route('https://cut.test/scale-cut/', route => route.fulfill({ body: html, contentType: 'text/html' }))
   await view.goto('https://cut.test/scale-cut/')
+  await view.locator('.dial').waitFor()
   await view.clock.pauseAt(new Date(await view.evaluate(() => Date.now() + 800)))
   const field = await view.locator('.dial').boundingBox()
   assert.equal(field.width, 400)
@@ -246,20 +318,20 @@ try {
     const touchPoints = p ? [{ x: field.x + 200 + p[0], y: field.y + 200 + p[1] }] : []
     return cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
   }
-  for (const [selector, side, name] of [['.share:first-child', -1, 'north'], ['.share:last-child', 1, 'south'], ['.next', 1, 'auto']]) {
-    await touch('touchStart', stroke.from)
-    await touch('touchMove', stroke.to)
+  async function swipeLine({from,to}) {
+    await touch('touchStart', from)
+    await touch('touchMove', to)
     await touch('touchEnd')
     await view.clock.fastForward(600)
-    const button = await view.locator(selector).boundingBox()
-    await view.touchscreen.tap(button.x + button.width / 2, button.y + button.height / 2)
-    const pivot = shift(beachPoint(cut, side), cut.normal, gap * side)
+  }
+  async function marker(piece, name, aim) {
+    const pivot = pose(piece).project(beachPoint(piece,aim),1.6)
     const color = await view.locator('.closeup').evaluate((e, [x, y]) =>
       [...e.getContext('2d').getImageData(Math.floor(x), Math.floor(y), 1, 1).data],
       [field.x + 200 + pivot[0], field.y + 200 + pivot[1]])
     assert.ok(color[0] > 250 && color[1] > 250 && color[2] >= 215 && color[3] === 255, name + ' ' + color)
     console.log(name, 'beach marker', pivot.map(n => n.toFixed(1)))
-    if (save && name !== 'auto') {
+    if (save && ['north','south','third'].includes(name)) {
       let last = 0
       for (const ms of [180, 1150, 1760, 2240]) {
         await view.clock.fastForward(ms - last)
@@ -269,6 +341,25 @@ try {
     }
     await view.locator('.reset').evaluate(e => e.click())
   }
+  for (const [selector, side, name] of [['.share:first-child', 0, 'north'], ['.share:last-child', 1, 'south'], ['.next', 1, 'auto'], ['.share:last-child', 2, 'third']]) {
+    await swipeLine(stroke)
+    let pieces = split(cut)
+    if (side===2) {
+      const second = {from:[0,0],to:[140,135]}
+      await swipeLine(second)
+      pieces = plan(pieces,second,0).splits[0].pair
+    }
+    const button = await view.locator(selector).boundingBox()
+    await view.touchscreen.tap(button.x + button.width / 2, button.y + button.height / 2)
+    await marker(pieces[side ? 1 : 0],name)
+  }
+  // This point is on the exposed rock wall, outside the flat footprint.
+  const wall = [20,-8]
+  await swipeLine(horizontal(8,-180,180))
+  assert.equal(hit(level,wall),undefined)
+  await touch('touchStart', wall)
+  await touch('touchEnd')
+  await marker(level[0],'rock wall',pose(level[0]).local(wall))
   await view.close()
 } finally {
   await browser.close()

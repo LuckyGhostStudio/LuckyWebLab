@@ -5,7 +5,7 @@
   --top: max(16px, env(safe-area-inset-top));
   --bottom: max(12px, env(safe-area-inset-bottom));
   font: 400 16px/1.45 "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  background: radial-gradient(ellipse 65% 86% at 50% 47%, #138e91, #0a525f 44%, #082e42 74%, #061b30);
+  background: radial-gradient(ellipse 65% 86% at 50% 47%, #137f86, #0a4359 44%, #07273e 74%, #06192d);
   color: var(--light);
   position: relative;
   isolation: isolate;
@@ -124,7 +124,7 @@
   aspect-ratio: 1;
   font-variant-numeric: tabular-nums;
 }
-#scale-cut .dial { display: block; width: 100%; height: 100%; border-radius: 50% }
+#scale-cut .dial { display: block; width: 100%; height: 100%; border-radius: 8% }
 #scale-cut .hint svg { color: var(--gold); width: 35px; vertical-align: middle; margin: 0 12px 2px 0; stroke-width: 2.3 }
 #scale-cut .hint strong {
   font-size: clamp(18px, 2.42cqh, 24px);
@@ -145,12 +145,13 @@
 #scale-cut .actions .next { color: #3b2711; background: var(--gold); font-weight: 700; border: none }
 #scale-cut .next svg { width: 22px; margin-right: 7px }
 #scale-cut .share {
+  touch-action: none;
   transform: translate(-50%,-50%);
   position: absolute;
   min-height: 44px;
-  font: 700 clamp(18px, min(5.3cqw, 3.6cqh), 36px)/1.3 system-ui,sans-serif;
+  font: 700 clamp(18px, min(5cqw, 2.85cqh), 28px)/1.3 system-ui,sans-serif;
   color: var(--gold);
-  background: #0a2430ea;
+  background: #09202fda;
   padding: .15em .52em .2em;
   border-radius: 2em;
   border: 1px solid #ffefc873;
@@ -158,7 +159,7 @@
   animation: cut-in .22s ease-out;
 }
 #scale-cut .share:first-child { color: #a1ffeb; border-color: #b9ffe899 }
-#scale-cut .share:disabled { opacity: 1; cursor: default }
+#scale-cut .share:disabled { opacity: 1; cursor: default; pointer-events: none }
 #scale-cut .share.aimed, #scale-cut .share:enabled:hover, #scale-cut .share:focus-visible {
   background: #174758;
   border-color: var(--light);
@@ -206,3 +207,5 @@
 @media (prefers-reduced-motion: reduce) {
   #scale-cut *, #scale-cut::before { transition: none !important; animation: none !important }
 }
+#scale-cut.aiming .results { visibility: hidden }
+#scale-cut.aiming { cursor: crosshair }
