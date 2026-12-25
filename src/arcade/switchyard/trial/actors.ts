@@ -207,7 +207,7 @@ function flyer(b: Ink, t: number) {
   b.block(-2, 5, 5, 2.4, ink)
   b.bar(1, 7, 5, 9, 1.3, ink)
 }
-export function machine(b: Ink, e: Bot, t: number, atlas: HTMLImageElement) {
+export function machine(b: Ink, e: Bot, t: number, atlas?: HTMLImageElement) {
   b.at(e.x, e.y)
   const c = b.c
   c.scale(e.dir, 1)
@@ -219,7 +219,7 @@ export function machine(b: Ink, e: Bot, t: number, atlas: HTMLImageElement) {
       : e.timer > 111
         ? 5 + Math.floor((120 - e.timer) / 3)
         : 0
-    if (b.px) pixelWalker(b, n * 0.22)
+    if (b.px || !atlas) pixelWalker(b, n * 0.22)
     else {
       // A compact sentry silhouette. The housing occupies the 22-unit target.
       b.at(0, 0)

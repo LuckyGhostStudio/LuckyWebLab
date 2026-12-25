@@ -1,0 +1,44 @@
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 10;
+  background: #101b2f;
+}
+[data-mode='start'] #english {
+  font-family: inherit;
+  font-size: max(11px, 1.5cqw);
+  padding-block: 0.48em;
+  letter-spacing: 0.17em;
+}
+[data-mode='start'] .panel {
+  transform: translate(-8%, -37%);
+}
+[data-mode='start'] .actions {
+  margin-top: 2.5cqw;
+}
+#notice {
+  top: 12%;
+}
+#touchHelp {
+  padding-inline: 8px;
+}
+@media (max-width: 610px) {
+  [data-mode='start'] .panel {
+    transform: translate(-6%, -19%);
+  }
+  #notice {
+    top: 20%;
+    font-size: 12px;
+  }
+  #summary {
+    font-size: 3.3cqw;
+  }
+  #menu:not([hidden]) .panel {
+    max-width: 98%;
+  }
+  #touchHelp {
+    font-size: 3.15vw;
+  }
+}

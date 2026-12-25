@@ -49,7 +49,7 @@ function docks(scale: number) {
   }
   return b.canvas
 }
-function girder(b: Ink, w: number, base: boolean, lift: boolean, seed: number) {
+export function girder(b: Ink, w: number, base: boolean, lift: boolean, seed: number) {
   const dice = random(seed),
     c = b.c
   if (!base) {
@@ -197,7 +197,7 @@ function girder(b: Ink, w: number, base: boolean, lift: boolean, seed: number) {
   }
 }
 
-function hook(b: Ink, x: number, y: number, angle: number) {
+export function hook(b: Ink, x: number, y: number, angle: number) {
   b.at(x, 0)
   b.c.rotate(angle)
   for (const i of [-3, 3]) {
@@ -219,7 +219,7 @@ function hook(b: Ink, x: number, y: number, angle: number) {
   b.end()
 }
 
-export function harbor(b: Ink, image: HTMLImageElement) {
+export function horizon(b: Ink, image: HTMLImageElement) {
   const scale = b.scale,
     sky = sheet(508, 288, scale),
     layer = docks(scale)
@@ -245,6 +245,12 @@ export function harbor(b: Ink, image: HTMLImageElement) {
     ),
   )
   if (b.px) sky.block(0, 0, 508, 284, '#6b486315')
+  return { sky, layer }
+}
+
+export function harbor(b: Ink, image: HTMLImageElement) {
+  const scale = b.scale
+  const { sky, layer } = horizon(b, image)
   const cache = new Map<string, HTMLCanvasElement>()
   function tile(w: number, base: boolean, lift: boolean, seed: number) {
     const key = w + ':' + (base ? seed : lift ? 1 : 0)

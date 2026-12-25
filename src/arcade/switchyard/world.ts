@@ -5,9 +5,22 @@ export const width = 480,
   end = 4780
 export const hz = 60
 export type Input = { x: number; y: number; jump: boolean; fire: boolean }
-export type Cue = 'shoot' | 'fan' | 'jump' | 'hit' | 'break' | 'pickup' | 'hurt' | 'clear' | 'bolt'
+export type Cue =
+  | 'shoot'
+  | 'fan'
+  | 'jump'
+  | 'hit'
+  | 'break'
+  | 'pickup'
+  | 'hurt'
+  | 'clear'
+  | 'bolt'
+  | 'splash'
+  | 'snap'
+  | 'dive'
+  | 'rise'
 export type Vector = { x: number; y: number }
-export type Deck = Vector & { w: number; lift: boolean; base: number }
+export type Deck = Vector & { w: number; lift: boolean; base: number; solid?: boolean }
 type BotKind = 'rover' | 'flyer' | 'lock'
 export type Bot = Vector & {
   kind: BotKind
@@ -23,10 +36,10 @@ export type Bot = Vector & {
 type Bullet = Vector & { vx: number; vy: number; hostile: boolean }
 type Spark = Vector & { vx: number; vy: number; color: string; life: number }
 export const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
-function deck(x: number, y: number, w: number, lift = false): Deck {
+export function deck(x: number, y: number, w: number, lift = false): Deck {
   return { x, y, w, base: y, lift }
 }
-function bot(x: number, y: number, kind: BotKind = 'rover'): Bot {
+export function bot(x: number, y: number, kind: BotKind = 'rover'): Bot {
   const hp = kind === 'lock' ? 26 : kind === 'flyer' ? 2 : 3
   return { x, y, kind, anchor: x, base: y, hp, max: hp, timer: 90, flash: 0, dir: -1, active: false }
 }
@@ -126,12 +139,14 @@ export class Run {
   pickup = 0
   finish = 0
   result: 'won' | 'lost' | null = null
-  private cue: (name: Cue) => void
+  protected exitX = lockX
+  protected floorY = ground
+  protected cue: (name: Cue) => void
   constructor(cue: (name: Cue) => void = () => {}) {
     this.cue = cue
   }
 
-  private burst(x: number, y: number, color: string, count: number) {
+  protected burst(x: number, y: number, color: string, count: number) {
     for (let i = 0; i < count; i++) {
       const a = (this.tick + i * 7) * 2.4,
         speed = 0.6 + (i % 6) * 0.47
@@ -148,7 +163,6 @@ export class Run {
 
   private move(input: Input) {
     const p = this.player
-    const { x, y } = input
     if (p.invincible) p.invincible--
     if (p.cooldown) p.cooldown--
     if (p.flash) p.flash--
@@ -156,6 +170,23 @@ export class Run {
       if (!--p.respawn && !p.lives) this.result = 'lost'
       return
     }
+    this.travel(input)
+    if (input.fire && !p.cooldown && this.canFire()) this.shoot()
+    this.camera = clamp(Math.round(p.x - 150), 0, this.exitX + 67 - width)
+    for (const i of this.items) {
+      if (Math.abs(i.x - p.x) < 15 && Math.abs(i.y - (p.y - 13)) < 21) {
+        p.spread = true
+        this.cue('pickup')
+        this.burst(i.x, i.y, '#38ffe5', 18)
+        this.pickup = 85
+        i.x = -500
+      }
+    }
+  }
+
+  protected travel(input: Input) {
+    const p = this.player
+    const { x, y } = input
     const surface = this.decks[p.support]
     if (surface) {
       p.y = surface.y
@@ -163,7 +194,7 @@ export class Run {
     } else if (p.grace) p.grace--
     if (input.jump) p.buffer = 6
     if (p.buffer && p.grace) {
-      if (y > 0 && surface && p.support > 0) {
+      if (y > 0 && surface && !surface.solid && p.support > 0) {
         p.y += 5
         p.vy = 1
       } else {
@@ -178,7 +209,7 @@ export class Run {
       p.dir = x
       p.stride += 0.32
     }
-    p.x = clamp(p.x + x * 2.48, 10, lockX - 31)
+    p.x = clamp(p.x + x * 2.48, 10, this.exitX - 31)
     const before = p.y
     p.vy = Math.min(7, p.vy + 0.29)
     p.y += p.vy
@@ -203,25 +234,21 @@ export class Run {
     p.spin = p.support === -1 ? p.spin + 0.15 : 0
     p.crouch = p.support !== -1 && y === 1 && !x
     p.angle = y && !p.crouch ? Math.atan2(y, x) : p.dir === 1 ? 0 : Math.PI
-    if (input.fire && !p.cooldown) {
-      p.cooldown = p.spread ? 10 : 7
-      p.flash = 4
-      this.cue(p.spread ? 'fan' : 'shoot')
-      const origin = this.gun()
-      for (const delta of p.spread ? [-0.32, 0, 0.32] : [0]) {
-        const a = p.angle + delta
-        this.bullets.push({ ...origin, vx: Math.cos(a) * 6.8, vy: Math.sin(a) * 6.8, hostile: false })
-      }
-    }
-    this.camera = clamp(Math.round(p.x - 150), 0, end - width)
-    for (const i of this.items) {
-      if (Math.abs(i.x - p.x) < 15 && Math.abs(i.y - (p.y - 13)) < 21) {
-        p.spread = true
-        this.cue('pickup')
-        this.burst(i.x, i.y, '#38ffe5', 18)
-        this.pickup = 85
-        i.x = -500
-      }
+  }
+
+  protected canFire() {
+    return true
+  }
+
+  private shoot() {
+    const p = this.player
+    p.cooldown = p.spread ? 10 : 7
+    p.flash = 4
+    this.cue(p.spread ? 'fan' : 'shoot')
+    const origin = this.gun()
+    for (const delta of p.spread ? [-0.32, 0, 0.32] : [0]) {
+      const a = p.angle + delta
+      this.bullets.push({ ...origin, vx: Math.cos(a) * 6.8, vy: Math.sin(a) * 6.8, hostile: false })
     }
   }
 
@@ -230,7 +257,7 @@ export class Run {
     return { x: p.x + Math.cos(p.angle) * 15, y: p.y - (p.crouch ? 5 : 13) + Math.sin(p.angle) * 15 }
   }
 
-  private hurt() {
+  protected hurt() {
     const p = this.player
     if (p.invincible || this.finish) return
     this.burst(p.x, p.y - 10, '#ff7855', 19)
@@ -243,7 +270,7 @@ export class Run {
     this.cue('hurt')
   }
 
-  private tickBot(e: Bot) {
+  protected tickBot(e: Bot) {
     const p = this.player
     if (e.flash) e.flash--
     if (e.kind === 'flyer') {
@@ -304,7 +331,7 @@ export class Run {
     return true
   }
 
-  private scan() {
+  protected scan() {
     for (const scanner of this.scanners) {
       const distance = scanner.x - this.player.x
       if (distance < 0 || distance > 299) continue
@@ -329,7 +356,7 @@ export class Run {
     }
     this.sparks = this.sparks.filter((s) => s.life > 0)
     if (this.finish) {
-      if (this.finish % 7 === 0) this.burst(lockX, ground - 15 - this.finish, '#ff8e4a', 12)
+      if (this.finish % 7 === 0) this.burst(this.exitX, this.floorY - 15 - this.finish, '#ff8e4a', 12)
       if (--this.finish === 0) this.result = 'won'
       return
     }

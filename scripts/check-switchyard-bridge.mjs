@@ -1,0 +1,210 @@
+// The shipping bundle is served to the test page from disk, with the network disabled.
+import { chromium, expect } from '@playwright/test'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+
+const browser = await chromium.launch(
+  existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {},
+)
+const host = 'https://trial.localhost/rust-sea-bridge/'
+const errors = []
+const output = process.env.BRIDGE_SHOTS
+async function pageFor(width, height, mobile = false) {
+  const p = await browser.newPage({
+    offline: true,
+    viewport: { width, height },
+    hasTouch: mobile,
+    isMobile: mobile,
+  })
+  p.setDefaultTimeout(7000)
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  await p.route('**/*', (route) => {
+    const url = route.request().url()
+    if (!url.startsWith(host)) {
+      errors.push(url)
+      return route.abort()
+    }
+    const file = url.slice(host.length).split('#')[0] || 'index.html'
+    return route.fulfill({ path: join('offline/rust-sea-bridge', file) })
+  })
+  await p.addInitScript(() => {
+    let now = 0,
+      queue = []
+    window.requestAnimationFrame = (fn) => queue.push(fn)
+    window.advance = (n) => {
+      while (n > 0) {
+        const ticks = Math.min(4, n)
+        n -= ticks
+        now += (1000 / 60) * ticks
+        const work = queue
+        queue = []
+        for (const fn of work) fn(now)
+      }
+    }
+    Object.defineProperty(performance, 'now', { value: () => now })
+  })
+  await p.goto(host)
+  await expect(p.locator('#loading')).toHaveCount(0)
+  await expect(p.locator('canvas')).toHaveAttribute('width', '480')
+  return p
+}
+const step = (p, n) => p.evaluate((n) => window.advance(n), n)
+const state = (p, s) => expect(p.locator('main')).toHaveAttribute('data-mode', s)
+const shot = async (p, id) => {
+  if (output) await p.screenshot({ path: join(output, id + '.png') })
+}
+const progress = (p) => p.locator('#progress').getAttribute('style')
+
+const motion = (p, s) => expect(p.locator('main')).toHaveAttribute('data-motion', s)
+const bridge = (p, s) => expect(p.locator('main')).toHaveAttribute('data-bridge', s)
+async function keys(p, down) {
+  for (const key of ['d', 'j']) await p.keyboard[down ? 'down' : 'up'](key)
+}
+async function clear(p, upper) {
+  await state(p, 'won')
+  await expect(p.locator('#title')).toHaveText('抵达绞盘室')
+  await expect(p.locator('#weapon')).toHaveText(upper ? '散射枪' : '脉冲枪')
+  await expect(p.locator('#lives .empty')).toHaveCount(0)
+}
+try {
+  const p = await pageFor(1120, 630)
+  await shot(p, 'start')
+  await p.locator('#primary').click()
+  await keys(p, true)
+  await step(p, 165)
+  await bridge(p, 'warning')
+  await shot(p, 'warning')
+  await step(p, 27)
+  await bridge(p, 'open')
+  await shot(p, 'collapse')
+  await step(p, 12)
+  await p.keyboard.press('k')
+  await step(p, 22)
+  await shot(p, 'jump')
+  await step(p, 34)
+  await shot(p, 'fan')
+  await expect(p.locator('#weapon')).toHaveText('散射枪')
+  await step(p, 103)
+  await shot(p, 'fight')
+  await step(p, 190)
+  await shot(p, 'gate')
+  await step(p, 130)
+  await clear(p, true)
+  await keys(p, false)
+  await shot(p, 'clear')
+  await p.keyboard.press('r')
+  await step(p, 2)
+  await bridge(p, 'intact')
+  await keys(p, true)
+  await step(p, 258)
+  await motion(p, 'swim')
+  await shot(p, 'swim')
+  await p.keyboard.down('s')
+  await step(p, 35)
+  await motion(p, 'dive')
+  await shot(p, 'dive')
+  const mark = await progress(p)
+  await p.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await state(p, 'paused')
+  await step(p, 80)
+  expect(await progress(p)).toBe(mark)
+  await shot(p, 'pause')
+  await keys(p, false)
+  await p.keyboard.up('s')
+  await p.locator('#primary').click()
+  await keys(p, true)
+  await p.keyboard.down('s')
+  await step(p, 58)
+  await motion(p, 'ramp')
+  await shot(p, 'ramp')
+  await p.keyboard.up('s')
+  await step(p, 350)
+  await clear(p, false)
+  await keys(p, false)
+  await p.locator('#primary').click()
+  await keys(p, true)
+  await step(p, 305)
+  await motion(p, 'respawn')
+  await step(p, 33)
+  await bridge(p, 'open')
+  await motion(p, 'land')
+  await step(p, 330)
+  await state(p, 'lost')
+  await keys(p, false)
+  await p.locator('#primary').click()
+  await step(p, 3)
+  await bridge(p, 'intact')
+  await p.close()
+  console.log('Keyboard routes, pause, respawn, defeat and restart OK')
+
+  for (const [w, h] of [
+    [844, 390],
+    [390, 844],
+    [320, 568],
+    [740, 360],
+    [640, 320],
+    [568, 320],
+    [932, 430],
+  ]) {
+    const p = await pageFor(w, h, true)
+    await shot(p, 'title-' + w)
+    await p.locator('#primary').tap()
+    const touch = await p.context().newCDPSession(p)
+    const send = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+    const targets = []
+    for (const [id, name] of ['pad', 'fire', 'jump'].entries()) {
+      const r = await p.locator('#' + name).boundingBox()
+      expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= w + 1 && r.y + r.height <= h + 1).toBeTruthy()
+      targets.push({ x: r.x + r.width * (id ? 0.5 : 0.84), y: r.y + r.height * 0.5, id })
+    }
+    const [pad, fire, jump] = targets
+    const press = async () => {
+      await send('touchStart', [pad])
+      await send('touchStart', [pad, fire])
+    }
+    await press()
+    await step(p, 204)
+    await send('touchStart', [pad, fire, jump])
+    await step(p, 22)
+    await send('touchEnd', [jump])
+    await shot(p, 'jump-' + w)
+    await step(p, 460)
+    await send('touchEnd', [])
+    await clear(p, true)
+    await p.locator('#primary').tap()
+    await press()
+    await step(p, 263)
+    await motion(p, 'swim')
+    await shot(p, 'swim-' + w)
+    const down = { ...pad, y: pad.y + (await p.locator('#pad').boundingBox()).height * 0.28 }
+    await send('touchMove', [down, fire])
+    await expect.poll(() => p.locator('#stick').evaluate((el) => el.style.transform)).not.toContain(', 0%)')
+    await step(p, 39)
+    await motion(p, 'dive')
+    await shot(p, 'dive-' + w)
+    await step(p, 78)
+    await motion(p, 'land')
+    await send('touchMove', [pad, fire])
+    await expect.poll(() => p.locator('#stick').evaluate((el) => el.style.transform)).toContain(', 0%)')
+    await step(p, 90)
+    await shot(p, 'walk-' + w)
+    await step(p, 250)
+    await shot(p, 'done-' + w)
+    await send('touchEnd', [])
+    await clear(p, false)
+    await p.locator('#primary').tap()
+    await step(p, 4)
+    await p.locator('#pause').tap()
+    await state(p, 'paused')
+    await p.locator('#retry').tap()
+    await state(p, 'playing')
+    await p.close()
+    console.log('Touch clears and restart OK', w, h)
+  }
+  expect(errors).toEqual([])
+} finally {
+  await browser.close()
+}

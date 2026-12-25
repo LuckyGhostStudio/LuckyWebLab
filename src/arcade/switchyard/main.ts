@@ -1,6 +1,6 @@
 import './style.css'
-import { Run, clamp, hz, lockX, type Cue } from './world.ts'
-import { makePainter } from './paint.ts'
+import { clamp, hz, type Cue } from './world.ts'
+import { Run, makePainter, lockX, message, complete, objective, quickRetry } from './scene.ts'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const cabinet = el('cabinet'),
@@ -31,6 +31,10 @@ const fx: Record<Cue, [number, number, number, number, OscillatorType]> = {
   hurt: [290, 28, 0.38, 0.1, 'square'],
   clear: [90, 1120, 0.55, 0.08, 'triangle'],
   bolt: [550, 225, 0.14, 0.04, 'triangle'],
+  snap: [126, 24, 0.45, 0.14, 'sawtooth'],
+  splash: [235, 86, 0.24, 0.05, 'sine'],
+  dive: [365, 66, 0.19, 0.07, 'sine'],
+  rise: [110, 368, 0.16, 0.06, 'sine'],
 }
 function cue(id: Cue) {
   if (!sound || !audio || audio.state !== 'running') return
@@ -38,6 +42,18 @@ function cue(id: Cue) {
   const osc = audio.createOscillator(),
     g = audio.createGain(),
     t = audio.currentTime
+  if (id === 'snap' || id === 'splash') {
+    const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * duration), audio.sampleRate)
+    const data = buf.getChannelData(0)
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    const noise = audio.createBufferSource(),
+      filter = audio.createBiquadFilter()
+    filter.frequency.setValueAtTime(id === 'snap' ? 5400 : 2400, t)
+    filter.frequency.exponentialRampToValueAtTime(250, t + duration)
+    noise.buffer = buf
+    noise.connect(filter).connect(g)
+    noise.start(t)
+  }
   osc.type = wave
   osc.frequency.setValueAtTime(start, t)
   osc.frequency.exponentialRampToValueAtTime(stop, t + duration)
@@ -83,10 +99,10 @@ function setMode(next: Mode) {
   if (mode === 'paused' || mode === 'won' || mode === 'lost') {
     const paused = mode === 'paused'
     el('english').textContent = paused ? 'PAUSE' : mode === 'won' ? 'CLEAR' : 'RETRY'
-    el('title').textContent = paused ? '已暂停' : mode === 'won' ? '货场突破' : '行动中断'
+    el('title').textContent = paused ? '已暂停' : mode === 'won' ? complete : '行动中断'
     el('summary').hidden = false
     el('summary').textContent = paused
-      ? '向右推进，击破出口的红色闸锁'
+      ? objective
       : '击破 ' + run.kills + ' 台　·　用时 ' + (run.tick / hz).toFixed(1) + ' 秒'
     primary.querySelector('span')!.textContent = paused ? '继续游戏' : '再试一次'
   }
@@ -146,6 +162,10 @@ const controls = [
 const jumpKeys = ['KeyK', 'KeyX', 'Space']
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
+  if (quickRetry && e.code === 'KeyR' && !e.repeat) {
+    start(true)
+    return
+  }
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (!e.repeat) togglePause()
     return
@@ -244,21 +264,7 @@ function render() {
   }
   route.style.width = clamp(((p.x - 68) / (lockX - 100)) * 100, 0, 100) + '%'
   if (mode === 'playing') {
-    const msg = run.finish
-      ? '闸锁已破坏'
-      : p.respawn
-        ? p.lives
-          ? '重新出发'
-          : ''
-        : run.scanners[0].timer > 0 && p.y > 200
-          ? '红线预警，趴下或跳起'
-          : run.pickup
-            ? '获得散射枪'
-            : run.tick < 152
-              ? '向右推进，击破红色闸锁'
-              : p.x > lockX - 365
-                ? '击破闸锁'
-                : ''
+    const msg = message(run)
     if (notice.textContent !== msg) notice.textContent = msg
   }
 }

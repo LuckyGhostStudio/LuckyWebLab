@@ -1,0 +1,310 @@
+import {
+  type Channel,
+  edge,
+  gap,
+  span,
+  pier,
+  terrace,
+  jetty,
+  foot,
+  water,
+  warning,
+  muzzle,
+  volley,
+  lockX,
+} from './channel.ts'
+import { Ink, bone, ink, hot, cold, sheet, cos, sin, random } from '../trial/ink.ts'
+import { girder, hook, horizon } from '../trial/harbor.ts'
+import { operator, ordnance, machine } from '../trial/actors.ts'
+import { clamp, width, height } from '../world.ts'
+import port from '../trial/assets/A1.webp'
+
+const image = new Image()
+image.src = port
+const loading = document.getElementById('loading')!
+await image.decode().catch((err) => {
+  loading.textContent = '港口装载失败，请刷新重试'
+  throw err
+})
+const dark = '#0a1526',
+  iron = '#535365',
+  rust = '#984831',
+  foam = '#b8fff5'
+
+// Draw the solid parts just once. The bridge, ramp and reflections stay animated.
+function piers() {
+  const b = sheet(lockX + 80, height, 1)
+  const rng = random(124)
+  for (let i = 0; i < 13; i++) {
+    const x = i * 128
+    b.c.save()
+    b.c.beginPath()
+    b.c.rect(x, pier, 128, 100)
+    b.c.clip()
+    b.c.beginPath()
+    b.c.rect(0, pier, edge, 100)
+    b.c.rect(jetty, pier, lockX, 100)
+    b.c.clip()
+    b.at(x, pier)
+    girder(b, 128, true, false, i + 23)
+    for (let j = 0; j < 4; j++) {
+      b.block(14 + j * 32, 9, 12, 3, '#111a2b')
+      b.block(16 + j * 32, 10, rng() * 8, 1, '#f78d4f')
+    }
+    b.end()
+    b.c.restore()
+  }
+  for (const [x, y, w] of [
+    [span, terrace, 96],
+    [1032, pier - 47, 114],
+    [1280, pier - 55, 111],
+  ]) {
+    b.c.save()
+    b.c.beginPath()
+    b.c.rect(x, 0, w, pier - y + 11 + y)
+    b.c.clip()
+    b.at(x, y)
+    girder(b, w, false, false, x)
+    b.end()
+    b.c.restore()
+  }
+  // Raised deck beyond the broken portion is open underneath.
+  for (const x of [edge - 10, span + 11, span + 79, jetty + 2]) {
+    b.block(x, pier, 9, 61, dark)
+    b.block(x + 1, pier, 2, 49, '#4d4953')
+    b.block(x + 3, pier, 1, 39, '#a25d47')
+    for (let i = 0; i < 3; i++) {
+      b.block(x - 2, pier + 8 + i * 12, 13, 3, ink)
+      b.block(x - 1, pier + 8 + i * 12, 11, 1, '#866454')
+    }
+  }
+  for (const x of [edge - 46, jetty + 14, 1159, 1516]) {
+    for (let i = 0; i < 3; i++) {
+      b.bar(x + i * 6, pier - 12, x + i * 6 + 4, pier - 8, 3, ink)
+      b.bar(x + i * 6, pier - 4, x + i * 6 + 4, pier - 8, 3, ink)
+      b.bar(x + i * 6, pier - 12, x + i * 6 + 4, pier - 8, 1, hot)
+      b.bar(x + i * 6, pier - 4, x + i * 6 + 4, pier - 8, 1, hot)
+    }
+  }
+  for (let x = span + 96; x < jetty; x += 5) {
+    b.block(x, pier, 5, 7, ink)
+    b.block(x, pier, 5, 1, bone)
+    b.block(x + 1, pier + 1, 2, 5, '#716676')
+    b.block(x + 3, pier + 7, 2, 2, '#534556')
+  }
+  for (const x of [10, 126, 413, 862, 1224, 1487]) {
+    for (let k = 0; k < 6; k++) b.block(x + k * 13, pier - 13, 1, 13, '#2e2a3e')
+    b.block(x, pier - 14, 66, 2, ink)
+    b.block(x, pier - 14, 66, 1, '#e89b76')
+    b.block(x, pier - 7, 65, 1, '#443341')
+    b.block(x + 7, pier - 6, 6, 6, iron)
+  }
+  // The winch-room door frames the breakable lock.
+  b.at(lockX, pier)
+  b.block(-30, -109, 106, 109, dark)
+  b.block(-28, -106, 102, 106, '#3b3d50')
+  b.block(-26, -80, 52, 80, ink)
+  for (let y = -76; y < 0; y += 6) b.block(-23, y, 46, 4, '#4c4a56')
+  for (const x of [-32, 22]) {
+    b.block(x, -98, 10, 98, ink)
+    b.block(x + 1, -96, 5, 96, rust)
+    for (let j = -94; j < 0; j += 14) b.block(x - 1, j, 12, 3, iron)
+  }
+  b.block(-35, -109, 110, 2, hot)
+  for (let i = 0; i < 5; i++) b.block(38, -75 + i * 13, 28, 4, dark)
+  b.block(-20, -98, 40, 14, dark)
+  b.c.fillStyle = bone
+  b.c.font = 'bold 9px sans-serif'
+  b.c.textAlign = 'center'
+  b.c.fillText('绞盘室', 0, -88)
+  b.end()
+  return b.canvas
+}
+
+function fracture(b: Ink, r: Channel, t: number) {
+  const age = r.bridge - warning
+  const flash = r.bridge && age <= 0 && age % 8 > -5
+  // Unseat the pins before the two leaves swing into the water.
+  for (const x of [edge - 4, span + 3]) {
+    b.block(x - 3, pier - 13, 6, 15, dark)
+    b.block(x - 2, pier - 11, 4, 5, flash ? '#ff3c22' : '#744043')
+    b.block(x - 1, pier - 10, 2, 3, flash ? bone : '#df864b')
+    if (flash) b.oval(x, pier - 9, 8, 8, '#ff3e253a')
+  }
+  for (const side of [1, -1]) {
+    const d = clamp((age - 1 - (side < 0 ? 3 : 0)) / 19, 0, 1)
+    b.at(side > 0 ? edge : span, pier)
+    b.c.scale(side, 1)
+    b.c.rotate(d * d * 1.34 + (r.bridge && !r.broken ? sin(t * 2) * 0.025 : 0))
+    b.block(0, 0, 28, 7, ink)
+    b.block(0, 0, 28, 1, hot)
+    b.block(1, 2, 26, 3, rust)
+    for (let j = 1; j < 26; j += 5) b.bar(j, 4, j + 2, 1, 1, dark)
+    b.block(0, 6, 28, 1, '#806473')
+    b.end()
+  }
+  if (age > 0 && age < 34) {
+    for (let i = 0; i < 7; i++) {
+      const x = edge + 6 + i * 7 + cos(i * 31) * age * 0.6
+      const y = pier + (age * 0.14 - 1.8 - (i % 3)) * age
+      if (y < water) b.block(x, y, 3, 3, i % 2 ? hot : ink)
+    }
+  }
+  if (age >= 16 && age < 39) spray(b, edge + gap / 2, age - 16)
+  // A hinged gangway unfolds to meet the swimmer.
+  const fall = clamp(age / 29, 0, 1)
+  const left = jetty - (jetty - foot) * fall
+  const low = pier + 49 * fall
+  if (fall) {
+    b.bar(left, low, jetty, pier, 5, dark)
+    b.bar(left, low, jetty, pier, 2, '#657989')
+    b.bar(left, low - 11, jetty, pier - 11, 1, ink)
+    for (let i = 0; i < 13; i++) {
+      const x = left + ((jetty - left) * i) / 12,
+        y = low - ((low - pier) * i) / 12
+      if (i % 4 === 0) b.bar(x, y, x, y - 11, 1, ink)
+      b.block(x - 2, y - 1, 5, 2, i % 3 ? '#d5be94' : cold)
+    }
+  }
+  b.at(muzzle, water - 6)
+  b.block(-4, -27, 8, 27, ink)
+  b.block(-3, -26, 2, 25, iron)
+  b.block(-6, -6, 13, 12, dark)
+  b.block(-5, -5, 11, 9, rust)
+  b.block(-10, -2, 12, 5, dark)
+  b.block(-9, -1, 8, 2, r.aiming ? '#ff4322' : '#9c8170')
+  b.oval(-1, -1, 2, 2, r.aiming ? bone : '#fb6954')
+  if (r.aiming) {
+    for (let i = 14; i < 168; i += 9) {
+      b.block(-i - 1, -1, 8, 3, '#3b1628c9')
+      b.block(-i, 0, 6, 1, t % 12 < 7 ? '#ff3928' : '#ff867a')
+    }
+    b.block(-5, -20, 10, 12, '#771b24')
+    b.block(-1, -19, 2, 6, bone)
+    b.block(-1, -12, 2, 2, bone)
+    b.oval(-9, 0, 3 + (r.wetTicks / volley) * 3, 5, '#ff381644')
+  }
+  b.end()
+}
+
+function spray(b: Ink, x: number, age: number) {
+  for (let i = 0; i < 21; i++) {
+    const y = water + age * (age * 0.19 - 2.6 - (i % 6) * 0.38)
+    if (y <= water) b.block(x + sin(i * 11.2) * (2 + age * 1.4), y, 2, 1 + (i % 3), i % 3 ? foam : cold)
+  }
+}
+
+// A relaxed surface stroke and a tucked, fully submerged kick. The shoulder height
+// at the surface uses the same muzzle origin as shots in the simulator.
+function swimmer(b: Ink, r: Channel, t: number) {
+  const p = r.player
+  if (p.respawn || (p.invincible && (p.invincible >> 2) % 2)) return
+  const deep = p.y > water + 15
+  const kick = sin(t * 0.24) * 3
+  b.at(p.x, p.y - 11 + sin(t * 0.09))
+  b.c.scale(p.dir, 1)
+  for (const side of [-1, 1]) {
+    b.bar(-4, 3, -10, 4 + side * kick, 5, ink)
+    b.bar(-4, 3, -10, 4 + side * kick, 3, '#657484')
+    b.bar(-10, 4 + side * kick, -15, 1 + side * kick, 3, ink)
+    b.block(-17, side * kick, 3, 4, '#11192a')
+  }
+  b.bar(-5, 3, 1, 0, 9, ink)
+  b.bar(-5, 3, 1, 0, 6, '#d7521e')
+  b.bar(-6, 1, 0, -2, 2, hot)
+  b.bar(-1, 2, -4, -1, 1, bone)
+  b.block(0, -9, 7, 8, ink)
+  b.block(2, -6, 5, 4, '#c56842')
+  b.block(2, -6, 5, 2, '#263e5a')
+  b.block(4, -6, 3, 1, cold)
+  b.block(0, -8, 5, 1, '#86412e')
+  if (!deep) {
+    b.at(0, -2)
+    b.c.rotate(p.dir === 1 ? p.angle : Math.PI - p.angle)
+    b.block(2, -1, 14, 4, ink)
+    b.block(5, -1, 9, 1, '#9cb3bc')
+    b.block(10, 0, 3, 1, p.spread ? cold : '#efe7c0')
+    if (p.flash) b.block(16, -1, p.flash * 2, 3, bone)
+    b.end()
+  }
+  b.bar(0, 0, 5, 3 + kick, 4, ink)
+  b.bar(0, 0, 5, 3 + kick, 2, '#f5893d')
+  b.bar(5, 3 + kick, deep ? 11 : 8, deep ? 1 : 0, 2, '#efb075')
+  b.end()
+  if (deep)
+    for (let i = 0; i < 5; i++) {
+      const v = (t + i * 7) % 35
+      b.block(p.x - p.dir * v * 0.53 + sin(v * 0.25) * 2, p.y - 13 - v * 0.75, 1 + (i % 2), 1, foam)
+    }
+}
+
+export function makePainter(canvas: HTMLCanvasElement) {
+  canvas.width = width
+  canvas.height = height
+  const b = new Ink(canvas, 1),
+    c = b.c
+  const { sky, layer } = horizon(b, image)
+  const fixed = piers()
+  const shallows = b.shade(water, 58, '#087985c8', '#114369eb', '#0a1e38', '#061122')
+  const cabinet = document.getElementById('cabinet')!
+  loading.remove()
+  return (r: Channel, t: number) => {
+    const p = r.player,
+      x = r.camera
+    c.save()
+    if (r.shake) c.translate(Math.round(sin(t * 7) * r.shake * 0.45), Math.round(cos(t * 9) * r.shake * 0.4))
+    b.stamp(sky.canvas, -6 - x * 0.009, -15)
+    c.globalAlpha = 0.22
+    const off = (x * 0.21 + 28) % 640
+    b.stamp(layer, -off, 66)
+    b.stamp(layer, 640 - off, 66)
+    c.globalAlpha = 1
+    for (let i = 0; i < 5; i++) {
+      const u = 490 - ((t * 0.16 + i * 119) % 530),
+        v = 44 + sin(t * 0.018 + i) * 8 + (i % 3) * 23
+      for (const d of [-1, 1]) b.bar(u, v, u + 3 * d, v - 1 + sin(t * 0.22 + i) * 2, 1, bone)
+    }
+    b.at(-x, 0)
+    for (const sx of [28, 424, 900, 1263])
+      if (sx > x - 15 && sx < x + 500) hook(b, sx, 40 + (sx % 23), sin(t * 0.025 + sx) * 0.055)
+    b.stamp(fixed, 0, 0)
+    if (x > edge - 490 && x < jetty + 20) fracture(b, r, t)
+    if (r.finish) {
+      b.block(lockX - 23, pier - 64, 46, 64, dark)
+      b.block(lockX - 23, pier - 65, 46, 2, cold)
+    }
+    b.block(x - 4, water, 488, 70, shallows)
+    // Narrow bands of moving reflections are offset from the collision surface.
+    for (let i = 0; i < 104; i++) {
+      const xx = ((i * 137 + t * 0.05 - x * 0.16 + 960) % 490) - 4
+      const v = (i * 17) % 54
+      b.block(x + xx + sin(i + t * 0.03) * 2, water + v, 2 + (i % 9), 1, v < 12 ? '#9dfbf999' : '#4ab4c33b')
+    }
+    for (const e of r.bots) if (e.hp && e.x > x - 26 && e.x < x + 510) machine(b, e, t)
+    if (r.mode === 'swim') swimmer(b, r, t)
+    else if (r.mode === 'ramp') operator(b, { ...p, support: 1, angle: p.dir === 1 ? 0 : Math.PI }, t)
+    else operator(b, p, t)
+    b.block(x - 5, water, 490, 1, '#88e5d9ab')
+    b.block(x - 5, water + 1, 490, 52, '#06547025')
+    if (r.mode === 'swim' && p.y < water + 16 && !p.respawn) {
+      for (let k = 0; k < 6; k++) b.block(p.x - 16 + k * 6, water + sin(t * 0.28 + k) * 1.3, 4, 1, foam)
+    }
+    if (r.splashTime) spray(b, r.splashX, 26 - r.splashTime)
+    ordnance(b, r, t)
+    b.end()
+    for (let j = -1; j < 2; j++) {
+      const u = j * 390 - ((x * 1.35) % 390)
+      b.bar(u, 260, u + 94, 260, 5, ink)
+      b.bar(u + 94, 260, u + 141, 280, 6, dark)
+      b.block(u + 36, 246, 8, 24, dark)
+      b.block(u + 35, 244, 10, 3, iron)
+      b.block(u + 36, 244, 8, 1, '#ca7547')
+    }
+    c.restore()
+    // Mirror the simulation state without putting an input or debug API on window.
+    const mode = p.respawn ? 'respawn' : r.submerged ? 'dive' : r.mode
+    if (cabinet.dataset.motion !== mode) cabinet.dataset.motion = mode
+    const state = r.broken ? 'open' : r.bridge ? 'warning' : 'intact'
+    if (cabinet.dataset.bridge !== state) cabinet.dataset.bridge = state
+  }
+}
