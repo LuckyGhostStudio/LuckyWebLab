@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460">
+  <title>薄云上的小弯月</title>
+  <g id="moon" transform="translate(9 0)" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#ffe293" stroke="#232940" stroke-width="4.8"
+      d="M765 21c-10 33 17 62 49 53-10 25-40 37-65 24-27-15-33-52-8-70q10-7 24-7Z"/>
+    <path fill="#ffbf56" d="M731 66q12 36 58 26l-9 5-20 1-16-8-10-12Z"/>
+    <path fill="none" stroke="#fff7ca" stroke-width="4.1" d="M735 55q2-13 15-20"/>
+    <path fill="none" stroke="#ce8f44" stroke-width="3.3" d="m749 74 4-5m2 9 6-6"/>
+    <path fill="#ffdb72" stroke="#232940" stroke-width="3" d="M800 20q3 12 13 13-10 2-12 15-3-12-13-13 10-3 12-15Z"/>
+  </g>
+</svg>

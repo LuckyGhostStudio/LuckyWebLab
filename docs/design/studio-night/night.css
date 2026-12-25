@@ -1,0 +1,67 @@
+:root,#root{--ink:#fff6df;--muted:#cdd9ef;--paper:#172139;--yellow:#ffda68;--line:2.5px solid #080f20;color-scheme:dark;background-color:#131c30}
+#root{background-image:radial-gradient(#7c96c02b 1px,transparent 1.5px)}
+.welcome{background:linear-gradient(168deg,#202d51 0%,#304c7a 68%,#48628e 100%);border-color:#0c1429}
+.masthead{background:#161f34;border-color:#0a1328}
+.about{background:#1d2942;border-color:#8292ac}
+.about:hover,.burger:hover{background:#394661}
+.bar nav [aria-current]::after,.hello em::after{background:var(--yellow);height:.12em;bottom:.16em}
+.hello em::after{height:.11em;bottom:-.012em;transform:rotate(-1.7deg);border-radius:100% 45% 90% 60%}
+.byline span{border-color:#15223d;background:#ff916d}
+.hello p,.byline{color:#ecf2ff}
+.bar nav [aria-current]{color:#ffdc78}
+.action{color:#17243a;box-shadow:0 3px #101a31}
+.action:hover{box-shadow:0 5px #101a31}
+.arcade{--tint:#503748;--lit:#ffcea7;--edge:#89606a}
+.wallpapers{--tint:#1d4148;--lit:#9ae6d5;--edge:#447877}
+.tools{--tint:#4a3d2e;--lit:#ffdb80;--edge:#806c46}
+.feature,.portal{border-color:var(--edge);box-shadow:0 4px #090f21}
+.feature small,.portal p{color:var(--lit)}
+.feature b,.feature:hover b{background:var(--lit);color:#162139;border-color:#11182b;box-shadow:0 2px #11182b}
+.feature:hover,.portal:hover{box-shadow:0 8px #090f21}
+.feature img{border-color:#0b1524}
+.shelf-title i{background:#35435d}
+.shelf-title svg{stroke:#ffd467;fill:none}
+footer{color:#b7c4de;border-color:#35435d}
+.illustration{filter:drop-shadow(0 1px 0 #fff5d866)}
+@media(max-width:940px){.about{background:none}.bar nav [aria-current]{background:#394661}}
+
+/* Preview the shell only. Preserve the contents of the canvas and iframe. */
+.masthead nav a:hover::after {height:.12em;bottom:.16em}
+.masthead nav.shown {box-shadow:0 4px #090f21;border-color:#53627e}
+:focus-visible {outline-color:#ffc959}
+.bio {border-color:#657495}
+.bio .close:hover {background:#384864}
+.section-title a,.spotlight,.panel {border-color:#485c7c;box-shadow:0 4px #090f21}
+.section-title a {color:var(--lit);box-shadow:0 2px #090f21}
+.section-title > svg {color:#a9b4d0}
+.spotlight,.swatch {background:#202e48}
+.spotlight .label {background:#503748;border-color:#975f6b;color:#ffceaa}
+.spotlight .actions .action,.workbench .action {background:#ffda68}
+.arcade-trail a,.arcade-trail>span {color:#d1d9ef}
+.arcade-trail .ws-open,.arcade-trail .ws-open span {color:#172139;border-color:#0e1628;box-shadow:none}
+.arcade-play:not(.ws-fixed) .tide-board {border-color:#495d7b;box-shadow:0 4px #090f21}
+.workbench .section-title {border-color:#465570}
+.canvas-bed {background:#10192c}
+.code,.swatch select {background:#111c32;border-color:#64758b}
+.code input {background:transparent}
+.code button {background:#ffda68;color:#172139}
+.button.compact {background:#21324e;border-color:#7488a4;box-shadow:0 2px #090f21}
+.garden {background:#163139;color:#effdf7;border-color:#387078;box-shadow:0 4px #090f21}
+.garden-title small,.garden-info p,.garden-release {color:#c0d9d9}
+.garden-info ul,.garden-info ul svg,.garden-alternatives,.garden-alternatives svg {color:#a5eddc}
+.garden-files,.garden-alternatives {border-color:#365c63}
+.garden-files .garden-sign {color:#ffe0ae}
+.garden-download {background:#96e2ca;color:#123638}
+.garden-download span {color:#234445}
+.garden-download:hover {background:#b4f9e5}
+
+/* The open appearance panel is an independent still for discussion. */
+.look-control {position:relative;display:flex;align-items:center;gap:10px}
+.look-control>button:first-child {display:grid;place-items:center;width:42px;height:42px;border:2px solid #ffd972;background:#354a73;border-radius:50%}
+.looks {font:700 15px/1.6 system-ui,sans-serif;background:#172139;color:#fff6df}
+.look-control .looks {position:absolute;top:calc(100% + 13px);right:0;width:292px;padding:14px;border:2px solid #62779a;border-radius:18px;box-shadow:0 4px #090f21}
+.bar nav .looks {margin:6px 5px 5px;padding:12px 0 0;border-top:1px solid #465979}
+.looks strong {display:block;margin:0 0 9px 7px}
+.looks div {background:#0d172c;border-radius:13px;display:grid;grid-template-columns:1.4fr 1fr 1fr;padding:4px}
+.looks button {height:40px;border-radius:10px;font-size:14px}
+.looks button[aria-pressed=true] {color:#101a34;background:#ffdb73}

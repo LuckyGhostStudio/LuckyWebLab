@@ -1,5 +1,11 @@
 # 设计原稿索引
 
+## 纸团的夜晚和一刀两半 · 待评审
+
+[暗色主题四稿与其他页面](studio-night/README.md) · [插画](studio-night/art.jpg) · [手机首屏](studio-night/phone.jpg) · [桌面首屏](studio-night/desktop.jpg) · [一刀两半分镜与尺度说明](scale-cut/README.md)
+
+均为独立评审稿。另见[童年游戏厅第二作调研](../arcade-selection.md)。
+
 ## 社交封面 · 待评审
 
 [纸团与风 X 头图和《退潮以后》各比例封面](social-covers/README.md) · [C3 头像与两种位置](social-covers/X-C3-preview.jpg) · [公众号及视频缩略图](social-covers/Thumbnails.jpg)

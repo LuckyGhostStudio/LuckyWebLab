@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纸团的夜晚 · LuckyWebLab 选稿</title>
+<style>
+  * {box-sizing:border-box}
+  body {color-scheme:dark;background:#0a1120;color:#fff5df;font:16px/1.5 system-ui,sans-serif;text-align:center;margin:0 12px 24px}
+  header {padding:16px 0;background:#0a1120}
+  h1 {font-size:21px;margin:0}
+  p {font-size:14px;margin:4px auto 0;color:#b5c9e0}
+  nav {display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button,select {padding:8px 14px;font:inherit;color:inherit;background:#223353;border:1px solid #51688a;border-radius:9px;cursor:pointer}
+  [aria-pressed=true] {background:#ffdb74;color:#16203b;border-color:#ffdb74}
+  :focus-visible {outline:3px solid #9affe5;outline-offset:2px}
+  img {display:block;max-width:100%;border-radius:12px;outline:1px solid #405577;margin:auto}
+  @media (max-width:590px) {
+    nav {gap:5px;font-size:14px}
+    #variants {display:grid;grid-template-columns:1fr 1fr}
+    button,select {padding:8px 7px;min-height:40px}
+  }
+</style>
+<header>
+  <h1>纸团的夜晚</h1>
+  <p>首页按 A 至 D 换稿 · 点图查看原尺寸截图</p>
+  <nav id="variants" aria-label="首页插画">
+    <button data-id="A">A　原夜景</button>
+    <button data-id="B">B　加月亮</button>
+    <button data-id="C">C　戴睡帽</button>
+    <button data-id="D">D　月亮和睡帽</button>
+  </nav>
+  <nav aria-label="预览尺寸和栏目">
+    <button data-size="1440">桌面</button><button data-size="375">手机</button>
+    <select aria-label="页面">
+      <option value="">首页</option><option value="appearance">网站外观</option><option value="about">关于</option>
+      <option value="arcade">童年游戏厅</option><option value="title">游戏标题页</option>
+      <option value="pond">动态壁纸馆</option><option value="tools">图片取色器</option>
+    </select>
+  </nav>
+</header>
+<a target="_blank" rel="noopener"><img alt=""></a>
+<script>
+  const shot = document.querySelector('img')
+  const menu = document.querySelector('select')
+  const variants = document.querySelectorAll('[data-id]')
+  const sizes = document.querySelectorAll('[data-size]')
+  let variant = 'D', width = innerWidth < 700 ? '375' : '1440'
+  function render() {
+    for (const b of variants) b.setAttribute('aria-pressed', !menu.value && variant === b.dataset.id)
+    for (const b of sizes) b.setAttribute('aria-pressed', b.dataset.size === width)
+    shot.alt = (menu.value ? menu.selectedOptions[0].text : '首页 ' + variant) + ' · ' + width
+    shot.parentElement.href = shot.src = (menu.value || variant) + '-' + width + '.jpg'
+  }
+  function showHome(id) { menu.value = ''; variant = id; render() }
+  for (const b of variants) b.onclick = () => showHome(b.dataset.id)
+  for (const b of sizes) b.onclick = () => { width = b.dataset.size; render() }
+  menu.onchange = render
+  document.onkeydown = e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target === menu) return
+    if (/^[a-d]$/i.test(e.key)) showHome(e.key.toUpperCase())
+  }
+  render()
+</script>
+</html>

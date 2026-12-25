@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460">
+  <title>两只耳朵之间的蓝睡帽</title>
+  <g id="nightcap" transform="rotate(12 491 203)" stroke="#171b2a" stroke-width="5.3" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#6584cf" d="M411 115Q425 49 483 39C548 24 624 44 648 90L638 96Q601 66 563 77L564 118Z"/>
+    <path stroke="none" fill="#4261ae" d="M447 112q30-5 59-27t60-23q39-1 71 22-44-15-77-5l2 34Z"/>
+    <path fill="none" d="M563 80q0-10 6-19m-46 22q11-12 25-14"/>
+    <path stroke="#a8c7ff" stroke-width="4.4" fill="none" d="M440 78q9-16 34-24m13-3 7-2"/>
+    <path fill="#ffe078" stroke-width="3.3" d="m480 66 6 10 12 1-8 8 2 12-11-5-10 6 1-12-9-7 12-2Z"/>
+    <path fill="#ffe078" stroke="none" d="m526 44 3 8 8 2-7 3-3 8-3-8-7-2 7-4Zm73 10 2 4 5 2-5 1-2 5-1-5-5-2 5-1Z"/>
+    <path fill="#fff8de" d="M406 111Q475 95 561 108Q573 110 569 130Q570 140 559 140Q493 132 411 141Q401 140 401 126Q400 114 406 111Z"/>
+    <path fill="#c1d5ed" stroke="none" d="M406 126q13 6 77 1t84-6l-2 12-5 4q-54-6-149 1l-4-3Z"/>
+    <path fill="none" stroke="#7394bb" stroke-width="2.8" d="m423 120-1 8m12-10-1 9m104-10-1 8m12-7-1 8"/>
+    <path fill="#ffe6a4" stroke-width="4.6" d="M627 91q6-11 15-6 10-6 15 4 11 0 10 10 7 10-2 16 0 10-11 9-7 10-16 1-9 2-12-8-10-2-5-12-6-8 6-14Z"/>
+    <path fill="none" stroke="#fff9e2" stroke-width="5" d="m631 101 6-6"/>
+  </g>
+</svg>
