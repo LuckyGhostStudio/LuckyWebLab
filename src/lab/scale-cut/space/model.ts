@@ -88,11 +88,17 @@ async function build(kind:'web'|'galaxy'|'planet'):Promise<Material> {
     c.fill(path(points))
   }
 
+  return {image,top,section:planet ? interior() : walls(source,galaxy),grain:galaxy,symmetric:true,
+    ...dome(galaxy,53)}
+}
+
+export function dome(galaxy:boolean,depth:number) {
+  const points=galaxy ? spiral : web
   // Rings become denser near the horizon. A thicker central bulge and
   // shallow outer arms give the second cut a different cross section.
   const xyz:number[]=[], indices:number[]=[]
   const rings=galaxy ? 10 : 12
-  const height=(r:number)=>galaxy ? spiralHeight(r) : 53*Math.sqrt(Math.max(0,1-r*r))
+  const height=(r:number)=>galaxy ? spiralHeight(r) : depth*Math.sqrt(Math.max(0,1-r*r))
   xyz.push(0,0,height(0))
   let previous=0, count=1
   for(let j=1;j<=rings;j++){
@@ -112,7 +118,6 @@ async function build(kind:'web'|'galaxy'|'planet'):Promise<Material> {
     previous=base
     count=n
   }
-  return {image,top,section:planet ? interior() : walls(source,galaxy),grain:galaxy,symmetric:true,
-    xyz:Int16Array.from(xyz,n=>Math.round(n*128)),indices:Uint16Array.from(indices)}
+  return {xyz:Int16Array.from(xyz,n=>Math.round(n*128)),indices:Uint16Array.from(indices)}
 }
 export const models=()=>Promise.all([build('web'),build('galaxy'),build('planet')])

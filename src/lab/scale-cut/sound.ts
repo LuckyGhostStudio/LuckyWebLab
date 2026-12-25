@@ -63,15 +63,15 @@ export function effects() {
       const key = [kind,perfect].join('-')
       let buffer = samples.get(key)
       if (!buffer) {
-        const data = kind==='web' || kind==='galaxy' ? stardust(kind==='galaxy',perfect,ctx.sampleRate)
-          : impact(kind==='grain',perfect,ctx.sampleRate)
+        const data = kind==='web' || kind==='galaxy' || kind==='atom' ? stardust(kind==='galaxy',perfect,ctx.sampleRate)
+          : impact(kind==='grain' || kind==='quartz',perfect,ctx.sampleRate)
         buffer = ctx.createBuffer(1,data.length,ctx.sampleRate)
         buffer.getChannelData(0).set(data)
         samples.set(key,buffer)
       }
       const source=ctx.createBufferSource(), volume=ctx.createGain()
       source.buffer=buffer
-      source.playbackRate.value = (kind==='planet' ? .63 : .94) + .26*(1-size) + Math.random()*.06
+      source.playbackRate.value = (kind==='planet' ? .63 : kind==='quartz' ? 1.29 : kind==='atom' ? 1.54 : .94) + .26*(1-size) + Math.random()*.06
       volume.gain.value = .38 + .22*size + Math.min(.12,.035*(hits-1))
       source.connect(volume).connect(ctx.destination)
       source.onended=()=>playing.delete(source)

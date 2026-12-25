@@ -21,3 +21,14 @@
   --dim: #b7def4;
   background: radial-gradient(ellipse at center, #142f49, #071628 58%, #030915);
 }
+
+#scale-cut.micro {
+  --dim: #ace4f4;
+  background: radial-gradient(ellipse at center, #113862, #061935 49%, #020c1c 85%);
+}
+#scale-cut.micro.atom {
+  --dim: #d1c3f6;
+  background: radial-gradient(ellipse at center, #231e48, #0c0d26 52%, #050818 85%);
+}
+#scale-cut.micro .share { background: #040d25ed }
+#scale-cut.micro .share.aimed { background: #392855 }

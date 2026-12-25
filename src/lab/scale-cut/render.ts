@@ -1,3 +1,5 @@
+import { approach } from './approach'
+import { hint } from './space/zoom'
 import { dot, glow, island, path, random } from './art'
 import { shift, type Cut, type Line, type Point } from './geometry'
 import { camera, type Journey } from './journey'
@@ -8,7 +10,7 @@ import { relief } from './relief'
 type Pen = CanvasRenderingContext2D
 
 // A static layer for sea glints, drifting dust and fine paper grain.
-export function backdrop(canvas: HTMLCanvasElement, grain: boolean) {
+export function backdrop(canvas: HTMLCanvasElement, grain: boolean,kind:Frame['kind']) {
   const r = random(818)
   const w = canvas.clientWidth, h = canvas.clientHeight
   canvas.width = w * 1.5
@@ -26,6 +28,12 @@ export function backdrop(canvas: HTMLCanvasElement, grain: boolean) {
   c.fillRect(0, 0, w, h)
   for (let i = 0; i < w * h / 1100; i++) {
     const x = r() * w, y = r() * h, s = r() ** 3
+    if (kind==='quartz'||kind==='atom') {
+      const color=kind==='atom'?'#b682ff':'#53ddff'
+      if(s>.78)glow(c,x,y,6+25*r(),color+'18')
+      dot(c,x,y,s*1.4+.23,color+'6a')
+      continue
+    }
     if (grain && s > .86) glow(c, x, y, 16 * s, '#ffb33822')
     dot(c, x, y, s * 1.38 + .28, grain ? '#ffce7561' : '#b7fff860')
     if (s > .84 && !grain) {
@@ -64,7 +72,7 @@ export function guide(c: Pen, line: Line, old: boolean, valid: boolean) {
 }
 
 export type Frame = {
-  kind: 'web' | 'galaxy' | 'planet' | 'island' | 'grain'
+  kind: 'web' | 'galaxy' | 'planet' | 'island' | 'grain' | 'quartz' | 'atom'
   pieces: Piece[]
   first?: Cut
   last?: Stroke
@@ -126,6 +134,8 @@ function glimmer(c:Pen, frame:Frame) {
   if (!frame.flash || !frame.last) return
   const r = random(372 + frame.pieces.length)
   const amount = frame.flash
+  const atom=frame.kind==='atom',quartz=frame.kind==='quartz'
+  const height=atom?0:quartz?24:frame.kind==='grain'?4:-20
   c.save()
   c.globalAlpha = amount
   c.globalCompositeOperation = 'lighter'
@@ -142,8 +152,17 @@ function glimmer(c:Pen, frame:Frame) {
       for (let j=0; j<count; j++) {
         const k = r()
         const p:Point = [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]
-        const [x,y] = project(p,frame.kind==='grain' ? 4 : -20)
-        glow(c,x,y,(perfect?25:13)+r()*8,perfect?'#ffedae94':frame.kind==='grain'?'#fff6a63e':'#ff993853')
+        const [x,y] = project(p,height)
+        const color=atom?'#deb4ff7a':quartz?'#a0ffff84':perfect?'#ffedae94':frame.kind==='grain'?'#fff6a63e':'#ff993853'
+        glow(c,x,y,(perfect?25:13)+r()*8,color)
+        if(atom){
+          const [nx,ny]=plane.normal
+          for(let n=0;n<6;n++){
+            const spread=(1-amount)*(r()-.69)*86,drift=(1-amount)*(r()-.5)*46
+            dot(c,x+nx*spread+ny*drift,y+ny*spread-nx*drift,.25+r()**3*1.4,r()<.5?'#85f2ff':'#d396ff')
+          }
+          continue
+        }
         const [u,v] = shift([x,y],plane.normal,(1-amount)*(r()*24-21))
         dot(c,u,v,r()*(frame.kind==='grain' ? 2 : 1.1)+.24,'#ffdf99')
       }
@@ -152,11 +171,14 @@ function glimmer(c:Pen, frame:Frame) {
   c.restore()
 }
 
-export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, materials:Material[]) {
+export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, materials:Material[],
+  detail?:(ctx:Pen,t:number,target:CanvasImageSource,atom:boolean)=>void) {
   const c = canvas.getContext('2d')!
   const travel = camera(surface,canvas,materials)
   const foam = surf()
   const mesh = relief(materials)
+  let model=0
+  const height=(p:Point)=>mesh.height(p,model)
   const still = document.createElement('canvas')
   const layer = still.getContext('2d')!
   let cached: Piece[] | undefined
@@ -164,7 +186,7 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
   function drawObject(ctx:Pen, frame:Frame, px:number, moving:boolean, flatten=0, fall=0) {
     const {pieces,open,progress,lift,journey} = frame
     const grain=frame.kind==='grain'
-    const material = materials[Number(grain)]
+    const material = materials[model]
     const movingParts = new Map<Piece,Piece>()
     if (progress<1) for (const split of frame.last?.splits ?? []) {
       for (const child of split.pair) movingParts.set(child,split.parent)
@@ -182,7 +204,7 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
       }
       return m
     })
-    if (!grain) pieces.forEach((piece,i)=>{
+    if (model===0) pieces.forEach((piece,i)=>{
       const m = transforms[i]
       ctx.save()
       if (journey && piece !== journey.piece) ctx.globalAlpha *= 1-fall
@@ -190,11 +212,11 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
       foam(ctx,piece)
       ctx.restore()
     })
-    const image = frame.first ? mesh.draw(pieces,Number(grain),transforms,px,journey?.piece,fall) : material.image
+    const image = frame.first ? mesh.draw(pieces,model,transforms,px,journey?.piece,fall) : material.image
     ctx.save()
     if (!moving) {
       const unit = ctx.getTransform().a
-      ctx.shadowColor = grain ? '#5c1c04bf' : '#011b2cbd'
+      ctx.shadowColor = model===3 ? 'transparent' : model===2 ? '#36c5ff90' : grain ? '#5c1c04bf' : '#011b2cbd'
       ctx.shadowBlur = unit*(grain ? 19 : 7)
       ctx.shadowOffsetY = 6*unit
       ctx.shadowOffsetX = 4*unit
@@ -204,7 +226,14 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
   }
   function draw(frame: Frame) {
     const {first,prior,preview,journey,pieces} = frame
+    model=frame.kind==='atom'?3:frame.kind==='quartz'?2:frame.kind==='grain'?1:0
     if (journey) {
+      if(model && detail){
+        const target=materials[model+1].image
+        approach(surface,canvas,journey,still,target,model===1?'#66faffda':'#ffba4cef',
+          (ctx,t)=>detail(ctx,t,target,model===2))
+        return
+      }
       travel(journey,(ctx,flatten,fall)=>{
         if (journey.reduced) ctx.drawImage(still,-200,-200,400,400)
         else drawObject(ctx,frame,520,true,flatten,fall)
@@ -239,6 +268,11 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
       }
       if (preview) guide(c,preview.line,false,!!preview.splits.length)
     }
+    if(frame.cue && !preview && !frame.focus && detail){
+      const {point,piece,t}=frame.cue
+      const at=pose(piece).project(point,height(point))
+      hint(c,materials[model+1].image,at,Math.min(21,Math.sqrt(piece.area)*.26),t)
+    }
   }
-  return { draw, pick: mesh.pick, height:mesh.height }
+  return { draw, pick: mesh.pick, height }
 }

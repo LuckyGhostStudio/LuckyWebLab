@@ -21,7 +21,7 @@ type Stage = {
 export type Chapter = {
   space: boolean
   stages: Stage[]
-  backdrop: (canvas:HTMLCanvasElement, second:boolean)=>void
+  backdrop: (canvas:HTMLCanvasElement, second:boolean,kind:Frame['kind'])=>void
   renderer: (canvas:HTMLCanvasElement, surface:HTMLCanvasElement)=>ReturnType<typeof terrain>
 }
 
@@ -93,7 +93,7 @@ export function mount(root:HTMLElement, chapters:Chapter[]) {
   }
   const pick=(parts:Piece[],p:Point)=>active().pick(parts,p)
   const height=(p:Point)=>active().height(p)
-  const backdrop=()=>sequence[index].chapter.backdrop(sea,state.kind==='galaxy'||state.kind==='grain')
+  const backdrop=()=>sequence[index].chapter.backdrop(sea,state.kind==='galaxy'||state.kind==='grain',state.kind)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const listeners = new AbortController()
   const options = { signal: listeners.signal }
@@ -115,7 +115,7 @@ export function mount(root:HTMLElement, chapters:Chapter[]) {
   }
   audio.addEventListener('click',()=>{ sound.toggle(); soundState() },options)
   soundState()
-  let mineral = false
+  let mineral = false, fromIsland=false
   let labelsUntil = 0, hideLabels = 0, lastRelease = -Infinity
   let cutting = false
   let pointer: number | null = null
@@ -141,6 +141,7 @@ export function mount(root:HTMLElement, chapters:Chapter[]) {
     el('.hint strong').textContent = message || (previous ? '沿着虚线，调整这一刀' : '划过' + subject() + '，试着平分它')
     el('.hint p').textContent = previous
       ? '上一刀　' + previous.map(percent).join('  /  ')
+      : state.kind==='grain' && !fromIsland ? (atEnd() ? '按住拖动，松手落刀' : '试着找到沙粒里的晶格')
       : state.kind==='grain' ? mineral ? '刚才岩层里的那一点光' : '刚才海滩上的那一点光'
       : current().origin ?? '按住拖动，松手落刀'
   }
@@ -149,6 +150,8 @@ export function mount(root:HTMLElement, chapters:Chapter[]) {
     root.classList.toggle('space',chapter.space)
     root.classList.toggle('grain',stage.id==='galaxy' || stage.id==='grain')
     root.classList.toggle('planet',stage.id==='planet')
+    root.classList.toggle('micro',stage.id==='quartz'||stage.id==='atom')
+    root.classList.toggle('atom',stage.id==='atom')
   }
   function scene() {
     theme(index)
@@ -240,7 +243,7 @@ export function mount(root:HTMLElement, chapters:Chapter[]) {
   }
   function scheduleCue() {
     stopCue()
-    if (!sequence[index].chapter.space || atEnd() || motion.matches) return
+    if (state.kind==='island' || atEnd() || motion.matches) return
     cueTimer=window.setTimeout(()=>{
       cueTimer=0
       if (pointer!==null || state.preview || busy() || state.focus) return
@@ -292,6 +295,7 @@ export function mount(root:HTMLElement, chapters:Chapter[]) {
   function reset(step=0, fromRock=false) {
     stopCue()
     hinted=undefined
+    fromIsland=state.kind==='island' && !!state.journey
     mineral = fromRock
     sound.stop()
     cutting = false
@@ -343,7 +347,7 @@ export function mount(root:HTMLElement, chapters:Chapter[]) {
     const source = follow && hinted ? {point:hinted.point,mineral:false} : current().locate!(chosen,aim)
     stopCue()
     const reduced = motion.matches
-    const journey = { piece:chosen, ...source, height:sequence[index].chapter.space || source.mineral ? height(source.point) : 1.6, t:0, reduced }
+    const journey = { piece:chosen, ...source, height:state.kind!=='island' || source.mineral ? height(source.point) : 1.6, t:0, reduced }
     state.journey = journey
     state.preview = undefined
     root.classList.remove('aiming')

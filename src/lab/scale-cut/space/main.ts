@@ -1,3 +1,4 @@
+import { extend } from '../micro'
 import { launch, type Chapter } from '../main'
 import { loadMaterials } from '../materials'
 import { terrain } from '../terrain'
@@ -22,7 +23,7 @@ async function journey():Promise<Chapter[]> {
       {id:'planet',title:'蓝色星球',subject:'星球',size:'直径约 1.3 万千米',
         origin:'围绕那颗恒星运行的行星',outline:web,locate:locate(2)},
     ],
-  },await terrain(land)]
+  },await extend(await terrain(land),land)]
 }
 
 launch(journey())
