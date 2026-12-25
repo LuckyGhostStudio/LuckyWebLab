@@ -2,7 +2,7 @@
 
 **新会话从 [HANDOFF.md](HANDOFF.md) 继续。** [《退潮以后》界面定稿](docs/design/README.md) · [独立作品导出和测试](docs/standalone.md) · [创作和开发计划](docs/arcade-plans.md) · [四个栏目的创作工作流](docs/creative-workflow.md)
 
-中文创意网页实验室。目前[公开首页](https://luckyghoststudio.github.io/LuckyWebLab/)直接展示《水庭》动态壁纸馆。早期六个作品已下架，仅保留在源码和开发预览中。旧作品链接会显示下架提示，浏览器里的旧数据不受影响。
+中文创意网页实验室。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。另有[图片取色器](https://luckyghoststudio.github.io/LuckyWebLab/#/tools)。早期六个作品保留在源码和开发预览中。
 
 ## 新版工作室
 
@@ -32,7 +32,7 @@ npm test
 
 ## 两种交付方式
 
-- **公开网站**　将 dist 目录的内容部署到 HTTPS 静态托管。GitHub Pages 从 gh-pages 分支根目录发布。另一个入口可使用下面的 Cloudflare Pages 配置。
+- **GitHub Pages 主站**　从 `gh-pages` 根目录发布。工作室使用[保留历史资源的发布包](docs/studio-migration.md#主站首次发布)。常规 `dist/` 仅为原壁纸馆，不能覆盖新版主站。
 - **离线试玩**　运行 npm run offline 生成 offline/LuckyWebLab.html，下载后用浏览器打开。它把公开作品、字体和图像嵌入一个文件。离线版隐藏链接分享，浏览器对本地文件的存储支持可能不同。
 
 ## Cloudflare Pages 备用站
@@ -102,6 +102,6 @@ npm run offline
 
 ## 发布新作品
 
-`src/main.tsx` 是公开入口。`src/archive.tsx` 和 `src/catalog.ts` 仅供回看旧版，不会自动发布新作。上线前在 `tests/public.spec.ts` 验证公开路由、分享链接和手机操作，并检查旧版作品未重新进入构建。
+`src/main.tsx` 是原壁纸馆入口。`src/archive.tsx` 和 `src/catalog.ts` 仅供回看旧版，不会自动发布新作。上线前在 `tests/public.spec.ts` 验证公开路由、分享链接和手机操作，并检查旧版作品未重新进入构建。
 
 第三方许可见 public/third-party.txt。

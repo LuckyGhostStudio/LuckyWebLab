@@ -18,11 +18,11 @@ Sites 第 13 版（`f5fcda8`）已接入 A 夜幕。网站统一负责全屏，�
 
 站点标题字库按[原有流程](design/studio-entry/README.md)从 Noto Sans SC 900 生成，使用更新后的 [headings.txt](design/studio-entry/headings.txt)，输出到 `src/studio/art/heading.woff2`。原 182 个字符轮廓未变，补入「两、天、六、章」四个字，增加 472 字节。历史选稿目录里的字库留作原版对照。新增标签应同步核对 [Chromium 实际用字](../scripts/check-studio.mjs)。
 
-V9 的 47 秒连续实机尚未发布。后续视频、字幕和封面转交[社交平台发布会话](social-handoff.md)。正式上线未授权，迁移前保留旧资产，复核[本地演练](studio-migration.md#首发候选的本地核对)。独立域名、长期托管方案暂缓。
+秦线线已备好视频和文章，后续由[社交平台发布会话](social-handoff.md)跟进。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。独立域名、长期托管方案暂缓。
 
-秦线线选定 [C3 轻风纸纹](../brand/avatars/README.md)作为统一社交头像。C1 的天色用于头像时略显褪色，保留 C3 的鲜明蓝天、两朵云和短航迹。网站标志和首页保持原样。未更换账号头像，评审页不进站点。下一步确认首发范围，正式发布、发帖和账号操作分别授权。
+秦线线选定 [C3 轻风纸纹](../brand/avatars/README.md)作为统一社交头像。C1 的天色用于头像时略显褪色，保留 C3 的鲜明蓝天、两朵云和短航迹。网站标志和首页保持原样。未更换账号头像，评审页不进站点。后续正式更新、发帖和账号操作分别授权。
 
-[首发前的两站核对](studio-migration.md#首发前核对两站响应)已完成。演练包修复了 Cloudflare Pages 重定向造成的离线安装失败，以及断网时带渠道参数的分享入口。正式站仍为《水庭》。私有站不使用迁移缓存程序。建议获准后先更新 GitHub Pages 主站，核验公开游戏链接后再决定备用站同步时间。
+[GitHub Pages 主站首发](studio-migration.md#主站首次发布)已完成。Cloudflare 仍保留《水庭》，后续更新另行确认。
 
 ### 继承哪些决定
 

@@ -11,7 +11,7 @@
 | 入口 | 用途 | 访问范围 |
 | --- | --- | --- |
 | ChatGPT Sites 里的「LuckyWebLab · 私有开发站」 | 新版工作室和《退潮以后》两天十六关 | 仅站点所有者 |
-| [GitHub Pages](https://luckyghoststudio.github.io/LuckyWebLab/) | 正式站，展示《水庭》 | 公开 |
+| [GitHub Pages](https://luckyghoststudio.github.io/LuckyWebLab/) | 工作室主站，含《退潮以后》、《水庭》和图片取色器 | 公开 |
 | [Cloudflare Pages](https://luckyweblab.pages.dev/) | 备用正式站，展示《水庭》 | 公开 |
 | [Umami Cloud](https://cloud.umami.is/) → LuckyWebLab | 查看 GitHub Pages 主动开启统计的样本，详见[统计口径](koi-analytics.md) | 需登录统计账号 |
 
