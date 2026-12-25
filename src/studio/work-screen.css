@@ -1,4 +1,7 @@
-/* Only the work frame enters the top layer. Normal page layout stays mounted. */
+/* The host provides an untransformed fullscreen layer for the rotating stage. */
+.ws-host { display: contents }
+.ws-host:fullscreen { display: block; overflow: hidden; background: #172337 }
+.ws-host::backdrop { background: #172337 }
 .ws-lock, .ws-lock body { overflow: hidden; overscroll-behavior: none }
 .ws-open:not([hidden]), .ws-action {
   display: inline-flex;
@@ -32,8 +35,27 @@
     radial-gradient(ellipse at 50% 55%, #2a415e, transparent 80%);
   background-size: 21px 21px, auto;
 }
-.ws-stage:fullscreen { height: 100% }
-.ws-stage::backdrop { background: #172337 }
+@media (orientation: portrait) {
+  .ws-stage[data-turn] {
+    --ws-top: env(safe-area-inset-right, 0px);
+    --ws-bottom: env(safe-area-inset-left, 0px);
+    --ws-side: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+    --work-turn: 1;
+    inset: 50% auto auto 50%;
+    top: 50dvh;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    /* Don't let the browser take a horizontal swipe for vertical scrolling. */
+    touch-action: pinch-zoom;
+    transform: translate(-50%, -50%) rotate(calc(var(--work-turn) * 90deg));
+  }
+  .ws-stage[data-turn="-1"] {
+    --ws-top: env(safe-area-inset-left, 0px);
+    --ws-bottom: env(safe-area-inset-right, 0px);
+    --work-turn: -1;
+  }
+}
 .ws-stage.ws-fixed > :not(.ws-surface, .ws-safe) { display: none }
 .ws-stage.ws-fixed > .ws-surface {
   position: absolute;
@@ -49,6 +71,7 @@
 .ws-safe {
   position: absolute;
   inset: var(--ws-top) var(--ws-side) var(--ws-bottom);
+  container-type: inline-size;
   pointer-events: none;
   color: #f9fbff;
   z-index: 5;
@@ -70,19 +93,43 @@
 .ws-action:focus-visible { outline: 3px solid #ffdc60; outline-offset: 2px }
 .ws-back { left: var(--ws-edge) }
 .ws-close { right: var(--ws-edge) }
-.ws-safe[data-wide="false"] .ws-action span { display: none }
-.ws-hint {
-  display: none;
+.ws-safe[data-wide="false"] > .ws-action span { display: none }
+.ws-orientation {
   position: absolute;
-  inset: auto 0 max(26px, 6%) 0;
-  font-size: 14px;
-  opacity: .82;
-  gap: 9px;
-  align-items: center;
-  justify-content: center;
+  top: var(--ws-edge);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 8px;
 }
-.ws-hint svg { width: 20px }
-.ws-safe[data-hint="true"] .ws-hint { display: flex }
+.ws-orientation .ws-action { position: static }
+.ws-stage:not([data-turn]) .ws-turn {
+  color: #182747;
+  background: #ffdc60;
+  border-color: #ffeaa1;
+}
+.ws-safe[data-sides="true"] .ws-orientation {
+  inset: calc(52px + var(--ws-edge)) var(--ws-edge) auto auto;
+  translate: none;
+  flex-direction: column;
+  z-index: 1;
+}
+.ws-safe[data-wide="false"] .ws-orientation button {
+  flex-direction: column;
+  width: 44px;
+  padding: 0;
+  gap: 2px;
+  font-size: 12px;
+}
+@container (max-width: 310px) {
+  .ws-safe > .ws-action span { display: none }
+}
+@container (max-width: 390px) {
+  .ws-stage[data-turn] .ws-safe > .ws-action span { display: none }
+}
+@media (orientation: landscape) {
+  .ws-orientation { display: none }
+}
 @media (hover: hover) {
   .ws-action:hover { color: #182747; background: #fff9e9 }
 }

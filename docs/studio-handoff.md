@@ -10,11 +10,15 @@
 2. 读 [AGENTS.md](../AGENTS.md)、[HANDOFF.md](../HANDOFF.md) 和本页。先看[当前桌面及手机页面](reviews/studio-wind/README.md)、[清理前桌面首页](design/studio-entry/B.jpg)、[手机入口对照](design/studio-entry/routes.jpg)、[纸团 P6 母版](../brand/masters/paper-p6.png)、[纸团与风](../brand/masters/sky-wind.png)、[手机插画](../brand/web/breeze.webp)和[四张分区图](../brand/web/sections.webp)。结合当前页面实测，旧图仅供定位。
 3. **秦线线已选 A 纸团与风和 A 套图标。** 已完成[精修、接入与实测](reviews/studio-wind/README.md)，私有站第 9 版对应 `00c6435`。第五阶段已完成[全站复测与网站修复](reviews/studio-journeys/README.md)，私有站第 10 版对应 `64bd267`。秦线线已在电脑和手机体验，主要反馈是游戏画面偏小。秦线线验证手机与电脑后选定[全屏 A 夜幕](design/studio-fullscreen/README.md)，已接入常规工作室。网站入口为 `/studio.html`，游戏独立入口为 `/tide.html`。
 
-### 已接入通用全屏 · 准备首发评估
+### 首发后 · 安卓微信横屏适配
+
+秦线线反馈通过公众号「阅读原文」进入并点全屏后，手机横过来时两件作品仍然竖着。开发版已在通用全屏接入[横屏、换边和竖屏](design/studio-fullscreen/README.md#手动横屏)。已模拟验证窗口始终为竖屏的情况。下一步在安卓微信内打开私有站复核，确认后另行授权更新主站。原公众号链接可以沿用。当前版本以[总交接](../HANDOFF.md)为准。
+
+### 全屏与首发准备记录
 
 Sites 第 13 版（`f5fcda8`）已接入 A 夜幕。网站统一负责全屏，游戏保持原比例，鱼池自适应。开发站以后只需打包常规工作室，停用第 12 版的临时评审目录。见[入口、原件及复测方法](design/studio-fullscreen/README.md)。
 
-《退潮以后》当前为 [V20 两天十六关](low-tide-v20.md)，游戏提交 `4f850d6`。Sites 第 25 版对应 `aebbfb1`，仅所有者可访问。24 个文件与本地工作室构建一致，匿名访问首页和脚本均为 401。已完成[游戏会话交接](low-tide-v20.md#给网站会话)中的三处更新。首页「两天十六关」直达标题页，游戏厅「单人 · 两章十六关」保留「开始试玩」。分享摘要在本地演练构建中明确总关数。游戏内每日印章仍为「八关全通」。
+《退潮以后》[V20 两天十六关](low-tide-v20.md)的游戏提交为 `4f850d6`。Sites 第 25 版对应 `aebbfb1`，仅所有者可访问。24 个文件与本地工作室构建一致，匿名访问首页和脚本均为 401。已完成[游戏会话交接](low-tide-v20.md#给网站会话)中的三处更新。首页「两天十六关」直达标题页，游戏厅「单人 · 两章十六关」保留「开始试玩」。分享摘要在本地演练构建中明确总关数。游戏内每日印章仍为「八关全通」。
 
 站点标题字库按[原有流程](design/studio-entry/README.md)从 Noto Sans SC 900 生成，使用更新后的 [headings.txt](design/studio-entry/headings.txt)，输出到 `src/studio/art/heading.woff2`。原 182 个字符轮廓未变，补入「两、天、六、章」四个字，增加 472 字节。历史选稿目录里的字库留作原版对照。新增标签应同步核对 [Chromium 实际用字](../scripts/check-studio.mjs)。
 

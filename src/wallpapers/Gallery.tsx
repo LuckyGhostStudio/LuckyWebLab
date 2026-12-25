@@ -87,6 +87,7 @@ function Preview({ frame, renderScreen }: PreviewProps) {
 
 export default function Gallery({ frame, renderScreen }: Partial<PreviewProps>) {
   const localFrame = useRef<HTMLIFrameElement>(null)
+  const preview = <Preview frame={frame ?? localFrame} renderScreen={renderScreen} />
   return (
     <section className="wrap gallery">
       <div className="gallery-heading">
@@ -94,7 +95,7 @@ export default function Gallery({ frame, renderScreen }: Partial<PreviewProps>) 
         <Share label="复制页面链接" href={import.meta.env.STUDIO_RELEASE ? './koi.html' : './?utm_source=share#/wallpapers'} onCopy={() => track('copy_link')} />
       </div>
       <section className="garden" aria-label="水庭">
-        <Preview frame={frame ?? localFrame} renderScreen={renderScreen} />
+        {renderScreen ? <div className="ws-host">{preview}</div> : preview}
         <div className="garden-info">
           <div className="garden-title">
             <h2>水庭</h2>

@@ -193,7 +193,7 @@ export default function Studio() {
   switch (section) {
     case '': content = <Home/>; break
     case 'arcade':
-      content = child === 'low-tide' ? <ArcadePlay/> : <Arcade/>
+      content = child === 'low-tide' ? <div className="ws-host"><ArcadePlay/></div> : <Arcade/>
       break
     case 'wallpapers':
       content = <Gallery frame={pond} renderScreen={(stage, onNativeEnter) =>

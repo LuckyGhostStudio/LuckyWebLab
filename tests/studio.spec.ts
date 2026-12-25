@@ -468,3 +468,74 @@ test('工作室的全屏入口支持网页模式，退出后留在当前作品',
     await expect(origin).toBeFocused()
   }
 })
+
+test('锁在竖屏的窗口能手动横屏、换边出钩，浏览器转向后自动还原', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }))
+  await page.goto('/#/arcade/low-tide')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('全屏').click()
+  await button('横屏').click()
+  await button('开始游戏').click()
+  const canvas = page.locator('.tide-stage canvas')
+  await expect(button('出钩')).toBeEnabled()
+  await expect.poll(() => canvas.evaluate(c => {
+    const node = c as HTMLCanvasElement
+    return [node.width, node.height === node.clientHeight, innerWidth, innerHeight]
+  })).toEqual([480, true, 360, 740])
+  await button('换边').click()
+  await canvas.click()
+  await expect(canvas).not.toHaveAttribute('data-phase', 'aim')
+  await page.locator('.tide-pause').click()
+  const paused = page.getByRole('dialog', { name: '暂停' })
+  await expect(paused).toBeVisible()
+  await page.setViewportSize({ width: 740, height: 360 })
+  await expect(button('竖屏')).toBeHidden()
+  await expect(page.locator('.ws-stage')).toHaveCSS('transform', 'none')
+  await page.setViewportSize({ width: 360, height: 740 })
+  await button('横屏').click()
+  await button('退出全屏').click()
+  await expect(paused).toBeVisible()
+  await button('全屏').click()
+  await expect(button('横屏')).toBeVisible()
+})
+
+test('手动横屏两种朝向的日历都沿画面横向翻页', async ({ page, isMobile, browserName }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => localStorage.setItem('low-tide.next-route.v1', 'alternate'))
+  await page.goto('/#/arcade/low-tide')
+  await page.locator('.ws-open').click()
+  await page.locator('.ws-turn').click()
+  await page.locator('.tide-start').click()
+  const book = page.locator('.tide-book')
+  await expect(book).toHaveAttribute('data-day', '2')
+  const touch = isMobile && browserName === 'chromium' ? await page.context().newCDPSession(page) : null
+  for (const day of ['1', '2']) {
+    if (day === '2') {
+      await book.locator('.day-1').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)))
+      if (touch) await page.locator('.ws-flip').tap()
+      else await page.locator('.ws-flip').click()
+    }
+    await expect(page.locator('.ws-stage')).toHaveAttribute('data-turn', day === '1' ? '1' : '-1')
+    const box = (await book.boundingBox())!
+    const x = box.x + box.width * .5
+    // A downward stroke is rightward clockwise and leftward after flipping.
+    if (touch) {
+      // Exercise the browser's scroll arbitration, which mouse drags skip.
+      for (let i = 0; i <= 8; i++) {
+        await touch.send('Input.dispatchTouchEvent', {
+          type: i ? 'touchMove' : 'touchStart',
+          touchPoints: [{ x, y: box.y + box.height * (.3 + i * .05) }],
+        })
+      }
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    } else {
+      await page.mouse.move(x, box.y + box.height * .3)
+      await page.mouse.down()
+      await page.mouse.move(x, box.y + box.height * .7, { steps: 6 })
+      await page.mouse.up()
+    }
+    await expect(book).toHaveAttribute('data-day', day)
+  }
+  await touch?.detach()
+})

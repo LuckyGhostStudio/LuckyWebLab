@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { workX } from '../../work-coordinates'
 import { SoundButton, type SoundProps } from './Screens'
 import { ConfirmRestart, Resume, type Actions, type Choose } from './Resume'
 import type { Bookmarks, Day } from './checkpoints'
@@ -147,13 +148,13 @@ export function Calendar({ choose, home, turn, sound, finished, single, marks }:
       <div className="tide-book" data-day={day}
         onPointerDown={e => {
           if (!e.isPrimary || e.button || (e.target as Element).closest('button')) return
-          start.current = e.clientX
+          start.current = workX(e)
           e.currentTarget.setPointerCapture(e.pointerId)
         }}
         onPointerCancel={() => { start.current = null }}
         onPointerUp={e => {
           if (start.current === null || !e.isPrimary) return
-          const dx = e.clientX - start.current
+          const dx = workX(e) - start.current
           start.current = null
           if (Math.abs(dx) > e.currentTarget.clientWidth * .13) flip(dx > 0 ? 1 : 2)
         }}>

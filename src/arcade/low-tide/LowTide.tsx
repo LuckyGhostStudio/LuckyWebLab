@@ -366,15 +366,14 @@ function Trip({ trialIndex, preview }: { trialIndex?: number; preview?: 'calenda
     if (!playing) return
     const node = canvas.current!
     const ctx = node.getContext('2d', { alpha: false })!
-    function resize() {
-      const { width: w, height: h } = node.getBoundingClientRect()
+    // Measure the drawing surface before any rotation of its host.
+    const observer = new ResizeObserver(([entry]) => {
+      const { width: w, height: h } = entry.contentRect
       const ratio = Math.min(devicePixelRatio || 1, 2.5)
       node.width = Math.round(w * ratio)
       node.height = Math.round(h * ratio)
       paint(ctx, round.current, w < 600)
-    }
-    resize()
-    const observer = new ResizeObserver(resize)
+    })
     observer.observe(node)
     // Keep one still frame (including moving cargo) and support rotation.
     // On exit the first live frame establishes a new time origin.

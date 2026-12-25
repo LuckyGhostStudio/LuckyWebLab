@@ -44,22 +44,24 @@ async function device(width, height, mode, variant = 'A') {
   return { page, go, tap, shot }
 }
 
-async function checkSize(p, width, height) {
+async function checkSize(p, width, height, turned = false) {
   await p.setViewportSize({ width, height })
-  await expect.poll(() => p.evaluate(() => {
+  await expect.poll(() => p.evaluate(turned => {
     const board = document.querySelector('.ws-stage .tide-board').getBoundingClientRect()
     const inside = r => r.x >= -0.5 && r.y >= -0.5 && r.right <= innerWidth + .5 && r.bottom <= innerHeight + .5
-    const outside = r => r.right <= board.x + .5 || r.x >= board.right - .5 || r.bottom <= board.y + .5
-    const actions = Array.from(document.querySelectorAll('.ws-action'))
-    const controls = actions.length === 2 && actions.every(a => {
+    const outside = r => r.right <= board.x + .5 || r.x >= board.right - .5 || r.bottom <= board.y + .5 || r.y >= board.bottom - .5
+    const actions = Array.from(document.querySelectorAll('.ws-action')).filter(a => a.getClientRects().length)
+    const count = turned ? 4 : innerWidth <= innerHeight ? 3 : 2
+    const controls = actions.length === count && actions.every(a => {
       const r = a.getBoundingClientRect()
       return inside(r) && outside(r) && r.width >= 44 && r.height >= 44 &&
         a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
     })
-    const max = Math.min(innerWidth, innerHeight * 4 / 3)
-    return { visible: inside(board), ratio: Math.abs(board.height * 4 / 3 - board.width) < 1,
-      controls, large: board.width > max * .84, focused: !document.activeElement?.closest('[inert]') }
-  })).toEqual({visible:true,ratio:true,controls:true,large:true,focused:true})
+    const max = turned ? Math.min(innerHeight, innerWidth * 4 / 3) : Math.min(innerWidth, innerHeight * 4 / 3)
+    const [w,h] = turned ? [board.height, board.width] : [board.width, board.height]
+    return { visible: inside(board), ratio: Math.abs(h * 4 / 3 - w) < 1,
+      controls, large: w > max * .84, focused: !document.activeElement?.closest('[inert]') }
+  }, turned)).toEqual({visible:true,ratio:true,controls:true,large:true,focused:true})
   const size = await p.locator('.ws-surface').boundingBox()
   return [Math.round(size.width), Math.round(size.height)]
 }
@@ -133,8 +135,26 @@ try {
     await tap('.ws-open')
     await expanded()
     await expect(paused).toHaveCount(0)
+    if (target && mobile) {
+      await tap('.ws-turn')
+      assert.deepEqual(await checkSize(p,390,844,true), [390,520])
+      await expect.poll(() => canvas.evaluate(c => c.width === c.clientWidth && c.height === c.clientHeight)).toBe(true)
+      await tap('.ws-flip')
+      await expect(p.locator('.ws-stage')).toHaveAttribute('data-turn','-1')
+      await tap('.tide-pause')
+      await expect(paused).toBeVisible()
+      if (mode === 'fallback') {
+        for (const [w,h] of [[320,568],[360,592],[390,665],[414,590],[768,1024],[390,844]]) {
+          await checkSize(p,w,h,true)
+        }
+      }
+      await tap('.ws-turn')
+      assert.deepEqual(await checkSize(p,390,844), [390,293])
+      await tap('.ws-turn')
+    }
     if (mobile) assert.deepEqual(await checkSize(p,844,390), [520,390])
-    await tap('.tide-pause')
+    if (!target || !mobile) await tap('.tide-pause')
+    await expect(p.locator('.ws-stage[data-turn]')).toHaveCount(0)
     await expect(paused).toBeVisible()
     const score = await canvas.getAttribute('aria-label')
     if (mode === 'fallback') await shot('pause')
@@ -160,6 +180,7 @@ try {
     console.log(mode, 'game, sound, pause, controls and navigation OK')
 
     await go('#/wallpapers')
+    if (target && mobile) await p.setViewportSize({width:390,height:844})
     const fish = p.frameLocator('iframe').locator('canvas')
     await expect(fish).toBeVisible()
     await expect(p.locator('.ws-open')).toHaveCount(1)
@@ -174,13 +195,33 @@ try {
     await expect(p.locator('iframe')).toBeInViewport({ratio: .99})
     await expect(p.getByRole('button',{name:'月夜'})).toHaveAttribute('aria-pressed','true')
     await p.getByRole('button',{name:'继续播放'}).click()
-    await fish.click()
+    if (target && mobile) {
+      await tap('.ws-turn')
+      for (const clockwise of [true,false]) {
+        if (!clockwise) await tap('.ws-flip')
+        await expect.poll(() => fish.evaluate(() => innerWidth)).toBe(844)
+        // Tap off-centre, so swapped or mirrored iframe coordinates fail.
+        await fish.evaluate(() => window.addEventListener('pointerdown', e => {
+          window.point = [e.clientX / innerWidth, e.clientY / innerHeight]
+        }, {once:true, capture:true}))
+        const box = await p.locator('iframe').boundingBox()
+        await p.touchscreen.tap(box.x + box.width * .6, box.y + box.height * .25)
+        const [x,y] = await fish.evaluate(() => window.point)
+        assert.ok(Math.abs(x - (clockwise ? .25 : .75)) < .01 && Math.abs(y - (clockwise ? .4 : .6)) < .01)
+      }
+      await tap('.preview-controls button[aria-label="暂停预览"]')
+      await expect(p.getByRole('button',{name:'月夜'})).toHaveAttribute('aria-pressed','true')
+    } else await fish.click()
     if (mode === 'fallback') await shot('pond')
     await p.keyboard.press('Escape')
     await normal()
     await expect.poll(() => p.evaluate(() => scrollY)).toBe(offset)
     assert.ok(await pond.evaluate(n => n.isConnected))
     await tap('.ws-open')
+    if (target && mobile) {
+      await expect(p.locator('.ws-turn')).toHaveText('横屏')
+      await tap('.ws-turn')
+    }
     await tap('.ws-back')
     await normal()
     await expect(p.locator('.feature.arcade')).toBeVisible()
