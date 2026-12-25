@@ -44,9 +44,9 @@ async function pageFor(width, height, id, mobile = false) {
     }
     Object.defineProperty(performance, 'now', { value: () => now })
   })
-  await p.goto(host + '#' + id)
+  await p.goto(id ? host + '#' + id : host)
   await expect(p.locator('#loading')).toHaveCount(0)
-  await look(p, id)
+  await look(p, id ?? 'A1')
   return p
 }
 async function look(p, id) {
@@ -79,6 +79,16 @@ async function layout(p) {
   }
 }
 try {
+  const landing = await pageFor(1280, 720)
+  await expect(landing.locator('canvas')).toHaveAttribute('width', '480')
+  await shot(landing, 'default-A1')
+  await landing.keyboard.press('q')
+  await look(landing, 'A2')
+  await landing.goto(host + '#unknown')
+  await look(landing, 'A1')
+  await landing.close()
+  console.log('Default A1, archive toggle and unknown hash fallback OK')
+
   const p = await pageFor(1280, 720, 'A2')
   await shot(p, 'start')
   await p.locator('#primary').click()
@@ -135,7 +145,7 @@ try {
     [568, 320],
     [932, 430],
   ]) {
-    const p = await pageFor(w, h, 'A1', true)
+    const p = await pageFor(w, h, undefined, true)
     await shot(p, 'start-' + w)
     await p.locator('#primary').tap()
     const touch = await p.context().newCDPSession(p)

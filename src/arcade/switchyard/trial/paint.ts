@@ -7,7 +7,7 @@ import duskUrl from './assets/A1.webp'
 import mistUrl from './assets/A2.webp'
 import atlasUrl from './assets/breaker.webp'
 
-const selectHash = (): 'A1' | 'A2' => (location.hash.toUpperCase() === '#A1' ? 'A1' : 'A2')
+const selectHash = (): 'A1' | 'A2' => (location.hash.toUpperCase() === '#A2' ? 'A2' : 'A1')
 const loading = document.getElementById('loading')!
 async function asset(url: string) {
   const art = new Image()

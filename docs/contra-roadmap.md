@@ -9,7 +9,7 @@
 - **创作方向**　以初代家用机《魂斗罗》的童年体验为参考。角色、世界观、美术、关卡和声音原创。八关的场景顺序、地形、敌人和遭遇由新作自己设计。
 - **交付方式**　游戏先独立运行，完成后由网站会话接入童年游戏厅。网站导航、账号、统计和在线服务都不能成为开玩的前提。
 
-**当前进度**　秦线线已试玩 [V1](design/switchyard/README.md)，反馈操作顺手，保留现有参数。第二阶段的[世界与画风初选](design/switchyard/worlds/README.md)倾向 A，B、C 停止深化。[第二轮](design/switchyard/rust-sea/README.md)之后已有[A1 与 A2 的可操作对照](design/switchyard/trial/README.md)，先比较手机表现、来弹和落点，再决定正式画法。未进入第三阶段。
+**当前进度**　保留 [V1](design/switchyard/README.md) 的操作手感。秦线线在[同场试玩](design/switchyard/trial/README.md)后选定 A1 像素风。下一步按第三阶段试作[第一关《拆船滩》](design/switchyard/first-stage.md)，先打通最短路线，再按试玩打磨角色和场景。关卡仍是草案。
 
 ## 建议先后顺序
 
