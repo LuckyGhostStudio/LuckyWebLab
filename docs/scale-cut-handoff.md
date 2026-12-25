@@ -2,9 +2,11 @@
 
 [新会话提示词](scale-cut-prompt.md) · [总交接](../HANDOFF.md) · [创作工作流](creative-workflow.md) · [独立运行](standalone.md) · [网站入口样图](design/studio-lab/README.md)
 
-**接手点**　秦线线反馈螺旋星系边缘有抠图感，也希望能滚轮放大缩小。[第六轮独立原型](design/scale-cut/prototype-06/README.md)已处理星尘透明度和断面末端。两段均支持滚轮缩放，点倍率按钮只还原视图。功能提交 `c4cf95e`，私有站第 41 版。待真人试玩反馈星系轮廓、放大后的切割手感与滚轮灵敏度。
+**接手点**　秦线线认为第六轮基本可以了，同意继续。[第七轮独立原型](design/scale-cut/prototype-07/README.md)已连通「可观测宇宙 → 螺旋星系 → 蓝色星球 → 一座小岛 → 一粒沙」，功能提交 `52f1de8`，私有站第 43 版。[从宇宙开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/) · [从星系开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/?start=galaxy) · [直接切星球](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/?start=planet) · [小岛单独试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/)。本轮采用虚构的海洋行星，行星系统在放大镜头中经过。星球切面随刀线偏移显露不同深度。沙粒之后暂回到宇宙。两段新转场、星球手感与整趟节奏待真人试玩，尚未接入工作室。
 
-**宇宙验证**　秦线线同意按 A 宇宙丝网、少量 C 星尘的建议开发。[第五轮独立原型](design/scale-cut/prototype-05/README.md)已实现「可观测宇宙 → 一座螺旋星系」，功能提交 `327bc31`。私有站第 40 版有[宇宙试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/)和[小岛试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/)两个入口。重点等真人体验任意碎块内的亮点放大和星系连切。两段尚未串联，均未接入工作室。
+**第六轮**　秦线线反馈螺旋星系边缘有抠图感，也希望能滚轮放大缩小。[第六轮独立原型](design/scale-cut/prototype-06/README.md)已处理星尘透明度和断面末端。两段均支持滚轮缩放，点倍率按钮只还原视图。功能提交 `c4cf95e`，私有站第 41 版。秦线线体验后认为基本可以，继续沿用。
+
+**宇宙验证**　秦线线同意按 A 宇宙丝网、少量 C 星尘的建议开发。[第五轮独立原型](design/scale-cut/prototype-05/README.md)已实现「可观测宇宙 → 一座螺旋星系」，功能提交 `327bc31`。私有站第 40 版有[宇宙试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/universe/)和[小岛试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/)两个入口。重点等真人体验任意碎块内的亮点放大和星系连切。当时两段尚未串联。
 
 **小岛验证**　秦线线认可[第三轮](design/scale-cut/prototype-03/README.md)的 B 微缩景观与切割手感，切完第二刀仍想接着切，也想进入下一尺度。[第四轮独立原型](design/scale-cut/prototype-04/README.md)已开放连续切割，保留两幕和第一刀的平分挑战，新增内陆晶砂、材质音效和静音，功能提交 `8228e47`。[私有站独立试玩（自第 36 版起）](https://luckyweblab-dev.peachybaron512.chatgpt.site/scale-cut/)仅所有者可访问。秦线线反馈几乎切到无法再切才深入，认为当前原型差不多可以了。[第四轮反馈和开场分镜建议](design/scale-cut/review-04/README.md)已记录。已制作[可观测宇宙的三套美术概念稿](design/scale-cut/universe/README.md)，含同步落刀短片、手机与桌面排版、十刀后 26 块的对照。正式作品完成后交回网站会话。
 
@@ -36,11 +38,11 @@
 3. 检查远端是否已有本作后续进展。原始分镜见 `a0bf7f4`，网站入口样图见 `d2f93c7`。提交号供追溯，始终从最新分支接续。
 4. 有价值的源码、素材原件、授权信息、评审结论和复测步骤及时归档。提交与推送前再次同步远端，只提交自己的文件。提交标题沿用 `[CF-Pages-Skip]` 前缀。不要在 `main` 开发、合并到 `main` 或强推。
 
-## 两段试玩重点
+## 五幕试玩重点
 
 目前没有固定刀数。第一刀保留平分读数，之后单独切开一块时短暂显示局部占比，快速连切或贯穿多块时只报块数。碎片太小或切得太窄时可以换目标，所有现存岛块仍可放大。触摸、鼠标、键盘均可操作。重切恢复完整轮廓，保留旧切线并比较整块的第一刀。结算体验后续再议。
 
-**下一轮观察**　保留自由连切。用尚未见过的下一幕，观察玩家是否看得出每一块都能继续深入、能否在放大时跟住选中的目标，以及抵达下一幕时是否还想落刀。愿意一直切到很碎本身也是有效玩法。正式旅程的站数仍待讨论。
+**下一轮观察**　保留自由连切。留意能否从选中的旋臂跟上那颗蓝色行星，切过亮核与切到外层的区别是否明显，穿过云带时能否一路看清岛的位置。如果连续五幕仍有探索欲，再试沙粒内部的微观尺度。愿意一直切到很碎本身也是有效玩法。正式旅程的站数仍待讨论。
 
 - 先独立评估原分镜，指出最值得留下和最可能失效的部分。若探索新画风，先提供少量有区分度的概念稿和实际手机、桌面网页效果，写明推荐及取舍。独立验证稿可先做，待秦线线确认后再将视觉用于完整作品。
 - 用鼠标和单指都能操作。落刀前让人看清切线，松手后再揭晓比例。未切穿、擦边、手势取消时可直接重划。测试凹形海岸产生多片的情况，按切线两侧合计面积。浪花、辉光、阴影和分离间隙不计入面积。
