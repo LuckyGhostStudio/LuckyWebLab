@@ -1,7 +1,9 @@
-import { type Bot } from '../world.ts'
+import type { Bot } from '../world.ts'
+import { pier } from './channel.ts'
 import { type Ink, ink, bone, hot, cos, sin } from '../trial/ink.ts'
+import { dropTicks, railShot, railRound, hatchPeriod, hatchOpen, hatchShot } from './yard.ts'
 
-// All three designs snap to the same one-pixel grid as the operator.
+// All opponents snap to the same one-pixel grid as the operator.
 export function gunpost(b: Ink, e: Bot, aim: boolean, t: number) {
   b.at(e.x, e.y)
   b.block(-4, -27, 8, 25, ink)
@@ -37,10 +39,62 @@ export function gunpost(b: Ink, e: Bot, aim: boolean, t: number) {
   b.end()
 }
 
+// Thin dashed warning lines never deal damage. Live rounds are solid with a white core.
+function tracer(b: Ink, x: number, y: number, length: number, slope: number, t: number) {
+  for (let i = 0; i < length; i += 10) {
+    const u = x + i,
+      v = y + slope * i
+    b.bar(u, v, u + 5, v + slope * 5, 3, '#350c21bd')
+    b.bar(u, v, u + 5, v + slope * 5, 1, (t + i) % 14 < 7 ? '#ff4e31' : '#ff9b72')
+  }
+}
+
+export function hatchArt(b: Ink, e: Bot, t: number) {
+  b.at(e.x, e.y)
+  b.c.scale(e.dir, 1)
+  const phase = e.timer % hatchPeriod
+  const warning = e.active && phase < hatchShot
+  b.block(-17, -17, 34, 30, ink)
+  b.block(-15, -15, 30, 28, '#4d3644')
+  b.block(-13, -13, 26, 26, '#141523')
+  b.block(-16, -17, 32, 1, '#c9865c')
+  for (const side of [-1, 1]) b.block(14 * side, -12, 1, 24, '#946355')
+  if (hatchOpen(e) && e.hp) {
+    b.block(-7, -9, 14, 21, ink)
+    b.block(-6, -8, 12, 18, e.flash ? bone : '#a24f31')
+    b.block(-5, -7, 9, 2, hot)
+    b.block(3, -6, 13, 6, ink)
+    b.block(4, -5, 10, 2, '#ada88b')
+    b.oval(0, -3, 5, 5, ink)
+    b.oval(0, -3, 3, 3, '#ff4223')
+    b.block(0, -4, 2, 2, bone)
+    if (phase < hatchShot + 4 || (phase >= hatchShot + 22 && phase < hatchShot + 26))
+      b.poly(hot, [15, -5, 22, -7, 19, -3, 24, 0, 15, -1])
+  } else if (e.hp) {
+    for (let i = 0; i < 6; i++) {
+      b.block(-13, -13 + i * 4, 26, 3, '#384356')
+      b.block(-13, -13 + i * 4, 26, 1, '#696679')
+    }
+    for (let i = -10; i <= 10; i += 5) b.bar(i, 11, i + 2, 9, 2, hot)
+    if (warning) {
+      b.block(-8, -11, 16, 16, '#90212c')
+      b.block(-1, -9, 3, 7, bone)
+      b.block(-1, 0, 3, 3, bone)
+      tracer(b, 17, -3, 206, 0, t)
+    }
+  } else {
+    b.bar(-12, 7, -3, 1, 4, '#583941')
+    b.bar(-6, 4, 2, 6, 1, '#d25938')
+    b.oval(6, 9, 6, 3, '#593b3b')
+  }
+  b.block(-6, -20, 12, 4, ink)
+  b.block(-5, -19, 10, 2, warning ? (t % 8 < 4 ? bone : '#ff3525') : e.hp ? '#ae4230' : '#393847')
+  b.end()
+}
+
 export function patrolArt(b: Ink, e: Bot, t: number) {
   b.at(e.x, e.y)
   b.c.scale(e.dir, 1)
-  const phase = e.timer % 128
   if (e.kind === 'saw') {
     const turn = t * (e.active ? 0.39 : 0.07)
     b.oval(0, 5, 12, 1.6, '#080e198f')
@@ -71,11 +125,20 @@ export function patrolArt(b: Ink, e: Bot, t: number) {
       }
     }
   } else {
-    const air = e.active && e.timer < 26
-    const moving = e.active && phase <= 50
+    const runner = e.kind === 'runner'
+    const phase = (e.timer - railShot) % 128
+    const suspended = !runner && e.timer <= railShot
+    const air = runner ? e.timer > 0 && e.y < pier - 13 : !suspended && e.timer < railShot + dropTicks
+    const moving = runner || (!suspended && phase <= 50)
     const stride = air ? 0.68 : moving ? sin(t * 0.36) : 0.46
-    const aim = e.active && phase >= 51 && phase <= 94
+    const aim = !runner && e.active && (suspended || (phase >= 51 && phase <= 94))
     const shot = aim && (phase === 79 || phase === 93 || phase === 80 || phase === 94)
+    if (suspended && e.active) {
+      tracer(b, 16, 4, 118, -railRound.vy / railRound.vx, t)
+      b.block(-5, -30, 10, 12, '#87182e')
+      b.block(-1, -29, 2, 6, bone)
+      b.block(-1, -22, 2, 2, bone)
+    }
     // Offset the hips and knees separately, keeping the boots on the pier.
     for (const s of [-1, 1]) {
       const ankle = 10 * s * stride,
@@ -92,16 +155,30 @@ export function patrolArt(b: Ink, e: Bot, t: number) {
     b.block(-7, -8, 5, 10, ink)
     b.block(-6, -7, 3, 6, '#44525d')
     b.poly(ink, [-5, -8, -2, -11, 5, -9, 4, 2, -4, 2])
-    b.poly(e.flash ? bone : '#47797b', [-4, -7, -2, -10, 4, -8, 3, -1, -3, -1])
+    b.poly(e.flash ? bone : runner ? '#983946' : '#47797b', [-4, -7, -2, -10, 4, -8, 3, -1, -3, -1])
     b.bar(-4, -7, 2, -1, 1, '#a7c6be')
     b.block(-3, -1, 7, 2, ink)
     b.block(0, -15, 7, 7, ink)
-    b.block(-1, -14, 7, 4, '#315262')
-    b.block(0, -15, 5, 1, '#a0c4bf')
+    b.block(-1, -14, 7, 4, runner ? '#b14d32' : '#315262')
+    b.block(0, -15, 5, 1, runner ? hot : '#a0c4bf')
     b.block(-2, -12, 10, 2, ink)
     b.block(2, -12, 5, 1, aim ? bone : '#ff583e')
     b.block(3, -10, 3, 2, '#984137')
+    if (runner) {
+      b.block(2, -12, 5, 1, hot)
+      b.bar(-3, -9, -10, -8 + stride * 2, 2, '#ff6c26')
+      b.bar(-4, -6, -6 + stride * 3, 0, 4, ink)
+      b.bar(-4, -6, -6 + stride * 3, 0, 2, '#aa4451')
+      b.bar(1, -6, 5 - stride * 2, -1, 4, ink)
+      b.bar(1, -6, 5 - stride * 2, -1, 2, '#cc5345')
+      b.bar(5 - stride * 2, -1, 8 - stride * 2, -5, 3, ink)
+      b.bar(5 - stride * 2, -1, 8 - stride * 2, -5, 1, hot)
+      b.end()
+      b.end()
+      return
+    }
     b.at(3, -3)
+    if (suspended) b.c.rotate(Math.atan2(railRound.vy, -railRound.vx))
     if (!aim) b.c.rotate(air ? 0.6 : 0.29)
     b.block(-2, -2, 14, 4, ink)
     b.block(2, -2, 9, 1, '#9f9a80')
@@ -110,7 +187,7 @@ export function patrolArt(b: Ink, e: Bot, t: number) {
     b.bar(-6, -4, -3, 0, 2, '#688986')
     b.bar(-3, 0, 3, 0, 2, '#bd7656')
     if (shot) b.poly(bone, [12, -2, 18, -4, 16, -1, 20, 0, 12, 2])
-    else if (aim && phase > 60) b.oval(13, 0, 2, 2, '#ff613b')
+    else if (aim && (suspended || phase > 60)) b.oval(13, 0, 2, 2, '#ff613b')
     b.end()
     b.end()
   }

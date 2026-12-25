@@ -1,5 +1,6 @@
 import './style.css'
 import { Channel, edge, jetty, lockX as shortExit, yardExit } from './channel.ts'
+import { railShot, hatchShot, hatchPeriod } from './yard.ts'
 import type { Cue } from '../world.ts'
 
 let extended = new URLSearchParams(location.search).get('route') === 'yard'
@@ -49,7 +50,13 @@ export function message(run: Channel) {
   }
   if (run.pickup) return '获得散射枪'
   if (run.tick < 100) return '拆船滩　/　向右前进'
-  if (run.yard && p.x > 1460 && p.x < 1640) return '装卸货台'
+  if (run.yard) {
+    for (const e of run.bots) {
+      if (!e.hp || !e.active || e.x <= p.x || e.x - p.x > 315) continue
+      if (e.kind === 'hatch' && e.timer % hatchPeriod < hatchShot) return '舱门炮　·　趴下或跳过'
+      if (e.kind === 'guard' && e.timer <= railShot) return '斜射　·　起跳或停步'
+    }
+  }
   if (run.yard && run.bots.some((e) => e.kind === 'saw' && e.hp && e.active && e.x > p.x && e.x - p.x < 248))
     return '切缆锯　·　趴射或跳过'
   if (p.x > lockX - 356) return '击破红色闸锁'

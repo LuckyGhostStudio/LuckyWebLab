@@ -1,15 +1,15 @@
 // Field guide. Render the same pixel sprites and health as the playable encounter.
 import { sheet, ink, hot, bone, random } from '../../../../src/arcade/switchyard/trial/ink.ts'
 import { bot } from '../../../../src/arcade/switchyard/world.ts'
-import { gunpost, patrolArt } from '../../../../src/arcade/switchyard/bridge/enemies.ts'
+import { hatchArt, patrolArt } from '../../../../src/arcade/switchyard/bridge/enemies.ts'
 
 const b = sheet(480, 220, 1),
   c = b.c
 const rand = random(41)
 const panels = [
-  ['turret', '舷梯炮塔', '红线亮起，炮口对准水面', '浮出水面平射，或潜水绕过'],
-  ['guard', '巡轨兵', '从吊轨落下，停步连打两发', '落地时抢先打，或趴下躲弹'],
-  ['saw', '切缆锯', '灯闪、锯轮预转，贴地冲来', '松开左右再趴射，或跳过去'],
+  ['runner', '冲锋兵', '黄灯一闪，两人接连跳下高台', '守住落点平射，或提前斜上射击'],
+  ['hatch', '舱门炮', '横线亮起，舱门打开就开火', '趴下还击，或等子弹飞近再跳'],
+  ['guard', '巡轨兵', '吊轨上先打一发，随后落地', '等斜射落下再跑，也能跳过'],
 ]
 b.block(0, 0, 480, 220, '#0d1829')
 for (let i = 0; i < 5; i++) b.bar(11 + i * 4, 21, 14 + i * 4, 13, 2, i === 4 ? '#f37044' : hot)
@@ -39,31 +39,30 @@ for (let i = 0; i < 3; i++) {
   b.block(0, 0, 150, 7, ink)
   b.block(0, 6, 150, 1, '#74525b')
   for (let n = 5; n < 150; n += 11) b.block(n, 3, 2, 1, '#514354')
-  const e = bot(25, 15, panels[i][0])
+  const e = bot(32, 30, panels[i][0])
   e.active = true
-  e.timer = i === 2 ? 21 : 74
-  const icon = sheet(50, 30, 1)
-  if (i === 0) {
-    b.block(0, 85, 150, 22, b.shade(85, 21, '#297a87', '#163954'))
-    b.block(0, 85, 150, 1, '#8ddfda')
-    for (let n = 0; n < 37; n++) b.block(rand() * 150, 86 + rand() * 16, rand() * 12, 1, '#88e7ef55')
-    b.block(63, 6, 31, 15, ink)
-    b.block(66, 10, 25, 5, '#4f5565')
-    gunpost(icon, e, true, 4)
+  e.timer = [0, 45, 32][i]
+  const icon = sheet(64, 44, 1)
+  const scale = [2.75, 2.3, 2][i]
+  if (e.kind === 'guard') {
+    for (const x of [76, 114]) b.block(x, 7, 2, 87, ink)
+    b.block(62, 92, 66, 6, ink)
+    b.block(63, 92, 64, 2, hot)
   } else {
     for (let j = 0; j < 150; j += 16) b.block(j, 90, 15, 6, '#99583c')
     b.block(0, 91, 150, 14, ink)
     b.block(0, 98, 150, 2, '#4b3a47')
     for (let j = 1; j < 150; j += 9) b.bar(j, 95, j + 2, 93, 2, '#e19350')
-    patrolArt(icon, e, 24)
   }
-  const s = i === 0 ? 3 : i === 1 ? 2.75 : 4
+  if (e.kind === 'hatch') hatchArt(icon, e, 45)
+  else patrolArt(icon, e, 14)
+  const center = e.kind === 'guard' ? 96 : 75
   c.drawImage(
     icon.canvas,
-    75 - 25 * s,
-    Math.round(i === 0 ? 21 : i === 1 ? 90 - 28 * s : 90 - 20 * s),
-    50 * s,
-    30 * s,
+    center - 32 * scale,
+    Math.round((e.kind === 'guard' ? 92 : 90) - 43 * scale),
+    64 * scale,
+    44 * scale,
   )
   b.end()
   b.block(x, 140, 150, 1, '#36445a')
@@ -83,7 +82,7 @@ function label(x, y, size, color, text, weight = 700, right = false) {
   g.fillText(text, x * 3, y * 3)
 }
 label(36, 21, 37, bone, '锈海快线    /    拆船滩')
-label(470, 20, 24, hot, '敌人图鉴     01    ⁄    断桥与货台', 700, true)
+label(470, 20, 24, hot, '敌人图鉴     02    ⁄    货台增援', 700, true)
 panels.forEach((p, i) => {
   const x = 10 + 155 * i
   label(x, 158, 38, bone, p[1])
@@ -92,4 +91,4 @@ panels.forEach((p, i) => {
   label(x, 174, 25, '#b8c5d4', p[2], 400)
   label(x, 189, 26, '#73e1db', p[3])
 })
-label(10, 211, 21, '#99aebe', '按脉冲枪单发命中计算。拿到散射枪后，向下斜飞的弹丸也能扫到锯轮。', 400)
+label(10, 211, 21, '#99aebe', '按脉冲枪单发命中计算。红色虚线指示方向，亮白弹芯才有伤害。', 400)

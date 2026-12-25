@@ -21,7 +21,7 @@ export type Cue =
   | 'rise'
 export type Vector = { x: number; y: number }
 export type Deck = Vector & { w: number; lift: boolean; base: number; solid?: boolean }
-type BotKind = 'rover' | 'flyer' | 'lock' | 'turret' | 'guard' | 'saw'
+type BotKind = 'rover' | 'flyer' | 'lock' | 'turret' | 'guard' | 'saw' | 'runner' | 'hatch'
 export type Bot = Vector & {
   kind: BotKind
   anchor: number
@@ -39,7 +39,16 @@ export const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a
 export function deck(x: number, y: number, w: number, lift = false): Deck {
   return { x, y, w, base: y, lift }
 }
-const health: Record<BotKind, number> = { rover: 3, flyer: 2, lock: 26, turret: 3, guard: 2, saw: 1 }
+const health: Record<BotKind, number> = {
+  rover: 3,
+  flyer: 2,
+  lock: 26,
+  turret: 3,
+  guard: 2,
+  saw: 1,
+  runner: 1,
+  hatch: 2,
+}
 export function bot(x: number, y: number, kind: BotKind = 'rover'): Bot {
   const hp = health[kind]
   return { x, y, kind, anchor: x, base: y, hp, max: hp, timer: 90, flash: 0, dir: -1, active: false }
@@ -310,6 +319,8 @@ export class Run {
     b.y += b.vy
     if (b.x < this.camera - 22 || b.x > this.camera + width + 12 || b.y < 0 || b.y > ground + 3) return false
     if (b.hostile) {
+      // Descending enemy rounds stop at the pier. The water gun fires horizontally below it.
+      if (b.vy > 0 && b.y > this.floorY + 3) return false
       if (Math.abs(b.x - p.x) < (p.crouch ? 10 : 6) && b.y > p.y - (p.crouch ? 10 : 23) && b.y < p.y + 1) {
         this.hurt()
         return false

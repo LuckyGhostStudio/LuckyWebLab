@@ -1,4 +1,15 @@
 import { Run, deck, bot, clamp, type Bot, type Cue, type Input, type Vector } from '../world.ts'
+import {
+  Squad,
+  rush,
+  dropTicks,
+  railHeight,
+  railShot,
+  railRound,
+  hatchPeriod,
+  hatchOpen,
+  hatchShot,
+} from './yard.ts'
 
 // All coordinates are in V1 world units. The camera follows the player, not the falling span.
 export const pier = 170,
@@ -20,6 +31,7 @@ export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (s
 export class Channel extends Run {
   readonly turret = bot(muzzle, surface - 13, 'turret')
   readonly yard: boolean
+  readonly squads: Squad[] = []
   readonly platforms = [deck(span, terrace, 96), deck(1032, pier - 47, 114), deck(1280, pier - 55, 111)]
   get gateX() {
     return this.exitX
@@ -57,28 +69,40 @@ export class Channel extends Run {
     this.yard = yard
     if (yard) {
       this.exitX = yardExit
+      const training = deck(360, pier - 44, 112)
       const high = [
         deck(1848, pier - 44, 115),
         deck(2014, pier - 61, 108),
-        deck(2380, pier - 51, 110),
+        deck(2472, pier - 51, 110),
         deck(2708, pier - 43, 99),
         deck(2860, pier - 69, 126),
         deck(3140, pier - 48, 115),
+        training,
       ]
+      for (const d of [training, this.platforms[1], high[0], high[2], high[4]]) this.squads.push(new Squad(d))
       this.platforms.push(...high)
       this.decks[1].w += yardExit - lockX
       this.decks.splice(-1, 0, ...high)
       this.bots.splice(
         -1,
         1,
+        bot(1290, pier - 13, 'hatch'),
         bot(1700, pier - 13, 'guard'),
         bot(2070, pier - 5, 'saw'),
-        bot(2326, pier - 13, 'guard'),
-        bot(2590, 85, 'flyer'),
+        bot(2366, pier - 13, 'guard'),
+        bot(2465, 72, 'flyer'),
+        bot(2730, pier - 13, 'hatch'),
         bot(2916, pier - 5, 'saw'),
         bot(3250, pier - 13, 'guard'),
         bot(yardExit, pier - 16, 'lock'),
       )
+      for (const e of this.bots) {
+        if (e.kind === 'flyer') e.timer = 48
+        if (e.kind === 'guard') {
+          e.y = e.base - railHeight
+          e.timer = 0
+        }
+      }
     }
     this.player.y = pier
     this.bots[0].timer = 66
@@ -116,6 +140,13 @@ export class Channel extends Run {
         this.burst(edge + gap / 2, water, '#94edff', 16)
       }
     }
+    if (this.mode === 'land' && !p.respawn) {
+      for (const squad of this.squads) {
+        if (squad.door > jetty && p.x < jetty) continue
+        const runner = squad.advance(p.x)
+        if (runner) this.bots.push(runner)
+      }
+    }
     if (this.mode !== 'swim' || p.respawn) return
     if (++this.wetTicks === volley && this.turret.hp) {
       this.cue('bolt')
@@ -132,7 +163,8 @@ export class Channel extends Run {
       dy = Math.abs(b.y - e.y)
     if (e.kind === 'turret') return dx <= 9 && dy <= 6
     if (e.kind === 'saw') return dx <= 10 && dy <= 5
-    if (e.kind === 'guard') return dx <= 8 && dy <= 13
+    if (e.kind === 'guard' || e.kind === 'runner') return dx <= 8 && dy <= 13
+    if (e.kind === 'hatch') return hatchOpen(e) && dx <= 11 && dy <= 9
     return super.hits(b, e)
   }
 
@@ -152,7 +184,22 @@ export class Channel extends Run {
     }
     // The far sentry cannot shoot a swimmer or cover the ladder from offscreen.
     if (this.mode !== 'land' || (e.anchor > jetty && this.player.x < span + 46)) return
-    if (e.kind === 'guard' || e.kind === 'saw') {
+    if (e.kind === 'hatch') {
+      if (e.flash) e.flash--
+      if (!e.active && e.x - this.player.x < 310) {
+        e.active = true
+        e.timer = 0
+      }
+      if (!e.active || e.x < this.camera + 14 || e.x > this.camera + 465) return
+      e.dir = this.player.x > e.x ? 1 : -1
+      const phase = ++e.timer % hatchPeriod
+      if (phase === hatchShot || phase === hatchShot + 22) {
+        this.bullets.push({ x: e.x + 12 * e.dir, y: e.y - 3, vx: e.dir * 2.65, vy: 0, hostile: true })
+        this.cue('bolt')
+      }
+      return
+    }
+    if (e.kind === 'guard' || e.kind === 'saw' || e.kind === 'runner') {
       this.patrol(e)
       return
     }
@@ -162,22 +209,36 @@ export class Channel extends Run {
   private patrol(e: Bot) {
     const p = this.player
     if (e.flash) e.flash--
-    if (e.kind === 'guard') {
-      // Leave the overhead rail, close in, then plant both feet before the burst.
+    if (e.kind === 'runner') {
+      rush(e, pier)
+      if (e.x < (e.anchor > jetty ? jetty : 0)) {
+        e.hp = 0
+        return
+      }
+    } else if (e.kind === 'guard') {
+      // The opening round follows the marked diagonal. No tracking after release.
       if (!e.active && e.anchor - p.x < 294) {
         e.active = true
         e.timer = 0
       }
-      if (!e.active) {
-        e.y = e.base - 77
-        return
-      }
+      if (!e.active) return
       e.timer++
-      e.y = e.base - 77 * Math.max(0, 1 - (e.timer / 26) ** 2)
-      const phase = e.timer % 128
+      if (e.timer === railShot && e.x <= this.camera + 465 && e.x > p.x) {
+        this.bullets.push({ x: e.x - 15, y: e.y + 4, ...railRound, hostile: true })
+        this.cue('bolt')
+      }
+      if (e.timer <= railShot) return
+      const age = e.timer - railShot
+      e.y = e.base - railHeight * Math.max(0, 1 - (age / dropTicks) ** 2)
+      const phase = age % 128
       if (phase <= 50 && e.x > p.x + 52) e.x -= 1.52
       if (phase < 65) e.dir = p.x > e.x ? 1 : -1
-      if ((phase === 79 || phase === 93) && Math.abs(p.x - e.x) < 320 && e.x > this.camera + 5) {
+      if (
+        (phase === 79 || phase === 93) &&
+        Math.abs(p.x - e.x) < 320 &&
+        e.x > this.camera + 15 &&
+        e.x <= this.camera + 465
+      ) {
         this.bullets.push({ x: e.x + e.dir * 14, y: e.y - 3, vx: e.dir * 2.65, vy: 0, hostile: true })
         this.cue('bolt')
       }

@@ -3,7 +3,8 @@ import { Ink, bone, ink, hot, cold, sheet, cos, sin, random } from '../trial/ink
 import { girder, hook, horizon } from '../trial/harbor.ts'
 import { operator, ordnance, machine } from '../trial/actors.ts'
 import { clamp, width, height } from '../world.ts'
-import { gunpost, patrolArt } from './enemies.ts'
+import { gunpost, patrolArt, hatchArt } from './enemies.ts'
+import { railHeight } from './yard.ts'
 import port from '../trial/assets/A1.webp'
 
 const image = new Image()
@@ -38,9 +39,10 @@ function yardScenery(b: Ink, r: Channel) {
     }
     b.block(-40, 24, 80, 12, dark)
     b.block(-14, 35, 28, 8, iron)
-    for (const d of [-1, 1]) b.block(d * 10, 40, 1, 42, dark)
-    b.block(-18, 79, 36, 5, ink)
-    b.block(-16, 79, 32, 1, hot)
+    const cradle = pier - railHeight
+    for (const d of [-1, 1]) b.block(d * 10, 40, 1, cradle - 40, dark)
+    b.block(-18, cradle, 36, 5, ink)
+    b.block(-16, cradle, 32, 1, hot)
     b.block(-111, 38, 37, 22, '#422a33')
     b.c.fillStyle = '#f8b36a'
     b.c.font = 'bold 17px monospace'
@@ -54,6 +56,18 @@ function yardScenery(b: Ink, r: Channel) {
       b.block(u + 2, pier - 38, 70, 1, '#ba6b58')
       b.block(u + 6, pier - 31, 12, 7, '#b39775')
       b.block(u + 8, pier - 30, 7, 2, ink)
+    }
+    b.end()
+  }
+  for (const s of r.squads) {
+    b.at(s.door, s.deck.y)
+    b.block(-15, -33, 30, 33, ink)
+    b.block(-14, -32, 28, 32, '#6e484a')
+    b.block(-11, -29, 22, 29, dark)
+    b.block(-15, -33, 30, 1, '#f78456')
+    for (const x of [-13, 11]) {
+      b.block(x, -26, 2, 26, iron)
+      for (let n = 0; n < 3; n++) b.block(x, -9 + n * 3, 2, 2, hot)
     }
     b.end()
   }
@@ -290,9 +304,16 @@ export function makePainter(canvas: HTMLCanvasElement) {
       const v = (i * 17) % 54
       b.block(x + xx + sin(i + t * 0.03) * 2, water + v, 2 + (i % 9), 1, v < 12 ? '#9dfbf999' : '#4ab4c33b')
     }
+    for (const s of r.squads) {
+      if (s.door < x - 16 || s.door > x + 496) continue
+      const lit = s.age > 0 && s.age < 23
+      b.block(s.door - 4, s.deck.y - 36, 8, 3, lit ? (t % 8 < 4 ? bone : hot) : iron)
+    }
     for (const e of r.bots) {
-      if (!e.hp || e.kind === 'turret' || e.x < x - 26 || e.x > x + 510) continue
-      if (e.kind === 'guard' || e.kind === 'saw') patrolArt(b, e, t)
+      if (e.kind === 'turret' || e.x < x - 26 || e.x > x + 510) continue
+      if (e.kind === 'hatch') hatchArt(b, e, t)
+      else if (!e.hp) continue
+      else if (e.kind === 'guard' || e.kind === 'saw' || e.kind === 'runner') patrolArt(b, e, t)
       else machine(b, e, t)
     }
     if (r.mode === 'swim') swimmer(b, r, t)
