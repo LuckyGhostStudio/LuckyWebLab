@@ -21,7 +21,7 @@ export type Cue =
   | 'rise'
 export type Vector = { x: number; y: number }
 export type Deck = Vector & { w: number; lift: boolean; base: number; solid?: boolean }
-type BotKind = 'rover' | 'flyer' | 'lock'
+type BotKind = 'rover' | 'flyer' | 'lock' | 'turret' | 'guard' | 'saw'
 export type Bot = Vector & {
   kind: BotKind
   anchor: number
@@ -39,8 +39,9 @@ export const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a
 export function deck(x: number, y: number, w: number, lift = false): Deck {
   return { x, y, w, base: y, lift }
 }
+const health: Record<BotKind, number> = { rover: 3, flyer: 2, lock: 26, turret: 3, guard: 2, saw: 1 }
 export function bot(x: number, y: number, kind: BotKind = 'rover'): Bot {
-  const hp = kind === 'lock' ? 26 : kind === 'flyer' ? 2 : 3
+  const hp = health[kind]
   return { x, y, kind, anchor: x, base: y, hp, max: hp, timer: 90, flash: 0, dir: -1, active: false }
 }
 export const lockX = end - 67
@@ -298,6 +299,11 @@ export class Run {
     this.cue('bolt')
   }
 
+  protected hits(b: Vector, e: Bot) {
+    const size = e.kind === 'lock' ? 19 : 11
+    return Math.abs(b.x - e.x) <= size && Math.abs(b.y - e.y) <= size
+  }
+
   private tickShot(b: Bullet) {
     const p = this.player
     b.x += b.vx
@@ -311,8 +317,7 @@ export class Run {
     } else {
       for (const e of this.bots) {
         if (!e.hp || e.x > this.camera + width + 10) continue
-        const size = e.kind === 'lock' ? 19 : 11
-        if (Math.abs(b.x - e.x) > size || Math.abs(b.y - e.y) > size) continue
+        if (!this.hits(b, e)) continue
         this.burst(b.x, b.y, '#feac55', 4)
         e.flash = 4
         if (--e.hp === 0) {

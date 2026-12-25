@@ -9,7 +9,7 @@
 - **创作方向**　以初代家用机《魂斗罗》的童年体验为参考。角色、世界观、美术、关卡和声音原创。八关的场景顺序、地形、敌人和遭遇由新作自己设计。
 - **交付方式**　游戏先独立运行，完成后由网站会话接入童年游戏厅。网站导航、账号、统计和在线服务都不能成为开玩的前提。
 
-**当前进度**　保留 [V1](design/switchyard/README.md) 的操作手感。秦线线在[同场试玩](design/switchyard/trial/README.md)后选定 A1 像素风。已先列出[八关结构稿](design/switchyard/plan/README.md)，细化了[第一关的断桥与水路](design/switchyard/first-stage.md)。第三阶段的[断桥与水路单人试玩](design/switchyard/bridge/README.md)已做到绞盘室入口。下一步观察真人能否看清桥面预警、潜水避弹和上岸，再接入关底战。其余关卡待评审。
+**当前进度**　保留 [V1](design/switchyard/README.md) 的操作手感。秦线线在[同场试玩](design/switchyard/trial/README.md)后选定 A1 像素风。已先列出[八关结构稿](design/switchyard/plan/README.md)，细化了[第一关的断桥与水路](design/switchyard/first-stage.md)。第三阶段的[断桥短段与货台试战](design/switchyard/bridge/README.md)已做到绞盘室入口。水面炮塔可打掉，加长路线加入巡轨兵和切缆锯。下一步观察两条路线的时长、敌人预警与手机上的趴射操作，再接入关底战。其余关卡待评审。
 
 ## 建议先后顺序
 

@@ -10,6 +10,8 @@ import {
   water,
   surface,
   volley,
+  muzzle,
+  yardExit,
   warning,
 } from '../src/arcade/switchyard/bridge/channel.ts'
 
@@ -99,7 +101,7 @@ test('surface warning precedes one shot, danger persists until it passes, no new
 })
 test('hit in channel restores near bank with open gap, second attempt can jump', () => {
   const r = fall()
-  until(r, () => !!r.player.respawn)
+  until(r, () => !!r.player.respawn, { x: 1 })
   assert.equal(r.player.lives, 2)
   until(r, () => r.mode === 'land', {})
   assert.ok(r.broken && r.player.x < edge)
@@ -126,11 +128,104 @@ for (const high of [false, true])
     until(r, () => r.player.x >= edge - 30)
     if (high) step(r, 1, { ...right, jump: true })
     else {
-      until(r, () => r.aiming)
+      until(r, () => r.aiming, { x: 1 })
       until(r, () => r.mode === 'land', swim)
+      assert.equal(r.turret.hp, 3)
     }
     until(r, () => !!r.result, right, 550)
     assert.equal(r.result, 'won')
     assert.equal(r.player.lives, 3)
     assert.equal(r.player.spread, high)
+  })
+
+test('the hanging gun takes three hits, stops warning and never fires after destruction', () => {
+  const r = fall()
+  r.bots = [r.turret]
+  const count = r.kills
+  until(r, () => r.turret.hp === 2)
+  assert.ok(r.turret.flash > 0)
+  until(r, () => !r.turret.hp)
+  assert.ok(r.wetTicks < volley)
+  assert.ok(!r.aiming)
+  step(r, 100)
+  assert.equal(r.player.lives, 3)
+  assert.equal(r.kills, count + 1)
+  assert.ok(!r.danger)
+  assert.ok(!r.bullets.some((b) => b.hostile && b.y === r.turret.y))
+})
+
+test('a point blank shot and a shot from above both connect', () => {
+  const r = fall()
+  r.bullets = []
+  r.player.cooldown = 0
+  r.player.x = muzzle - 2
+  step(r, 1, { fire: true })
+  assert.equal(r.turret.hp, 2)
+  const s = new Channel()
+  until(s, () => s.broken)
+  Object.assign(s.player, { x: muzzle, y: pier - 20, support: -1, vy: 1, cooldown: 0 })
+  step(s, 1, { y: 1, fire: true })
+  step(s, 9)
+  assert.equal(s.turret.hp, 2)
+})
+
+test('destroying a gun after launch leaves its last round in flight', () => {
+  const r = fall()
+  r.bullets = []
+  until(r, () => r.wetTicks === volley, {})
+  r.turret.hp = 1
+  step(r, 1, { fire: true })
+  until(r, () => !r.turret.hp, {})
+  assert.ok(r.danger)
+  step(r, 60, { y: 1 })
+  assert.equal(r.player.lives, 3)
+  assert.ok(!r.danger)
+})
+
+test('guard drops from the rail, pauses and fires a pair that clears a prone player', () => {
+  const r = new Channel(undefined, true)
+  const guard = r.bots.find((b) => b.kind === 'guard')
+  r.bots = [guard]
+  Object.assign(r.player, { x: guard.x - 210, support: 1, y: pier })
+  step(r, 1)
+  assert.ok(guard.y < pier - 70)
+  step(r, 50, { y: 1 })
+  const stop = guard.x
+  assert.equal(guard.y, guard.base)
+  step(r, 27, { y: 1 })
+  assert.equal(guard.x, stop)
+  assert.equal(r.bullets.length, 0)
+  step(r, 16, { y: 1 })
+  assert.equal(r.bullets.length, 2)
+  step(r, 65, { y: 1 })
+  assert.equal(r.player.lives, 3)
+})
+
+test('upright shots miss a rolling saw, prone fire stops it', () => {
+  const r = new Channel(undefined, true)
+  const saw = r.bots.find((b) => b.kind === 'saw')
+  r.bots = [saw]
+  Object.assign(r.player, { x: saw.x - 195, support: 1, y: pier })
+  step(r, 55, { fire: true })
+  assert.equal(saw.hp, 1)
+  assert.ok(saw.x < saw.anchor)
+  step(r, 40, { fire: true, y: 1 })
+  assert.equal(saw.hp, 0)
+  assert.equal(r.player.lives, 3)
+})
+
+for (const path of ['jump', 'prone', 'spread', 'dive'])
+  test('yard clear without damage: ' + path, () => {
+    const r = new Channel(undefined, true)
+    assert.equal(r.gateX, yardExit)
+    for (let n = 1; n < 1800 && !r.result; n++) {
+      const jump = path === 'spread' ? n === 205 : path !== 'prone' && (n === 814 || n === 1155)
+      const duck = path === 'prone' && ((n >= 790 && n < 815) || (n >= 1157 && n < 1182))
+      const dive = path === 'dive' && n > 200 && n < 362
+      step(r, 1, { x: duck ? 0 : 1, y: +(duck || (dive && n > 247)), fire: !dive, jump })
+    }
+    assert.equal(r.result, 'won')
+    assert.equal(r.player.lives, 3)
+    assert.equal(r.turret.hp, path === 'spread' || path === 'dive' ? 3 : 0)
+    assert.equal(r.player.spread, path === 'spread')
   })

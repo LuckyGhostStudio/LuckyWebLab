@@ -9,7 +9,7 @@ const browser = await chromium.launch(
 const host = 'https://trial.localhost/rust-sea-bridge/'
 const errors = []
 const output = process.env.BRIDGE_SHOTS
-async function pageFor(width, height, mobile = false) {
+async function pageFor(width, height, mobile = false, yard = false) {
   const p = await browser.newPage({
     offline: true,
     viewport: { width, height },
@@ -27,7 +27,7 @@ async function pageFor(width, height, mobile = false) {
       errors.push(url)
       return route.abort()
     }
-    const file = url.slice(host.length).split('#')[0] || 'index.html'
+    const file = url.slice(host.length).split(/[?#]/)[0] || 'index.html'
     return route.fulfill({ path: join('offline/rust-sea-bridge', file) })
   })
   await p.addInitScript(() => {
@@ -46,7 +46,7 @@ async function pageFor(width, height, mobile = false) {
     }
     Object.defineProperty(performance, 'now', { value: () => now })
   })
-  await p.goto(host)
+  await p.goto(host + (yard ? '?route=yard' : ''))
   await expect(p.locator('#loading')).toHaveCount(0)
   await expect(p.locator('canvas')).toHaveAttribute('width', '480')
   return p
@@ -99,7 +99,9 @@ try {
   await step(p, 2)
   await bridge(p, 'intact')
   await keys(p, true)
-  await step(p, 258)
+  await step(p, 200)
+  await p.keyboard.up('j')
+  await step(p, 58)
   await motion(p, 'swim')
   await shot(p, 'swim')
   await p.keyboard.down('s')
@@ -126,7 +128,9 @@ try {
   await keys(p, false)
   await p.locator('#primary').click()
   await keys(p, true)
-  await step(p, 305)
+  await step(p, 202)
+  await p.keyboard.up('j')
+  await step(p, 103)
   await motion(p, 'respawn')
   await step(p, 33)
   await bridge(p, 'open')
@@ -139,6 +143,37 @@ try {
   await bridge(p, 'intact')
   await p.close()
   console.log('Keyboard routes, pause, respawn, defeat and restart OK')
+
+  const q = await pageFor(1120, 630, false, true)
+  await expect(q.locator('#primary')).toContainText('货台试战')
+  await q.locator('#primary').click()
+  await keys(q, true)
+  await step(q, 255)
+  await expect(q.locator('#cabinet')).toHaveAttribute('data-turret', '2')
+  await shot(q, 'hit')
+  await step(q, 19)
+  await expect(q.locator('#cabinet')).toHaveAttribute('data-turret', '0')
+  await shot(q, 'destroyed')
+  await step(q, 326)
+  await shot(q, 'guard')
+  await step(q, 196)
+  await shot(q, 'saw')
+  await step(q, 17)
+  await q.keyboard.press('k')
+  await step(q, 19)
+  await shot(q, 'vault')
+  await step(q, 322)
+  await q.keyboard.press('k')
+  await step(q, 365)
+  await clear(q, false)
+  await keys(q, false)
+  await q.locator('#variant').click()
+  await state(q, 'playing')
+  await step(q, 2) // data attributes are published by the next rendered frame
+  await expect(q.locator('#cabinet')).toHaveAttribute('data-turret', '3')
+  expect(new URL(q.url()).search).toBe('')
+  await q.close()
+  console.log('Gun damage, yard jump route, switch back OK')
 
   for (const [w, h] of [
     [844, 390],
@@ -176,17 +211,20 @@ try {
     await clear(p, true)
     await p.locator('#primary').tap()
     await press()
-    await step(p, 263)
+    await step(p, 200)
+    await send('touchEnd', [fire])
+    await step(p, 63)
     await motion(p, 'swim')
     await shot(p, 'swim-' + w)
     const down = { ...pad, y: pad.y + (await p.locator('#pad').boundingBox()).height * 0.28 }
-    await send('touchMove', [down, fire])
+    await send('touchMove', [down])
     await expect.poll(() => p.locator('#stick').evaluate((el) => el.style.transform)).not.toContain(', 0%)')
     await step(p, 39)
     await motion(p, 'dive')
     await shot(p, 'dive-' + w)
     await step(p, 78)
     await motion(p, 'land')
+    await send('touchStart', [down, fire])
     await send('touchMove', [pad, fire])
     await expect.poll(() => p.locator('#stick').evaluate((el) => el.style.transform)).toContain(', 0%)')
     await step(p, 90)
@@ -195,6 +233,26 @@ try {
     await shot(p, 'done-' + w)
     await send('touchEnd', [])
     await clear(p, false)
+    if (w === 844 || w === 390) {
+      await p.locator('#variant').tap()
+      await press()
+      await step(p, 273)
+      await expect(p.locator('#cabinet')).toHaveAttribute('data-turret', '0')
+      await shot(p, 'destroyed-' + w)
+      await step(p, 515)
+      await shot(p, 'saw-' + w)
+      await send('touchEnd', [])
+      await p.locator('#pause').tap()
+      await p.locator('#retry').tap()
+      await press()
+      await step(p, 204)
+      await send('touchStart', [pad, fire, jump])
+      await step(p, 24)
+      await send('touchEnd', [jump])
+      await step(p, 1240)
+      await send('touchEnd', [])
+      await clear(p, true)
+    }
     await p.locator('#primary').tap()
     await step(p, 4)
     await p.locator('#pause').tap()

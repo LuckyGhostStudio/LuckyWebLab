@@ -20,6 +20,7 @@ await build({
           .replace('SWITCHYARD', 'STAGE 01　/　拆船滩')
           .replace('落日货场', '锈海快线')
           .replace('开始试玩', '断桥试玩')
+          .replace('<button id="retry"', '<button id="variant">货台试战</button><button id="retry"')
           .replace('<span><kbd>下</kbd> 趴下</span>', '<span><kbd>下</kbd> 趴下 / 潜水</span>')
           .replace('<span><kbd>下 + K</kbd> 下层</span>', '<span><kbd>R</kbd> 重试</span>')
           .replaceAll('向下趴下', '向下趴下或潜水')

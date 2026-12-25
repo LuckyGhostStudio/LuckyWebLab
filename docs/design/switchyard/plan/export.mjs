@@ -6,11 +6,12 @@ import { chromium } from '@playwright/test'
 import { build } from 'vite'
 import './check.mjs'
 
-const here = import.meta.dirname
+const enemies = process.argv.includes('--enemies')
+const here = enemies ? join(import.meta.dirname, '../bridge') : import.meta.dirname
 const result = await build({
   configFile: false,
   build: {
-    lib: { entry: join(here, 'draw.js'), formats: ['iife'], name: 'Bridge' },
+    lib: { entry: join(here, enemies ? 'enemies.js' : 'draw.js'), formats: ['iife'], name: 'Bridge' },
     write: false,
   },
 })
@@ -24,7 +25,7 @@ try {
   const image = await page
     .locator('canvas')
     .evaluate((c) => c.toDataURL().split(',')[1], undefined, { timeout: 5000 })
-  await writeFile(join(here, 'bridge.png'), Buffer.from(image, 'base64'))
+  await writeFile(join(here, enemies ? 'enemies.png' : 'bridge.png'), Buffer.from(image, 'base64'))
 } finally {
   await browser.close()
 }

@@ -1,22 +1,9 @@
-import {
-  type Channel,
-  edge,
-  gap,
-  span,
-  pier,
-  terrace,
-  jetty,
-  foot,
-  water,
-  warning,
-  muzzle,
-  volley,
-  lockX,
-} from './channel.ts'
+import { type Channel, edge, gap, span, pier, jetty, foot, water, warning } from './channel.ts'
 import { Ink, bone, ink, hot, cold, sheet, cos, sin, random } from '../trial/ink.ts'
 import { girder, hook, horizon } from '../trial/harbor.ts'
 import { operator, ordnance, machine } from '../trial/actors.ts'
 import { clamp, width, height } from '../world.ts'
+import { gunpost, patrolArt } from './enemies.ts'
 import port from '../trial/assets/A1.webp'
 
 const image = new Image()
@@ -31,11 +18,53 @@ const dark = '#0a1526',
   rust = '#984831',
   foam = '#b8fff5'
 
+function yardScenery(b: Ink, r: Channel) {
+  // Cargo rails and loading numbers establish the change of scene past the old gate.
+  for (const [i, e] of r.bots.filter((e) => e.kind === 'guard').entries()) {
+    const x = e.anchor
+    b.at(x, 0)
+    b.c.globalAlpha = 0.87
+    for (const side of [-1, 1]) {
+      b.block(side * 119, 0, 8, pier, '#222339')
+      b.block(side * 119 + 1, 0, 2, pier, '#905249')
+      b.bar(side * 119, 73, side * 67, 24, 6, ink)
+      b.bar(side * 119, 71, side * 69, 23, 2, rust)
+      for (let j = 0; j < 7; j++) b.block(side * 119 - 1, 21 + j * 20, 10, 3, iron)
+    }
+    b.block(-119, 20, 246, 12, ink)
+    for (let k = 0; k < 15; k++) {
+      b.block(-116 + k * 16, 22, 14, 7, '#683e47')
+      b.bar(-116 + k * 16, 28, -105 + k * 16, 23, 1, iron)
+    }
+    b.block(-40, 24, 80, 12, dark)
+    b.block(-14, 35, 28, 8, iron)
+    for (const d of [-1, 1]) b.block(d * 10, 40, 1, 42, dark)
+    b.block(-18, 79, 36, 5, ink)
+    b.block(-16, 79, 32, 1, hot)
+    b.block(-111, 38, 37, 22, '#422a33')
+    b.c.fillStyle = '#f8b36a'
+    b.c.font = 'bold 17px monospace'
+    b.c.fillText('0' + (i + 1), -103, 55)
+    b.c.globalAlpha = 0.76
+    for (const side of [-1, 1]) {
+      const u = side < 0 ? -111 : 42
+      b.block(u, pier - 39, 76, 39, ink)
+      b.block(u + 1, pier - 37, 74, 36, side === 1 ? '#453644' : '#2b3a50')
+      for (let j = 0; j < 10; j++) b.block(u + 4 + j * 7, pier - 35, 3, 32, '#211f30')
+      b.block(u + 2, pier - 38, 70, 1, '#ba6b58')
+      b.block(u + 6, pier - 31, 12, 7, '#b39775')
+      b.block(u + 8, pier - 30, 7, 2, ink)
+    }
+    b.end()
+  }
+}
+
 // Draw the solid parts just once. The bridge, ramp and reflections stay animated.
-function piers() {
+function piers(r: Channel) {
+  const lockX = r.gateX
   const b = sheet(lockX + 80, height, 1)
   const rng = random(124)
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i * 128 < lockX + 67; i++) {
     const x = i * 128
     b.c.save()
     b.c.beginPath()
@@ -54,11 +83,8 @@ function piers() {
     b.end()
     b.c.restore()
   }
-  for (const [x, y, w] of [
-    [span, terrace, 96],
-    [1032, pier - 47, 114],
-    [1280, pier - 55, 111],
-  ]) {
+  if (r.yard) yardScenery(b, r)
+  for (const { x, y, w } of r.platforms) {
     b.c.save()
     b.c.beginPath()
     b.c.rect(x, 0, w, pier - y + 11 + y)
@@ -166,25 +192,7 @@ function fracture(b: Ink, r: Channel, t: number) {
       b.block(x - 2, y - 1, 5, 2, i % 3 ? '#d5be94' : cold)
     }
   }
-  b.at(muzzle, water - 6)
-  b.block(-4, -27, 8, 27, ink)
-  b.block(-3, -26, 2, 25, iron)
-  b.block(-6, -6, 13, 12, dark)
-  b.block(-5, -5, 11, 9, rust)
-  b.block(-10, -2, 12, 5, dark)
-  b.block(-9, -1, 8, 2, r.aiming ? '#ff4322' : '#9c8170')
-  b.oval(-1, -1, 2, 2, r.aiming ? bone : '#fb6954')
-  if (r.aiming) {
-    for (let i = 14; i < 168; i += 9) {
-      b.block(-i - 1, -1, 8, 3, '#3b1628c9')
-      b.block(-i, 0, 6, 1, t % 12 < 7 ? '#ff3928' : '#ff867a')
-    }
-    b.block(-5, -20, 10, 12, '#771b24')
-    b.block(-1, -19, 2, 6, bone)
-    b.block(-1, -12, 2, 2, bone)
-    b.oval(-9, 0, 3 + (r.wetTicks / volley) * 3, 5, '#ff381644')
-  }
-  b.end()
+  gunpost(b, r.turret, r.aiming, t)
 }
 
 function spray(b: Ink, x: number, age: number) {
@@ -244,7 +252,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const b = new Ink(canvas, 1),
     c = b.c
   const { sky, layer } = horizon(b, image)
-  const fixed = piers()
+  let fixed: HTMLCanvasElement | undefined
   const shallows = b.shade(water, 58, '#087985c8', '#114369eb', '#0a1e38', '#061122')
   const cabinet = document.getElementById('cabinet')!
   loading.remove()
@@ -267,6 +275,8 @@ export function makePainter(canvas: HTMLCanvasElement) {
     b.at(-x, 0)
     for (const sx of [28, 424, 900, 1263])
       if (sx > x - 15 && sx < x + 500) hook(b, sx, 40 + (sx % 23), sin(t * 0.025 + sx) * 0.055)
+    const lockX = r.gateX
+    if (!fixed || fixed.width !== lockX + 80) fixed = piers(r)
     b.stamp(fixed, 0, 0)
     if (x > edge - 490 && x < jetty + 20) fracture(b, r, t)
     if (r.finish) {
@@ -280,7 +290,11 @@ export function makePainter(canvas: HTMLCanvasElement) {
       const v = (i * 17) % 54
       b.block(x + xx + sin(i + t * 0.03) * 2, water + v, 2 + (i % 9), 1, v < 12 ? '#9dfbf999' : '#4ab4c33b')
     }
-    for (const e of r.bots) if (e.hp && e.x > x - 26 && e.x < x + 510) machine(b, e, t)
+    for (const e of r.bots) {
+      if (!e.hp || e.kind === 'turret' || e.x < x - 26 || e.x > x + 510) continue
+      if (e.kind === 'guard' || e.kind === 'saw') patrolArt(b, e, t)
+      else machine(b, e, t)
+    }
     if (r.mode === 'swim') swimmer(b, r, t)
     else if (r.mode === 'ramp') operator(b, { ...p, support: 1, angle: p.dir === 1 ? 0 : Math.PI }, t)
     else operator(b, p, t)
@@ -304,6 +318,8 @@ export function makePainter(canvas: HTMLCanvasElement) {
     // Mirror the simulation state without putting an input or debug API on window.
     const mode = p.respawn ? 'respawn' : r.submerged ? 'dive' : r.mode
     if (cabinet.dataset.motion !== mode) cabinet.dataset.motion = mode
+    const cannon = String(r.turret.hp)
+    if (cabinet.dataset.turret !== cannon) cabinet.dataset.turret = cannon
     const state = r.broken ? 'open' : r.bridge ? 'warning' : 'intact'
     if (cabinet.dataset.bridge !== state) cabinet.dataset.bridge = state
   }

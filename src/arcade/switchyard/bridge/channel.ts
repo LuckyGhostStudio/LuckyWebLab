@@ -1,4 +1,4 @@
-import { Run, deck, bot, clamp, type Bot, type Cue, type Input } from '../world.ts'
+import { Run, deck, bot, clamp, type Bot, type Cue, type Input, type Vector } from '../world.ts'
 
 // All coordinates are in V1 world units. The camera follows the player, not the falling span.
 export const pier = 170,
@@ -11,25 +11,31 @@ export const water = pier + 42,
   muzzle = edge + 175
 export const foot = edge + 180,
   jetty = edge + 242,
-  lockX = 1630
+  lockX = 1630,
+  yardExit = 3580
 export const warning = 24,
   volley = 58
 export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (surface - pier)
 
 export class Channel extends Run {
+  readonly turret = bot(muzzle, surface - 13, 'turret')
+  readonly yard: boolean
+  readonly platforms = [deck(span, terrace, 96), deck(1032, pier - 47, 114), deck(1280, pier - 55, 111)]
+  get gateX() {
+    return this.exitX
+  }
   protected override exitX = lockX
   protected override floorY = pier
   override decks = [
     deck(-10, pier, edge + 10),
     { ...deck(span + 96, pier, lockX - span + 4), solid: true },
-    deck(span, terrace, 96),
-    deck(1032, pier - 47, 114),
-    deck(1280, pier - 55, 111),
+    ...this.platforms,
     deck(edge, pier, gap),
   ]
   override items = [{ x: span + 56, y: terrace - 17 }]
   override bots = [
     bot(312, pier - 11),
+    this.turret,
     bot(979, pier - 11),
     bot(1087, 87, 'flyer'),
     bot(1216, pier - 11),
@@ -46,8 +52,34 @@ export class Channel extends Run {
   splashTime = 0
   private returnToBank = false
 
-  constructor(cue?: (c: Cue) => void) {
+  constructor(cue?: (c: Cue) => void, yard = false) {
     super(cue)
+    this.yard = yard
+    if (yard) {
+      this.exitX = yardExit
+      const high = [
+        deck(1848, pier - 44, 115),
+        deck(2014, pier - 61, 108),
+        deck(2380, pier - 51, 110),
+        deck(2708, pier - 43, 99),
+        deck(2860, pier - 69, 126),
+        deck(3140, pier - 48, 115),
+      ]
+      this.platforms.push(...high)
+      this.decks[1].w += yardExit - lockX
+      this.decks.splice(-1, 0, ...high)
+      this.bots.splice(
+        -1,
+        1,
+        bot(1700, pier - 13, 'guard'),
+        bot(2070, pier - 5, 'saw'),
+        bot(2326, pier - 13, 'guard'),
+        bot(2590, 85, 'flyer'),
+        bot(2916, pier - 5, 'saw'),
+        bot(3250, pier - 13, 'guard'),
+        bot(yardExit, pier - 16, 'lock'),
+      )
+    }
     this.player.y = pier
     this.bots[0].timer = 66
     const gate = this.bots.at(-1)!
@@ -59,7 +91,7 @@ export class Channel extends Run {
   }
 
   get aiming() {
-    return this.mode === 'swim' && this.wetTicks >= 13 && this.wetTicks < volley
+    return this.turret.hp > 0 && this.mode === 'swim' && this.wetTicks >= 13 && this.wetTicks < volley
   }
 
   get danger() {
@@ -85,7 +117,7 @@ export class Channel extends Run {
       }
     }
     if (this.mode !== 'swim' || p.respawn) return
-    if (++this.wetTicks === volley) {
+    if (++this.wetTicks === volley && this.turret.hp) {
       this.cue('bolt')
       this.bullets.push({ x: muzzle, y: surface - 13, vx: -3.15, vy: 0, hostile: true })
     }
@@ -95,10 +127,76 @@ export class Channel extends Run {
     return this.mode === 'land' || (this.mode === 'swim' && this.player.y <= surface && !this.submerged)
   }
 
+  protected override hits(b: Vector, e: Bot) {
+    const dx = Math.abs(b.x - e.x),
+      dy = Math.abs(b.y - e.y)
+    if (e.kind === 'turret') return dx <= 9 && dy <= 6
+    if (e.kind === 'saw') return dx <= 10 && dy <= 5
+    if (e.kind === 'guard') return dx <= 8 && dy <= 13
+    return super.hits(b, e)
+  }
+
+  override gun() {
+    const shot = super.gun()
+    // The muzzle protrudes 15px. Don't spawn a shot beyond an adjacent gun housing.
+    const p = this.player
+    if (this.mode === 'swim' && this.turret.hp && p.dir === 1 && p.x <= muzzle && shot.y === this.turret.y)
+      shot.x = Math.min(shot.x, muzzle - 7)
+    return shot
+  }
+
   protected override tickBot(e: Bot) {
+    if (e.kind === 'turret') {
+      if (e.flash) e.flash--
+      return
+    }
     // The far sentry cannot shoot a swimmer or cover the ladder from offscreen.
     if (this.mode !== 'land' || (e.anchor > jetty && this.player.x < span + 46)) return
+    if (e.kind === 'guard' || e.kind === 'saw') {
+      this.patrol(e)
+      return
+    }
     super.tickBot(e)
+  }
+
+  private patrol(e: Bot) {
+    const p = this.player
+    if (e.flash) e.flash--
+    if (e.kind === 'guard') {
+      // Leave the overhead rail, close in, then plant both feet before the burst.
+      if (!e.active && e.anchor - p.x < 294) {
+        e.active = true
+        e.timer = 0
+      }
+      if (!e.active) {
+        e.y = e.base - 77
+        return
+      }
+      e.timer++
+      e.y = e.base - 77 * Math.max(0, 1 - (e.timer / 26) ** 2)
+      const phase = e.timer % 128
+      if (phase <= 50 && e.x > p.x + 52) e.x -= 1.52
+      if (phase < 65) e.dir = p.x > e.x ? 1 : -1
+      if ((phase === 79 || phase === 93) && Math.abs(p.x - e.x) < 320 && e.x > this.camera + 5) {
+        this.bullets.push({ x: e.x + e.dir * 14, y: e.y - 3, vx: e.dir * 2.65, vy: 0, hostile: true })
+        this.cue('bolt')
+      }
+    } else {
+      if (!e.active && e.x - p.x < 246) {
+        e.active = true
+        e.timer = 38
+      }
+      if (!e.active) return
+      if (e.timer > 0) e.timer--
+      else e.x -= 2.25
+      if (e.x < jetty + 8) {
+        e.hp = 0
+        return
+      }
+    }
+    const bottom = e.kind === 'saw' ? e.y + 5 : e.y + 13
+    const top = e.kind === 'saw' ? e.y - 5 : e.y - 13
+    if (Math.abs(p.x - e.x) < 13 && p.y > top && p.y - (p.crouch ? 10 : 23) < bottom) this.hurt()
   }
 
   protected override hurt() {
