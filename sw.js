@@ -1,6 +1,6 @@
-const version = "6e4646882bf78a0c6ba5"
+const version = "caa0982cef3d1077162e"
 const files = {
-  "index.html": "sha256-9Afqz1QphMuG677gjw1mTmSnvxEbeD0mrnBsv7ptavs=",
+  "index.html": "sha256-6TAZqZz4ALdmvGk231QgdEEUKSsShsLhbuU4C5Xm+dM=",
   "koi.html": "sha256-zZnc2W3+1IF5iZZDrlypY0Wh/cGapR/Bp/+QjdHM3dk=",
   "low-tide.html": "sha256-g6akGxsrmcVM5O7WmE9rExY9H34IeXG/aueRKjwRUno=",
   "assets/breeze-CCqzJ_td.webp": "sha256-6/6BWPObDhMc+9oFTlj76Eubbm/YINKvFZGGOSWTRIw=",
