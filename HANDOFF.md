@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 39 版**，对应 `studio-paper` 的 `3ae2f40`。仅更新[《锈海快线》拆船滩](docs/design/switchyard/bridge/README.md)。`/rust-sea-bridge/` 修复舷梯炮塔受击，`/rust-sea-bridge/?route=yard` 增加巡轨兵和切缆锯试战，两条入口共用构建。授权回读 48 个文件及加长入口均与验证构建一致，仅所有者可访问，公开站未变。下次请保留 `/rust-sea-bridge/`、`/rust-sea/`、`/scale-cut/`、`/switchyard/` 和 `/switchyard-art/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
+**私有开发站已更新至 Sites 第 40 版**，对应 `studio-paper` 的 `327bc31`。[《一刀两半》第五轮独立试玩](docs/design/scale-cut/prototype-05/README.md)新增 `/scale-cut/universe/` 的可观测宇宙与螺旋星系，原 `/scale-cut/` 保留小岛和沙粒。第 39 版其余文件不变。授权回读 49 个文件均与部署构建一致，仅所有者可访问，公开站未变。请完整保留 `scale-cut/` 子目录和其他试玩，见[重建命令](docs/studio.md#并行开发与私有试玩)。
+
+**Sites 第 39 版**，对应 `studio-paper` 的 `3ae2f40`。仅更新[《锈海快线》拆船滩](docs/design/switchyard/bridge/README.md)。`/rust-sea-bridge/` 修复舷梯炮塔受击，`/rust-sea-bridge/?route=yard` 增加巡轨兵和切缆锯试战，两条入口共用构建。授权回读 48 个文件及加长入口均与验证构建一致，仅所有者可访问，公开站未变。下次请保留 `/rust-sea-bridge/`、`/rust-sea/`、`/scale-cut/`、`/switchyard/` 和 `/switchyard-art/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 
 **Sites 第 38 版**，对应 `studio-paper` 的 `d533de7`。新增[《锈海快线》拆船滩断桥试玩](docs/design/switchyard/bridge/README.md)，`/rust-sea-bridge/` 开放高台与水路两种走法，打到绞盘室外的闸锁。原 44 个文件保持不变。授权回读 48 个文件均与部署构建一致，仅所有者可访问，公开站未变。下次请保留 `/rust-sea-bridge/`、`/rust-sea/`、`/scale-cut/`、`/switchyard/` 和 `/switchyard-art/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 

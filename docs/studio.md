@@ -25,7 +25,7 @@
 
 | 作品 | 命令 | 输出 | 私有站入口 |
 | --- | --- | --- | --- |
-| 《一刀两半》 | `node scripts/build-scale-cut.mjs` | `offline/scale-cut/` | `/scale-cut/` |
+| [《一刀两半》两段试玩](design/scale-cut/prototype-05/README.md) | `node scripts/build-scale-cut.mjs` | `offline/scale-cut/`，含 `universe/` 子目录 | 小岛 `/scale-cut/`，宇宙 `/scale-cut/universe/` |
 | [第二作单人试玩](design/switchyard/README.md) | `node scripts/build-switchyard.mjs` | `offline/switchyard/` | `/switchyard/` |
 | [第二作世界与画风初选](design/switchyard/worlds/README.md) | `node scripts/build-switchyard-art.mjs` | `offline/switchyard-art/` | `/switchyard-art/` |
 | [锈海快线 A1 与 A2 试玩](design/switchyard/trial/README.md) | `node scripts/build-switchyard-trial.mjs` | `offline/rust-sea/` | `/rust-sea/` |
