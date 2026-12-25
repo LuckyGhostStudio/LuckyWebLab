@@ -21,12 +21,13 @@
 
 ## 并行开发与私有试玩
 
-第 31 版有两个独立试玩目录。每次更新私有站都保留它们。需要重建时在 `studio-paper` 运行下表命令，将对应输出目录连同里面的 `index.html` 放入私有站的静态目录。二者均未接入工作室和公开构建。
+第 33 版有两个独立试玩目录和一个选稿目录。每次更新私有站都保留它们。需要重建时在 `studio-paper` 运行下表命令，将对应输出目录连同里面的 `index.html` 和全部资源放入私有站的静态目录。三者均未接入工作室和公开构建。
 
 | 作品 | 命令 | 输出 | 私有站入口 |
 | --- | --- | --- | --- |
 | 《一刀两半》 | `node scripts/build-scale-cut.mjs` | `offline/scale-cut/` | `/scale-cut/` |
 | [第二作单人试玩](design/switchyard/README.md) | `node scripts/build-switchyard.mjs` | `offline/switchyard/` | `/switchyard/` |
+| [第二作世界与画风初选](design/switchyard/worlds/README.md) | `node scripts/build-switchyard-art.mjs` | `offline/switchyard-art/` | `/switchyard-art/` |
 
 [《一刀两半》](scale-cut-handoff.md)和[童年游戏厅第二作](contra-handoff.md)可以同时开发。优先使用各自的工作区，分别维护源码、素材、构建输出和专项记录。共用同一份检出时要注意 Git 暂存区也共享。涉及依赖、构建脚本等公共文件，提交前同步并核对双方改动。
 
