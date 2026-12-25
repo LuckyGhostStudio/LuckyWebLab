@@ -1,14 +1,12 @@
 # 童年游戏厅第二作 · 射击类原版线索
 
-秦线线想找一款童年射击游戏。网站会话负责寻找和分辨原作、日后整合网站入口。具体制作、美术、玩法与关卡由单独的作品会话负责。尚未选定作品。
+**已选定初代《魂斗罗》为参考。** 秦线线确认了电视插卡、桥会爆炸、跳入水中和经常双人游玩的记忆。见[专项交接单](contra-handoff.md)。《闪客快打》留作备选。
 
-## 这轮优先按本人记忆辨认
-
-秦线线小时候用电视机和游戏卡玩过《魂斗罗》，也对《闪客快打》有兴趣。个人熟悉度优先，便于判断操作、节奏和难度是否符合记忆。先前推荐的《二战前线2》《战火英雄》暂时后移。没有选定具体作品或版本。
+## 原作辨认资料
 
 | 辨认对象 | 能帮助回忆的区别 | 核对资料 |
 | --- | --- | --- |
-| 《魂斗罗》初代及续作 | 先从 FC / NES 家用机版本查起。初代有丛林、向画面纵深推进的基地和向上攀登的瀑布。若记得从正上方俯视角色跑动的关卡，继续核对《超级魂斗罗》家用机版 Super C。仅凭插卡经历不能确认地区、代数或卡带版本 | [KONAMI 合集版本清单](https://store.steampowered.com/app/1018020/Contra_Anniversary_Collection/?l=schinese) · [初代关卡资料](https://en.wikipedia.org/wiki/Contra_%28video_game%29) · [续作视角](https://en.wikipedia.org/wiki/Super_Contra) |
+| 《魂斗罗》初代及续作 | 先从 FC / NES 家用机版本查起。初代有丛林、向画面纵深推进的基地和向上攀登的瀑布。若记得从正上方俯视角色跑动的关卡，继续核对《超级魂斗罗》家用机版 Super C。具体地区与卡带版本未核实 | [KONAMI 合集版本清单](https://store.steampowered.com/app/1018020/Contra_Anniversary_Collection/?l=schinese) · [初代关卡资料](https://en.wikipedia.org/wiki/Contra_%28video_game%29) · [续作视角](https://en.wikipedia.org/wiki/Super_Contra) |
 | 《闪客快打》系列 | 第三作横版动作过关，第四作是俯视射击，可驾驶。先用当时的视角和操作辨认。秦线线提到的是系列，具体玩过哪一代仍未知 | [Andy Law 合集逐作说明](https://store.steampowered.com/app/1540150/Crazy_Flasher_Series_2021/?l=schinese) |
 
 这两组原作用于选题和回忆核对。未来若做原创作品，可参考熟悉的通用操作和体验，保留独立的角色、画面、关卡与声音。当前不设计或制作重制内容。
