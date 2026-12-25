@@ -1,13 +1,4 @@
-import { island, sand } from './art'
-import { backdrop, renderer } from './render'
-import { loadMaterials } from './materials'
-import { locate } from './shore'
-import { pose } from './pieces'
 import { launch } from './main'
+import { terrain } from './terrain'
 
-launch(loadMaterials().then(materials=>({
-  outlines:[island,sand],
-  backdrop,
-  renderer:(canvas,surface)=>renderer(canvas,surface,materials),
-  locate:(piece,aim)=>locate(piece,aim && pose(piece).local(aim)),
-})))
+launch(Promise.all([terrain()]))

@@ -79,6 +79,7 @@
   touch-action: manipulation;
 }
 #scale-cut button:focus-visible, #scale-cut .dial:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+#scale-cut.pointer-input .dial:focus-visible { outline: none }
 #scale-cut nav button { width: 44px; height: 44px; border-color: #dbf6ff4f; background: #bdeeff09 }
 #scale-cut nav svg, #scale-cut .hint svg {
   width: 21px;

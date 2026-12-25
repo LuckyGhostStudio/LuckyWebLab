@@ -64,7 +64,7 @@ export function guide(c: Pen, line: Line, old: boolean, valid: boolean) {
 }
 
 export type Frame = {
-  grain: boolean
+  kind: 'web' | 'galaxy' | 'planet' | 'island' | 'grain'
   pieces: Piece[]
   first?: Cut
   last?: Stroke
@@ -142,10 +142,10 @@ function glimmer(c:Pen, frame:Frame) {
       for (let j=0; j<count; j++) {
         const k = r()
         const p:Point = [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]
-        const [x,y] = project(p,frame.grain ? 4 : -20)
-        glow(c,x,y,(perfect?25:13)+r()*8,perfect?'#ffedae94':frame.grain?'#fff6a63e':'#ff993853')
+        const [x,y] = project(p,frame.kind==='grain' ? 4 : -20)
+        glow(c,x,y,(perfect?25:13)+r()*8,perfect?'#ffedae94':frame.kind==='grain'?'#fff6a63e':'#ff993853')
         const [u,v] = shift([x,y],plane.normal,(1-amount)*(r()*24-21))
-        dot(c,u,v,r()*(frame.grain ? 2 : 1.1)+.24,'#ffdf99')
+        dot(c,u,v,r()*(frame.kind==='grain' ? 2 : 1.1)+.24,'#ffdf99')
       }
     }
   }
@@ -162,7 +162,8 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
   let cached: Piece[] | undefined
 
   function drawObject(ctx:Pen, frame:Frame, px:number, moving:boolean, flatten=0, fall=0) {
-    const {pieces,grain,open,progress,lift,journey} = frame
+    const {pieces,open,progress,lift,journey} = frame
+    const grain=frame.kind==='grain'
     const material = materials[Number(grain)]
     const movingParts = new Map<Piece,Piece>()
     if (progress<1) for (const split of frame.last?.splits ?? []) {
@@ -189,7 +190,7 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
       foam(ctx,piece)
       ctx.restore()
     })
-    const image = frame.first ? mesh.draw(pieces,grain,transforms,px,journey?.piece,fall) : material.image
+    const image = frame.first ? mesh.draw(pieces,Number(grain),transforms,px,journey?.piece,fall) : material.image
     ctx.save()
     if (!moving) {
       const unit = ctx.getTransform().a
@@ -211,7 +212,7 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
       return
     }
     const px = Math.min(1560,Math.round(canvas.getBoundingClientRect().width*Math.min(3,devicePixelRatio||1)))
-    if (canvas.width !== px) {
+    if (canvas.width !== px || still.width !== px) {
       canvas.width = canvas.height = still.width = still.height = px
       cached = undefined
     }

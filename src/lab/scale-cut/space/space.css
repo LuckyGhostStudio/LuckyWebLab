@@ -17,4 +17,7 @@
   #scale-cut.space .size { letter-spacing: .04em; gap: 9px }
   #scale-cut.space .size::before, #scale-cut.space .size::after { width: 23px }
 }
-#scale-cut.space.pointer-input .dial:focus-visible { outline: none }
+#scale-cut.space.planet {
+  --dim: #b7def4;
+  background: radial-gradient(ellipse at center, #142f49, #071628 58%, #030915);
+}

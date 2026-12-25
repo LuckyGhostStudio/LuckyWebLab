@@ -1,3 +1,4 @@
+import type { Frame } from './render.ts'
 import { random, tau } from './art.ts'
 
 // A short, non-musical impact. Rock has a low thud and crumbling grit,
@@ -33,7 +34,7 @@ export function impact(grain:boolean, perfect:boolean, rate:number) {
   return data
 }
 
-export function effects(space=false) {
+export function effects() {
   let ctx: AudioContext | undefined
   const samples = new Map<string,AudioBuffer>()
   const playing = new Set<AudioBufferSourceNode>()
@@ -56,20 +57,21 @@ export function effects(space=false) {
       if (enabled) unlock()
       else stop()
     },
-    play(grain:boolean, size:number, hits:number, perfect:boolean) {
+    play(kind:Frame['kind'], size:number, hits:number, perfect:boolean) {
       unlock()
       if (!ctx || !enabled || ctx.state==='closed') return
-      const key = [grain,perfect].join('-')
+      const key = [kind,perfect].join('-')
       let buffer = samples.get(key)
       if (!buffer) {
-        const data = (space ? stardust : impact)(grain,perfect,ctx.sampleRate)
+        const data = kind==='web' || kind==='galaxy' ? stardust(kind==='galaxy',perfect,ctx.sampleRate)
+          : impact(kind==='grain',perfect,ctx.sampleRate)
         buffer = ctx.createBuffer(1,data.length,ctx.sampleRate)
         buffer.getChannelData(0).set(data)
         samples.set(key,buffer)
       }
       const source=ctx.createBufferSource(), volume=ctx.createGain()
       source.buffer=buffer
-      source.playbackRate.value = .94 + .26*(1-size) + Math.random()*.06
+      source.playbackRate.value = (kind==='planet' ? .63 : .94) + .26*(1-size) + Math.random()*.06
       volume.gain.value = .38 + .22*size + Math.min(.12,.035*(hits-1))
       source.connect(volume).connect(ctx.destination)
       source.onended=()=>playing.delete(source)

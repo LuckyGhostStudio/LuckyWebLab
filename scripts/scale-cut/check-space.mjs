@@ -150,6 +150,8 @@ try {
     await snap('spiral-many')
     assert.ok(Number(await root.getAttribute('data-pieces'))>2)
     await page.locator('.next').click()
+    await scene('蓝色星球')
+    await page.locator('.reset').click()
     await scene('可观测宇宙')
     await count(1)
     await page.emulateMedia({reducedMotion:'reduce'})

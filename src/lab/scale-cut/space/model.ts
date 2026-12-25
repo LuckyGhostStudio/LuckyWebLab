@@ -1,5 +1,6 @@
 import { dot, glow, path, random } from '../art'
 import type { Material, Map2D } from '../materials'
+import planetURL from '../models/planet.webp?inline'
 import webURL from '../models/web.webp?inline'
 import galaxyURL from '../models/spiral.webp?inline'
 import { web, spiral, spiralHeight } from './shapes'
@@ -40,9 +41,39 @@ function walls(source:HTMLImageElement, galaxy:boolean) {
   return bitmap(ctx)
 }
 
-async function build(galaxy:boolean):Promise<Material> {
+// Depth in the compressed sphere runs from -53 to +53. A radial palette
+// keeps the hot core concentric on any axis, even after repeated cuts.
+function interior():Map2D {
+  const layer=document.createElement('canvas')
+  layer.width=1200
+  layer.height=480
+  const ctx=layer.getContext('2d')!
+  ctx.setTransform(3,0,0,3*53/146,600,240)
+  const colors=ctx.createRadialGradient(0,0,0,0,0,146)
+  const stops:[number,string][]=[
+    [0,'#fffdeb'],[.24,'#fff5af'],[.26,'#ffdf65'],[.48,'#ff7a14'],[.51,'#ffd56e'],
+    [.53,'#97311d'],[.63,'#e85c21'],[.76,'#691d23'],[.84,'#ff9441'],
+    [.87,'#873225'],[.947,'#461a24'],[.956,'#ecb786'],[.978,'#492937'],[1,'#78ddea'],
+  ]
+  for (const [at,color] of stops)colors.addColorStop(at,color)
+  ctx.fillStyle=colors
+  ctx.fillRect(-200,-220,400,440)
+  const r=random(14)
+  for(let i=0;i<5000;i++) {
+    const d=55+92*r(), a=(r()-.5)*Math.PI
+    ctx.lineWidth=.25+r()*2
+    ctx.strokeStyle=r()>.52?'#ffe7a02d':'#550b192d'
+    ctx.beginPath()
+    ctx.arc(0,0,d,a,a+r()*.14)
+    ctx.stroke()
+  }
+  return {...bitmap(ctx),radial:true}
+}
+
+async function build(kind:'web'|'galaxy'|'planet'):Promise<Material> {
+  const galaxy=kind==='galaxy', planet=kind==='planet'
   const source=new Image()
-  source.src=galaxy ? galaxyURL : webURL
+  source.src=planet ? planetURL : galaxy ? galaxyURL : webURL
   await source.decode()
   const points=galaxy ? spiral : web
   const image=document.createElement('canvas')
@@ -81,7 +112,7 @@ async function build(galaxy:boolean):Promise<Material> {
     previous=base
     count=n
   }
-  return {image,top,section:walls(source,galaxy),grain:galaxy,symmetric:true,
+  return {image,top,section:planet ? interior() : walls(source,galaxy),grain:galaxy,symmetric:true,
     xyz:Int16Array.from(xyz,n=>Math.round(n*128)),indices:Uint16Array.from(indices)}
 }
-export const models=()=>Promise.all([build(false),build(true)])
+export const models=()=>Promise.all([build('web'),build('galaxy'),build('planet')])

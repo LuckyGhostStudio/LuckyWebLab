@@ -5,7 +5,7 @@ import type { Piece, Plane, pose } from './pieces'
 import type { Point } from './geometry'
 
 type Vertex = { x:number, y:number, z:number, u:number, v:number, sx:number, sy:number, depth:number }
-type Face = { a:Vertex, b:Vertex, c:Vertex, map:Map2D }
+type Face = { a:Vertex, b:Vertex, c:Vertex, map:Map2D, offset2?:number }
 type Transform = ReturnType<typeof pose>
 const vertex = (x:number, y:number, z:number, u=x+200, v=y+200): Vertex => ({ x,y,z,u,v,sx:0,sy:0,depth:0 })
 const level = (v:Vertex, p:Plane) => v.x*p.normal[0] + v.y*p.normal[1] - p.offset
@@ -57,7 +57,8 @@ function build(piece:Piece, base:ReturnType<typeof prepare>) {
     }
     const low = (p:Vertex) => symmetric ? -p.z : grain ? -14 - p.z*.58 : -44
     const c = uv(a,a.z), d = uv(b,b.z), e = uv(a,low(a)), f = uv(b,low(b))
-    faces.push({a:c,b:d,c:e,map:section},{a:e,b:d,c:f,map:section})
+    const offset2=section.radial && plane ? plane.offset**2 : undefined
+    faces.push({a:c,b:d,c:e,map:section,offset2},{a:e,b:d,c:f,map:section,offset2})
   }
 
   triangles: for (const face of base.faces) {
@@ -140,7 +141,10 @@ function triangle(face:Face, size:number, pixels:Uint32Array, z:Float32Array, id
     for (let i=y*size+start, last=y*size+stop; i<last; i++, depth+=dz, u+=du, v+=dv) {
       if (depth < z[i]) continue
       z[i] = depth
-      const color = tex[Math.min(height-1,(v*width/400)|0)*width + ((u*width/400)|0)]
+      // A planet's cross-section depends on the distance of the actual cut
+      // from its centre. Sample the radius in the plane before adding depth.
+      const column=face.offset2===undefined ? u : 200+Math.sqrt((u-200)**2+face.offset2)
+      const color = tex[Math.min(height-1,(v*width/400)|0)*width + ((column*width/400)|0)]
       ids[i] = id
       // Space textures carry real alpha, including empty interstellar space.
       const lit = color>>>24 || face.map.emissive ? color : 0xff8fceee
@@ -161,7 +165,7 @@ export function relief(materials:Material[]) {
     const n = layer.width
     return pieces[ids[Math.floor((y+200)*n/400)*n + Math.floor((x+200)*n/400)]-1]
   }
-  function draw(pieces:Piece[], grain:boolean, transforms:Transform[], size:number, focus?:Piece, fade=0) {
+  function draw(pieces:Piece[], model:number, transforms:Transform[], size:number, focus?:Piece, fade=0) {
     if (!buffer || layer.width!==size) {
       layer.width = layer.height = size
       buffer = ctx.createImageData(size,size)
@@ -177,7 +181,7 @@ export function relief(materials:Material[]) {
       const alpha = focus && piece!==focus ? Math.round((1-fade)*255) : 255
       if (!alpha) continue
       let mesh = cache.get(piece)
-      if (!mesh) { mesh=build(piece,models[Number(grain)]); cache.set(piece,mesh) }
+      if (!mesh) { mesh=build(piece,models[model]); cache.set(piece,mesh) }
       const m = transforms[i]
       for (const p of mesh.vertices) {
         p.sx = (m.a*p.x+m.b*p.y+m.zx*p.z+m.tx+200)*size/400-.5
@@ -189,5 +193,5 @@ export function relief(materials:Material[]) {
     ctx.putImageData(buffer,0,0)
     return layer
   }
-  return { draw, pick, height:(p:Point)=>heightAt(models[0].faces,p) }
+  return { draw, pick, height:(p:Point,model=0)=>heightAt(models[model].faces,p) }
 }

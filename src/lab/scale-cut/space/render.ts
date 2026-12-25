@@ -1,9 +1,10 @@
 import { dot, glow, path, random } from '../art'
-import { distance, shift } from '../geometry'
+import { distance, shift, type Point } from '../geometry'
 import type { Material } from '../materials'
 import { depth, pose, type Piece } from '../pieces'
 import { guide, type Frame } from '../render'
 import { relief } from '../relief'
+import { passage } from './passage'
 import { dive, hint } from './zoom'
 import { spiralHeight, spiralRadius } from './shapes'
 
@@ -26,7 +27,8 @@ export function backdrop(canvas:HTMLCanvasElement, galaxy:boolean) {
 
 // Trace just the actual cut edges. The end points and clipping planes are
 // in the original XY plane. Project the lip at its local height on the dome.
-function rims(c:Pen,p:Piece,m:Matrix,galaxy:boolean,flash:number,open:number) {
+function rims(c:Pen,p:Piece,m:Matrix,kind:Frame['kind'],flash:number,open:number) {
+  const galaxy=kind==='galaxy', planet=kind==='planet'
   if(!p.planes.length || !open)return
   const r=random(129+p.polygon.length)
   const pts=p.polygon
@@ -50,7 +52,7 @@ function rims(c:Pen,p:Piece,m:Matrix,galaxy:boolean,flash:number,open:number) {
         // Short filaments recoil into the two receding edges as dust escapes.
         c.globalAlpha=hot
         const normal=plane.normal
-        if(!galaxy && r()>.78) {
+        if(kind==='web' && r()>.78) {
           const reach=(6+r()*20)*hot
           const tail=shift(tip,normal,-reach)
           c.beginPath()
@@ -66,7 +68,7 @@ function rims(c:Pen,p:Piece,m:Matrix,galaxy:boolean,flash:number,open:number) {
           const [u,v]=shift(tip,normal,(r()-.74)*speed)
           const twist=(r()-.5)*speed*(galaxy?1.1:.48)
           dot(c,u+normal[1]*twist,v-normal[0]*twist,.25+r()**3*1.48,
-            r()>.45 ? '#ffd595' : '#cce8ff')
+            r()>.45 ? '#ffd595' : planet ? '#ff8742' : '#cce8ff')
         }
       }
     }
@@ -81,7 +83,7 @@ function rims(c:Pen,p:Piece,m:Matrix,galaxy:boolean,flash:number,open:number) {
       gradient.addColorStop(1-fade,'#ffa965')
       gradient.addColorStop(1,spiralRadius(...b)>.95 ? '#ffa96500':'#ffa965')
       c.strokeStyle=gradient
-    } else c.strokeStyle='#8abeff'
+    } else c.strokeStyle=planet?'#ffb36a':'#8abeff'
     c.lineWidth=.94+hot*3
     c.stroke(rim)
     if(hot){
@@ -93,18 +95,26 @@ function rims(c:Pen,p:Piece,m:Matrix,galaxy:boolean,flash:number,open:number) {
   c.restore()
 }
 
-export function renderer(canvas:HTMLCanvasElement,surface:HTMLCanvasElement,models:Material[]) {
+export function renderer(canvas:HTMLCanvasElement,surface:HTMLCanvasElement,models:Material[],island:CanvasImageSource) {
   const mesh=relief(models)
   const c=canvas.getContext('2d')!
   const still=document.createElement('canvas')
   const ctx=still.getContext('2d')!
   const travel=dive(surface,canvas,models[1].image)
-  let cached:Piece[]|undefined
+  const approach=passage(surface,canvas,models[2].image,island)
+  let cached:Piece[]|undefined, model=0
+  const height=(p:Point)=>mesh.height(p,model)
   function draw(frame:Frame) {
-    const {pieces,grain:galaxy,first,last,lift,progress,open,focus,journey,preview,cue}=frame
-    if(journey) { travel(journey,still); return }
+    const {pieces,kind,first,last,lift,progress,open,focus,journey,preview,cue}=frame
+    const galaxy=kind==='galaxy',planet=kind==='planet'
+    model=planet?2:galaxy?1:0
+    if(journey) {
+      if(kind==='web')travel(journey,still)
+      else approach(journey,still,planet)
+      return
+    }
     const px=Math.max(1,Math.min(1500,Math.round(canvas.getBoundingClientRect().width*Math.min(3,devicePixelRatio||1))))
-    if (still.width!==px) {
+    if (still.width!==px || canvas.width!==px) {
       canvas.width=canvas.height=still.width=still.height=px
       cached=undefined
     }
@@ -119,15 +129,15 @@ export function renderer(canvas:HTMLCanvasElement,surface:HTMLCanvasElement,mode
       if(moving && last)for (const split of last.splits) for(const child of split.pair)parents.set(child,split.parent)
       const matrices=pieces.map(p=>pose(p,open,parents.get(p),progress,parents.has(p)?lift:0))
       const size=moving ? Math.min(530,px) : Math.min(1440,Math.max(960,px))
-      const image=first ? mesh.draw(pieces,galaxy,matrices,size) : models[Number(galaxy)].image
+      const image=first ? mesh.draw(pieces,model,matrices,size) : models[model].image
       ctx.save()
       if (!galaxy) {
-        ctx.shadowColor='#6b9cff90'
+        ctx.shadowColor=planet?'#3baafb9e':'#6b9cff90'
         ctx.shadowBlur=scale*(first ? 6 : 15)
       }
       ctx.drawImage(image,-200,-200,400,400)
       ctx.restore()
-      if(first) pieces.forEach((p,i)=>rims(ctx,p,matrices[i],galaxy,parents.has(p)?frame.flash:0,open))
+      if(first) pieces.forEach((p,i)=>rims(ctx,p,matrices[i],kind,parents.has(p)?frame.flash:0,open))
       cached=moving ? undefined : pieces
     }
     c.drawImage(still,-200,-200,400,400)
@@ -141,10 +151,10 @@ export function renderer(canvas:HTMLCanvasElement,surface:HTMLCanvasElement,mode
       }
       if(preview)guide(c,preview.line,false,!!preview.splits.length)
     }else if(cue){
-      const at=pose(cue.piece).project(cue.point,mesh.height(cue.point))
+      const at=pose(cue.piece).project(cue.point,height(cue.point))
       const span=Math.min(20,Math.sqrt(cue.piece.area)*.26)
-      hint(c,models[1].image,at,span,cue.t)
+      hint(c,planet?island:models[model+1].image,at,span,cue.t)
     }
   }
-  return {draw,pick:mesh.pick,height:mesh.height}
+  return {draw,pick:mesh.pick,height}
 }
