@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 31 版**，对应 `studio-paper` 的 `c024f4e`。新增[童年游戏厅第二作 V1 单人操作试玩](docs/design/switchyard/README.md)，临时名《落日货场》，从 `/switchyard/` 独立进入。第 30 版全部 28 个文件保留，仍仅所有者可访问，未改正式站。下次更新私有站时请同时保留 `/switchyard/` 和 `/scale-cut/`，重建方法见[并行开发与私有试玩](docs/studio.md#并行开发与私有试玩)。
+**私有开发站已更新至 Sites 第 32 版**，对应 `studio-paper` 的 `44a742e`。仅更新 `/scale-cut/` 的[《一刀两半》第二轮独立原型](docs/design/scale-cut/prototype-02/README.md)，可选一半小岛放大海滩上的沙粒。保留第 31 版工作室和 `/switchyard/`。回读的 29 个静态文件均与验证构建一致。仍仅所有者可访问，公开站未变。请继续保留两个独立试玩目录。
+
+**Sites 第 31 版**，对应 `studio-paper` 的 `c024f4e`。新增[童年游戏厅第二作 V1 单人操作试玩](docs/design/switchyard/README.md)，临时名《落日货场》，从 `/switchyard/` 独立进入。第 30 版全部 28 个文件保留，仍仅所有者可访问，未改正式站。下次更新私有站时请同时保留 `/switchyard/` 和 `/scale-cut/`，重建方法见[并行开发与私有试玩](docs/studio.md#并行开发与私有试玩)。
 
 **Sites 第 30 版**对应 `studio-paper` 的 `c4301ce`。新增[《一刀两半》两幕独立原型](docs/design/scale-cut/prototype/README.md)，仅所有者可从 `/scale-cut/` 试玩，尚未接入网站。保留第 29 版全部 27 个文件。正式站未变。
 
