@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
-import { labels, slice } from '../src/lab/scale-cut/geometry.ts'
+import { distance, labels, shift, slice } from '../src/lab/scale-cut/geometry.ts'
+import { beachPoint, gap, hitIsland, inland, inside } from '../src/lab/scale-cut/shore.ts'
 import { island, sand } from '../src/lab/scale-cut/art.ts'
 
 const square = [[0, 0], [10, 0], [10, 10], [0, 10]]
@@ -19,8 +20,20 @@ for (const line of [horizontal(0), horizontal(10), horizontal(-1), horizontal(5,
 const bays = [[0,0], [3,0], [3,7.5], [7,7.5], [7,0], [10,0], [10,10], [0,10]]
 assert.deepEqual(slice(bays, horizontal(5)).shares, [429,571])
 assert.equal(slice(bays, horizontal(5, -1, 4)), null)
-const near = [-.2,.2].map(y => slice(island, { from: [-175,0], to: [175,y] }).entry)
-assert.ok(Math.abs(near[0][0] - near[1][0]) < 2)
+function checkBeach(cut, side) {
+  const point = beachPoint(cut, side)
+  const visible = shift(point, cut.normal, gap * side)
+  assert.ok(inside(island, point) && !inside(inland, point))
+  assert.equal(hitIsland(cut, visible)?.side, side)
+  // The playable grain must fit between the shoreline and the cut.
+  assert.equal(hitIsland(cut, shift(visible, cut.normal, -.23 * side))?.side, side)
+  assert.equal(hitIsland(cut, shift(visible, cut.normal, .23 * side))?.side, side)
+  return point
+}
+const level = slice(island, horizontal(8, -180, 180))
+assert.equal(hitIsland(level, [0, 8]), undefined)
+assert.equal(hitIsland(level, [190, 90]), undefined)
+assert.ok(distance(beachPoint(level, 1, [90, 88]), beachPoint(level, 1, [-90, 88])) > 100)
 let valid = 0
 for (const shape of [island, sand]) {
   for (let i = 0; i < 36; i++) {
@@ -33,17 +46,36 @@ for (const shape of [island, sand]) {
       valid++
       assert.equal(result.shares[0] + result.shares[1], 1000)
       assert.deepEqual(slice(shape, { from: to, to: from }).shares.reverse(), result.shares)
-      const [a, b] = labels(result, 11, shape === island, 58, 27)
+      const [a, b] = labels(result, gap, 58, 27)
       assert.ok(Math.abs(a[0] - b[0]) >= 116 || Math.abs(a[1] - b[1]) >= 54)
-      if (shape === island) for (const [px, py] of [a, b])
-        assert.ok(Math.abs(px - result.entry[0]) >= 82 || Math.abs(py - result.entry[1]) >= 51)
+      if (shape === island) {
+        const reversed = slice(shape, { from: to, to: from })
+        for (const side of [-1, 1]) assert.deepEqual(checkBeach(result, side), beachPoint(reversed, -side))
+      }
     }
   }
 }
-console.log('Geometry, entry and labels:', valid, 'valid strokes plus symmetry and edge cases')
+console.log('Geometry, beaches and labels:', valid, 'valid strokes plus symmetry and edge cases')
+
+// Sweep just inside the rounding threshold, where a river-mouth sliver
+// previously made the shortcut fall back to the opposite shore.
+for (let i = 0; i < 3600; i++) {
+  const angle = i * Math.PI / 1800
+  const x = Math.cos(angle), y = Math.sin(angle)
+  const edge = Math.max(...island.map(([a, b]) => x * b - y * a))
+  let cut
+  for (let inset = 1; inset <= 8 && !cut; inset += .25) {
+    const from = shift([-180 * x, -180 * y], [-y, x], edge - inset)
+    const to = shift([180 * x, 180 * y], [-y, x], edge - inset)
+    cut = slice(island, { from, to })
+  }
+  assert.ok(cut)
+  checkBeach(cut, 1)
+}
+console.log('Tiny island pieces: 3600 directions')
 
 const html = await readFile('offline/scale-cut/index.html', 'utf8')
-const proofs = 'docs/design/scale-cut/prototype'
+const proofs = 'docs/design/scale-cut/prototype-02'
 const save = process.argv.includes('--proof')
 if (save) await mkdir(proofs, { recursive: true })
 const browser = await chromium.launch(existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {})
@@ -61,7 +93,7 @@ try {
     await page.route(url, route => route.fulfill({ body: html, contentType: 'text/html' }))
     await page.goto(url)
     page.setDefaultTimeout(8000)
-    const dial = page.locator('.dial'), results = page.locator('output').first(), glint = page.locator('.glint')
+    const dial = page.locator('.dial'), results = page.locator('.share').first()
     const cdp = await page.context().newCDPSession(page)
     async function swipe(x, y, endX, endY, cancel = false) {
       const rect = await dial.boundingBox()
@@ -83,12 +115,21 @@ try {
         await page.mouse.up()
       }
     }
-    async function check() {
+    async function check(prior) {
       await expect(results).toBeVisible()
-      const nums = (await page.locator('output').allTextContents()).map(x => Math.round(parseFloat(x) * 10))
+      const nums = (await page.locator('.share').allTextContents()).map(x => Math.round(parseFloat(x) * 10))
       assert.equal(nums[0] + nums[1], 1000)
       const diff = Math.abs(500 - nums[0])
-      await expect(page.locator('.score p')).toHaveText(diff ? '距平分差 ' + (diff / 10).toFixed(1) + ' 个百分点' : '正好平分！')
+      const feedback = page.locator('.score p')
+      if (!diff) await expect(feedback).toHaveText('正好平分！')
+      else if (!prior) await expect(feedback).toHaveText('距平分差 ' + (diff / 10).toFixed(1) + ' 个百分点')
+      else {
+        const change = Math.abs(500 - prior[0]) - diff
+        if (change) {
+          await expect(feedback).toContainText(change > 0 ? '比上一刀小' : '比上一刀大')
+          await expect(feedback).toContainText((Math.abs(change) / 10).toFixed(1) + ' 个百分点')
+        } else await expect(feedback).toContainText('和上一刀一样')
+      }
       return nums
     }
     async function shot(name) {
@@ -97,7 +138,7 @@ try {
     }
     async function fits() {
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-      const clipped = await page.evaluate(() => [...document.querySelectorAll('h1, .field, output, button, .hint, .score')]
+      const clipped = await page.evaluate(() => [...document.querySelectorAll('h1, .size, .field, button, .hint, .score')]
         .filter(e => e.offsetWidth > 0).filter(e => {
           const b = e.getBoundingClientRect()
           return b.left < -1 || b.right > innerWidth + 1 || b.top < -1 || b.bottom > innerHeight + 1
@@ -115,24 +156,21 @@ try {
     await expect(results).toBeHidden()
     await swipe(.05, .52, .97, .52)
     const first = await check()
-    const point = () => glint.evaluate(e => [parseFloat(e.style.left), parseFloat(e.style.top)])
-    const start = await point()
-    assert.ok(start[0] < 35)
+    await expect(results).toBeEnabled()
+    await expect(page.locator('.size')).toContainText('选一半')
     await click('.retry')
     await expect(page.locator('.hint p')).toContainText((first[0] / 10).toFixed(1))
     await page.waitForTimeout(350)
     await shot('retry')
     await swipe(.18, .85, .85, .12)
-    await check()
+    const second = await check(first)
     await shot('result')
-    const second = await point()
-    assert.ok(second[1] > 68 && Math.abs(second[1] - start[1]) > 15)
     for (const [w, h] of [[320,568],[375,667],[568,320],[667,375],[820,480],[768,1024],[1280,720],[width,phone ? 812 : 800]]) {
       await page.setViewportSize({ width: w, height: h })
       await fits()
-      assert.deepEqual(await point(), second)
+      await expect(results).toHaveText((second[0] / 10).toFixed(1) + '%')
     }
-    await click(phone ? '.glint' : '.next')
+    await click(phone ? '.share:last-child' : '.next')
     await expect(page.locator('#scale-cut')).toHaveClass(/diving/)
     await page.locator('.next').evaluate(e => e.click())
     await expect(page.locator('h1')).toHaveText('一粒沙')
@@ -143,30 +181,95 @@ try {
     await swipe(.08,.55,.92,.49)
     const final = await check()
     await shot('finish')
-    await expect(glint).toBeHidden()
+    await expect(results).toBeDisabled()
     await click('.retry')
     await page.waitForTimeout(350)
     await swipe(.92,.49,.08,.55)
-    assert.deepEqual((await check()).reverse(), final)
+    assert.deepEqual((await check(final)).reverse(), final)
     await click('.next')
     await expect(page.locator('h1')).toHaveText('一座小岛')
     await swipe(.855,.07,.855,.93)
     await check()
     await fits()
+    await click('.share:first-child')
+    await expect(page.locator('.closeup')).toBeVisible()
     await click('.reset')
     await dial.press('ArrowDown')
     await dial.press('Enter')
-    await check()
-    await click('.next')
+    const keyboard = await check()
+    await click('.retry')
+    await page.waitForTimeout(350)
+    await swipe(.05, .68, .96, .68)
+    await check(keyboard)
+    await results.press('Enter')
+    await expect(page.locator('.closeup')).toBeVisible()
     await click('.reset')
-    await page.waitForTimeout(1400)
+    await expect(page.locator('.closeup')).toBeHidden()
+    await swipe(.05, .52, .97, .52)
+    await check()
+    const rect = await dial.boundingBox()
+    const tap = async (a, b) => {
+      const x = rect.x + a * rect.width, y = rect.y + b * rect.height
+      if (phone) await page.touchscreen.tap(x, y)
+      else await page.mouse.click(x, y)
+    }
+    await tap(.5, .52) // empty gap
+    await tap(.85, .2) // sea
+    await expect(results).toBeVisible()
+    await tap(.72, .63) // island, outside the percentage button
+    await expect(page.locator('.closeup')).toBeVisible()
+    await expect(page.locator('h1')).toHaveText('一粒沙', { timeout: 6000 })
+    await click('.reset')
     await expect(page.locator('h1')).toHaveText('一座小岛')
     await page.reload()
     await expect(page.locator('.hint strong')).toContainText('划过小岛')
     assert.deepEqual(errors, [])
-    console.log(phone ? 'Touch, reduced motion' : 'Mouse, full motion', { start, second, first, final }, 'No external requests')
+    console.log(phone ? 'Touch, reduced motion' : 'Mouse, full motion', { first, second, final }, 'No external requests')
     await page.close()
   }
+  // Repeat the same diagonal cut, changing only which half we choose.
+  // Freeze animation time to sample the actual rendered marker and zoom.
+  const view = await browser.newPage({
+    offline: true, locale: 'zh-CN', viewport: { width: 400, height: 740 }, deviceScaleFactor: 1,
+    isMobile: true, hasTouch: true,
+  })
+  await view.clock.install()
+  await view.route('https://cut.test/scale-cut/', route => route.fulfill({ body: html, contentType: 'text/html' }))
+  await view.goto('https://cut.test/scale-cut/')
+  await view.clock.pauseAt(new Date(await view.evaluate(() => Date.now() + 800)))
+  const field = await view.locator('.dial').boundingBox()
+  assert.equal(field.width, 400)
+  const stroke = { from: [-128,140], to: [140,-152] }
+  const cut = slice(island, stroke)
+  const cdp = await view.context().newCDPSession(view)
+  function touch(type, p) {
+    const touchPoints = p ? [{ x: field.x + 200 + p[0], y: field.y + 200 + p[1] }] : []
+    return cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  }
+  for (const [selector, side, name] of [['.share:first-child', -1, 'north'], ['.share:last-child', 1, 'south'], ['.next', 1, 'auto']]) {
+    await touch('touchStart', stroke.from)
+    await touch('touchMove', stroke.to)
+    await touch('touchEnd')
+    await view.clock.fastForward(600)
+    const button = await view.locator(selector).boundingBox()
+    await view.touchscreen.tap(button.x + button.width / 2, button.y + button.height / 2)
+    const pivot = shift(beachPoint(cut, side), cut.normal, gap * side)
+    const color = await view.locator('.closeup').evaluate((e, [x, y]) =>
+      [...e.getContext('2d').getImageData(Math.floor(x), Math.floor(y), 1, 1).data],
+      [field.x + 200 + pivot[0], field.y + 200 + pivot[1]])
+    assert.ok(color[0] > 250 && color[1] > 250 && color[2] >= 215 && color[3] === 255, name + ' ' + color)
+    console.log(name, 'beach marker', pivot.map(n => n.toFixed(1)))
+    if (save && name !== 'auto') {
+      let last = 0
+      for (const ms of [180, 1150, 1760, 2240]) {
+        await view.clock.fastForward(ms - last)
+        last = ms
+        await view.screenshot({ path: proofs + '/' + name + '-' + ms + '.jpg', quality: 91, animations: 'disabled', clip: field })
+      }
+    }
+    await view.locator('.reset').evaluate(e => e.click())
+  }
+  await view.close()
 } finally {
   await browser.close()
 }

@@ -1,10 +1,9 @@
-import { dot, glow, illustration, island, path, random, sand, tau } from './art'
-import { shift, type Cut, type Line, type Point } from './geometry'
+import { dot, glow, illustration, island, path, random, sand } from './art'
+import { type Cut, type Line } from './geometry'
+import { camera, clipPiece, type Journey } from './journey'
+import { gap } from './shore'
 
 type Pen = CanvasRenderingContext2D
-export const gap = 11
-const clamp = (n: number) => Math.min(1, Math.max(0, n))
-const smooth = (n: number) => (1 - Math.cos(Math.PI * clamp(n))) / 2
 
 // A static layer for sea glints, drifting dust and fine paper grain.
 export function backdrop(canvas: HTMLCanvasElement, grain: boolean) {
@@ -39,29 +38,6 @@ export function backdrop(canvas: HTMLCanvasElement, grain: boolean) {
   }
 }
 
-function compass(c: Pen, grain: boolean) {
-  const hue = grain ? '#ffc57c' : '#9de4de'
-  for (const radius of [174, 188]) {
-    c.beginPath()
-    c.arc(0, 0, radius, 0, tau)
-    c.strokeStyle = hue + (radius === 174 ? '42' : '2b')
-    c.lineWidth = .5
-    c.stroke()
-  }
-  for (let i = 0; i < 120; i++) {
-    const major = i % 10 === 0
-    c.save()
-    c.rotate(i * tau / 120)
-    c.fillStyle = major ? '#ffe8ad' : hue + 'aa'
-    if (i % 30 === 0) {
-      c.fill(path([[0, 173], [-2.7, 183], [0, 191], [2.7, 183]]))
-    } else {
-      c.fillRect(-.42, major ? 176 : 180, .84, major ? 9 : i % 5 ? 3.5 : 6)
-    }
-    c.restore()
-  }
-}
-
 function guide(c: Pen, line: Line, old: boolean, valid: boolean) {
   c.save()
   c.strokeStyle = old ? '#fffce4be' : valid ? '#fffde8' : '#fff7ca'
@@ -86,14 +62,9 @@ function guide(c: Pen, line: Line, old: boolean, valid: boolean) {
 }
 
 function split(c: Pen, art: HTMLCanvasElement, grain: boolean, cut: Cut, amount: number) {
-  const { normal: n, from } = cut
-  const direction: Point = [n[1], -n[0]]
-  const center = shift([0, 0], n, from[0] * n[0] + from[1] * n[1])
-  const a = shift(center, direction, -400), b = shift(center, direction, 400)
   for (const side of [-1, 1]) {
     c.save()
-    c.translate(...shift([0, 0], n, side * gap * amount))
-    c.clip(path([a, b, shift(b, n, side * 400), shift(a, n, side * 400)]))
+    const { a, b } = clipPiece(c, cut, side, gap * amount)
     c.drawImage(art, -200, -200, 400, 400)
     c.clip(path(grain ? sand : island))
     c.beginPath()
@@ -129,55 +100,25 @@ export type Frame = {
   line?: Line
   valid: boolean
   splitAmount: number
-  zoom?: number
+  journey?: Journey
 }
 
-export function renderer(canvas: HTMLCanvasElement) {
+export function renderer(canvas: HTMLCanvasElement, surface: HTMLCanvasElement) {
   const art = [illustration(false), illustration(true)]
   const c = canvas.getContext('2d')!
-  return (frame: Frame, reduced: boolean) => {
-    const { grain, cut, prior, line, splitAmount, zoom } = frame
+  const travel = camera(surface, canvas, art)
+  return (frame: Frame) => {
+    const { grain, cut, prior, line, splitAmount, journey } = frame
+    if (journey && cut) return travel(cut, journey)
     const img = art[Number(grain)]
     const px = Math.min(1800, Math.round(canvas.clientWidth * Math.min(3, window.devicePixelRatio || 1)))
     if (canvas.width !== px) canvas.width = canvas.height = px
     c.setTransform(px / 400, 0, 0, px / 400, px / 2, px / 2)
     c.clearRect(-200, -200, 400, 400)
-    if (zoom !== undefined && cut) {
-      const [x, y] = cut.entry
-      const t = smooth(zoom * 1.38)
-      const u = reduced ? 0 : t
-      const moveX = x * (1 - u), moveY = y * (1 - u)
-      c.save()
-      c.globalAlpha = 1 - smooth((zoom - .24) / .45)
-      c.translate(moveX, moveY)
-      const scale = 1 + u * u * 7
-      c.scale(scale, scale)
-      c.translate(-x, -y)
-      split(c, img, false, cut, 1)
-      c.restore()
-      c.save()
-      c.globalAlpha = 1 - smooth((zoom - .28) / .5)
-      glow(c, moveX, moveY, reduced ? 34 : 32 + 170 * t, '#ffdb71ef')
-      dot(c, moveX, moveY, 4, '#ffffe1')
-      c.restore()
-      if (reduced) {
-        c.drawImage(art[1], x - 22, y - 22, 44, 44)
-      }
-      c.save()
-      c.globalAlpha = smooth((zoom - .55) / .45)
-      compass(c, true)
-      c.restore()
-      const size = reduced ? 200 : 8 + 192 * smooth((zoom - .29) / .71)
-      c.globalAlpha = smooth((zoom - (reduced ? .48 : .2)) / .28)
-      c.drawImage(art[1], (reduced ? 0 : moveX) - size, (reduced ? 0 : moveY) - size, size * 2, size * 2)
-      c.globalAlpha = 1
-      return
-    }
-    compass(c, grain)
     if (!grain) birds(c)
     if (cut) split(c, img, grain, cut, splitAmount)
     else c.drawImage(img, -200, -200, 400, 400)
-    if (prior) guide(c, prior, true, true)
+    if (prior && !cut) guide(c, prior, true, true)
     if (line) guide(c, line, false, frame.valid)
   }
 }

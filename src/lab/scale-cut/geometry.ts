@@ -2,7 +2,6 @@ export type Point = [number, number]
 export type Line = { from: Point, to: Point }
 export type Cut = Line & {
   normal: Point
-  entry: Point
   shares: [number, number] // thousandths of the silhouette
   centers: [Point, Point]
 }
@@ -55,14 +54,13 @@ export function slice(polygon: Point[], { from, to }: Line, slack = 0): Cut | nu
   const n = Math.round(1000 * a.area / (a.area + b.area))
   if (!n || n === 1000) return null // indistinguishable from grazing the edge at 0.1% precision
   return {
-    from, to, normal: [-dy, dx], entry: shift(from, [dx, dy], first),
+    from, to, normal: [-dy, dx],
     shares: [n, 1000 - n], centers: [a.center, b.center],
   }
 }
 
-// Keep the readout on its own side. On slivers, slide it parallel to the
-// shoreline marker instead of hiding either the share or the next target.
-export function labels(cut: Cut, gap: number, mark: boolean, halfWidth: number, halfHeight: number) {
+// Keep both readouts visible even when one piece is a sliver.
+export function labels(cut: Cut, gap: number, halfWidth: number, halfHeight: number) {
   const [nx, ny] = cut.normal
   const positions: Point[] = []
   for (const [i, center] of cut.centers.entries()) {
@@ -74,7 +72,6 @@ export function labels(cut: Cut, gap: number, mark: boolean, halfWidth: number, 
       const [x, y] = p
       if (Math.abs(x) > 194 - halfWidth || Math.abs(y) > 194 - halfHeight) return
       if (positions.some(q => Math.abs(q[0] - x) < 2 * halfWidth && Math.abs(q[1] - y) < 2 * halfHeight)) return
-      if (mark && Math.abs(x - cut.entry[0]) < halfWidth + 24 && Math.abs(y - cut.entry[1]) < halfHeight + 24) return
       const penalty = Math.max(0, halfWidth * Math.abs(nx) + halfHeight * Math.abs(ny) - depth(p))
       const score = distance(p, aim) + penalty * 3
       if (cost > score) { best = p; cost = score }

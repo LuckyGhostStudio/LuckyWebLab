@@ -1,7 +1,8 @@
 import './style.css'
 import { island, sand } from './art'
 import { distance, labels, shift, slice, type Line, type Point } from './geometry'
-import { backdrop, gap, renderer, type Frame } from './render'
+import { backdrop, renderer, type Frame } from './render'
+import { beachPoint, gap, hitIsland } from './shore'
 
 const container = document.querySelector<HTMLElement>('#scale-cut')!
 const spark = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0 Q22 18 40 20 Q22 22 20 40 Q18 22 0 20 Q18 18 20 0" fill="currentColor"/></svg>'
@@ -9,6 +10,7 @@ const spark = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0 Q22 18
 export function mount(root: HTMLElement) {
   root.innerHTML = `
     <canvas class="sea" aria-hidden="true"></canvas>
+    <canvas class="closeup" aria-hidden="true"></canvas>
     <header>
       <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true">
         <path d="M5 29A17 17 0 0 1 28 5ZM35 11A17 17 0 0 1 12 35Z" fill="currentColor"/>
@@ -28,8 +30,7 @@ export function mount(root: HTMLElement) {
     <div class="field">
       <canvas class="dial" tabindex="0" aria-describedby="keys"></canvas>
       <span id="keys" hidden>方向键旋转或平移切线，回车落刀，退出键取消。</span>
-      <div class="results" hidden><output></output><output></output></div>
-      <button hidden class="glint" aria-label="沿着切口进入沙粒">${spark}</button>
+      <div class="results" hidden><button class="share"></button><button class="share"></button></div>
     </div>
     <footer>
       <div class="hint" role="status">
@@ -45,15 +46,17 @@ export function mount(root: HTMLElement) {
   const canvas = el<HTMLCanvasElement>('.dial')
   const sea = el<HTMLCanvasElement>('.sea')
   const field = el('.field')
-  const draw = renderer(canvas)
+  const shares = Array.from(root.querySelectorAll<HTMLButtonElement>('.share'))
+  const draw = renderer(canvas, el<HTMLCanvasElement>('.closeup'))
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const listeners = new AbortController()
   const options = { signal: listeners.signal }
   const state: Frame = { grain: false, valid: false, splitAmount: 0 }
-  const paint = () => draw(state, motion.matches)
+  const paint = () => draw(state)
   const percent = (n: number) => (n / 10).toFixed(1) + '%'
   const subject = () => state.grain ? '沙粒' : '小岛'
   let pointer: number | null = null
+  let selection: ReturnType<typeof hitIsland>
   let animation = 0
   let angle = 0, offset = 0
   const busy = () => animation !== 0
@@ -73,7 +76,6 @@ export function mount(root: HTMLElement) {
   function scene() {
     root.classList.toggle('grain', state.grain)
     el('h1').textContent = state.grain ? '一粒沙' : '一座小岛'
-    el('.size').textContent = state.grain ? '约 0.4 毫米' : '约 1.2 千米'
     canvas.setAttribute('aria-label', '划过' + subject() + '，试着平分它')
     el('.next').innerHTML = state.grain ? '回到小岛' : spark + '继续'
     if (sea.dataset.scene !== subject()) backdrop(sea, state.grain)
@@ -83,25 +85,39 @@ export function mount(root: HTMLElement) {
   function reveal(show: boolean) {
     el('.hint').hidden = show
     el('.score').hidden = el('.results').hidden = !show
-    el('.glint').hidden = !show || state.grain
+    if (!state.journey) {
+      el('.size').textContent = state.grain ? '约 0.4 毫米' : show ? '选一半，放大沙滩' : '约 1.2 千米'
+    }
+    highlight()
     root.classList.toggle('revealed', show)
     if (!show || !state.cut) return
     const cut = state.cut
     const delta = Math.abs(cut.shares[0] - 500)
-    el('.score p').textContent = delta ? '距平分差 ' + (delta / 10).toFixed(1) + ' 个百分点' : '正好平分！'
-    root.querySelectorAll('output').forEach((item, i) => {
-      item.textContent = percent(cut.shares[i])
+    const change = state.prior && Math.abs(state.prior.shares[0] - 500) - delta
+    let message = '距平分差 ' + (delta / 10).toFixed(1) + ' 个百分点'
+    if (!delta) message = '正好平分！'
+    else if (change === 0) message = '和上一刀一样接近平分'
+    else if (change) message = '偏差比上一刀' + (change > 0 ? '小' : '大') + '了 ' + (Math.abs(change) / 10).toFixed(1) + ' 个百分点'
+    el('.score p').textContent = message
+    shares.forEach((item, i) => {
+      const value = percent(cut.shares[i])
+      item.textContent = value
+      item.disabled = state.grain
+      item.setAttribute('aria-label', state.grain ? value : '放大占 ' + value + ' 这边的沙滩')
     })
     positionResults()
   }
   function positionResults() {
     if (!state.cut || el('.results').hidden) return
-    const outputs = Array.from(root.querySelectorAll('output'))
-    const w = Math.max(...outputs.map(o => o.offsetWidth)) / 2 + 3
-    const h = outputs[0].offsetHeight / 2 + 3
-    const positions = labels(state.cut, gap, !state.grain, w / scale(), h / scale())
-    outputs.forEach((item, i) => place(item, positions[i]))
-    place(el('.glint'), state.cut.entry)
+    const w = Math.max(...shares.map(o => o.offsetWidth)) / 2 + 3
+    const h = shares[0].offsetHeight / 2 + 3
+    const positions = labels(state.cut, gap, w / scale(), h / scale())
+    shares.forEach((item, i) => place(item, positions[i]))
+  }
+  function highlight(side?: number) {
+    canvas.style.cursor = side ? 'pointer' : ''
+    shares[0].classList.toggle('aimed', side === -1)
+    shares[1].classList.toggle('aimed', side === 1)
   }
   function animate(duration: number, step: (t: number) => void, done: () => void) {
     const start = performance.now()
@@ -117,6 +133,7 @@ export function mount(root: HTMLElement) {
   function clearLine() {
     if (pointer !== null && root.hasPointerCapture(pointer)) root.releasePointerCapture(pointer)
     pointer = null
+    selection = undefined
     state.line = undefined
     angle = offset = 0
     if (!state.cut) hint()
@@ -126,7 +143,7 @@ export function mount(root: HTMLElement) {
     cancelAnimationFrame(animation)
     animation = 0
     state.grain = grain
-    state.zoom = state.cut = state.prior = undefined
+    state.journey = state.cut = state.prior = undefined
     state.splitAmount = 0
     root.classList.remove('diving')
     reveal(false)
@@ -134,7 +151,7 @@ export function mount(root: HTMLElement) {
     clearLine()
   }
   function retry() {
-    if (!state.cut || busy()) return
+    if (!state.cut || busy() || pointer !== null) return
     reveal(false)
     state.prior = state.cut
     hint()
@@ -144,14 +161,20 @@ export function mount(root: HTMLElement) {
       canvas.focus({ preventScroll: true })
     })
   }
-  function next() {
-    if (!state.cut || busy()) return
+  function next(side?: number, aim?: Point) {
+    if (!state.cut || busy() || pointer !== null) return
     if (state.grain) { reset(); return }
+    const chosen = side ?? (state.cut.shares[0] >= 500 ? -1 : 1)
+    const beach = beachPoint(state.cut, chosen, aim)
+    const reduced = motion.matches
+    const journey = { side: chosen, beach, t: 0, reduced }
+    state.journey = journey
     root.classList.add('diving')
     reveal(false)
-    animate(motion.matches ? 550 : 1320, t => {
-      state.zoom = t
-      root.classList.toggle('grain', t > .32)
+    paint()
+    animate(reduced ? 850 : 2850, t => {
+      journey.t = t
+      root.classList.toggle('grain', t > .6)
     }, () => {
       reset(true)
       canvas.focus({ preventScroll: true })
@@ -176,7 +199,6 @@ export function mount(root: HTMLElement) {
     }
     el('.hint').hidden = true
     state.cut = cut
-    state.prior = undefined
     animate(motion.matches ? 1 : 335, t => { state.splitAmount = 1 - (1 - t) ** 3 }, () => reveal(true))
   }
   function point(e: PointerEvent): Point {
@@ -189,19 +211,34 @@ export function mount(root: HTMLElement) {
     if (e.cancelable && !(e.target as Element).closest('button')) e.preventDefault()
   }, { ...options, passive: false })
   root.addEventListener('pointerdown', e => {
-    if (state.cut || busy() || pointer !== null || e.button !== 0 || !e.isPrimary || (e.target as Element).closest('button')) return
+    if (busy() || pointer !== null || e.button !== 0 || !e.isPrimary || (e.target as Element).closest('button')) return
+    const from = point(e)
+    if (state.cut) {
+      if (state.grain) return
+      selection = hitIsland(state.cut, from)
+      if (!selection) return
+    }
     pointer = e.pointerId
     root.setPointerCapture(pointer)
-    const from = point(e)
-    preview({ from, to: from })
+    if (!state.cut) preview({ from, to: from })
   }, options)
   root.addEventListener('pointermove', e => {
+    if (!busy() && state.cut && !state.grain && e.pointerType === 'mouse') {
+      highlight(hitIsland(state.cut, point(e))?.side)
+    }
     if (e.pointerId === pointer && state.line) preview({ from: state.line.from, to: point(e) })
   }, options)
   root.addEventListener('pointerup', e => {
-    if (e.pointerId !== pointer || !state.line) return
-    state.line.to = point(e)
-    release()
+    if (e.pointerId !== pointer) return
+    if (selection && state.cut) {
+      const up = hitIsland(state.cut, point(e))
+      const down = selection
+      clearLine()
+      if (up?.side === down.side) next(down.side, down.point)
+    } else if (state.line) {
+      state.line.to = point(e)
+      release()
+    }
   }, options)
   for (const type of ['lostpointercapture', 'pointercancel'] as const) {
     root.addEventListener(type, e => { if (e.pointerId === pointer) clearLine() }, options)
@@ -223,8 +260,8 @@ export function mount(root: HTMLElement) {
   }, options)
   el('.reset').addEventListener('click', () => reset())
   el('.retry').addEventListener('click', retry)
-  el('.next').addEventListener('click', next)
-  el('.glint').addEventListener('click', next)
+  el('.next').addEventListener('click', () => next())
+  shares.forEach((item, i) => item.addEventListener('click', () => next(i ? 1 : -1)))
   const full = el<HTMLButtonElement>('.full')
   full.hidden = !document.fullscreenEnabled
   full.addEventListener('click', async () => {
