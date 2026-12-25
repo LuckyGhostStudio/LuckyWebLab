@@ -6,7 +6,7 @@
 
 | 会话 | 负责范围 | 从哪里继续 |
 | --- | --- | --- |
-| 网站会话（新会话） | LuckyWebLab 整体内容、品牌、页面设计开发、栏目、作品展示与分发、站内导航和适配 | [网站交接单](docs/studio-handoff.md)。已接入 A 纸团与风及分区图标。第五阶段已复核。已接入[通用全屏 A 夜幕](docs/design/studio-fullscreen/README.md)，下一步确认首发范围 |
+| 网站会话（新会话） | LuckyWebLab 整体内容、品牌、页面设计开发、栏目、作品展示与分发、站内导航和适配 | [网站交接单](docs/studio-handoff.md)。已接入 A 纸团与风及分区图标。第五阶段已复核。已接入[通用全屏 A 夜幕](docs/design/studio-fullscreen/README.md)，下一步在安卓微信内复核私有站手动横屏 |
 | 社交平台发布 | 实机视频、字幕、封面、各渠道发布准备和反馈 | [社交发布交接](docs/social-handoff.md)。旧版 47 秒演示未发布。以最新实机为准，不改游戏或部署网站，实际发帖另行确认 |
 | 《退潮以后》会话（原会话） | 游戏本体、画面、音效、手感、关卡、独立版本和后续内容 | [游戏决定](docs/arcade-plans.md)和[游戏源码](src/arcade/low-tide/)。[三阶段路线](docs/low-tide-roadmap.md)第二阶段。V11 已接入[重玩路线](docs/design/low-tide/layouts/README.md)。[V16 第二天后四关和月夜收工](docs/design/low-tide/moon/README.md)已接入。[V17 两章体验评审](docs/low-tide-v17.md)已完成。[V18 场景式开场](docs/design/low-tide/arrival/README.md)已认可。V19 固定尺寸钩爪已试玩。[V19.1 出钩张开，触物咬合](docs/design/low-tide/claw/README.md)已认可。[V20 首发前体验复核](docs/low-tide-v20.md)已修暂停连点和窄屏布局。[V21.2 按天自动续玩](docs/low-tide-v21.md)已试玩认可。[V22 首发前评审](docs/low-tide-v22.md)已完成，建议保持当前内容，待初玩观察和横向分享图复核。V12 留稿，每次交付列开发路线 |
 
@@ -18,7 +18,9 @@
 
 **GitHub Pages 主站已首发**，开发基线 `311fc85`，发布提交 `65a1e62`，游戏 `df24201`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站首次发布)。Cloudflare 和 `main` 保持原样。视频与文章由秦线线发布。
 
-**私有开发站已更新至 Sites 第 27 版**，对应 `studio-paper` 的 `df24201`。游戏 V21.2 已接入[海鸥纸签 B、日历侧签 B](docs/design/low-tide/resume/README.md)和[按天自动续玩](docs/low-tide-v21.md)。从本关开头或关间小卖部恢复，已结账的杂货箱保留结果，重开先确认。30 项相关回归、12 项续玩专项通过，工作室构建通过 1440 和 375 宽路由检查，另核对 320 宽。独立版断网无持久存储连过两章十六关。授权读回 25 个文件与构建逐字节一致，匿名访问首页和脚本均为 401。仅本人可见，未动正式站。秦线线已确认三项续玩体验。[V22](docs/low-tide-v22.md)只补充复验和交接，未重新部署。
+**私有开发站已更新至 Sites 第 28 版**，对应 `studio-paper` 的 `4c396b9`。通用全屏新增[手动横屏和换边](docs/design/studio-fullscreen/README.md#手动横屏)，覆盖《退潮以后》和《水庭》。游戏侧仅适配画布尺寸读取与日历滑动坐标。全站 258 项回归、12 件独立作品断网检查通过。补充触屏手势复测，全屏相关用例重复两轮通过。工作室与发布演练构建均通过全屏专项。授权读回 25 个文件与工作室构建逐字节一致，匿名读取首页和脚本均为 401，仅本人可见。安卓微信真机待复核，正式站未更新。
+
+**Sites 第 27 版**对应 `studio-paper` 的 `df24201`。游戏 V21.2 已接入[海鸥纸签 B、日历侧签 B](docs/design/low-tide/resume/README.md)和[按天自动续玩](docs/low-tide-v21.md)。从本关开头或关间小卖部恢复，已结账的杂货箱保留结果，重开先确认。30 项相关回归、12 项续玩专项通过，工作室构建通过 1440 和 375 宽路由检查，另核对 320 宽。独立版断网无持久存储连过两章十六关。授权读回 25 个文件与构建逐字节一致，匿名访问首页和脚本均为 401。仅本人可见，未动正式站。秦线线已确认三项续玩体验。[V22](docs/low-tide-v22.md)只补充复验和交接，未重新部署。
 
 第 26 版对应 `studio-paper` 的 `fe33fe7`。游戏 V20.1 使用[栈桥吊牌 B](docs/design/low-tide/01-title-B.png)，补齐坐姿，修复「怎么玩」与首页缩略图残绳，演练分享图同步。34 项相关回归通过。模拟 320 至 1448 六种宽度核对绳结和触区，断网独立版先核对 B 支架再回放两章十六关。授权读回 24 个文件与构建逐字节一致，匿名访问首页和脚本均为 401。仅本人可见，未动正式站。真机与初玩反馈待收集，章内续玩待评审。
 
