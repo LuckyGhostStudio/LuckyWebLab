@@ -1,16 +1,32 @@
 import './style.css'
-import { island, sand } from './art'
 import { distance, labels, shift, type Line, type Point } from './geometry'
-import { backdrop, renderer, type Frame } from './render'
-import { locate } from './shore'
+import type { Frame, renderer as terrain } from './render'
 import { effects } from './sound'
 import { pose, separate, stroke, whole, type Piece } from './pieces'
-import { loadMaterials, type Material } from './materials'
+
 
 const container = document.querySelector<HTMLElement>('#scale-cut')!
 const spark = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0 Q22 18 40 20 Q22 22 20 40 Q18 22 0 20 Q18 18 20 0" fill="currentColor"/></svg>'
 
-export function mount(root: HTMLElement, materials: Material[]) {
+type Chapter = {
+  space?: boolean
+  outlines: [Point[],Point[]]
+  backdrop: (canvas:HTMLCanvasElement, second:boolean)=>void
+  renderer: (canvas:HTMLCanvasElement, surface:HTMLCanvasElement)=>ReturnType<typeof terrain>
+  locate: (piece:Piece, aim?:Point, avoid?:Point[])=>{point:Point, mineral:boolean}
+}
+
+export function launch(chapter: Promise<Chapter>) {
+  let disposed = false
+  let unmount: (()=>void) | undefined
+  if (import.meta.hot) import.meta.hot.dispose(()=>{ disposed=true; unmount?.() })
+  chapter.then(data=>{ if (!disposed) unmount=mount(container,data) })
+}
+
+export function mount(root:HTMLElement, {space,outlines,backdrop,renderer,locate}:Chapter) {
+  root.classList.toggle('space', !!space)
+  const home = space ? '宇宙' : '小岛'
+  const last = space ? '星系' : '沙粒'
   root.innerHTML = `
     <canvas class="sea" aria-hidden="true"></canvas>
     <canvas class="closeup" aria-hidden="true"></canvas>
@@ -22,7 +38,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
         <button class="sound" aria-label="切割音效" aria-pressed="true">
           <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg>
         </button>
-        <button class="reset" title="从小岛重新开始" aria-label="从小岛重新开始">
+        <button class="reset" title="从${home}重新开始" aria-label="从${home}重新开始">
           <svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>
         </button>
         <button class="full" title="全屏" aria-label="全屏">
@@ -35,7 +51,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
     </div>
     <div class="field">
       <canvas class="dial" tabindex="0" aria-describedby="keys"></canvas>
-      <span id="keys" hidden>方向键旋转或平移切线，回车落刀，退出键取消。可连续划过碎块。切开后按数字键选择前九块，也可用左右方括号切换岛块，回车放大。</span>
+      <span id="keys" hidden>方向键旋转或平移切线，回车落刀，退出键取消。可连续划过碎块。切开后按数字键选择前九块，也可用左右方括号切换碎块，回车放大。</span>
       <div class="results" hidden><button class="share"></button><button class="share"></button></div>
     </div>
     <footer>
@@ -53,15 +69,18 @@ export function mount(root: HTMLElement, materials: Material[]) {
   const sea = el<HTMLCanvasElement>('.sea')
   const field = el('.field')
   const shares = Array.from(root.querySelectorAll<HTMLButtonElement>('.share'))
-  const { draw, pick, height } = renderer(canvas, el<HTMLCanvasElement>('.closeup'), materials)
+  const { draw, pick, height } = renderer(canvas, el<HTMLCanvasElement>('.closeup'))
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const listeners = new AbortController()
   const options = { signal: listeners.signal }
+  // Programmatic focus on arrival should only show a ring after keyboard input.
+  root.addEventListener('keydown',()=>root.classList.remove('pointer-input'),options)
+  root.addEventListener('pointerdown',()=>root.classList.add('pointer-input'),options)
   const state: Frame = { grain:false, pieces:[], open:1, progress:1, lift:0, flash:0 }
   const paint = () => draw(state)
   const percent = (n: number) => (n / 10).toFixed(1) + '%'
-  const subject = () => state.grain ? '沙粒' : '小岛'
-  const sound = effects()
+  const subject = () => state.grain ? last : space ? '星空' : home
+  const sound = effects(space)
   const audio = el<HTMLButtonElement>('.sound')
   function soundState() {
     audio.hidden = !window.AudioContext
@@ -82,7 +101,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
   let animation = 0
   let angle = 0, offset = 0
   const busy = () => animation !== 0
-  const outline = () => state.grain ? sand : island
+  const outline = () => outlines[Number(state.grain)]
   const scale = () => canvas.getBoundingClientRect().width / 400
   function place(item: HTMLElement, [x, y]: Point) {
     item.style.left = 50 + x / 4 + '%'
@@ -93,14 +112,14 @@ export function mount(root: HTMLElement, materials: Material[]) {
     el('.hint strong').textContent = message || (previous ? '沿着虚线，调整这一刀' : '划过' + subject() + '，试着平分它')
     el('.hint p').textContent = previous
       ? '上一刀　' + previous.map(percent).join('  /  ')
-      : state.grain ? mineral ? '刚才岩层里的那一点光' : '刚才海滩上的那一点光' : '按住拖动，松手落刀'
+      : state.grain ? space ? '刚才宇宙网里的那一点光' : mineral ? '刚才岩层里的那一点光' : '刚才海滩上的那一点光' : '按住拖动，松手落刀'
   }
   function scene() {
     root.classList.toggle('grain', state.grain)
-    el('h1').textContent = state.grain ? '一粒沙' : '一座小岛'
+    el('h1').textContent = space ? state.grain ? '螺旋星系' : '可观测宇宙' : state.grain ? '一粒沙' : '一座小岛'
     canvas.setAttribute('aria-label', '划过' + subject() + '，试着平分它')
-    el('.retry').textContent = state.grain ? '重切沙粒' : '重切整岛'
-    el('.next').innerHTML = state.grain ? '回到小岛' : spark + '继续'
+    el('.retry').textContent = space ? '重新切割' : state.grain ? '重切沙粒' : '重切整岛'
+    el('.next').innerHTML = state.grain ? '回到'+home : spark + '继续'
     if (sea.dataset.scene !== subject()) backdrop(sea, state.grain)
     sea.dataset.scene = subject()
     hint()
@@ -110,7 +129,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
   const total = () => '已切成 ' + state.pieces.length + ' 块'
   function title() {
     if (state.journey) return
-    let text = state.grain ? '约 0.4 毫米' : '约 1.2 千米'
+    let text = space ? state.grain ? '直径约 10 万光年' : '直径约 930 亿光年' : state.grain ? '约 0.4 毫米' : '约 1.2 千米'
     if (state.first) text = state.grain ? '划过碎块，继续切' : '轻点放大，划过再切'
     el('.size').textContent = text
   }
@@ -152,7 +171,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
       const value = percent(cut.shares[i])
       item.textContent = value
       item.disabled = state.grain
-      item.setAttribute('aria-label', state.grain ? value : '放大占 ' + value + ' 的岛块')
+      item.setAttribute('aria-label', state.grain ? value : '放大占 ' + value + ' 的碎块')
     })
     positionResults()
   }
@@ -170,6 +189,42 @@ export function mount(root: HTMLElement, materials: Material[]) {
   function highlight(piece?: Piece) {
     canvas.style.cursor = piece ? 'pointer' : ''
     shares.forEach((item,i) => item.classList.toggle('aimed',!!piece && piece === pair()[i]))
+  }
+  // A single, interruptible hint. Never advance or occupy the input animation.
+  let cueTimer = 0, cueFrame = 0
+  let hinted: {piece:Piece,point:Point} | undefined
+  function stopCue() {
+    clearTimeout(cueTimer)
+    cancelAnimationFrame(cueFrame)
+    cueTimer = cueFrame = 0
+    state.cue = undefined
+  }
+  function scheduleCue() {
+    stopCue()
+    if (!space || state.grain || motion.matches) return
+    cueTimer=window.setTimeout(()=>{
+      cueTimer=0
+      if (pointer!==null || state.preview || busy() || state.focus) return
+      const piece=state.pieces.reduce((a,b)=>a.area>=b.area ? a : b)
+      const box=canvas.getBoundingClientRect()
+      const avoid=shares.filter(s=>s.offsetWidth).map(s=>{
+        const r=s.getBoundingClientRect()
+        return [(r.left+r.width/2-box.left)/scale()-200,(r.top+r.height/2-box.top)/scale()-200] as Point
+      })
+      const {point}=locate(piece,undefined,avoid)
+      hinted={piece,point}
+      const start=performance.now()
+      function pulse(now:number) {
+        const t=Math.max(0,(now-start)/1750)
+        if (t>=1) stopCue()
+        else {
+          state.cue={piece,point,t}
+          cueFrame=requestAnimationFrame(pulse)
+        }
+        paint()
+      }
+      cueFrame=requestAnimationFrame(pulse)
+    },repeated() ? 1550 : 630)
   }
   function animate(duration: number, step: (t: number) => void, done: () => void) {
     const start = performance.now()
@@ -196,6 +251,8 @@ export function mount(root: HTMLElement, materials: Material[]) {
     paint()
   }
   function reset(grain = false, fromRock = false) {
+    stopCue()
+    hinted=undefined
     mineral = fromRock
     sound.stop()
     cutting = false
@@ -215,8 +272,10 @@ export function mount(root: HTMLElement, materials: Material[]) {
   function retry() {
     finishCut()
     if (!state.first || busy() || pointer !== null) return
+    stopCue()
     if (state.preview || state.focus) clearLine(false)
     reveal(false)
+    hinted=undefined
     state.prior = state.first
     lastRelease = -Infinity
     hint()
@@ -236,9 +295,12 @@ export function mount(root: HTMLElement, materials: Material[]) {
     if (!state.first || busy() || pointer !== null) return
     if (state.grain) { reset(); return }
     const chosen = piece ?? state.pieces.reduce((a,b) => a.area>=b.area ? a : b)
-    const source = locate(chosen,aim && pose(chosen).local(aim))
+    const follow = hinted?.piece===chosen && (!aim ||
+      distance(aim,pose(chosen).project(hinted.point,height(hinted.point)))<22)
+    const source = follow && hinted ? {point:hinted.point,mineral:false} : locate(chosen,aim)
+    stopCue()
     const reduced = motion.matches
-    const journey = { piece:chosen, ...source, height:source.mineral ? height(source.point) : 1.6, t:0, reduced }
+    const journey = { piece:chosen, ...source, height:space || source.mineral ? height(source.point) : 1.6, t:0, reduced }
     state.journey = journey
     state.preview = undefined
     root.classList.remove('aiming')
@@ -254,6 +316,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
     })
   }
   function preview(line: Line) {
+    if (state.cue || cueTimer) stopCue()
     const plan = stroke(state.pieces,line,Math.min(7,5/scale()),selection)
     const valid = !!plan.splits.length
     if (state.first) {
@@ -280,6 +343,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
       paint()
     }
     reveal(true)
+    scheduleCue()
   }
   function release() {
     const plan = state.preview
@@ -299,6 +363,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
     const size = Math.sqrt(cutArea/state.pieces.reduce((sum,p)=>sum+p.area,0))
     sound.play(state.grain,size,plan.splits.length,plan.splits.some(s=>s.cut.shares[0]===500))
     if (!sound.enabled && audio.getAttribute('aria-pressed')==='true') soundState()
+    hinted=undefined
     state.pieces = separate(state.pieces,plan)
     state.last = plan
     state.first ??= plan.splits[0].cut
@@ -372,6 +437,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
       return
     }
     if (state.first && !state.grain && (e.key==='[' || e.key===']')) {
+      stopCue()
       const index = state.focus ? state.pieces.indexOf(state.focus) : e.key==='[' ? 0 : -1
       clearLine(false)
       state.focus = state.pieces[(index + (e.key==='[' ? -1 : 1) + state.pieces.length)%state.pieces.length]
@@ -425,6 +491,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
   observer.observe(field)
   reset()
   return () => {
+    stopCue()
     cancelAnimationFrame(animation)
     clearTimeout(hideLabels)
     sound.dispose()
@@ -433,10 +500,3 @@ export function mount(root: HTMLElement, materials: Material[]) {
     root.replaceChildren()
   }
 }
-
-let disposed = false
-let unmount: (() => void) | undefined
-if (import.meta.hot) import.meta.hot.dispose(() => { disposed = true; unmount?.() })
-loadMaterials().then(materials => {
-  if (!disposed) unmount = mount(container,materials)
-})

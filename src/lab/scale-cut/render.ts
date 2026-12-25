@@ -40,7 +40,7 @@ export function backdrop(canvas: HTMLCanvasElement, grain: boolean) {
   }
 }
 
-function guide(c: Pen, line: Line, old: boolean, valid: boolean) {
+export function guide(c: Pen, line: Line, old: boolean, valid: boolean) {
   c.save()
   c.strokeStyle = old ? '#fffce4be' : valid ? '#fffde8' : '#fff7ca'
   c.shadowColor = '#052536'
@@ -76,6 +76,7 @@ export type Frame = {
   lift: number
   flash: number
   journey?: Journey
+  cue?: {piece:Piece, point:Point, t:number}
 }
 
 function surf() {

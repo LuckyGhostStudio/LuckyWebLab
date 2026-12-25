@@ -89,5 +89,8 @@ async function load(grain: boolean) {
     xyz:new Int16Array(buffer,2,3*count), indices:new Uint16Array(buffer,2+6*count) }
 }
 
-export type Material = Awaited<ReturnType<typeof load>>
+export type Material = Omit<Awaited<ReturnType<typeof load>>, "image"> & {
+  image: CanvasImageSource
+  symmetric?: boolean
+}
 export const loadMaterials = () => Promise.all([load(false),load(true)])

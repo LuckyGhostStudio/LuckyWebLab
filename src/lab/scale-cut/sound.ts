@@ -33,7 +33,7 @@ export function impact(grain:boolean, perfect:boolean, rate:number) {
   return data
 }
 
-export function effects() {
+export function effects(space=false) {
   let ctx: AudioContext | undefined
   const samples = new Map<string,AudioBuffer>()
   const playing = new Set<AudioBufferSourceNode>()
@@ -62,7 +62,7 @@ export function effects() {
       const key = [grain,perfect].join('-')
       let buffer = samples.get(key)
       if (!buffer) {
-        const data = impact(grain,perfect,ctx.sampleRate)
+        const data = (space ? stardust : impact)(grain,perfect,ctx.sampleRate)
         buffer = ctx.createBuffer(1,data.length,ctx.sampleRate)
         buffer.getChannelData(0).set(data)
         samples.set(key,buffer)
@@ -83,4 +83,23 @@ export function effects() {
       if (ctx) void ctx.close().catch(()=>{})
     },
   }
+}
+
+// A filtered rush of air with a brief recoil. No pitched sequence or music.
+export function stardust(spiral:boolean,perfect:boolean,rate:number) {
+  const data=new Float32Array(Math.floor(rate*.49))
+  const r=random(spiral ? 1231 : 578)
+  let fast=0,slow=0, low=0
+  for (let i=0;i<data.length;i++) {
+    const t=i/rate, v=2*r()-1
+    fast+=(v-fast)*(.07+.43*Math.exp(-14*t))
+    slow+=(v-slow)*.056
+    low+=(slow-low)*.012
+    const rush=(fast-slow)*(.7*Math.exp(-t*19)+.46*Math.exp(-((t-.084)**2)/.0018))
+    const grit=spiral ? .33*v*Math.exp(-t*13)*r()**3 : .14*v*Math.exp(-t*28)
+    const body=.29*Math.sin(tau*(68*t+5*(1-Math.exp(-27*t))))*Math.exp(-t*14)
+    const shine=(perfect ? .12 : .054)*Math.sin(tau*1318*t+.2*Math.sin(3891*t))*Math.exp(-t*11)
+    data[i]=Math.min(1,t*1400,(data.length-i)/220)*Math.tanh(rush+grit+body+shine+.94*low*Math.exp(-t*9))
+  }
+  return data
 }

@@ -1,0 +1,137 @@
+import { dot, glow, path, random } from '../art'
+import { distance, shift } from '../geometry'
+import type { Material } from '../materials'
+import { depth, pose, type Piece } from '../pieces'
+import { guide, type Frame } from '../render'
+import { relief } from '../relief'
+import { dive, hint } from './zoom'
+
+type Pen=CanvasRenderingContext2D
+type Matrix=ReturnType<typeof pose>
+export function backdrop(canvas:HTMLCanvasElement, galaxy:boolean) {
+  const r=random(galaxy ? 589 : 923)
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  canvas.width=w*1.5
+  canvas.height=h*1.5
+  const c=canvas.getContext('2d')!
+  c.scale(1.5,1.5)
+  for (let i=0;i<w*h/315;i++) {
+    const x=r()*w,y=r()*h, s=r()**5
+    c.globalAlpha=.09+r()**2*.56
+    if (s>.96) glow(c,x,y,6,'#aabfff49')
+    dot(c,x,y,.25+s*.82,r()<.85?'#b5d7ff':'#ffe3b8')
+  }
+}
+
+// Trace just the actual cut edges. The end points and clipping planes are
+// in the original XY plane. Project the lip at its local height on the dome.
+function rims(c:Pen,p:Piece,m:Matrix,galaxy:boolean,flash:number,open:number) {
+  if(!p.planes.length || !open)return
+  const r=random(129+p.polygon.length)
+  const pts=p.polygon
+  c.save()
+  c.globalCompositeOperation='lighter'
+  for (let i=0;i<pts.length;i++) {
+    const a=pts[i],b=pts[(i+1)%pts.length]
+    const plane=p.planes.find(s=>Math.abs(depth(s,a))<.001 && Math.abs(depth(s,b))<.001)
+    if (!plane)continue
+    const n=Math.ceil(distance(a,b)/2.1)
+    const hot=plane===p.planes.at(-1) ? flash : 0
+    const rim=new Path2D()
+    for(let k=0;k<=n;k++){
+      const f=k/n
+      const x=a[0]+(b[0]-a[0])*f, y=a[1]+(b[1]-a[1])*f
+      const d=(x*x+y*y)/(146*146)
+      const z=galaxy ? 4+10*Math.max(0,1-d*1.35)+19*Math.exp(-22*d) : 53*Math.sqrt(Math.max(0,1-d))
+      const tip=m.project([x,y],z)
+      rim.lineTo(...tip)
+      if(hot) {
+        // Short filaments recoil into the two receding edges as dust escapes.
+        c.globalAlpha=hot
+        const normal=plane.normal
+        if(!galaxy && r()>.78) {
+          const reach=(6+r()*20)*hot
+          const tail=shift(tip,normal,-reach)
+          c.beginPath()
+          c.moveTo(...tip)
+          c.quadraticCurveTo(tail[0]+(r()-.5)*7,tail[1]+(r()-.5)*7,...tail)
+          c.strokeStyle='#96c8ff8c'
+          c.lineWidth=.45+r()*.65
+          c.stroke()
+          glow(c,...tip,4+r()*8,'#aad8ffa4')
+        }
+        for(let j=0;j<(galaxy ? 5 : 3);j++){
+          const speed=(1-hot)*(galaxy?48:33)
+          const [u,v]=shift(tip,normal,(r()-.74)*speed)
+          const twist=(r()-.5)*speed*(galaxy?1.1:.48)
+          dot(c,u+normal[1]*twist,v-normal[0]*twist,.25+r()**3*1.48,
+            r()>.45 ? '#ffd595' : '#cce8ff')
+        }
+      }
+    }
+    c.globalAlpha=Math.min(1,.53+hot)*open
+    c.strokeStyle=galaxy ? '#ffa965' : '#8abeff'
+    c.lineWidth=.94+hot*3
+    c.stroke(rim)
+    if(hot){
+      c.globalAlpha=hot*.33
+      c.lineWidth=9
+      c.stroke(rim)
+    }
+  }
+  c.restore()
+}
+
+export function renderer(canvas:HTMLCanvasElement,surface:HTMLCanvasElement,models:Material[]) {
+  const mesh=relief(models)
+  const c=canvas.getContext('2d')!
+  const still=document.createElement('canvas')
+  const ctx=still.getContext('2d')!
+  const travel=dive(surface,canvas,models[1].image)
+  let cached:Piece[]|undefined
+  function draw(frame:Frame) {
+    const {pieces,grain:galaxy,first,last,lift,progress,open,focus,journey,preview,cue}=frame
+    if(journey) { travel(journey,still); return }
+    const px=Math.max(1,Math.min(1500,Math.round(canvas.clientWidth*Math.min(3,devicePixelRatio||1))))
+    if (still.width!==px) {
+      canvas.width=canvas.height=still.width=still.height=px
+      cached=undefined
+    }
+    const scale=px/400
+    c.setTransform(scale,0,0,scale,px/2,px/2)
+    c.clearRect(-200,-200,400,400)
+    const moving=progress<1 || open<1 || frame.flash>0
+    if(cached!==pieces || moving){
+      ctx.setTransform(scale,0,0,scale,px/2,px/2)
+      ctx.clearRect(-200,-200,400,400)
+      const parents=new Map<Piece,Piece>()
+      if(moving && last)for (const split of last.splits) for(const child of split.pair)parents.set(child,split.parent)
+      const matrices=pieces.map(p=>pose(p,open,parents.get(p),progress,parents.has(p)?lift:0))
+      const size=moving ? Math.min(530,px) : Math.min(1440,Math.max(960,px))
+      const image=first ? mesh.draw(pieces,galaxy,matrices,size) : models[Number(galaxy)].image
+      ctx.save()
+      ctx.shadowColor=galaxy ? '#7985ff63' : '#6b9cff90'
+      ctx.shadowBlur=scale*(first ? 6 : 15)
+      ctx.drawImage(image,-200,-200,400,400)
+      ctx.restore()
+      if(first) pieces.forEach((p,i)=>rims(ctx,p,matrices[i],galaxy,parents.has(p)?frame.flash:0,open))
+      cached=moving ? undefined : pieces
+    }
+    c.drawImage(still,-200,-200,400,400)
+    if(frame.prior && !first)guide(c,frame.prior,true,true)
+    if(preview || focus) {
+      if(first)for(const piece of focus ? [focus] : preview!.splits.map(s=>s.parent)){
+        const m=pose(piece)
+        c.strokeStyle='#ffebac'
+        c.lineWidth=focus?3:1.5
+        c.stroke(path(piece.polygon.map(p=>m.project(p))))
+      }
+      if(preview)guide(c,preview.line,false,!!preview.splits.length)
+    }else if(cue){
+      const at=pose(cue.piece).project(cue.point,mesh.height(cue.point))
+      const span=Math.min(20,Math.sqrt(cue.piece.area)*.26)
+      hint(c,models[1].image,at,span,cue.t)
+    }
+  }
+  return {draw,pick:mesh.pick,height:mesh.height}
+}

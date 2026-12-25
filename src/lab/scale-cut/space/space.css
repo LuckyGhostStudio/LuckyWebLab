@@ -1,0 +1,20 @@
+#scale-cut.space {
+  --dim: #b7cce3;
+  background: radial-gradient(ellipse 63% 83% at 50% 48%, #151d3c, #0b1020 60%, #060913);
+}
+#scale-cut.space::before {
+  background: radial-gradient(ellipse 61% 83% at 50% 49%, #30223b, #121123 59%, #070915);
+}
+#scale-cut.space .share { background: #071022ed }
+#scale-cut.space .share:first-child { color: #c0eaff; border-color: #badeff99 }
+#scale-cut.space .share.aimed, #scale-cut.space .share:focus-visible {
+  background: #213959;
+  border-color: #fff4c9;
+}
+#scale-cut.space .dial { border-radius: 4% }
+#scale-cut.space.grain { --dim: #e3d3dc }
+@container (max-width: 354px) {
+  #scale-cut.space .size { letter-spacing: .04em; gap: 9px }
+  #scale-cut.space .size::before, #scale-cut.space .size::after { width: 23px }
+}
+#scale-cut.space.pointer-input .dial:focus-visible { outline: none }

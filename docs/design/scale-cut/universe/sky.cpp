@@ -487,6 +487,7 @@ bool fragments(){
     light.swap(scene);
     return true;
 }
+#ifndef GALAXY_TEXTURE
 int main(int argc,char**argv){
     if(argc!=6 && argc!=7)return 1;
     bool many=argc==7 && string(argv[6])=="many";
@@ -540,3 +541,4 @@ int main(int argc,char**argv){
     fwrite(rgb.data(),1,rgb.size(),f);
     fclose(f);
 }
+#endif

@@ -43,7 +43,7 @@ function prepare(material:Material) {
 }
 
 function build(piece:Piece, base:ReturnType<typeof prepare>) {
-  const { top, section, grain } = base.material
+  const { top, section, grain, symmetric } = base.material
   // Shared vertices are projected and drawn one piece at a time.
   const faces:Face[] = []
 
@@ -52,10 +52,10 @@ function build(piece:Piece, base:ReturnType<typeof prepare>) {
     const sign = plane && (plane.normal[0] || plane.normal[1]) < 0 ? -1 : 1
     const uv = (p:Vertex, z:number) => {
       const u = plane ? sign*(p.x*plane.normal[1]-p.y*plane.normal[0]) : p.x*.65+p.y*.58
-      const v = plane ? 80-z : grain ? 74-z : 111-z*.28
+      const v = symmetric || plane ? 80-z : grain ? 74-z : 111-z*.28
       return vertex(p.x,p.y,z,u+200,v)
     }
-    const low = (p:Vertex) => grain ? -14 - p.z*.58 : -44
+    const low = (p:Vertex) => symmetric ? -p.z : grain ? -14 - p.z*.58 : -44
     const c = uv(a,a.z), d = uv(b,b.z), e = uv(a,low(a)), f = uv(b,low(b))
     faces.push({a:c,b:d,c:e,map:section},{a:e,b:d,c:f,map:section})
   }
@@ -117,7 +117,7 @@ function heightAt(faces: Face[], [x,y]: Point) {
 
 // Scan one visible span at a time. Orthographic UVs and depth are affine.
 // A CPU buffer also works in browsers with hardware acceleration disabled.
-function triangle(face:Face, size:number, pixels:Uint32Array, z:Float32Array, ids:Uint8Array, id:number, alpha:number) {
+function triangle(face:Face, size:number, pixels:Uint32Array, z:Float32Array, ids:Uint16Array, id:number, alpha:number) {
   let { a,b,c } = face
   if (a.sy>b.sy) [a,b]=[b,a]
   if (b.sy>c.sy) [b,c]=[c,b]
@@ -153,7 +153,7 @@ export function relief(materials:Material[]) {
   const cache = new WeakMap<Piece, ReturnType<typeof build>>()
   const layer = document.createElement('canvas')
   const ctx = layer.getContext('2d')!
-  let depth:Float32Array, buffer:ImageData, ids:Uint8Array
+  let depth:Float32Array, buffer:ImageData, ids:Uint16Array
   // Pick the frontmost visible piece, including ridges and the exposed walls.
   function pick(pieces:Piece[], [x,y]:Point) {
     if (!ids || x < -200 || y < -200 || x >= 200 || y >= 200) return
@@ -165,7 +165,7 @@ export function relief(materials:Material[]) {
       layer.width = layer.height = size
       buffer = ctx.createImageData(size,size)
       depth = new Float32Array(size*size)
-      ids = new Uint8Array(size*size)
+      ids = new Uint16Array(size*size)
     }
     const pixels = new Uint32Array(buffer.data.buffer)
     pixels.fill(0)
