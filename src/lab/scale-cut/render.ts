@@ -67,11 +67,12 @@ export type Frame = {
   grain: boolean
   pieces: Piece[]
   first?: Cut
-  second?: Stroke
+  last?: Stroke
   prior?: Cut
   preview?: Stroke
+  focus?: Piece
   open: number
-  extra: number
+  progress: number
   lift: number
   flash: number
   journey?: Journey
@@ -89,21 +90,49 @@ function surf() {
     const scale = 1 + r()**2*.125
     dot(c,x*scale+r()*2,y*scale+r()*2,.15+r()**3*1.13, r()<.46?'#93ffef85':'#dcfff481')
   }
-  return layer
+  // Cut the surf once with its owner. In a long run, clipping a full sea
+  // texture by every historical cutting plane on each frame dominates work.
+  const coast = new Set(island)
+  const tiles = new WeakMap<Piece,{ tile:HTMLCanvasElement, left:number, top:number } | null>()
+  return (ctx:Pen,piece:Piece) => {
+    if (!piece.planes.length) {
+      ctx.drawImage(layer,-200,-200,400,400)
+      return
+    }
+    if (!tiles.has(piece)) {
+      const edge = piece.polygon.filter(p=>coast.has(p))
+      if (!edge.length) { tiles.set(piece,null); return }
+      const xs = edge.map(p=>p[0]), ys = edge.map(p=>p[1])
+      const left = Math.floor(Math.min(...xs))-22, top = Math.floor(Math.min(...ys))-22
+      const tile = document.createElement('canvas')
+      tile.width = Math.ceil((Math.max(...xs)-left+22)*2.5)
+      tile.height = Math.ceil((Math.max(...ys)-top+22)*2.5)
+      const pen = tile.getContext('2d')!
+      pen.setTransform(2.5,0,0,2.5,-left*2.5,-top*2.5)
+      for (const {normal:[x,y],offset} of piece.planes) {
+        const a: Point = [x*offset+240*y,y*offset-240*x], b: Point = [x*offset-240*y,y*offset+240*x]
+        pen.clip(path([a,b,shift(b,[x,y],400),shift(a,[x,y],400)]))
+      }
+      pen.drawImage(layer,-200,-200,400,400)
+      tiles.set(piece,{tile,left,top})
+    }
+    const data=tiles.get(piece)
+    if (data) ctx.drawImage(data.tile,data.left,data.top,data.tile.width/2.5,data.tile.height/2.5)
+  }
 }
 
 function glimmer(c:Pen, frame:Frame) {
-  if (!frame.flash) return
-  const r = random(frame.second ? 96 : 372)
+  if (!frame.flash || !frame.last) return
+  const r = random(372 + frame.pieces.length)
   const amount = frame.flash
   c.save()
   c.globalAlpha = amount
   c.globalCompositeOperation = 'lighter'
   // Sparks stay with the freshly exposed edge, even for a multi-piece stroke.
-  for (const piece of frame.pieces) {
-    if (piece.planes.length !== (frame.second ? 2 : 1)) continue
+  for (const {pair,parent,cut} of frame.last.splits) for (const piece of pair) {
     const plane = piece.planes.at(-1)!
-    const {project} = pose(piece,frame.open,frame.extra,frame.lift)
+    const {project} = pose(piece,frame.open,parent,frame.progress,frame.lift)
+    const perfect = cut.shares[0]===500
     const {polygon} = piece
     for (let i=0; i<polygon.length; i++) {
       const a = polygon[i], b = polygon[(i+1)%polygon.length]
@@ -113,7 +142,7 @@ function glimmer(c:Pen, frame:Frame) {
         const k = r()
         const p:Point = [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]
         const [x,y] = project(p,frame.grain ? 4 : -20)
-        glow(c,x,y,16+r()*8,frame.grain?'#fff6a63e':'#ff993853')
+        glow(c,x,y,(perfect?25:13)+r()*8,perfect?'#ffedae94':frame.grain?'#fff6a63e':'#ff993853')
         const [u,v] = shift([x,y],plane.normal,(1-amount)*(r()*24-21))
         dot(c,u,v,r()*(frame.grain ? 2 : 1.1)+.24,'#ffdf99')
       }
@@ -132,12 +161,17 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
   let cached: Piece[] | undefined
 
   function drawObject(ctx:Pen, frame:Frame, px:number, moving:boolean, flatten=0, fall=0) {
-    const {pieces,grain,open,extra,lift,journey} = frame
+    const {pieces,grain,open,progress,lift,journey} = frame
     const material = materials[Number(grain)]
+    const movingParts = new Map<Piece,Piece>()
+    if (progress<1) for (const split of frame.last?.splits ?? []) {
+      for (const child of split.pair) movingParts.set(child,split.parent)
+    }
     const transforms = pieces.map(piece=>{
       const chosen = !journey || piece === journey.piece
       const t = chosen ? 1-flatten : 1
-      const m = pose(piece,open*t,extra*t,frame.second && piece.planes.length===1 ? 0 : lift)
+      const parent = movingParts.get(piece)
+      const m = pose(piece,open*t,parent,parent ? progress : 1,parent ? lift : 0)
       if (!chosen && journey && !journey.reduced) {
         const [x,y] = piece.center
         const k = fall*210/Math.max(20,Math.hypot(x,y))
@@ -151,11 +185,7 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
       ctx.save()
       if (journey && piece !== journey.piece) ctx.globalAlpha *= 1-fall
       ctx.transform(m.a,m.b,m.b,m.d,m.tx,m.ty)
-      for (const {normal:[x,y],offset} of piece.planes) {
-        const a: Point = [x*offset+240*y,y*offset-240*x], b: Point = [x*offset-240*y,y*offset+240*x]
-        ctx.clip(path([a,b,shift(b,[x,y],400),shift(a,[x,y],400)]))
-      }
-      ctx.drawImage(foam,-200,-200,400,400)
+      foam(ctx,piece)
       ctx.restore()
     })
     const image = frame.first ? mesh.draw(pieces,grain,transforms,px,journey?.piece,fall) : material.image
@@ -187,7 +217,7 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
     const scale = px/400
     c.setTransform(scale,0,0,scale,px/2,px/2)
     c.clearRect(-200,-200,400,400)
-    const animating = !!(frame.lift || frame.flash || frame.open<1 || (frame.second && frame.extra<1))
+    const animating = !!(frame.lift || frame.flash || frame.open<1 || frame.progress<1)
     if (cached !== pieces || animating) {
       layer.setTransform(scale,0,0,scale,px/2,px/2)
       layer.clearRect(-200,-200,400,400)
@@ -197,15 +227,16 @@ export function renderer(canvas:HTMLCanvasElement, surface:HTMLCanvasElement, ma
     c.drawImage(still,-200,-200,400,400)
     glimmer(c,frame)
     if (prior && !first) guide(c,prior,true,true)
-    if (preview) {
-      if (first) for (const {parent} of preview.splits) {
+    if (frame.focus || preview) {
+      const targets = frame.focus ? [frame.focus] : preview!.splits.map(s=>s.parent)
+      if (first) for (const parent of targets) {
         const {project} = pose(parent)
         c.strokeStyle = '#ffec9cdb'
-        c.lineWidth = 1.7
+        c.lineWidth = frame.focus ? 3 : 1.7
         c.stroke(path(parent.polygon.map(p=>project(p))))
       }
-      guide(c,preview.line,false,!!preview.splits.length)
+      if (preview) guide(c,preview.line,false,!!preview.splits.length)
     }
   }
-  return { draw, pick: mesh.pick }
+  return { draw, pick: mesh.pick, height:mesh.height }
 }

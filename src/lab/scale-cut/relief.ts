@@ -45,7 +45,6 @@ function prepare(material:Material) {
 function build(piece:Piece, base:ReturnType<typeof prepare>) {
   const { top, section, grain } = base.material
   // Shared vertices are projected and drawn one piece at a time.
-  const vertices = base.vertices.slice()
   const faces:Face[] = []
 
   function wall(a:Vertex,b:Vertex,plane?:Plane) {
@@ -54,9 +53,7 @@ function build(piece:Piece, base:ReturnType<typeof prepare>) {
     const uv = (p:Vertex, z:number) => {
       const u = plane ? sign*(p.x*plane.normal[1]-p.y*plane.normal[0]) : p.x*.65+p.y*.58
       const v = plane ? 80-z : grain ? 74-z : 111-z*.28
-      const point = vertex(p.x,p.y,z,u+200,v)
-      vertices.push(point)
-      return point
+      return vertex(p.x,p.y,z,u+200,v)
     }
     const low = (p:Vertex) => grain ? -14 - p.z*.58 : -44
     const c = uv(a,a.z), d = uv(b,b.z), e = uv(a,low(a)), f = uv(b,low(b))
@@ -83,15 +80,12 @@ function build(piece:Piece, base:ReturnType<typeof prepare>) {
     for (let j=0; j<points.length; j++) {
       const a = points[j], b = points[(j+1)%points.length]
       for (const plane of piece.planes) {
-        if (Math.abs(level(a,plane)) < .00001) {
-          vertices.push(a)
-          if (Math.abs(level(b,plane)) < .00001) wall(a,b,plane)
-        }
+        if (Math.abs(level(a,plane)) < .00001 && Math.abs(level(b,plane)) < .00001) wall(a,b,plane)
       }
     }
   }
   for (const [i,j] of base.coast.values()) {
-    let a = vertices[i], b = vertices[j]
+    let a = base.vertices[i], b = base.vertices[j]
     for (const p of piece.planes) {
       const da = level(a,p), db = level(b,p)
       if (da<0 && db<0) { a=b; break }
@@ -103,7 +97,22 @@ function build(piece:Piece, base:ReturnType<typeof prepare>) {
     }
     if (a!==b) wall(a,b)
   }
-  return { vertices, faces }
+  // Project only vertices that survived the cuts, even in a large mosaic.
+  const vertices = new Set<Vertex>()
+  for (const {a,b,c} of faces) vertices.add(a).add(b).add(c)
+  return { vertices:[...vertices], faces }
+}
+
+// Track an inland grain on the sloping surface as it moves back to plan view.
+function heightAt(faces: Face[], [x,y]: Point) {
+  for (const {a,b,c} of faces) {
+    const dx=b.x-a.x, dy=b.y-a.y, ex=c.x-a.x, ey=c.y-a.y
+    const det=dx*ey-dy*ex
+    if (!det) continue
+    const u=((x-a.x)*ey-(y-a.y)*ex)/det, v=(dx*(y-a.y)-dy*(x-a.x))/det
+    if (u>=0 && v>=0 && u+v<=1) return a.z+u*(b.z-a.z)+v*(c.z-a.z)
+  }
+  return 0
 }
 
 // Scan one visible span at a time. Orthographic UVs and depth are affine.
@@ -179,5 +188,5 @@ export function relief(materials:Material[]) {
     ctx.putImageData(buffer,0,0)
     return layer
   }
-  return { draw, pick }
+  return { draw, pick, height:(p:Point)=>heightAt(models[0].faces,p) }
 }

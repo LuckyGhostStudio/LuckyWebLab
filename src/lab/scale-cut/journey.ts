@@ -5,20 +5,22 @@ import { inland } from './shore'
 import type { Material } from './materials'
 
 type Pen = CanvasRenderingContext2D
-export type Journey = { piece: Piece, beach: Point, t: number, reduced: boolean }
+export type Journey = { piece: Piece, point: Point, mineral: boolean, height: number, t: number, reduced: boolean }
 const ease = (n: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, n)))) / 2
 
 // Cache the neighbouring grains. The centre is reserved for the playable one.
-function grains() {
+function grains(mineral=false) {
   const layer = document.createElement('canvas')
   layer.width = layer.height = 1200
   const c = layer.getContext('2d')!
   c.translate(600, 600)
   c.scale(50, 50)
-  c.fillStyle = '#bb7138'
+  c.fillStyle = mineral ? '#483332' : '#bb7138'
   c.fillRect(-12, -12, 24, 24)
   const r = random(213)
-  const colors = ['#f8b95d','#d99349','#ffdc84','#ffe5a3','#fac47c','#eab460','#d07d41','#ffecc4','#f9d4a2']
+  const colors = mineral
+    ? ['#85624b','#d58f4b','#68535a','#bc7951','#eaba7c','#79676b','#66443e','#928785','#cf946e']
+    : ['#f8b95d','#d99349','#ffdc84','#ffe5a3','#fac47c','#eab460','#d07d41','#ffecc4','#f9d4a2']
   for (let j = -35; j <= 35; j++) for (let i = -33; i <= 33; i++) {
     if (!i && !j) continue
     const x = (i + (j % 2) * .42 + .5 * (r() - .5)) * .36
@@ -26,8 +28,9 @@ function grains() {
     if (x*x + y*y > 146) continue
     const radius = .10 + .135 * r(), angle = r() * tau
     const rock = new Path2D()
-    for (let k = 0; k < 8; k++) {
-      const t = k * tau / 8 + angle, s = radius * (.69 + .35 * r())
+    const sides = mineral ? 5 : 8
+    for (let k = 0; k < sides; k++) {
+      const t = k * tau / sides + angle, s = radius * (.69 + .35 * r()) * (mineral ? 1.42 : 1)
       rock.lineTo(x + s * Math.cos(t), y + s * Math.sin(t))
     }
     rock.closePath()
@@ -36,7 +39,7 @@ function grains() {
     c.fillStyle = '#743715aa'
     c.fill(rock)
     c.restore()
-    c.fillStyle = colors[Math.floor(r() * colors.length)]
+    c.fillStyle = mineral && Math.abs(y-.38*x-.21*Math.sin(2*x))<.4 ? '#ffce79' : colors[Math.floor(r() * colors.length)]
     c.fill(rock)
     c.save()
     c.clip(rock)
@@ -51,6 +54,64 @@ function grains() {
   c.fillStyle = mask
   c.fillRect(-12, -12, 24, 24)
   return layer
+}
+
+// Under an inland patch, expose broken rock and a quartz vein. The vein
+// follows the same slope as the golden grains in the next magnification.
+function outcrop() {
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = 512
+  const c = tile.getContext('2d')!
+  c.translate(256,256)
+  const r = random(582)
+  const ring = (size:number):Point[] => Array.from({length:22}, (_,i)=>{
+    const a = tau*i/22, radius = size*(.69+.31*r())
+    return [radius*Math.cos(a),radius*.79*Math.sin(a)]
+  })
+  const rim = ring(235)
+  c.shadowColor='#1e0f06cb'
+  c.shadowBlur=24
+  c.shadowOffsetY=14
+  c.fillStyle='#3e3028'
+  c.fill(path(rim))
+  c.shadowBlur=c.shadowOffsetY=0
+  const colors=['#534139','#817067','#625856','#93664d','#b48662','#75533d','#5f4c43']
+  let outer=rim
+  for (const size of [160,110,62,0]) {
+    const inner=ring(size)
+    for (const [i,a] of outer.entries()) {
+      const j=(i+1)%outer.length
+      for (const face of [[a,outer[j],inner[i]],[inner[i],outer[j],inner[j]]]) {
+        c.fillStyle=colors[Math.floor(r()*colors.length)]
+        c.fill(path(face))
+      }
+    }
+    outer=inner
+  }
+  c.clip(path(rim))
+  for (let i=0;i<2800;i++) {
+    c.fillStyle = r()>.5 ? '#ffddb430' : '#1a0f1f38'
+    c.fillRect(r()*450-225,r()*400-200,r()*4,r()*5)
+  }
+  c.beginPath()
+  for (let x=-220; x<=220; x+=10) {
+    const y=x ? x*.38+7*Math.sin(x*.12)+r()*17-9 : 0
+    c.lineTo(x,y)
+    if (r()<.14) {
+      c.lineTo(x+26,y-28)
+      c.lineTo(x+31,y-46)
+      c.moveTo(x,y)
+    }
+  }
+  c.shadowColor='#ff9d21'
+  c.shadowBlur=22
+  c.strokeStyle='#e38630'
+  c.lineWidth=14
+  c.stroke()
+  c.strokeStyle='#fff4b3'
+  c.lineWidth=4
+  c.stroke()
+  return tile
 }
 
 function marker(c: Pen, x: number, y: number, t: number, zoom: number) {
@@ -73,9 +134,11 @@ export function camera(surface: HTMLCanvasElement, dial: HTMLCanvasElement, mate
   const [base, crystal] = materials.map(m=>m.image)
   const c = surface.getContext('2d')!
   const layer = grains()
+  const rock = outcrop()
+  let ore: HTMLCanvasElement | undefined
   const beach = path(island)
   beach.addPath(path(inland))
-  return ({ piece, beach: focus, t, reduced }: Journey, drawOpening: (ctx:Pen, flatten:number, fall:number) => void) => {
+  return ({ piece, point: focus, height, mineral, t, reduced }: Journey, drawOpening: (ctx:Pen, flatten:number, fall:number) => void) => {
     // Extend to the viewport while keeping the pivot aligned to the playfield,
     // including the off-centre landscape layout and mid-flight resizes.
     const rect = surface.getBoundingClientRect(), field = dial.getBoundingClientRect()
@@ -92,9 +155,9 @@ export function camera(surface: HTMLCanvasElement, dial: HTMLCanvasElement, mate
     c.scale(field.width / 400, field.width / 400)
 
     const flatten = reduced ? 0 : ease(t / .28)
-    const [px0, py0] = pose(piece,1-flatten,1-flatten).project(focus,1.6)
+    const [px0, py0] = pose(piece,1-flatten).project(focus,height)
     const lock = reduced ? 0 : ease((t - .09) / .39)
-    const [startX,startY] = pose(piece).project(focus,1.6)
+    const [startX,startY] = pose(piece).project(focus,height)
     const x = startX * (1 - lock), y = startY * (1 - lock)
     const zoom = reduced ? 1 : 900 ** ease((t - .15) / .85)
     const fall = ease((t - .02) / .26)
@@ -110,10 +173,16 @@ export function camera(surface: HTMLCanvasElement, dial: HTMLCanvasElement, mate
       c.clip(path(piece.polygon))
       c.globalAlpha = 1 - dusk
       c.drawImage(base, -200, -200, 400, 400)
+      if (mineral) {
+        c.save()
+        c.globalAlpha *= ease((t-.275)/.105)
+        c.drawImage(rock,focus[0]-16,focus[1]-16,32,32)
+        c.restore()
+      }
       if (zoom > 5) {
-        c.clip(beach, 'evenodd')
+        if (!mineral) c.clip(beach, 'evenodd')
         c.globalAlpha *= ease((Math.log(zoom) - 1.61) / 1.86)
-        c.drawImage(layer, focus[0] - 12, focus[1] - 12, 24, 24)
+        c.drawImage(mineral ? ore ??= grains(true) : layer, focus[0] - 12, focus[1] - 12, 24, 24)
       }
     }
     c.restore()

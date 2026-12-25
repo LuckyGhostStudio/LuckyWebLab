@@ -62,6 +62,7 @@
 }
 #scale-cut .brand svg { width: 1.48em; color: var(--gold) }
 #scale-cut nav, #scale-cut .actions { display: flex; gap: 14px }
+#scale-cut nav { gap: clamp(5px, 2cqw, 14px) }
 #scale-cut button {
   font: inherit;
   border: 1px solid #f2fff873;
@@ -159,6 +160,17 @@
   animation: cut-in .22s ease-out;
 }
 #scale-cut .share:first-child { color: #a1ffeb; border-color: #b9ffe899 }
+#scale-cut .brief .share {
+  font-size: clamp(14px, 1.95cqh, 19px);
+  min-height: 32px;
+  background: #09202fc4;
+  animation: cut-brief 1.45s ease-out both;
+}
+@keyframes cut-brief {
+  0% { opacity: 0 }
+  12%, 76% { opacity: 1 }
+  100% { opacity: 0 }
+}
 #scale-cut .share:disabled { opacity: 1; cursor: default; pointer-events: none }
 #scale-cut .share.aimed, #scale-cut .share:enabled:hover, #scale-cut .share:focus-visible {
   background: #174758;
@@ -185,6 +197,10 @@
   #scale-cut .hint strong { font-size: clamp(17px, 5.1cqw, 22px) }
   #scale-cut .hint svg { width: 30px; margin-right: 9px }
   #scale-cut footer { align-self: start; margin-top: min(4.8cqh, max(6px, 20cqh - 120px)) }
+}
+@container (max-width: 355px) {
+  #scale-cut .brand { font-size: 16px; gap: 6px }
+  #scale-cut nav button { width: 40px; height: 40px }
 }
 @container (min-aspect-ratio: 11/10) and (max-height: 545px) {
   #scale-cut .field { grid-column: 1; grid-row: 1 / 4; justify-self: start; width: min(95cqh, 57cqw); margin-left: 2% }

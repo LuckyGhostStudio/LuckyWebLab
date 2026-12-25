@@ -4,9 +4,16 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import { distance, labels, shift, slice } from '../src/lab/scale-cut/geometry.ts'
-import { beachPoint, inland } from '../src/lab/scale-cut/shore.ts'
-import { gap, hit, inside, pose, separate, stroke as plan, whole } from '../src/lab/scale-cut/pieces.ts'
+import { locate, inland } from '../src/lab/scale-cut/shore.ts'
+import { gap, minChip, hit, inside, pose, separate, stroke as plan, whole } from '../src/lab/scale-cut/pieces.ts'
+import { impact } from '../src/lab/scale-cut/sound.ts'
 import { island, sand } from '../src/lab/scale-cut/art.ts'
+
+function beachPoint(piece,aim) {
+  const source = locate(piece,aim)
+  assert.equal(source.mineral,false)
+  return source.point
+}
 
 const square = [[0, 0], [10, 0], [10, 10], [0, 10]]
 const horizontal = (y, x = -1, end = 11) => ({ from: [x, y], to: [end, y] })
@@ -108,8 +115,61 @@ for (let i=0;i<90;i++) {
 assert.ok(three>100 && four>100)
 console.log('Projected second strokes:',{three,four,anchors})
 
+const grid = [
+  [-180,-48,180,-48], [-180,56,180,56], [-56,-180,-56,180], [60,-180,60,180],
+  [-180,0,180,0], [0,-180,0,180], [-160,-160,160,160], [-160,160,160,-160],
+].map(([x,y,u,v])=>({from:[x,y],to:[u,v]}))
+let central
+for (const shape of [island,sand]) {
+  const base = whole(shape)
+  let board = [base], strokes=0, interior=0
+  // Criss-cross then keep shaving portions off the remaining large pieces.
+  const lines = grid.slice()
+  for (let i=0;i<120;i++) {
+    const angle=i*2.4, n=[Math.cos(angle),Math.sin(angle)], k= (i*37%261)-130
+    const c=[-n[1]*k,n[0]*k]
+    lines.push({from:shift(c,n,-198),to:shift(c,n,198)})
+  }
+  for (const line of lines) {
+    const step = plan(board,line,0)
+    if (!step.splits.length) continue
+    const after = separate(board,step)
+    assert.equal(after.length,board.length+step.splits.length)
+    assert.ok(Math.abs(after.reduce((a,p)=>a+p.area,0)-base.area)<.0001)
+    for (const {parent,pair,cut} of step.splits) {
+      assert.equal(cut.shares[0]+cut.shares[1],1000)
+      for (const child of pair) {
+        const before=pose(child,1,parent,0), final=pose(child)
+        assert.ok(distance(before.project(child.center),pose(parent).project(child.center))<1e-5)
+        if (strokes) assert.ok(child.area>=minChip)
+        for (const point of child.polygon) {
+          assert.ok(final.project(point).every(n=>Math.abs(n)<199))
+          assert.ok(distance(final.local(final.project(point)),point)<.00001)
+        }
+        if (shape===island) {
+          const anchor=locate(child)
+          assert.ok(inside(child.polygon,anchor.point))
+          if (anchor.mineral) interior++
+        }
+      }
+    }
+    board=after
+    strokes++
+    if (shape===island && line===grid[4]) central=board.find(p=>locate(p).mineral)
+  }
+  assert.ok(strokes>=20 && board.length>=40)
+  console.log(shape===island?'Island':'Grain','continued cutting',{strokes,pieces:board.length,inland:interior})
+}
+assert.ok(central)
+for (const rate of [44100,48000]) for (const grain of [false,true]) for (const perfect of [false,true]) {
+  const data=impact(grain,perfect,rate)
+  const peak=data.reduce((m,s)=>Math.max(m,Math.abs(s)),0)
+  assert.ok(peak>.12 && peak<1)
+  assert.ok(data.length<rate*.4 && data[0]===0 && Math.abs(data.at(-1))<.001)
+}
+
 const html = await readFile('offline/scale-cut/index.html', 'utf8')
-const proofs = 'docs/design/scale-cut/prototype-03'
+const proofs = 'docs/design/scale-cut/prototype-04'
 const save = process.argv.includes('--proof')
 if (save) await mkdir(proofs, { recursive: true })
 const browser = await chromium.launch(existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {})
@@ -125,6 +185,14 @@ try {
     page.on('pageerror', e => errors.push(e.message))
     page.on('request', request => { if (request.url() !== url) errors.push(request.url()) })
     await page.route(url, route => route.fulfill({ body: html, contentType: 'text/html' }))
+    await page.addInitScript(()=>{
+      window.cutSfx=[]
+      const start = AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start = function(...args) {
+        window.cutSfx.push(this.buffer.duration)
+        return start.apply(this,args)
+      }
+    })
     await page.goto(url)
     page.setDefaultTimeout(8000)
     const dial = page.locator('.dial'), results = page.locator('.share').first()
@@ -168,7 +236,8 @@ try {
     }
     async function shot(name) {
       if (!save) return
-      await page.screenshot({ path: proofs + '/' + width + '-' + name + '.jpg', animations: 'disabled', quality: 92 })
+      if (name==='three') await page.waitForTimeout(200)
+      await page.screenshot({ path: proofs + '/' + width + '-' + name + '.jpg', animations: name==='three' ? 'allow' : 'disabled', quality: 92 })
     }
     async function fits() {
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
@@ -222,9 +291,15 @@ try {
     await swipe(.92,.49,.08,.55)
     assert.deepEqual((await check(final)).reverse(), final)
     await swipe(.45,.05,.57,.96)
-    await expect(page.locator('.score p')).toContainText('四块')
+    await expect(page.locator('.score p')).toContainText('4 块')
     await expect(results).toBeHidden()
+    await page.waitForTimeout(350)
     await shot('grain-four')
+    await swipe(.05,.28,.95,.28)
+    await swipe(.05,.72,.95,.72)
+    await page.waitForTimeout(380)
+    assert.ok(Number(await page.locator('#scale-cut').getAttribute('data-pieces'))>5)
+    await shot('grain-many')
     await click('.next')
     await expect(page.locator('h1')).toHaveText('一座小岛')
     await swipe(.855,.07,.855,.93)
@@ -266,32 +341,70 @@ try {
     await check()
     await swipe(.5,.5,.85,.83,true)
     await check()
+    await page.waitForTimeout(620)
     await swipe(.5,.5,.85,.83)
-    await expect(page.locator('.score p')).toContainText('刚切的这块')
     await expect(page.locator('#scale-cut')).toHaveAttribute('data-pieces','3')
+    await expect(results).toBeVisible()
     await fits()
     await shot('three')
+    await expect(results).toBeHidden()
+    await expect(page.locator('.score p')).toHaveText('已切成 3 块')
     await tap(.32,.38)
     await expect(page.locator('.closeup')).toBeVisible()
     await click('.reset')
     await swipe(.05,.52,.97,.52)
     await check()
     await swipe(.5,.04,.5,.97)
-    await expect(page.locator('.score p')).toContainText('四块')
+    await expect(page.locator('.score p')).toContainText('4 块')
     await expect(results).toBeHidden()
     await fits()
+    await page.waitForTimeout(350)
     await shot('four')
     await click('.retry')
     await expect(page.locator('#scale-cut')).toHaveAttribute('data-pieces','1')
     await swipe(.05,.52,.97,.52)
     assert.deepEqual(await check(first),first)
     // A drag that starts on the share is still a blade. No synthetic tap.
+    await page.waitForTimeout(610)
     const tag = await results.boundingBox()
     await swipe((tag.x+tag.width/2-rect.x)/rect.width,(tag.y+tag.height/2-rect.y)/rect.height,.86,.23)
-    await expect(page.locator('.score p')).toContainText('刚切的这块')
+    await expect(page.locator('#scale-cut')).toHaveAttribute('data-pieces','3')
+    await expect(results).toBeVisible()
     await expect(page.locator('.closeup')).toBeHidden()
     await click('.share:last-child')
     await expect(page.locator('h1')).toHaveText('一粒沙',{timeout:6500})
+    // Consecutive swipes with no wait for the preceding animation.
+    await click('.reset')
+    await click('.sound')
+    await expect(page.locator('.sound')).toHaveAttribute('aria-pressed','false')
+    await page.evaluate(()=>window.mutedStart=window.cutSfx.length)
+    for (const {from,to} of grid.slice(0,5)) await swipe(...[...from,...to].map(v=>.5+v/400))
+    await page.waitForTimeout(400)
+    await expect(page.locator('#scale-cut')).toHaveAttribute('data-pieces','11')
+    await expect(results).toBeHidden()
+    await fits()
+    await shot('inland')
+    assert.ok(await page.evaluate(()=>window.mutedStart===window.cutSfx.length && window.mutedStart>=8))
+    await click('.sound')
+    const [x,y]=pose(central).project(central.center)
+    await tap(.5+x/400,.5+y/400)
+    await expect(page.locator('h1')).toHaveText('一粒沙',{timeout:6500})
+    await expect(page.locator('.hint p')).toContainText('岩层')
+    await click('.reset')
+    for (const {from,to} of grid) await swipe(...[...from,...to].map(v=>.5+v/400))
+    await page.waitForTimeout(410)
+    const count=Number(await page.locator('#scale-cut').getAttribute('data-pieces'))
+    assert.ok(count>=20,'Too few pieces '+count)
+    await shot('many')
+    await dial.press('BracketLeft')
+    await expect(page.locator('.size')).toContainText('选中块')
+    await dial.press('Enter')
+    await expect(page.locator('.closeup')).toBeVisible()
+    await click('.reset')
+    const samples=await page.evaluate(()=>window.cutSfx)
+    assert.ok(samples.some(n=>n>.35) && samples.some(n=>n<.30))
+    assert.equal(await page.evaluate(()=>window.cutSfx.length-window.mutedStart),8)
+    console.log('8 consecutive swipes',count,'pieces, audio events',samples.length)
     await page.reload()
     await expect(page.locator('.hint strong')).toContainText('划过小岛')
     assert.deepEqual(errors, [])
@@ -360,6 +473,38 @@ try {
   await touch('touchStart', wall)
   await touch('touchEnd')
   await marker(level[0],'rock wall',pose(level[0]).local(wall))
+  // Only 70 ms between cuts, shorter than even the quickest opening.
+  for (const {from,to} of grid.slice(0,5)) {
+    await touch('touchStart',from)
+    await touch('touchMove',to)
+    await touch('touchEnd')
+    await view.clock.fastForward(70)
+  }
+  await view.clock.fastForward(450)
+  assert.equal(await view.locator('#scale-cut').getAttribute('data-pieces'),'11')
+  assert.ok(await view.locator('.results').isHidden())
+  const aim=pose(central).project(central.center)
+  await touch('touchStart',aim)
+  await touch('touchEnd')
+  assert.ok(await view.locator('.closeup').isVisible())
+  // The light appears on this very chip. Allow the surface height to
+  // displace the marker from its projection on the flat reference plane.
+  const lit = await view.locator('.closeup').evaluate((e,[x,y])=>{
+    const pixels = e.getContext('2d').getImageData(x-11,y-11,23,23).data
+    for(let i=0;i<pixels.length;i+=4)
+      if(pixels[i]>250 && pixels[i+1]>250 && pixels[i+2]>=215 && pixels[i+3]===255) return true
+    return false
+  },[field.x+200+aim[0],field.y+200+aim[1]])
+  assert.ok(lit)
+  let last=0
+  for (const ms of [180,1150,1760,2240]) {
+    await view.clock.fastForward(ms-last)
+    last=ms
+    if (save) await view.screenshot({ path:proofs+'/rock-'+ms+'.jpg',quality:91,animations:'disabled',clip:field })
+  }
+  await view.clock.fastForward(800)
+  assert.match(await view.locator('.hint p').innerText(),/岩层/)
+  console.log('70 ms swipes, 11 pieces, inland quartz and marker OK')
   await view.close()
 } finally {
   await browser.close()

@@ -2,7 +2,8 @@ import './style.css'
 import { island, sand } from './art'
 import { distance, labels, shift, type Line, type Point } from './geometry'
 import { backdrop, renderer, type Frame } from './render'
-import { beachPoint } from './shore'
+import { locate } from './shore'
+import { effects } from './sound'
 import { pose, separate, stroke, whole, type Piece } from './pieces'
 import { loadMaterials, type Material } from './materials'
 
@@ -18,6 +19,9 @@ export function mount(root: HTMLElement, materials: Material[]) {
         <path d="M5 29A17 17 0 0 1 28 5ZM35 11A17 17 0 0 1 12 35Z" fill="currentColor"/>
         <path d="M2 38 38 2" stroke="currentColor" stroke-width="1.8"/></svg>一刀两半</div>
       <nav aria-label="画面控制">
+        <button class="sound" aria-label="切割音效" aria-pressed="true">
+          <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg>
+        </button>
         <button class="reset" title="从小岛重新开始" aria-label="从小岛重新开始">
           <svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>
         </button>
@@ -31,7 +35,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
     </div>
     <div class="field">
       <canvas class="dial" tabindex="0" aria-describedby="keys"></canvas>
-      <span id="keys" hidden>方向键旋转或平移切线，回车落刀，退出键取消。每幕可切两刀。切开后按数字键选择岛块放大。</span>
+      <span id="keys" hidden>方向键旋转或平移切线，回车落刀，退出键取消。可连续划过碎块。切开后按数字键选择前九块，也可用左右方括号切换岛块，回车放大。</span>
       <div class="results" hidden><button class="share"></button><button class="share"></button></div>
     </div>
     <footer>
@@ -49,14 +53,28 @@ export function mount(root: HTMLElement, materials: Material[]) {
   const sea = el<HTMLCanvasElement>('.sea')
   const field = el('.field')
   const shares = Array.from(root.querySelectorAll<HTMLButtonElement>('.share'))
-  const { draw, pick } = renderer(canvas, el<HTMLCanvasElement>('.closeup'), materials)
+  const { draw, pick, height } = renderer(canvas, el<HTMLCanvasElement>('.closeup'), materials)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const listeners = new AbortController()
   const options = { signal: listeners.signal }
-  const state: Frame = { grain:false, pieces:[], open:1, extra:1, lift:0, flash:0 }
+  const state: Frame = { grain:false, pieces:[], open:1, progress:1, lift:0, flash:0 }
   const paint = () => draw(state)
   const percent = (n: number) => (n / 10).toFixed(1) + '%'
   const subject = () => state.grain ? '沙粒' : '小岛'
+  const sound = effects()
+  const audio = el<HTMLButtonElement>('.sound')
+  function soundState() {
+    audio.hidden = !window.AudioContext
+    audio.title = sound.enabled ? '关闭音效' : '开启音效'
+    audio.setAttribute('aria-pressed',String(sound.enabled))
+    el('.waves').setAttribute('d',sound.enabled
+      ? 'M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14' : 'M16 9l6 6m0-6-6 6')
+  }
+  audio.addEventListener('click',()=>{ sound.toggle(); soundState() },options)
+  soundState()
+  let mineral = false
+  let labelsUntil = 0, hideLabels = 0, lastRelease = -Infinity
+  let cutting = false
   let pointer: number | null = null
   let down: Point | undefined
   let selection: Piece | undefined
@@ -75,7 +93,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
     el('.hint strong').textContent = message || (previous ? '沿着虚线，调整这一刀' : '划过' + subject() + '，试着平分它')
     el('.hint p').textContent = previous
       ? '上一刀　' + previous.map(percent).join('  /  ')
-      : state.grain ? '刚才海滩上的那一点光' : '按住拖动，松手落刀'
+      : state.grain ? mineral ? '刚才岩层里的那一点光' : '刚才海滩上的那一点光' : '按住拖动，松手落刀'
   }
   function scene() {
     root.classList.toggle('grain', state.grain)
@@ -87,35 +105,46 @@ export function mount(root: HTMLElement, materials: Material[]) {
     sea.dataset.scene = subject()
     hint()
   }
-  const pair = () => state.second?.splits[0].pair ?? state.pieces
-  const four = () => state.second?.splits.length === 2
+  const pair = () => state.last?.splits[0].pair ?? state.pieces
+  const repeated = () => state.pieces.length>2
+  const total = () => '已切成 ' + state.pieces.length + ' 块'
   function title() {
     if (state.journey) return
     let text = state.grain ? '约 0.4 毫米' : '约 1.2 千米'
-    if (state.first) {
-      if (state.grain) text = state.second ? '约 0.4 毫米' : '还能再划一刀'
-      else text = state.second ? '点一块，放大沙滩' : '轻点放大，划过再切'
-    }
+    if (state.first) text = state.grain ? '划过碎块，继续切' : '轻点放大，划过再切'
     el('.size').textContent = text
   }
   function reveal(show: boolean) {
+    clearTimeout(hideLabels)
     el('.hint').hidden = show
     el('.score').hidden = !show
-    el('.results').hidden = !show || four()
+    const results = el('.results')
+    results.hidden = true
     highlight()
     root.classList.toggle('revealed', show)
     root.dataset.pieces = String(state.pieces.length)
-    if (!show || !state.first) return
+    if (!show || !state.first || !state.last) return
     title()
-    if (four()) {
-      el('.score p').textContent = '一刀穿过两块，切成了四块'
+    const remaining = labelsUntil - performance.now()
+    const again = repeated()
+    if (again && (state.last.splits.length>1 || remaining<=0)) {
+      el('.score p').textContent = total()
       return
     }
-    const cut = state.second?.splits[0].cut ?? state.first
+    const cut = state.last.splits[0].cut
+    // On a small chip a label would cover its neighbours and steal taps.
+    const compact = again && pair().some(p=>p.area*scale()**2 < 3300)
+    results.hidden = compact
+    results.classList.toggle('brief',again)
+    if (again) hideLabels = window.setTimeout(()=>{
+      if (results.contains(document.activeElement)) canvas.focus({preventScroll:true})
+      results.hidden = true
+      el('.score p').textContent = total()
+    },remaining)
     const delta = Math.abs(cut.shares[0] - 500)
     const change = state.prior && Math.abs(state.prior.shares[0] - 500) - delta
     let message = delta ? '距平分差 ' + (delta / 10).toFixed(1) + ' 个百分点' : '正好平分！'
-    if (state.second) message = '刚切的这块，' + message
+    if (again) message = !delta ? '这一块正好平分！' : compact ? '刚切的这块　' + cut.shares.map(percent).join('  /  ') : total()
     else if (delta && change === 0) message = '和上一刀一样接近平分'
     else if (delta && change) message = '偏差比上一刀' + (change > 0 ? '小' : '大') + '了 ' + (Math.abs(change) / 10).toFixed(1) + ' 个百分点'
     el('.score p').textContent = message
@@ -123,17 +152,17 @@ export function mount(root: HTMLElement, materials: Material[]) {
       const value = percent(cut.shares[i])
       item.textContent = value
       item.disabled = state.grain
-      item.setAttribute('aria-label', state.grain ? value : '放大占 ' + value + ' 这边的沙滩')
+      item.setAttribute('aria-label', state.grain ? value : '放大占 ' + value + ' 的岛块')
     })
     positionResults()
   }
   function positionResults() {
-    if (!state.first || el('.results').hidden) return
+    if (!state.last || el('.results').hidden) return
     const w = Math.max(...shares.map(o => o.offsetWidth)) / 2 + 3
     const h = shares[0].offsetHeight / 2 + 3
     const [a,b] = pair()
-    const cut = state.second?.splits[0].cut ?? state.first
-    const from = state.second ? state.second.line.from : cut.from
+    const cut = state.last.splits[0].cut
+    const from = state.last.line.from
     const centers: [Point,Point] = [pose(a).project(a.center),pose(b).project(b.center)]
     const positions = labels({from,normal:cut.normal,centers},0,w/scale(),h/scale())
     shares.forEach((item,i) => place(item,positions[i]))
@@ -153,23 +182,29 @@ export function mount(root: HTMLElement, materials: Material[]) {
     }
     animation = requestAnimationFrame(frame)
   }
-  function clearLine() {
+  function clearLine(redraw=true) {
     if (pointer !== null && root.hasPointerCapture(pointer)) root.releasePointerCapture(pointer)
     pointer = null
     down = selection = state.preview = undefined
     atShare = false
     angle = offset = 0
     root.classList.remove('aiming')
+    state.focus = undefined
+    if (!redraw) return
     if (state.first) reveal(true)
     else { title(); hint() }
     paint()
   }
-  function reset(grain = false) {
+  function reset(grain = false, fromRock = false) {
+    mineral = fromRock
+    sound.stop()
+    cutting = false
+    lastRelease = -Infinity
     cancelAnimationFrame(animation)
     animation = 0
     state.grain = grain
-    state.journey = state.first = state.second = state.prior = undefined
-    state.open = state.extra = 1
+    state.journey = state.first = state.last = state.prior = undefined
+    state.open = state.progress = 1
     state.lift = state.flash = 0
     state.pieces = [whole(outline())]
     root.classList.remove('diving')
@@ -178,16 +213,18 @@ export function mount(root: HTMLElement, materials: Material[]) {
     clearLine()
   }
   function retry() {
+    finishCut()
     if (!state.first || busy() || pointer !== null) return
-    if (state.preview) clearLine()
+    if (state.preview || state.focus) clearLine(false)
     reveal(false)
     state.prior = state.first
+    lastRelease = -Infinity
     hint()
     animate(motion.matches ? 1 : 285,t => {
-      state.open = state.extra = (1-t)**2
+      state.open = (1-t)**2
     },() => {
-      state.first = state.second = undefined
-      state.open = state.extra = 1
+      state.first = state.last = undefined
+      state.open = state.progress = 1
       state.pieces = [whole(outline())]
       root.dataset.pieces = '1'
       clearLine()
@@ -195,12 +232,13 @@ export function mount(root: HTMLElement, materials: Material[]) {
     })
   }
   function next(piece?: Piece, aim?: Point) {
+    finishCut()
     if (!state.first || busy() || pointer !== null) return
     if (state.grain) { reset(); return }
     const chosen = piece ?? state.pieces.reduce((a,b) => a.area>=b.area ? a : b)
-    const beach = beachPoint(chosen,aim && pose(chosen).local(aim))
+    const source = locate(chosen,aim && pose(chosen).local(aim))
     const reduced = motion.matches
-    const journey = { piece:chosen, beach, t:0, reduced }
+    const journey = { piece:chosen, ...source, height:source.mineral ? height(source.point) : 1.6, t:0, reduced }
     state.journey = journey
     state.preview = undefined
     root.classList.remove('aiming')
@@ -211,7 +249,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
       journey.t = t
       root.classList.toggle('grain', t > .6)
     },() => {
-      reset(true)
+      reset(true,source.mineral)
       canvas.focus({preventScroll:true})
     })
   }
@@ -220,7 +258,8 @@ export function mount(root: HTMLElement, materials: Material[]) {
     const valid = !!plan.splits.length
     if (state.first) {
       root.classList.add('aiming')
-      el('.size').textContent = plan.splits.length===2 ? '松手，同时切开两块' : valid ? '松手切开这一块' : '划过想切的那一块'
+      el('.size').textContent = plan.splits.length>1 ? '松手，切开 ' + plan.splits.length + ' 块'
+        : valid ? '松手切开这一块' : plan.tooSmall ? '留大一点，再切' : '划过想切的那一块'
       highlight()
     } else if (!state.preview || !!state.preview.splits.length!==valid) {
       hint(valid ? '松手落刀' : '让线穿过整个' + subject())
@@ -228,26 +267,53 @@ export function mount(root: HTMLElement, materials: Material[]) {
     state.preview = plan
     paint()
   }
+  // A new stroke can settle the previous opening immediately. Do not block
+  // input on its animation, but keep retry and travel mutually exclusive.
+  function finishCut() {
+    if (!cutting) return
+    cutting = false
+    if (animation) {
+      cancelAnimationFrame(animation)
+      animation = 0
+      state.progress = 1
+      state.lift = state.flash = 0
+      paint()
+    }
+    reveal(true)
+  }
   function release() {
     const plan = state.preview
-    clearLine()
     if (!plan?.splits.length) {
+      clearLine()
       if (!state.first) hint('从一边划到另一边，再试一次')
+      else if (plan?.tooSmall) el('.score p').textContent = '这一刀太靠边了，试试大一点的块'
       return
     }
-    const extra = !!state.first
-    const key = extra ? 'extra' : 'open'
+    clearLine(false)
+    const now = performance.now()
+    const again = !!state.first
+    const rapid = now-lastRelease<590
+    lastRelease = now
+    labelsUntil = rapid ? 0 : now + 1800
+    const cutArea = plan.splits.reduce((sum,s)=>sum+s.parent.area,0)
+    const size = Math.sqrt(cutArea/state.pieces.reduce((sum,p)=>sum+p.area,0))
+    sound.play(state.grain,size,plan.splits.length,plan.splits.some(s=>s.cut.shares[0]===500))
+    if (!sound.enabled && audio.getAttribute('aria-pressed')==='true') soundState()
     state.pieces = separate(state.pieces,plan)
-    if (extra) state.second = plan
-    else state.first = plan.splits[0].cut
-    reveal(false)
-    el('.hint').hidden = true
-    state[key] = 0
-    animate(motion.matches ? 1 : 505,t => {
-      state[key] = 1-(1-t)**3
+    state.last = plan
+    state.first ??= plan.splits[0].cut
+    clearTimeout(hideLabels)
+    root.dataset.pieces = String(state.pieces.length)
+    el('.results').hidden = el('.hint').hidden = true
+    if (again) el('.score p').textContent = total()
+    title()
+    cutting = true
+    state.progress = 0
+    animate(motion.matches ? 1 : again ? rapid ? 185 : 295 : 440,t => {
+      state.progress = 1-(1-t)**3
       state.lift = motion.matches || t===1 ? 0 : Math.sin(Math.PI*t)
       state.flash = motion.matches ? 0 : Math.max(0,1-t*1.1)
-    },() => reveal(true))
+    },finishCut)
   }
   function point(e: PointerEvent): Point {
     const rect = canvas.getBoundingClientRect()
@@ -261,8 +327,10 @@ export function mount(root: HTMLElement, materials: Material[]) {
     if (e.cancelable && !(e.target as Element).closest('button:not(.share)')) e.preventDefault()
   }, { ...options, passive: false })
   root.addEventListener('pointerdown', e => {
-    if (busy() || pointer!==null || e.button!==0 || !e.isPrimary || (e.target as Element).closest('button:not(.share)')) return
-    if (state.second && state.grain) return
+    if (pointer!==null || e.button!==0 || !e.isPrimary || (e.target as Element).closest('button:not(.share)')) return
+    finishCut()
+    if (busy()) return
+    if (state.focus || state.preview) clearLine()
     down = point(e)
     atShare = !!shareAt(e.target)
     if (state.first) selection = shareAt(e.target) ?? pick(state.pieces,down)
@@ -271,7 +339,7 @@ export function mount(root: HTMLElement, materials: Material[]) {
     if (!state.first) preview({from:down,to:down})
   },options)
   function drag(to: Point) {
-    if (!down || state.second) return
+    if (!down) return
     if (!state.first || state.preview || distance(down,to)*scale()>8) preview({from:down,to})
   }
   root.addEventListener('pointermove', e => {
@@ -295,20 +363,32 @@ export function mount(root: HTMLElement, materials: Material[]) {
   }
   window.addEventListener('blur', () => { if (pointer !== null) clearLine() }, options)
   canvas.addEventListener('keydown', e => {
-    if (busy() || pointer !== null) return
-    if (state.first && !state.grain && /^[1-4]$/.test(e.key)) {
+    if (pointer !== null) return
+    if (e.key.startsWith('Arrow') || /^[1-9]$/.test(e.key) || e.key==='[' || e.key===']') finishCut()
+    if (busy()) return
+    if (state.first && !state.grain && /^[1-9]$/.test(e.key)) {
       const piece = state.pieces[Number(e.key)-1]
       if (piece) next(piece)
       return
     }
-    if (state.second) return
+    if (state.first && !state.grain && (e.key==='[' || e.key===']')) {
+      const index = state.focus ? state.pieces.indexOf(state.focus) : e.key==='[' ? 0 : -1
+      clearLine(false)
+      state.focus = state.pieces[(index + (e.key==='[' ? -1 : 1) + state.pieces.length)%state.pieces.length]
+      root.classList.add('aiming')
+      el('.size').textContent = '按回车放大选中块'
+      paint()
+      return
+    }
+    if (e.key==='Enter' && state.focus) { next(state.focus); return }
     if (e.key === 'Escape') { clearLine(); return }
     if (e.key === 'Enter' && state.preview) { release(); return }
     if (!e.key.startsWith('Arrow')) return
+    state.focus = undefined
     e.preventDefault()
     const sign = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 1
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') angle += sign * Math.PI / 60
-    else offset = Math.min(135, Math.max(-135, offset + sign * 2))
+    else offset = Math.min(180, Math.max(-180, offset + sign * 2))
     const center: Point = [-Math.sin(angle) * offset, Math.cos(angle) * offset]
     const dir: Point = [Math.cos(angle), Math.sin(angle)]
     preview({ from: shift(center, dir, -181), to: shift(center, dir, 181) })
@@ -346,6 +426,8 @@ export function mount(root: HTMLElement, materials: Material[]) {
   reset()
   return () => {
     cancelAnimationFrame(animation)
+    clearTimeout(hideLabels)
+    sound.dispose()
     listeners.abort()
     observer.disconnect()
     root.replaceChildren()
