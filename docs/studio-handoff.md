@@ -10,9 +10,15 @@
 2. 读 [AGENTS.md](../AGENTS.md)、[HANDOFF.md](../HANDOFF.md) 和本页。先看[当前桌面及手机页面](reviews/studio-wind/README.md)、[清理前桌面首页](design/studio-entry/B.jpg)、[手机入口对照](design/studio-entry/routes.jpg)、[纸团 P6 母版](../brand/masters/paper-p6.png)、[纸团与风](../brand/masters/sky-wind.png)、[手机插画](../brand/web/breeze.webp)和[四张分区图](../brand/web/sections.webp)。结合当前页面实测，旧图仅供定位。
 3. **秦线线已选 A 纸团与风和 A 套图标。** 已完成[精修、接入与实测](reviews/studio-wind/README.md)，私有站第 9 版对应 `00c6435`。第五阶段已完成[全站复测与网站修复](reviews/studio-journeys/README.md)，私有站第 10 版对应 `64bd267`。秦线线已在电脑和手机体验，主要反馈是游戏画面偏小。秦线线验证手机与电脑后选定[全屏 A 夜幕](design/studio-fullscreen/README.md)，已接入常规工作室。网站入口为 `/studio.html`，游戏独立入口为 `/tide.html`。
 
-### 首发后 · 安卓微信横屏适配
+### 新会话从这里继续
 
-秦线线反馈通过公众号「阅读原文」进入并点全屏后，手机横过来时两件作品仍然竖着。开发版已在通用全屏接入[横屏、换边和竖屏](design/studio-fullscreen/README.md#手动横屏)。已模拟验证窗口始终为竖屏的情况。下一步在安卓微信内打开私有站复核，确认后另行授权更新主站。原公众号链接可以沿用。当前版本以[总交接](../HANDOFF.md)为准。
+- **已完成**　五阶段改版、游戏与鱼池的通用全屏、GitHub Pages 首发及横屏修复均已完成。秦线线反馈私有站第 28 版测试通过，已授权把同一功能版本发布到主站。见[发布与回退](studio-migration.md#主站更新与回退)。重开会话先同步远端，不用重做清理、选稿、发布或重建私有站。
+- **下一步建议，待秦线线决定**　先梳理下一件值得收录的作品。把能独立运行的网页作品、可试玩的独立游戏 Demo 和开发短片分开考虑。塔防 Demo 的展示方式、短片是否收录和是否增设独立游戏页签都未定。没有成品时保留现有导航，先做内容提案和真实页面样例，确认后再接入。
+- **分工与边界**　游戏内部由游戏会话维护，社交平台发布由另一个会话处理。独立域名、长期托管和备用站迁移暂缓。每轮通过验证后按既有流程更新原私有站。只有当次获授权才能更新正式站。
+
+### 安卓微信横屏适配
+
+通过公众号「阅读原文」进入后，若手机已横放而网页仍为竖屏，点全屏顶部的「横屏」，朝向相反可点「换边」。自动旋转恢复时会解除手动旋转。见[实测与实现](design/studio-fullscreen/README.md#手动横屏)。原分享地址继续有效。当前部署以[总交接](../HANDOFF.md)为准。
 
 ### 全屏与首发准备记录
 
@@ -22,7 +28,7 @@ Sites 第 13 版（`f5fcda8`）已接入 A 夜幕。网站统一负责全屏，�
 
 站点标题字库按[原有流程](design/studio-entry/README.md)从 Noto Sans SC 900 生成，使用更新后的 [headings.txt](design/studio-entry/headings.txt)，输出到 `src/studio/art/heading.woff2`。原 182 个字符轮廓未变，补入「两、天、六、章」四个字，增加 472 字节。历史选稿目录里的字库留作原版对照。新增标签应同步核对 [Chromium 实际用字](../scripts/check-studio.mjs)。
 
-秦线线已备好视频和文章，后续由[社交平台发布会话](social-handoff.md)跟进。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。独立域名、长期托管方案暂缓。
+公众号文章已发布，社交平台相关工作由[社交平台发布会话](social-handoff.md)跟进。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。独立域名、长期托管方案暂缓。
 
 秦线线选定 [C3 轻风纸纹](../brand/avatars/README.md)作为统一社交头像。C1 的天色用于头像时略显褪色，保留 C3 的鲜明蓝天、两朵云和短航迹。网站标志和首页保持原样。未更换账号头像，评审页不进站点。后续正式更新、发帖和账号操作分别授权。
 
@@ -77,4 +83,4 @@ Sites 第 13 版（`f5fcda8`）已接入 A 夜幕。网站统一负责全屏，�
 
 使用 Node.js 24，新检出执行 `npm ci`。功能变更执行 `npm run build:studio`、`npm run build`、`npm test`、`npm run test:works`，用 `node scripts/check-studio.mjs` 补测真实工作室构建。按需做迁移演练。提交加 `[CF-Pages-Skip]` 前缀，核对远端后按[私有站流程](studio.md#私有开发站)更新仅所有者可访问的现有项目。把私有站首页和本轮相关直达链接发给秦线线自行体验。默认不发离线包。不要把私有地址、凭证或个人数据写进公开仓库。
 
-不合并到 `main`，不改 `gh-pages`，不影响两个正式站和统计配置。若另一会话已推送，按[分工约定](../HANDOFF.md#两个会话的分工)同步后再构建。交接时写明已完成、待选、未验证和下一步，避免下轮重复选稿。
+不合并到 `main`。常规开发不改 `gh-pages`、备用站或统计配置。正式站发布须单独授权。若另一会话已推送，按[分工约定](../HANDOFF.md#会话分工)同步后再构建。交接时写明已完成、待选、未验证和下一步，避免下轮重复选稿。

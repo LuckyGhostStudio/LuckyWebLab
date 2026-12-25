@@ -32,7 +32,7 @@ npm test
 
 ## 两种交付方式
 
-- **GitHub Pages 主站**　从 `gh-pages` 根目录发布。工作室使用[保留历史资源的发布包](docs/studio-migration.md#主站首次发布)。常规 `dist/` 仅为原壁纸馆，不能覆盖新版主站。
+- **GitHub Pages 主站**　从 `gh-pages` 根目录发布。工作室使用[保留历史资源的发布包](docs/studio-migration.md#主站更新与回退)。常规 `dist/` 仅为原壁纸馆，不能覆盖新版主站。
 - **离线试玩**　运行 npm run offline 生成 offline/LuckyWebLab.html，下载后用浏览器打开。它把公开作品、字体和图像嵌入一个文件。离线版隐藏链接分享，浏览器对本地文件的存储支持可能不同。
 
 ## Cloudflare Pages 备用站

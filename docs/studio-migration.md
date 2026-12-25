@@ -1,6 +1,34 @@
-# 工作室 · 本地迁移演练
+# 工作室 · 主站发布与本地演练
 
 [首轮评审与原问题](reviews/studio-v8/README.md) · [当前交付入口](studio.md) · [统计约定](koi-analytics.md)
+
+## 主站更新与回退
+
+**手动横屏上线。** 秦线线确认私有站第 28 版测试通过并授权本次主站更新。正式提交 `cc01f62`，父提交 `65a1e62`。功能源码 `4c396b9`，构建时开发分支为 `d10bf2c`，两者只差交接文档。保留原有入口、分享卡、下载和旧资源。仅 `index.html` 与 `sw.js` 改变。未改动 `main` 或 Cloudflare。
+
+- GitHub Pages 报告构建成功。匿名核对根地址和 36 个公开文件，全部为 200 且与发布包逐字节相同。缓存版本 `caa0982cef3d1077162e`，21 个条目共 2,099,529 字节。
+- 发布前在公网暂停一局，发布后用同一浏览器的新标签页访问原分享链接，确认新缓存接管、刷新可用横屏，旧标签页仍保持暂停。已打开的页面可能要等新缓存安装完再刷新一次。请先结束当前回合。
+- 公网 Chromium 复核 390 宽固定竖屏和 1366 宽桌面，两种全屏、出钩和暂停、鱼池投喂和光线选择、退出、断网重开、旧 X 链接和取色器通过。移动端自动化模拟浏览器不随设备转向。秦线线的试玩反馈来自发布前的私有站。
+- 如需回退，单独确认后重新核对远端发布位置。若仍为 `cc01f62`，以 `65a1e62` 的整棵静态树创建后继提交，同时还原入口和缓存程序，正常快进推送。若已出现后续发布，先确认应保留的变动。不要强推。
+
+### 复测和下一次更新
+
+Node.js 24。先确认当前工作区与需要发布的源码一致。演练本次更新可用 `65a1e62` 作基线。下次有新功能时，改用刚取回的 `origin/gh-pages`。使用确认过的发布路径，避免把备用站的地址带进主站。
+
+```sh
+unset CF_PAGES_URL
+npm run build:studio
+npm run build:rehearsal
+node docs/design/studio-fullscreen/check.mjs --rehearsal
+baseline=$(mktemp -d)
+candidate=$(mktemp -d)
+git archive 65a1e62 | tar -xf - -C "$baseline"
+cp -R "$baseline/assets" "$baseline/downloads" "$candidate/"
+cp -R dist-rehearsal/. "$candidate/"
+STUDIO_BASELINE="$baseline" STUDIO_CANDIDATE="$candidate" npm run test:migration
+```
+
+检查脚本会区分旧壁纸馆和已上线工作室。工作室之间的更新还会验证回退时上一版缓存重新接管。若候选和基线的缓存版本相同，选择确有差异的历史基线做升级演练。以上命令只做本地检查。获授权发布时保留 `.nojekyll`、历史资源和下载，检查完整文件清单与差异，重新同步两个分支，使用独立 Git 索引且仅向 `gh-pages` 推送已核对的静态树。
 
 ## 主站首次发布
 

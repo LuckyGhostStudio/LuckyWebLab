@@ -17,6 +17,7 @@ const types = {
 const pageSource = await readFile(studio + '/index.html', 'utf8')
 const worker = await readFile(studio + '/sw.js', 'utf8')
 const version = worker.match(/const version = "(\w+)"/)[1]
+const previousVersion = (await readFile(legacy + '/sw.js', 'utf8')).match(/^const version = "(\w+)"/)?.[1]
 const manifest = JSON.parse(worker.match(/^const files = (\{[\s\S]*?^\})$/m)[1])
 const pond = '动态壁纸馆'
 const downloadDir = 'downloads/koi-garden/' + release.version + '/'
@@ -24,6 +25,7 @@ const choice = 'lucky.koi.analytics.v1'
 const pages = new URL(publicSite()).hostname.endsWith('.pages.dev')
 
 async function checkOutput() {
+  if (previousVersion) assert.notEqual(previousVersion, version, 'Choose a different released baseline for the upgrade test')
   assert.match(pageSource, /id="arriving"/)
   assert.doesNotMatch(pageSource, /noindex|<script[^>]* src=|<link rel="stylesheet"/)
   assert.doesNotMatch(worker, /\.exe|\.zip|umami/)
@@ -145,7 +147,7 @@ async function rehearse(browser, prefix) {
       return caches.open('unrelated-cache')
     }, choice)
 
-    // Force a truncated migration response. The old worker still has a usable gallery.
+    // The old worker still has a usable copy, whether gallery or studio.
     root = studio
     fault = 'partial'
     const interrupted = await open('?utm_source=friends', pond)
@@ -248,8 +250,19 @@ async function rehearse(browser, prefix) {
     await fresh.reload()
     await expect(fresh.locator('.portals')).toBeVisible()
     root = legacy
-    const restored = await open('', pond)
-    await expect(restored.locator('.masthead')).toHaveCount(0)
+    const restored = await open(previousVersion ? '?utm_source=x' : '', pond)
+    if (previousVersion) {
+      // A studio rollback also claims existing tabs only after the entire
+      // old cache has been verified. Its homepage looks like the new one.
+      await restored.waitForFunction(async ({ oldCache, newCache }) =>
+        await caches.has(oldCache) && !(await caches.has(newCache)), {
+        oldCache: 'lucky-web-lab:studio:' + base + '|' + previousVersion,
+        newCache: 'lucky-web-lab:studio:' + base + '|' + version,
+      })
+      await restored.reload()
+      await expect(restored.locator('main h1')).toHaveText(pond)
+      assert.equal(await restored.evaluate(() => caches.has('unrelated-cache')), true)
+    } else await expect(restored.locator('.masthead')).toHaveCount(0)
     await expect(game.getByRole('dialog', { name: '暂停' })).toBeVisible()
     assert.deepEqual(errors, [])
     console.log(prefix, 'upgrade, existing tabs, history links, cold/partial responses, offline, recovery and rollback passed')

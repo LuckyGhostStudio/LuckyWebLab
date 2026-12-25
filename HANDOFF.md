@@ -6,7 +6,7 @@
 
 | 会话 | 负责范围 | 从哪里继续 |
 | --- | --- | --- |
-| 网站会话（新会话） | LuckyWebLab 整体内容、品牌、页面设计开发、栏目、作品展示与分发、站内导航和适配 | [网站交接单](docs/studio-handoff.md)。已接入 A 纸团与风及分区图标。第五阶段已复核。已接入[通用全屏 A 夜幕](docs/design/studio-fullscreen/README.md)，下一步在安卓微信内复核私有站手动横屏 |
+| 网站会话（新会话） | LuckyWebLab 整体内容、品牌、页面设计开发、栏目、作品展示与分发、站内导航和适配 | [网站交接单](docs/studio-handoff.md)。已接入 A 纸团与风及分区图标。第五阶段已复核。已接入[通用全屏 A 夜幕](docs/design/studio-fullscreen/README.md)，手动横屏已通过试玩并更新到正式站 |
 | 社交平台发布 | 实机视频、字幕、封面、各渠道发布准备和反馈 | [社交发布交接](docs/social-handoff.md)。旧版 47 秒演示未发布。以最新实机为准，不改游戏或部署网站，实际发帖另行确认 |
 | 《退潮以后》会话（原会话） | 游戏本体、画面、音效、手感、关卡、独立版本和后续内容 | [游戏决定](docs/arcade-plans.md)和[游戏源码](src/arcade/low-tide/)。[三阶段路线](docs/low-tide-roadmap.md)第二阶段。V11 已接入[重玩路线](docs/design/low-tide/layouts/README.md)。[V16 第二天后四关和月夜收工](docs/design/low-tide/moon/README.md)已接入。[V17 两章体验评审](docs/low-tide-v17.md)已完成。[V18 场景式开场](docs/design/low-tide/arrival/README.md)已认可。V19 固定尺寸钩爪已试玩。[V19.1 出钩张开，触物咬合](docs/design/low-tide/claw/README.md)已认可。[V20 首发前体验复核](docs/low-tide-v20.md)已修暂停连点和窄屏布局。[V21.2 按天自动续玩](docs/low-tide-v21.md)已试玩认可。[V22 首发前评审](docs/low-tide-v22.md)已完成，建议保持当前内容，待初玩观察和横向分享图复核。V12 留稿，每次交付列开发路线 |
 
@@ -16,9 +16,9 @@
 
 ## 现在停在哪里
 
-**GitHub Pages 主站已首发**，开发基线 `311fc85`，发布提交 `65a1e62`，游戏 `df24201`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站首次发布)。Cloudflare 和 `main` 保持原样。视频与文章由秦线线发布。
+**GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 28 版**，对应 `studio-paper` 的 `4c396b9`。通用全屏新增[手动横屏和换边](docs/design/studio-fullscreen/README.md#手动横屏)，覆盖《退潮以后》和《水庭》。游戏侧仅适配画布尺寸读取与日历滑动坐标。全站 258 项回归、12 件独立作品断网检查通过。补充触屏手势复测，全屏相关用例重复两轮通过。工作室与发布演练构建均通过全屏专项。授权读回 25 个文件与工作室构建逐字节一致，匿名读取首页和脚本均为 401，仅本人可见。安卓微信真机待复核，正式站未更新。
+**私有开发站已更新至 Sites 第 28 版**，对应 `studio-paper` 的 `4c396b9`。通用全屏新增[手动横屏和换边](docs/design/studio-fullscreen/README.md#手动横屏)，覆盖《退潮以后》和《水庭》。游戏侧仅适配画布尺寸读取与日历滑动坐标。全站 258 项回归、12 件独立作品断网检查通过。补充触屏手势复测，全屏相关用例重复两轮通过。工作室与发布演练构建均通过全屏专项。授权读回 25 个文件与工作室构建逐字节一致，匿名读取首页和脚本均为 401，仅本人可见。秦线线已反馈测试通过。正式站与本版采用相同功能源码，发布时另含分享入口、统计和离线缓存。
 
 **Sites 第 27 版**对应 `studio-paper` 的 `df24201`。游戏 V21.2 已接入[海鸥纸签 B、日历侧签 B](docs/design/low-tide/resume/README.md)和[按天自动续玩](docs/low-tide-v21.md)。从本关开头或关间小卖部恢复，已结账的杂货箱保留结果，重开先确认。30 项相关回归、12 项续玩专项通过，工作室构建通过 1440 和 375 宽路由检查，另核对 320 宽。独立版断网无持久存储连过两章十六关。授权读回 25 个文件与构建逐字节一致，匿名访问首页和脚本均为 401。仅本人可见，未动正式站。秦线线已确认三项续玩体验。[V22](docs/low-tide-v22.md)只补充复验和交接，未重新部署。
 
@@ -102,7 +102,7 @@ V8 使用 Node.js 24。工作室与常规构建、142 项 Playwright 测试和 1
 
 1. **网站只负责承载。所有游戏、工具、实验和壁纸都必须能脱离网站独立运行。** 同一作品共用一份逻辑。站点负责找到作品、返回、导航及分发。作品负责自己的输入、界面、资源、状态、暂停与重开。站点路由、统计、页头、站点存储与下载服务都不能成为使用前提。站内操作不能挡住站点导航。详见[独立交付与验收](docs/standalone.md)。
 2. **初版只做熟悉的限时摆钩玩法。** 参照经典《黄金矿工》的常见操作与经济规则，采用原 E 世界和原创实现。商品按实有余额买，够钱就能买，允许花完。禁止恢复最低余额、限制购买组合、下关名称或目标预告、消费建议、空钩引导等。玩家已经明确否决这些设计。不要自行加任务、剧情、潮汐、成长、教学弹窗或其他新玩法。原作版本史与授权是独立的研究线，未接入其程序或素材。
-3. **主站首发已完成，后续迭代默认只做私有试玩。** 有价值的决定、原图和源码放 GitHub 的 `studio-paper`。不合并到 `main`，不更新 `gh-pages`，不更换任何账号头像。仓库当前公开可读，切换私有仓库由秦线线决定。开发分支提交沿用 `[CF-Pages-Skip]` 前缀，避免触发 Cloudflare 分支预览。
+3. **主站首发已完成，后续迭代默认只做私有试玩。** 有价值的决定、原图和源码放 GitHub 的 `studio-paper`。不合并到 `main`，未获当次正式发布授权时不更新 `gh-pages`，不更换任何账号头像。仓库当前公开可读，切换私有仓库由秦线线决定。开发分支提交沿用 `[CF-Pages-Skip]` 前缀，避免触发 Cloudflare 分支预览。
 4. 用中文工作。秦线线喜欢真实试玩、竞品证据和可见的对比。重视操作后的明确反馈与自主重试，画风和技术按作品选择。每轮结束给一个具体的后续建议。没有定案的想法标清楚，不直接加进产品。
 
 ## 网站与品牌
@@ -110,7 +110,7 @@ V8 使用 Node.js 24。工作室与常规构建、142 项 Playwright 测试和 1
 - 公开作者名 **秦线线**，工作室 LuckyGhostStudio，站名 LuckyWebLab。关于页用「你好，这里是秦线线的创意网页实验室 LuckyWebLab。」网站标志已定为猫耳幽灵 **L3 纸团的 P6**，去皇冠，保留两针红线、毛边和不对称眼神。关于页点击纸团会躲进纸箱。保留 P0–P6、L1、L2 与纸团表情包想法，不统一各角色的画法。
 - 社交头像统一选用 [C3 轻风纸纹](brand/avatars/h1/H1-C3.png)。网站标志保留 P6，首页和分享图保留纸团与风。G2、X1、X2 及历次对比稿继续留档。
 - [新版工作室](docs/studio.md)四区为童年游戏厅、动态壁纸馆、创意实验室、奇妙工具箱。游戏厅含经典新作、课间十分钟、时光收藏馆。优先做高品质原创及重制，少量精力查原版授权。F《鼹鼠失物所》和 G《发条金矿》各自独立储备，未排期。H 仅存档。初期六个作品已下架，保留可运行版本。
-- 已经在 X 分享的是《水庭》。[GitHub Pages](https://luckyghoststudio.github.io/LuckyWebLab/) 和 [Cloudflare Pages](https://luckyweblab.pages.dev/) 的正式入口只展示壁纸馆。目标是国内外都能访问，暂不买服务器。大陆网络表现仍需实地复测。保留 X 旧链接直达鱼池。Umami 仅在指定 GitHub Pages 正式地址、用户选择开启且符合隐私设置时生效，无首页弹窗。不要把样本当成全部访客。
+- [GitHub Pages](https://luckyghoststudio.github.io/LuckyWebLab/) 主站展示工作室，[Cloudflare Pages](https://luckyweblab.pages.dev/) 备用站保留原壁纸馆。目标是国内外都能访问，暂不买服务器。大陆网络表现仍需实地复测。保留 X 旧链接直达鱼池。Umami 仅在指定 GitHub Pages 正式地址、用户选择开启且符合隐私设置时生效，无首页弹窗。不要把样本当成全部访客。
 - 《水庭》主下载为未签名的 Windows x64 独立版 1.0.2，保留 ZIP 和 Lively 1.1.1。接电默认上限 60 FPS。初次桌面右键偶有延迟、启动时短暂池水底色及低下载信誉提醒仍需留意。暂缓 Microsoft Store、壁纸管理器和其他壁纸。
 
 ## 接手与验证
