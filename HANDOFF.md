@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 46 版**，对应 `studio-paper` 的 `0ebbc91`。仅更新[《锈海快线》武器与补给](docs/design/switchyard/bridge/README.md#武器与补给)。`/rust-sea-bridge/?route=stage` 可试五种枪和快速弹，断桥与货台保留旧枪。授权回读 49 个文件和完整关入口均与构建一致，仅所有者可访问。工作室、[《一刀两半》第八轮](docs/design/scale-cut/prototype-08/README.md)两个入口及公开站未变。请保留完整的试玩目录，见[重建命令](docs/studio.md#并行开发与私有试玩)。
+**私有开发站已更新至 Sites 第 47 版**，对应 `studio-paper` 的 `3b61849`。仅更新[《锈海快线》第一关守卫与火力](docs/design/switchyard/bridge/README.md#守卫与火力)。`/rust-sea-bridge/?route=stage` 的水炮、地面哨兵和巡逻机均已强化。练习入口和绞盘战维持原样。授权回读 49 个文件和完整关入口均与构建一致，仅所有者可访问。工作室、两个《一刀两半》入口及公开站未变。请保留整个试玩目录，见[重建命令](docs/studio.md#并行开发与私有试玩)。
+
+**Sites 第 46 版**，对应 `studio-paper` 的 `0ebbc91`。仅更新[《锈海快线》武器与补给](docs/design/switchyard/bridge/README.md#武器与补给)。`/rust-sea-bridge/?route=stage` 可试五种枪和快速弹，断桥与货台保留旧枪。授权回读 49 个文件和完整关入口均与构建一致，仅所有者可访问。工作室、[《一刀两半》第八轮](docs/design/scale-cut/prototype-08/README.md)两个入口及公开站未变。请保留完整的试玩目录，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 
 **Sites 第 45 版**，对应 `studio-paper` 的 `a0bf7e9`。仅更新[《一刀两半》第八轮试玩](docs/design/scale-cut/prototype-08/README.md)。`/scale-cut/universe/` 从沙粒继续至石英晶格和硅原子，`/scale-cut/` 仍是小岛与沙粒两幕。授权回读 49 个文件与各试玩入口均与部署构建一致，保留拆船滩完整第一关，仅所有者可访问。工作室和公开站未变。请保留完整的试玩目录，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 
