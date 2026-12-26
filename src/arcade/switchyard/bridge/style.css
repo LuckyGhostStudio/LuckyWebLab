@@ -32,8 +32,10 @@
 [data-mode='start'] .actions {
   margin-top: 2.5cqw;
 }
-#notice {
-  top: 12%;
+#notice,
+#cabinet[data-mode='playing'] #keys,
+#cabinet[data-mode='playing'] #touchHelp {
+  display: none;
 }
 #weapon[data-gun='M'] {
   color: #c0ff60;
@@ -59,14 +61,6 @@
 @media (max-width: 610px) {
   [data-mode='start'] .panel {
     transform: translate(-6%, -19%);
-  }
-  [data-phase]:not([data-phase='idle']) #notice {
-    top: auto;
-    bottom: 7%;
-  }
-  #notice {
-    top: 20%;
-    font-size: 12px;
   }
   #summary {
     font-size: 3.3cqw;

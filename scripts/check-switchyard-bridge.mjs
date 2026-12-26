@@ -10,6 +10,12 @@ const browser = await chromium.launch(
 const host = 'https://trial.localhost/rust-sea-bridge/'
 const errors = []
 const output = process.env.BRIDGE_SHOTS
+const art = process.env.BRIDGE_ART
+const fine = art === 'fine' || art === 'depth'
+async function noHints(p) {
+  await expect(p.locator('#notice')).toBeEmpty()
+  for (const id of ['notice', 'keys', 'touchHelp']) await expect(p.locator('#' + id)).toBeHidden()
+}
 async function pageFor(width, height, mobile = false, yard = false) {
   const p = await browser.newPage({
     offline: true,
@@ -47,11 +53,13 @@ async function pageFor(width, height, mobile = false, yard = false) {
     }
     Object.defineProperty(performance, 'now', { value: () => now })
   })
-  await p.goto(
-    host + (yard === 'boss' ? '?route=boss' : yard === 'stage' ? '?route=stage' : yard ? '?route=yard' : ''),
-  )
+  const url = new URL(host)
+  if (yard) url.searchParams.set('route', yard === true ? 'yard' : yard)
+  if (art) url.searchParams.set('art', art)
+  await p.goto(url.href)
   await expect(p.locator('#loading')).toHaveCount(0)
-  await expect(p.locator('canvas')).toHaveAttribute('width', '480')
+  await expect(p.locator('canvas')).toHaveAttribute('width', fine ? '960' : '480')
+  await expect(p.locator('canvas')).toHaveAttribute('height', fine ? '540' : '270')
   return p
 }
 const step = (p, n) => p.evaluate((n) => window.advance(n), n)
@@ -144,6 +152,7 @@ async function fullStage(p, upper, controls, suffix) {
     actions.push([
       tick,
       async () => {
+        await noHints(p)
         await shot(p, name + suffix)
       },
     ])
@@ -233,7 +242,7 @@ try {
   await boss.keyboard.press('k')
   await step(boss, 135)
   await phase('mark')
-  await expect(boss.locator('#notice')).toContainText('向左撤')
+  await noHints(boss)
   await shot(boss, 'boss-front')
   await boss.keyboard.up('d')
   await boss.keyboard.down('a')
@@ -418,7 +427,8 @@ try {
   await state(q, 'playing')
   await step(q, 2) // data attributes are published by the next rendered frame
   await expect(q.locator('#cabinet')).toHaveAttribute('data-turret', '3')
-  expect(new URL(q.url()).search).toBe('')
+  expect(new URL(q.url()).searchParams.has('route')).toBe(false)
+  expect(new URL(q.url()).searchParams.get('art')).toBe(art || null)
   await q.close()
   console.log('Gun damage, yard jump route, switch back OK')
 
@@ -519,7 +529,8 @@ try {
       await send('touchEnd', [])
       await clear(p, true)
       await p.locator('#stage').tap()
-      expect(new URL(p.url()).search).toBe('?route=stage')
+      expect(new URL(p.url()).searchParams.get('route')).toBe('stage')
+      expect(new URL(p.url()).searchParams.get('art')).toBe(art || null)
       await press()
       let stick = pad,
         jumping = false

@@ -112,3 +112,16 @@ export function roundArt(b: Ink, q: Bullet) {
   }
   b.end()
 }
+
+// A dark edge against the sunset and a white-hot centre against the steel.
+// The short tail shows direction without extending the round's solid shape.
+export function enemyRound(b: Ink, q: Bullet) {
+  const { x, y, vx, vy } = q
+  b.bar(x - vx * 4, y - vy * 4, x, y, 2, '#5e0b3c99')
+  b.bar(x - vx * 3.5, y - vy * 3.5, x, y, 1, '#ff4873')
+  b.oval(x, y, 6, 6, '#ff165146')
+  b.oval(x, y, 4.5, 4.5, '#200e27')
+  b.oval(x, y, 3.5, 3.5, '#ff1145')
+  b.oval(x, y, 2.15, 2.15, '#ffba93')
+  b.oval(x, y, 1.65, 1.65, '#fffef6')
+}

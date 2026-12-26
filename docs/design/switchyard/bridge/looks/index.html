@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>锈海快线 · 拆船滩画面对照</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        background: #0b121d;
+        color: #faf2df;
+        font:
+          16px system-ui,
+          sans-serif;
+        --accent: #ffb24a;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        min-height: 100svh;
+        align-items: center;
+      }
+      main {
+        width: min(1120px, 94vw, calc((100svh - 168px) * 16 / 9));
+        margin: 22px auto;
+      }
+      header,
+      footer,
+      nav,
+      section {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        margin-bottom: 14px;
+      }
+      h1 {
+        font-size: clamp(19px, 2vw, 26px);
+        margin: 0;
+        letter-spacing: 0.04em;
+      }
+      h1:before {
+        content: '';
+        display: inline-block;
+        background: repeating-linear-gradient(-60deg, var(--accent) 0 5px, transparent 5px 9px);
+        width: 32px;
+        height: 0.8em;
+        margin-right: 0.5em;
+      }
+      button,
+      a {
+        font: inherit;
+        cursor: pointer;
+        color: #bfcbda;
+        font-weight: 600;
+        text-decoration: none;
+        border: none;
+      }
+      button {
+        padding: 0.55em 1em;
+        background: #172539;
+        border-radius: 3px;
+        font-size: 14px;
+      }
+      button[aria-pressed='true'] {
+        background: var(--accent);
+        color: #101a29;
+      }
+      button:hover,
+      a:hover {
+        filter: brightness(1.18);
+      }
+      figure {
+        position: relative;
+        margin: 0;
+        background: #152031;
+        aspect-ratio: 16/9;
+        outline: 1px solid #344051;
+      }
+      img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        position: absolute;
+      }
+      footer {
+        margin-top: 14px;
+      }
+      section button {
+        border-radius: 0;
+        background: none;
+        padding: 0.55em 0.8em;
+        color: #97aabd;
+        border-bottom: 2px solid transparent;
+      }
+      section button[aria-pressed='true'] {
+        color: #fff1d5;
+        background: none;
+        border-bottom-color: var(--accent);
+      }
+      output {
+        font: 13px monospace;
+        color: #8ea6bf;
+      }
+      a {
+        color: #58e7d5;
+        font-size: 15px;
+        padding: 0.65em 0.3em;
+      }
+      @media (max-width: 780px), (max-height: 580px) {
+        main {
+          width: 96vw;
+          margin: 12px auto;
+        }
+        header {
+          flex-wrap: wrap;
+          row-gap: 14px;
+        }
+        nav,
+        section {
+          flex: 1 0 auto;
+          gap: 4px;
+        }
+        button {
+          flex: 1;
+          font-size: 13px;
+          padding: 0.7em 0.45em;
+        }
+        footer {
+          flex-wrap: wrap;
+          margin-top: 10px;
+        }
+        output {
+          display: none;
+        }
+        a {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 560px) {
+        main {
+          align-self: start;
+          margin-top: 12vh;
+        }
+        nav {
+          width: 100%;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 580px) {
+        main {
+          width: min(97vw, calc((100svh - 103px) * 16 / 9));
+          margin: 4px auto;
+        }
+        h1 {
+          display: none;
+        }
+        header,
+        footer {
+          margin: 3px 0;
+        }
+        button,
+        section button {
+          padding: 0.4em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>拆船滩 <small>· 画面对照</small></h1>
+        <nav aria-label="画风">
+          <button data-look="a1">A1 原版</button><button data-look="fine">细像素</button
+          ><button data-look="depth">细像素 + 纵深</button>
+        </nav>
+      </header>
+      <figure><img width="1120" height="630" alt="拆船滩实机画面" /></figure>
+      <footer>
+        <section aria-label="地点">
+          <button data-shot="box">栈道</button><button data-shot="crossfire">交火</button
+          ><button data-shot="vault-crate">吊运区</button>
+        </section>
+        <output aria-live="polite"></output>
+        <a href="../?route=stage">试玩这版 →</a>
+      </footer>
+    </main>
+    <script>
+      const looks = [...document.querySelectorAll('[data-look]')]
+      const shots = [...document.querySelectorAll('[data-shot]')]
+      let look = looks[1],
+        shot = shots[1],
+        revision = 0
+      function show() {
+        const id = ++revision
+        const key = look.dataset.look
+        const src = (k) => k + '-' + shot.dataset.shot + '.png'
+        for (const b of [...looks, ...shots]) b.setAttribute('aria-pressed', String(b === look || b === shot))
+        const img = new Image()
+        img.alt = shot.textContent + ' · ' + look.textContent
+        img.onload = () => {
+          if (id !== revision) return
+          document.querySelector('figure').replaceChildren(img)
+          document.querySelector('output').textContent = key === 'a1' ? '480 × 270' : '960 × 540'
+          document.querySelector('a').href = '../?route=stage' + (key === 'a1' ? '' : '&art=' + key)
+          for (const button of looks) if (button !== look) new Image().src = src(button.dataset.look)
+        }
+        img.src = src(key)
+      }
+      for (const b of looks)
+        b.onclick = () => {
+          look = b
+          show()
+        }
+      for (const b of shots)
+        b.onclick = () => {
+          shot = b
+          show()
+        }
+      document.addEventListener('keydown', (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return
+        if (['1', '2', '3'].includes(e.key)) looks[Number(e.key) - 1].click()
+      })
+      show()
+    </script>
+  </body>
+</html>

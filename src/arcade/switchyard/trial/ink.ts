@@ -15,18 +15,17 @@ export function sheet(w: number, h: number, s: number) {
 }
 export class Ink {
   c: CanvasRenderingContext2D
-  px: boolean
   constructor(
     public canvas: HTMLCanvasElement,
     public scale: number,
+    public px = scale === 1,
   ) {
     this.c = canvas.getContext('2d')!
-    this.px = scale === 1
     this.c.imageSmoothingEnabled = !this.px
     this.c.lineJoin = 'round'
   }
   snap(x: number) {
-    return this.px ? round(x) : x
+    return this.px ? round(x * this.scale) / this.scale : x
   }
   at(x: number, y: number) {
     this.c.save()
@@ -38,18 +37,21 @@ export class Ink {
   block(x: number, y: number, w: number, h: number, color: Color) {
     const c = this.c
     c.fillStyle = color
-    if (this.px) c.fillRect(round(x), round(y), Math.max(1, round(w)), Math.max(1, round(h)))
-    else c.fillRect(x, y, w, h)
+    if (this.px) {
+      const dot = 1 / this.scale
+      c.fillRect(this.snap(x), this.snap(y), Math.max(dot, this.snap(w)), Math.max(dot, this.snap(h)))
+    } else c.fillRect(x, y, w, h)
   }
   bar(x: number, y: number, u: number, v: number, size: number, color: Color) {
     const c = this.c
     if (this.px) {
-      const steps = Math.max(1, Math.ceil(Math.max(Math.abs(u - x), Math.abs(v - y))))
-      const d = Math.max(1, round(size)),
-        o = Math.floor(d / 2)
+      const grid = this.scale
+      const steps = Math.max(1, Math.ceil(grid * Math.max(Math.abs(u - x), Math.abs(v - y))))
+      const d = Math.max(1, round(size * grid)) / grid,
+        o = Math.floor((d * grid) / 2) / grid
       c.fillStyle = color
       for (let i = 0; i <= steps; i++)
-        c.fillRect(round(x + ((u - x) * i) / steps) - o, round(y + ((v - y) * i) / steps) - o, d, d)
+        c.fillRect(this.snap(x + ((u - x) * i) / steps) - o, this.snap(y + ((v - y) * i) / steps) - o, d, d)
     } else {
       c.beginPath()
       c.moveTo(x, y)

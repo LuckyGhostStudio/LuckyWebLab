@@ -4,6 +4,24 @@
 
 **[从头玩完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)**　先走高台抢散射枪，再试从断桥落水，用脉冲枪打到登车。可单独进入[关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss)。此前的两处短线练习为[货台试战](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=yard)和[断桥短段](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/)。这两个练习入口在红色闸锁处结束。[A1 / A2 练习场](../trial/README.md)保持独立。
 
+## 三种实机画面
+
+[切换同一帧的三种画法](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/looks/) · [默认 A1](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) · [细像素](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage&art=fine) · [细像素加纵深](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage&art=depth)
+
+| 默认 A1 | 细像素 | 细像素加纵深 |
+| --- | --- | --- |
+| ![入港栈道](looks/a1-box.png) | ![入港栈道](looks/fine-box.png) | ![入港栈道](looks/depth-box.png) |
+| ![舱门交火](looks/a1-crossfire.png) | ![舱门交火](looks/fine-crossfire.png) | ![舱门交火](looks/depth-crossfire.png) |
+| ![吊运区](looks/a1-vault-crate.png) | ![吊运区](looks/fine-vault-crate.png) | ![吊运区](looks/depth-vault-crate.png) |
+
+画面为 1120 × 630 浏览器截图。同一场景使用相同输入和镜头。逻辑空间一直是 480 × 270，人物、子弹、跳跃距离、视野及计时相同。两种试验画布均为 960 × 540，重新采样 1672 × 941 的 A1 远景，重绘角色、枪械、桁架和弹道。画布像素数增至四倍，实际性能要在手机上测。
+
+纵深稿用 Canvas 透视投影表现中景钢柱、货箱的侧面与顶面，远处吊机和吊具用分层视差和动画，入港到绞盘室逐渐压暗。角色和战斗仍为二维，没有引入实时 3D 模型。建议先评细像素的清晰度，再看纵深稿是否需要减少柱子、降低货箱对比度。两种试验画风都待确认。
+
+**参考方向**　[HUNTDOWN](https://store.steampowered.com/app/598550/HUNTDOWN/) 看横向交火中人物剪影和弹道的分离，[纪元：变异](https://store.steampowered.com/app/1368030/ANNO_Mutationem/) 看像素人物和立体建筑的搭配，[REPLACED](https://www.coatsink.com/games/replaced) 看逆光、雾和前中后景的明暗关系。三版共用项目自己的素材。未核实 B 站所述生成案例的来源及技术实现。
+
+**战斗画面**　按秦线线的试玩反馈保留第 49 版的难度与复活规则。四个入口均移除局中文字提示和操作说明，保留状态栏、触屏操作键、瞄准线和落点。键位只在非战斗页面展示。实弹在火花与玩家射击之后绘制，敌人可从补给箱前方经过。
+
 ## 守卫与火力
 
 先试拿到散射枪后的第一组高台。看到水平虚线，松开左右按下趴射，或跳到另一层。斜线指向高台时，等准星锁定再离开。地面哨兵和巡逻机亮线 22 帧后开枪，准星锁定后不再跟随。打掉机体能阻止尚未打出的子弹，已出膛的红弹仍然有伤害。
@@ -78,15 +96,15 @@
 | 上炮，20 点 | 红区锁定后不再追踪，0.7 秒后开炮，再过 0.5 秒落弹。跳起也会中招，横移出虚线边界，等火柱消失 | 移除后续轰击。开炮前拆掉可以打断，已经出膛的炮弹会继续落下 |
 | 底部缆头 | 贴地红线出现时先等，缆头滚近后起跳 | 由主机驱动，拆掉两门炮后仍然发动 |
 
-**黄黑线附近的机会**　下炮被拆后，如果上炮开始瞄准时玩家离黄黑线不超过 50 像素，第一次会提前打在斜射位置。白色双箭头提示向左撤。火柱持续约三分之一秒，消失后就能回来斜射。每场至多一次，室内复活不刷新。其余轰击只锁定瞄准当时的玩家位置。
+**黄黑线附近的机会**　下炮被拆后，如果上炮开始瞄准时玩家离黄黑线不超过 50 像素，第一次会提前打在斜射位置。黄黑线被红区覆盖时，向左移出虚线。火柱持续约三分之一秒，消失后就能回来斜射。每场至多一次，室内复活不刷新。其余轰击只锁定瞄准当时的玩家位置。
 
 ![横屏近身预警](mark-844.png)
 
 | 向左撤出虚线 | 等火柱消失 | 回到原位斜射 |
 | --- | --- | --- |
-| ![预警和双箭头](boss-front.png) | ![躲过爆炸](boss-retreat.png) | ![回到黄黑线斜射](boss-return.png) |
+| ![黄黑线红区](boss-front.png) | ![躲过爆炸](boss-retreat.png) | ![回到黄黑线斜射](boss-return.png) |
 
-按 480 × 270 画布计，黄黑线横坐标为 200，近身炮击中心为 182，爆炸半径从 29 增至 35，覆盖 147 至 217。站在最右端向左跑 22 帧就能离开。锁定至落弹共 72 帧，红区一出现就可以动。
+按 480 × 270 逻辑坐标计，黄黑线横坐标为 200，近身炮击中心为 182，爆炸半径从 29 增至 35，覆盖 147 至 217。站在最右端向左跑 22 帧就能离开。锁定至落弹共 72 帧，红区一出现就可以动。
 
 ![上炮已经击发，按落点位置横移](mortar-keys.png)
 ![竖屏跳过贴地缆头](roll-390.png)
@@ -145,7 +163,7 @@
 
 ## 这轮怎么判断
 
-先看玩家能否分清预警线和真实来弹，拿到散射枪后是否仍需主动躲避，停步趴射能否及时压低身位。断桥短段继续观察起跳与上岸。真人难度和手机真机表现待记录。
+观察人物轮廓、敌弹辨识、吊机和灯光的层次，以及触屏操作时的流畅度。已确认的难度不再调整。
 
 - 逻辑每秒 60 帧，采用 A1 的 480 × 270 画布。沿用原跑跳、翻滚、八向射击、趴下和三条命。距离断口 150 时预警，过 24 帧只拆中段。断口宽 56，高台高差 32，落脚面宽 96。
 - 落水不损失命和武器。两处练习入口若炮塔仍在，入水后第 13 帧出现预警，第 58 帧发射一颗平射弹。浮在水面可开火，潜水和上舷梯期间暂停射击。游泳时跳跃输入会被消耗，上岸不会自动起跳。
@@ -209,8 +227,12 @@ node docs/design/switchyard/plan/check.mjs
 node docs/design/switchyard/plan/export.mjs --enemies
 node scripts/build-switchyard-bridge.mjs
 node scripts/check-switchyard-bridge.mjs
+BRIDGE_ART=fine node scripts/check-switchyard-bridge.mjs
+BRIDGE_ART=depth node scripts/check-switchyard-bridge.mjs
 node_modules/.bin/tsc --noEmit
 ```
+
+构建会将 `looks/` 作为单独评审页复制至试玩目录，游戏不加载对照图。更新对照时为三版分别设置 `BRIDGE_SHOTS`，取 `box-keys.png`、`crossfire-keys.png`、`vault-crate-keys.png`，以 a1、fine、depth 作文件名前缀，去掉 -keys。仅在新一轮对照时更新。
 
 [守卫测试](../../../../scripts/test-switchyard-defense.mjs)覆盖五种枪的击破时间、锁定、取消射击、预判、重复水炮和两条路线的开火量。[固定输入](../../../../scripts/switchyard-routes.mjs)供逻辑与浏览器测试共用，关底按实际预警切换动作，避免炮台提前被拆影响回放。
 

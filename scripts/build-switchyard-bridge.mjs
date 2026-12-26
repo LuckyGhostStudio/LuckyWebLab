@@ -1,6 +1,6 @@
 // Dedicated stage preview. Reuse the cabinet, input loop and HUD without shipping A2.
 import { build } from 'vite'
-import { rename } from 'node:fs/promises'
+import { cp, rename } from 'node:fs/promises'
 import { resolve } from 'node:path'
 const outDir = 'offline/rust-sea-bridge'
 await build({
@@ -44,3 +44,5 @@ await build({
   },
 })
 await rename(outDir + '/switchyard.html', outDir + '/index.html')
+// Standalone review page. Gameplay never requests these comparison frames.
+await cp('docs/design/switchyard/bridge/looks', outDir + '/looks', { recursive: true })

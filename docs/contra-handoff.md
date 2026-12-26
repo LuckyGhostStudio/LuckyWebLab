@@ -6,11 +6,11 @@
 
 **已确认**　秦线线选择以 1988 年初代《魂斗罗》家用机版的体验为参考。先做单人八关，完成后再讨论双人，其他扩展以后再议。重视跑跳射击、趴下躲弹和拾取强力武器的乐趣。角色、世界观、美术、关卡和声音原创。游戏独立开发、运行和验证，完成后由网站会话接入。
 
-**已选 A1 像素风**　秦线线试玩 [V1《落日货场》](design/switchyard/README.md)后反馈“有那种感觉，操作也比较顺手”，保留操作手感。[第一轮选稿](design/switchyard/worlds/README.md)倾向 A《锈海快线》，停止 B、C。经过[第二轮概念与模型验证](design/switchyard/rust-sea/README.md)和[同场试玩](design/switchyard/trial/README.md)，秦线线认为 A2 有点 AI 味道，选定 A1。后续按 A1 制作，注意人物比例、来弹辨识和手机表现。
+**已选 A1 像素风**　秦线线试玩 [V1《落日货场》](design/switchyard/README.md)后反馈“有那种感觉，操作也比较顺手”，保留操作手感。[第一轮选稿](design/switchyard/worlds/README.md)倾向 A《锈海快线》，停止 B、C。经过[第二轮概念与模型验证](design/switchyard/rust-sea/README.md)和[同场试玩](design/switchyard/trial/README.md)，秦线线认为 A2 有点 AI 味道，选定 A1。默认画风保持 A1。秦线线觉得像素偏大，想看更细的像素和 3D 像素方向。[三版同帧对照](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/looks/)可切换栈道、交火与吊运区，另有[细像素](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage&art=fine)和[细像素加纵深](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage&art=depth)完整试玩。两稿均待评，不替换 A1。
 
 **结构评审**　秦线线特别提到第一关会断的桥。现有[八关结构稿](design/switchyard/plan/README.md)采用原创布局，第一关已按[断桥与水路设计](design/switchyard/first-stage.md)接成完整试玩，原吊机方案搁置。其余七关待评审。[玩法调研](contra-research.md)留档。
 
-**本轮先玩**　[碎港机关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss) · [完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) · [画面、打法和计时](design/switchyard/bridge/README.md)。完整关支持脉冲枪、M 机枪、五发 S、F 螺旋火球、L 激光及 R 快速弹。第 47 版加强沿途守卫后，秦线线感觉压力合适，也提醒一次操作失误不足以判断整体难度。第 48 版的碎港机有两门可拆炮和始终可攻击的红芯。试玩发现双炮威胁较小，尤其拆下炮后可贴线斜射上炮。本轮改为先趴过钢缆，再避炮击，最后跳缆头。下炮被拆后，上炮最多一次预判黄黑线的站位，红区消失后仍可回来斜射。室内复活保留三处伤害和近身炮击使用记录。沿途配置与武器不变。R 键重开当前路线。下一步综合试玩，分开记录沿途和关底的损命、换枪和移动表现。练习不计入八关。[开发路线](contra-roadmap.md)
+**本轮先玩**　[碎港机关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss) · [完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) · [画面、打法和计时](design/switchyard/bridge/README.md)。完整关支持脉冲枪、M 机枪、五发 S、F 螺旋火球、L 激光及 R 快速弹。第 47 版加强沿途守卫后，秦线线感觉压力合适，也提醒一次操作失误不足以判断整体难度。第 48 版的碎港机有两门可拆炮和始终可攻击的红芯。试玩发现双炮威胁较小，尤其拆下炮后可贴线斜射上炮。第 49 版改为先趴过钢缆，再避炮击，最后跳缆头。下炮被拆后，上炮最多一次预判黄黑线的站位，红区消失后仍可回来斜射。室内复活保留三处伤害和近身炮击使用记录。沿途配置与武器不变。R 键重开当前路线。秦线线认可第 49 版 Boss 难度，沿途也没有明显不合理死亡。冻结难度和复活规则。取消战斗文字、撤退箭头与常驻操作说明，保留生命、武器、进度和场内攻击预警。下一步先评画风，继续打磨拾取和打击感。练习不计入八关。[开发路线](contra-roadmap.md)
 
 **独立入口**　私有站 `/rust-sea-bridge/?route=stage` 为完整第一关，`/rust-sea-bridge/?route=boss` 单练关底，`/rust-sea-bridge/?route=yard` 为货台试战，`/rust-sea-bridge/` 保留修复后的断桥短段，`/rust-sea/` 练习场默认 A1。`/rust-sea/#A2` 保留对照稿，右上角或 Q 可原地切换。`/switchyard-art/` 保留第一轮三稿，`/switchyard/` 保留 V1。更新私有站时同时保留工作室和整个 `/scale-cut/`，包括 `/scale-cut/universe/`。见[重建命令](studio.md#并行开发与私有试玩)。
 

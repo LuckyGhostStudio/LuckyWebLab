@@ -7,12 +7,14 @@ import { gunpost, patrolArt, hatchArt, defenseArt } from './enemies.ts'
 import { railHeight } from './yard.ts'
 import { room } from './stage.ts'
 import { freightArt, freightScenery, winchArt } from './stage-art.ts'
-import { cargo, capsule, roundArt } from './armory-art.ts'
+import { cargo, capsule, roundArt, enemyRound } from './armory-art.ts'
+import { shipyardDepth } from './depth.ts'
 import port from '../trial/assets/A1.webp'
 
 const ammunition = {
   spread: (b: Ink, x: number, y: number, t: number) => capsule(b, x, y, 'S', t),
   round: roundArt,
+  hostile: enemyRound,
 }
 
 const image = new Image()
@@ -82,9 +84,10 @@ function yardScenery(b: Ink, r: Channel) {
 }
 
 // Draw the solid parts just once. The bridge, ramp and reflections stay animated.
-function piers(r: Channel) {
+function piers(r: Channel, scale: number, start: number, spanWidth: number) {
   const lockX = r.gateX
-  const b = sheet(lockX + 80, height, 1)
+  const b = sheet(spanWidth, height, scale)
+  b.c.translate(-start, 0)
   const rng = random(124)
   for (let i = 0; i * 128 < lockX + 67; i++) {
     const x = i * 128
@@ -271,12 +274,18 @@ function swimmer(b: Ink, r: Channel, t: number) {
 }
 
 export function makePainter(canvas: HTMLCanvasElement) {
-  canvas.width = width
-  canvas.height = height
-  const b = new Ink(canvas, 1),
+  const art = new URLSearchParams(location.search).get('art')
+  const scale = art === 'fine' || art === 'depth' ? 2 : 1
+  canvas.width = width * scale
+  canvas.height = height * scale
+  const b = new Ink(canvas, scale, true),
     c = b.c
+  c.scale(scale, scale)
   const { sky, layer } = horizon(b, image)
-  let fixed: HTMLCanvasElement | undefined
+  // Keep each backing canvas below 8192 pixels wide even for the double grid.
+  const segment = 3840
+  let cachedExit = -1
+  const fixed: HTMLCanvasElement[] = []
   const shallows = b.shade(water, 58, '#087985c8', '#114369eb', '#0a1e38', '#061122')
   const cabinet = document.getElementById('cabinet')!
   loading.remove()
@@ -291,6 +300,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
     b.stamp(layer, -off, 66)
     b.stamp(layer, 640 - off, 66)
     c.globalAlpha = 1
+    if (art === 'depth' && x < room + 10) shipyardDepth(b, x, t)
     for (let i = 0; i < 5; i++) {
       const u = 490 - ((t * 0.16 + i * 119) % 530),
         v = 44 + sin(t * 0.018 + i) * 8 + (i % 3) * 23
@@ -300,8 +310,14 @@ export function makePainter(canvas: HTMLCanvasElement) {
     for (const sx of [28, 424, 900, 1263])
       if (sx > x - 15 && sx < x + 500) hook(b, sx, 40 + (sx % 23), sin(t * 0.025 + sx) * 0.055)
     const lockX = r.gateX
-    if (!fixed || fixed.width !== lockX + 80) fixed = piers(r)
-    b.stamp(fixed, 0, 0)
+    if (cachedExit !== lockX) {
+      fixed.length = 0
+      cachedExit = lockX
+      for (let start = 0; start < lockX + 80; start += segment)
+        fixed.push(piers(r, scale, start, Math.min(segment, lockX + 80 - start)))
+    }
+    for (let i = 0; i < fixed.length; i++)
+      if (x + width + 6 >= i * segment && x - 6 < (i + 1) * segment) b.stamp(fixed[i], i * segment, 0)
     if (x > edge - 490 && x < jetty + 20) fracture(b, r, t)
     if (r.finish) {
       b.block(lockX - 23, pier - 64, 46, 64, dark)
@@ -321,6 +337,8 @@ export function makePainter(canvas: HTMLCanvasElement) {
       const lit = s.age > 0 && s.age < 23
       b.block(s.door - 4, s.deck.y - 36, 8, 3, lit ? (t % 8 < 4 ? bone : hot) : iron)
     }
+    // A passing patrol can overlap the F box just above the first landing.
+    for (const s of r.carriers) if (s.x > x - 24 && s.x < x + 504) cargo(b, s, t)
     for (const e of r.bots) {
       if (e.kind === 'turret' || e.x < x - 26 || e.x > x + 510) continue
       if (e.kind === 'hatch') hatchArt(b, e, t)
@@ -329,7 +347,6 @@ export function makePainter(canvas: HTMLCanvasElement) {
       else machine(b, e, t)
       if (r.freight) defenseArt(b, e, r.sights.get(e), t, r.freight.crates)
     }
-    for (const s of r.carriers) if (s.x > x - 24 && s.x < x + 504) cargo(b, s, t)
     if (r.mode === 'swim') swimmer(b, r, t)
     else if (r.mode === 'ramp') operator(b, { ...p, support: 1, angle: p.dir === 1 ? 0 : Math.PI }, t)
     else operator(b, p, t)

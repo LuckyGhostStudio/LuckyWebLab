@@ -93,7 +93,7 @@ export function operator(b: Ink, p: Run['player'], t: number) {
   }
   // Cropped hair, goggles and stubble on a human-sized head.
   b.at(low ? 3 : running || air ? 3 : 2, low ? -2.8 : -10)
-  if (b.px) {
+  if (b.px && b.scale === 1) {
     b.block(-3, -2, 6, 4, ink)
     b.block(-2, -3, 4, 6, ink)
     b.block(-1, -1, 3, 3, skin)
@@ -278,6 +278,7 @@ export function ordnance(
   art?: {
     spread: (b: Ink, x: number, y: number, t: number) => void
     round: (b: Ink, q: Run['bullets'][number]) => void
+    hostile?: (b: Ink, q: Run['bullets'][number]) => void
   },
 ) {
   for (const item of run.items) {
@@ -324,6 +325,7 @@ export function ordnance(
     b.end()
   }
   for (const q of run.bullets) {
+    if (q.hostile && art?.hostile) continue
     if (art && q.weapon) {
       art.round(b, q)
       continue
@@ -345,4 +347,6 @@ export function ordnance(
     }
   }
   for (const f of run.sparks) b.block(round(f.x), round(f.y), f.life > 5 ? 2 : 1, 1.4, f.color)
+  // Live threats remain legible through sparks and the player's volley.
+  if (art?.hostile) for (const q of run.bullets) if (q.hostile) art.hostile(b, q)
 }

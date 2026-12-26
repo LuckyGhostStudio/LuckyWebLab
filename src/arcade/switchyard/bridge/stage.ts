@@ -249,28 +249,3 @@ export class Winch {
     }
   }
 }
-
-export function stageMessage(w: Winch) {
-  switch (w.phase) {
-    case 'ready':
-      return '碎港机　·　跳射红芯'
-    case 'mark':
-    case 'flight':
-    case 'blast':
-      return w.coveringFront ? '近身炮击　·　向左撤' : '重炮落点　·　离开红区'
-    case 'wire':
-    case 'tension':
-      return '钢缆横扫　·　按住 ↓ 趴下'
-    case 'wind':
-      return '贴地缆头　·　靠近时跳'
-    case 'roll':
-      return '跳过缆头，瞄准红芯'
-    case 'cool':
-    case 'recover':
-      return w.mortar || w.cable ? '可拆炮台，或跳射红芯' : '跳射红芯'
-    case 'depart':
-      return w.age < 85 ? '碎港机已毁' : '登上运料车'
-    default:
-      return ''
-  }
-}
