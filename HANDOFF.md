@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 52 版**，对应 `studio-paper` 的 `efcd489`。仅更新[拆船滩分区美术](docs/design/switchyard/bridge/README.md#拆船滩分区美术)，增加可独立构建的[离线单文件](docs/standalone.md#锈海快线)。保留 A、难度与操作，后续做环境动画和机房细节。授权核对 59 个文件和五个查询入口，均与构建一致。仅本人可见，公开站未变。保留所有试玩目录，含 `/scale-cut/universe/` 和 `/rust-sea-bridge/looks/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
+**私有开发站已更新至 Sites 第 53 版**，对应 `studio-paper` 的 `3c8e129`。仅更新[拆船滩环境动画与机房](docs/design/switchyard/bridge/README.md#环境动画与机房)。保留 A、难度和通关时序，下一步做第一关原创声音。授权核对 59 个文件和五个查询入口，均与构建一致。仅本人可见，公开站未变。保留所有试玩目录，含 `/scale-cut/universe/` 和 `/rust-sea-bridge/looks/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
+
+**Sites 第 52 版**，对应 `studio-paper` 的 `efcd489`。仅更新[拆船滩分区美术](docs/design/switchyard/bridge/README.md#拆船滩分区美术)，增加可独立构建的[离线单文件](docs/standalone.md#锈海快线)。保留 A、难度与操作，后续做环境动画和机房细节。授权核对 59 个文件和五个查询入口，均与构建一致。仅本人可见，公开站未变。保留所有试玩目录，含 `/scale-cut/universe/` 和 `/rust-sea-bridge/looks/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 
 **Sites 第 51 版**，对应 `studio-paper` 的 `74325ce`。秦线线确认 A，即 480 × 270 的 A1。仅更新[拆船滩的换枪与战斗反馈](docs/design/switchyard/bridge/README.md#换枪与战斗反馈)，保留第 49 版难度与复活、第 50 版无教学文字的设置。后续按 A 做分区场景。授权回读 59 个文件和五个查询入口均与构建一致，仅本人可见，公开站未变。保留各试玩目录，含 `/scale-cut/universe/` 和 `/rust-sea-bridge/looks/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 
