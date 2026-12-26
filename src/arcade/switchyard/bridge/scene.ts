@@ -52,7 +52,7 @@ export function message(run: Channel) {
   if (run.mode === 'ramp') return '向右上岸'
   if (run.mode === 'swim') {
     if (run.submerged) return '潜水中　·　向右游'
-    if (run.aiming) return '平射拆炮，或按下潜水'
+    if (run.aiming) return run.freight ? '炮口锁定　·　按住 ↓ 潜水' : '平射拆炮，或按下潜水'
     if (run.danger) return '来弹！按下潜水'
     if (!run.turret.hp) return '炮塔已毁　·　向右上岸'
     return run.wetTicks < 13 ? '' : '沿舷梯上岸'

@@ -1,3 +1,4 @@
+import { reinforce, sight, warningTicks, type Sight } from './defense.ts'
 import { advanceRound, volleyFor, supplies, labels, tint } from './arsenal.ts'
 import { Run, type Bullet, deck, bot, clamp, type Bot, type Cue, type Input, type Vector } from '../world.ts'
 import {
@@ -43,6 +44,7 @@ export const warning = 24,
 export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (surface - pier)
 
 export class Channel extends Run {
+  readonly sights = new Map<Bot, Sight>()
   readonly turret = bot(muzzle, surface - 13, 'turret')
   readonly carriers: ReturnType<typeof supplies> = []
   readonly yard: boolean
@@ -134,6 +136,7 @@ export class Channel extends Run {
       }
     }
     this.player.y = pier
+    if (this.freight) reinforce(this.bots)
     this.bots[0].timer = 66
     const gate = this.bots.at(-1)!
     if (gate.kind === 'lock') gate.max = gate.hp = 14
@@ -144,7 +147,21 @@ export class Channel extends Run {
   }
 
   get aiming() {
-    return this.turret.hp > 0 && this.mode === 'swim' && this.wetTicks >= 13 && this.wetTicks < volley
+    return (
+      this.turret.hp > 0 &&
+      this.mode === 'swim' &&
+      this.waterPhase >= (this.freight ? 6 : 13) &&
+      this.waterPhase < this.waterShot &&
+      (!this.freight || this.player.x < muzzle - 35)
+    )
+  }
+
+  private get waterShot() {
+    return this.freight ? 44 : volley
+  }
+
+  private get waterPhase() {
+    return this.freight ? this.wetTicks % 106 : this.wetTicks
   }
 
   get danger() {
@@ -159,6 +176,7 @@ export class Channel extends Run {
     if (w && (w.engaged || p.x >= room + 150)) {
       this.camera = room
       if (!w.engaged) {
+        this.sights.clear()
         this.bullets.length = this.bots.length = 0
         w.resetCycle()
         this.cue('snap')
@@ -178,6 +196,7 @@ export class Channel extends Run {
       }
       return
     }
+    for (const e of this.sights.keys()) if (!e.hp) this.sights.delete(e)
     for (const carrier of this.carriers) {
       const code = carrier.update(p, this.decks)
       if (code) this.equip(code, carrier, tint[code])
@@ -209,7 +228,8 @@ export class Channel extends Run {
       }
     }
     if (this.mode !== 'swim' || p.respawn) return
-    if (++this.wetTicks === volley && this.turret.hp) {
+    this.wetTicks++
+    if (this.waterPhase === this.waterShot && this.turret.hp && (!this.freight || p.x < muzzle - 35)) {
       this.cue('bolt')
       this.bullets.push({ x: muzzle, y: surface - 13, vx: -3.15, vy: 0, hostile: true })
     }
@@ -292,10 +312,19 @@ export class Channel extends Run {
         e.active = true
         e.timer = 0
       }
-      if (!e.active || e.x < this.camera + 14 || e.x > this.camera + 465) return
-      e.dir = this.player.x > e.x ? 1 : -1
+      if (!e.active || e.x < this.camera + 14 || e.x > this.camera + 465) {
+        this.sights.delete(e)
+        if (this.freight) e.timer = 0
+        return
+      }
+      if (!this.sights.has(e)) e.dir = this.player.x > e.x ? 1 : -1
       const phase = ++e.timer % hatchPeriod
-      if (phase === hatchShot || phase === hatchShot + 22) {
+      if (phase === hatchShot || phase === hatchShot + warningTicks) {
+        if (this.freight && phase !== hatchShot) return this.releaseShot(e)
+        if (this.freight) {
+          if (this.player.respawn || Math.abs(e.x - this.player.x) < 50 || this.passed(e)) return
+          this.acquire(e)
+        }
         this.bullets.push({ x: e.x + 12 * e.dir, y: e.y - 3, vx: e.dir * 2.65, vy: 0, hostile: true })
         this.cue('bolt')
       }
@@ -305,7 +334,55 @@ export class Channel extends Run {
       this.patrol(e)
       return
     }
+    if (this.freight && (e.kind === 'rover' || e.kind === 'flyer')) {
+      this.sentry(e)
+      return
+    }
     super.tickBot(e)
+  }
+
+  // Do not create a trailing bullet that chases a sprinting player for several screens.
+  private passed(e: Bot) {
+    return this.player.axis > 0 && this.player.x > e.x
+  }
+  private acquire(e: Bot) {
+    if (!this.passed(e) && Math.abs(this.player.x - e.x) > 65 && !this.player.respawn)
+      this.sights.set(e, sight(e, this.player))
+  }
+  private releaseShot(e: Bot) {
+    const shot = this.sights.get(e)
+    if (!shot) return
+    this.sights.delete(e)
+    if (this.player.respawn || Math.hypot(this.player.x - shot.x, this.player.y - 13 - shot.y) < 38) return
+    this.bullets.push({ ...shot, hostile: true })
+    this.cue('bolt')
+  }
+
+  private sentry(e: Bot) {
+    const p = this.player,
+      air = e.kind === 'flyer'
+    if (e.flash) e.flash--
+    if (air && !this.sights.has(e)) {
+      const x = e.anchor + Math.sin(this.tick / 41) * 28
+      const y = e.base + Math.sin((this.tick + e.anchor) / 30) * 20
+      e.x += clamp(x - e.x, -1.1, 1.1)
+      e.y += clamp(y - e.y, -1.1, 1.1)
+    }
+    if (!e.active && e.x - p.x < 302) e.active = true
+    if (!e.active) return
+    if (e.x < this.camera + 14 || e.x > this.camera + 465) {
+      this.sights.delete(e)
+      e.timer = Math.max(warningTicks + 1, e.timer)
+      return
+    }
+    if (!this.sights.has(e)) e.dir = p.x > e.x ? 1 : -1
+    if (Math.abs(p.x - e.x) < 14 && Math.abs(p.y - (p.crouch ? 5 : 13) - e.y) < (p.crouch ? 12 : 17))
+      this.hurt()
+    if (--e.timer === warningTicks) this.acquire(e)
+    if (e.timer === 0) {
+      this.releaseShot(e)
+      e.timer = air ? 94 : 84
+    }
   }
 
   private patrol(e: Bot) {
@@ -337,6 +414,7 @@ export class Channel extends Run {
       if (phase < 65) e.dir = p.x > e.x ? 1 : -1
       if (
         (phase === 79 || phase === 93) &&
+        (!this.freight || (!this.passed(e) && Math.abs(p.x - e.x) > 50 && !p.respawn)) &&
         Math.abs(p.x - e.x) < 320 &&
         e.x > this.camera + 15 &&
         e.x <= this.camera + 465

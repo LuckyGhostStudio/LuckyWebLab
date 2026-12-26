@@ -3,7 +3,7 @@ import { Ink, bone, ink, hot, cold, sheet, cos, sin, random } from '../trial/ink
 import { girder, hook, horizon } from '../trial/harbor.ts'
 import { operator, ordnance, machine } from '../trial/actors.ts'
 import { clamp, width, height } from '../world.ts'
-import { gunpost, patrolArt, hatchArt } from './enemies.ts'
+import { gunpost, patrolArt, hatchArt, defenseArt } from './enemies.ts'
 import { railHeight } from './yard.ts'
 import { room } from './stage.ts'
 import { freightArt, freightScenery, winchArt } from './stage-art.ts'
@@ -327,6 +327,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
       else if (!e.hp) continue
       else if (e.kind === 'guard' || e.kind === 'saw' || e.kind === 'runner') patrolArt(b, e, t)
       else machine(b, e, t)
+      if (r.freight) defenseArt(b, e, r.sights.get(e), t, r.freight.crates)
     }
     for (const s of r.carriers) if (s.x > x - 24 && s.x < x + 504) cargo(b, s, t)
     if (r.mode === 'swim') swimmer(b, r, t)

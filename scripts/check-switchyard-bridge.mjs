@@ -1,3 +1,4 @@
+import { bridgeRoute, waterRoute, tourJumps } from './switchyard-routes.mjs'
 // The shipping bundle is served to the test page from disk, with the network disabled.
 import { chromium, expect } from '@playwright/test'
 import { existsSync } from 'node:fs'
@@ -70,46 +71,44 @@ async function clear(p, upper) {
   await expect(p.locator('#lives .empty')).toHaveCount(0)
 }
 // Record input edges at 60 Hz. Use in-game controls and the unmodified shipping bundle.
-const over = [205, 427, 593, 861, 1008, 1220, 1508, 1687, 1772, 1950, 2334, 2455, 2557, 2726, 3347, 3776]
-const under = [
-  483, 649, 810, 917, 1064, 1152, 1274, 1564, 1743, 1828, 1897, 2006, 2390, 2511, 2613, 2699, 2782, 3378,
-  3790,
-]
-const ducks = [
-  [2103, 2173],
-  [3010, 3128],
-  [3560, 3700],
-]
-const swimDucks = [
-  [2159, 2229],
-  [3066, 3184],
-  [3581, 3712],
-]
 async function fullStage(p, upper, controls, suffix) {
   const actions = []
-  for (const tick of upper ? over : under) {
+  const route = upper ? bridgeRoute : waterRoute
+  for (const tick of [...route.jumps, ...route.bossJumps]) {
     actions.push([tick - 1, 'jump'], [tick + 6, 'release'])
   }
-  for (const [from, until] of upper ? ducks : swimDucks) {
+  for (const [from, until] of [...route.ducks, ...route.bossDucks]) {
     actions.push([from - 1, 'down'], [until - 1, 'right'])
   }
+  if (!upper) actions.push([waterRoute.dive[0] - 1, 'dive'], [waterRoute.dive[1] - 1, 'rise'])
   const offset = upper ? 0 : 56
   const shots = [
-    [1495 + offset, 'freight'],
-    [1530 + offset, 'vault-crate'],
-    [1660 + offset, 'warning-roller'],
-    [1705 + offset, 'roller'],
-    [2145 + offset, 'cable'],
-    [2948 + offset, 'arrival', 'ready'],
-    [3020 + offset, 'tension', 'tension'],
-    [3100 + offset, 'wire', 'wire'],
-    [3157 + offset, 'open', 'open'],
-    [upper ? 3307 : 3350, 'wind', 'wind'],
-    [upper ? 3364 : 3395, 'roll', 'roll'],
-    [upper ? 3600 : 3620, 'third', 'tension'],
-    [upper ? 3956 : 3960, 'release-car', 'depart'],
-    [4040, 'board', 'depart'],
-    [4085, 'train', 'depart'],
+    ...(!upper
+      ? [
+          [258, 'water-lock'],
+          [285, 'incoming'],
+        ]
+      : []),
+    [363 + offset, 'lock-on'],
+    [420 + offset, 'crossfire'],
+    [1340 + offset, 'sentry'],
+    [1410 + offset, 'prone'],
+    [1940 + offset, 'overlook'],
+    [1525 + offset, 'freight'],
+    [1560 + offset, 'vault-crate'],
+    [1690 + offset, 'warning-roller'],
+    [1735 + offset, 'roller'],
+    [2175 + offset, 'cable'],
+    [2978 + offset, 'arrival', 'ready'],
+    [3050 + offset, 'tension', 'tension'],
+    [3130 + offset, 'wire', 'wire'],
+    [3187 + offset, 'open', 'open'],
+    [upper ? 3337 : 3380, 'wind', 'wind'],
+    [upper ? 3394 : 3425, 'roll', 'roll'],
+    [upper ? 3630 : 3650, 'third', 'tension'],
+    [upper ? 3986 : 3990, 'release-car', 'depart'],
+    [4070, 'board', 'depart'],
+    [4115, 'train', 'depart'],
   ]
   for (const [tick, name, phase] of shots)
     actions.push([
@@ -135,7 +134,7 @@ async function fullStage(p, upper, controls, suffix) {
   console.log('Full stage', suffix, await p.locator('#summary').textContent())
 }
 async function changeWeapons(p, control, suffix) {
-  const taps = [107, 205, 369, 427, 593, 700]
+  const taps = tourJumps
   let elapsed = 0
   const check = async (at, weapon, tag) => {
     await step(p, at - elapsed)
@@ -152,7 +151,7 @@ async function changeWeapons(p, control, suffix) {
       await check(322, '散射枪', 'drop')
     }
     if (tick === 427) await check(426, '螺旋火球', 'fireball')
-    if (tick === 593) {
+    if (tick === 600) {
       await check(509, '螺旋火球', 'drone')
       await check(581, '螺旋火球', 'rapid')
       await expect(p.locator('#weapon')).toHaveAttribute('data-rapid', '')
@@ -189,6 +188,8 @@ try {
     false,
     async (action) => {
       const keyboard = stage.keyboard
+      if (action === 'dive') await keyboard.down('s')
+      if (action === 'rise') await keyboard.up('s')
       if (action === 'jump') await keyboard.down('k')
       if (action === 'release') await keyboard.up('k')
       if (action === 'down' || action === 'right') {

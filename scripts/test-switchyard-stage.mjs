@@ -1,3 +1,4 @@
+import { bridgeRoute, waterRoute } from './switchyard-routes.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Channel, pier, lockX, yardExit } from '../src/arcade/switchyard/bridge/channel.ts'
@@ -178,35 +179,22 @@ for (const upper of [true, false])
     () => {
       const r = start(),
         w = r.winch
-      const jumps = upper ? [205, 427, 593, 861, 1008, 1220] : [483, 649, 810, 917, 1064, 1152, 1274]
-      const jumpAt = upper
-        ? [3805, 4249, 4458, 4900, 5678, 5980, 6233, 6651]
-        : [3805, 4249, 4458, 4629, 4900, 5678, 5980, 6233, 6446, 6651]
-      let at = 0,
-        duck = 0,
-        arrival = 0,
+      const { jumps, ducks } = upper ? bridgeRoute : waterRoute
+      let arrival = 0,
         broken = 0,
         enemies = 0
       const phases = []
       for (let i = 1; i < 5400 && !r.result; i++) {
         if (!w.engaged) enemies = r.bots.length
         else if (!arrival) arrival = r.tick
-        if (!at && r.player.x >= 5280) {
-          at = i
-          duck = 70
-        }
-        let jump = jumps.includes(i)
-        if (r.player.x >= jumpAt[0]) {
-          jump = true
-          jumpAt.shift()
-        }
-        if (w.phase === 'roll' && w.age === 11) jump = true
-        const down = duck > 0 || w.phase === 'tension' || w.phase === 'wire'
-        if (duck) duck--
+        const jump = jumps.includes(i) || (w.phase === 'roll' && w.age === 11)
+        const diving = !upper && i >= waterRoute.dive[0] && i < waterRoute.dive[1]
+        const down =
+          ducks.some(([start, end]) => i >= start && i < end) || w.phase === 'tension' || w.phase === 'wire'
         if (w.phase === 'depart') {
           if (!broken) broken = r.tick
           r.step({ x: -1, y: 1, fire: true, jump: true })
-        } else r.step({ x: down ? 0 : 1, y: +down, fire: true, jump })
+        } else r.step({ x: down ? 0 : 1, y: +(down || diving), fire: true, jump })
         if (w.age === 0 && ['open', 'wire', 'roll'].includes(w.phase)) phases.push(w.phase)
       }
       assert.equal(enemies, 52)

@@ -1,4 +1,5 @@
-import type { Bot } from '../world.ts'
+import type { Sight } from './defense.ts'
+import type { Bot, Deck } from '../world.ts'
 import { pier } from './channel.ts'
 import { type Ink, ink, bone, hot, cos, sin } from '../trial/ink.ts'
 import { dropTicks, railShot, railRound, hatchPeriod, hatchOpen, hatchShot } from './yard.ts'
@@ -25,7 +26,7 @@ export function gunpost(b: Ink, e: Bot, aim: boolean, t: number) {
   b.block(-11, -3, 2, 7, ink)
   b.oval(2, -1, 3, 3, ink)
   b.oval(2, -1, 2, 2, aim ? bone : '#ff5636')
-  for (let i = 0; i < 3; i++) b.block(-4 + i * 3, 3, 2, 1, i < e.hp ? bone : ink)
+  for (let i = 0; i < 3; i++) b.block(-4 + i * 3, 3, 2, 1, i < (3 * e.hp) / e.max ? bone : ink)
   if (aim) {
     for (let i = 14; i < 168; i += 9) {
       b.block(-i - 1, -1, 8, 3, '#3b1628c9')
@@ -46,6 +47,51 @@ function tracer(b: Ink, x: number, y: number, length: number, slope: number, t: 
       v = y + slope * i
     b.bar(u, v, u + 5, v + slope * 5, 3, '#350c21bd')
     b.bar(u, v, u + 5, v + slope * 5, 1, (t + i) % 14 < 7 ? '#ff4e31' : '#ff9b72')
+  }
+}
+
+// Plate lights extinguish as a machine takes damage. The short broken ray is
+// drawn from the exact locked muzzle, before a live round is released.
+export function defenseArt(b: Ink, e: Bot, aim: Sight | undefined, t: number, crates: Deck[]) {
+  if (!e.hp) return
+  if (aim) {
+    const speed = Math.hypot(aim.vx, aim.vy),
+      dx = aim.vx / speed,
+      dy = aim.vy / speed
+    const lit = t % 8 < 4
+    for (let i = 8; i < 147; i += 12) {
+      const x = aim.x + dx * i,
+        y = aim.y + dy * i
+      if (y >= pier || crates.some((d) => x >= d.x && x <= d.x + d.w && y >= d.y)) break
+      b.bar(x, y, x + dx * 5, y + dy * 5, 3, '#361725bc')
+      b.bar(x, y, x + dx * 5, y + dy * 5, 1, lit ? '#ff9251' : '#ff4939')
+    }
+    b.bar(aim.x - dx * 6, aim.y - dy * 6, aim.x, aim.y, 5, ink)
+    b.bar(aim.x - dx * 6, aim.y - dy * 6, aim.x, aim.y, 2, '#b78561')
+    b.oval(aim.x, aim.y, 6, 6, '#ff441e66')
+    b.block(aim.x - 2, aim.y - 2, 4, 4, lit ? bone : '#ff4b26')
+  }
+  if (e.kind === 'guard' || e.kind === 'runner' || e.kind === 'saw') return
+  if (e.kind === 'rover') {
+    b.at(e.x, e.y)
+    b.c.scale(e.dir, 1)
+    b.block(-10, -3, 11, 6, ink)
+    b.block(-9, -2, 9, 4, e.flash ? bone : '#95533b')
+    b.block(-8, -2, 7, 1, '#cf9270')
+    for (let j = 0; j < 3; j++) b.bar(-7 + 3 * j, 1, -6 + 3 * j, -1, 1, ink)
+    b.end()
+  }
+  if (!aim && e.hp === e.max) return
+  const x = e.x - Math.floor((e.max * 3) / 2),
+    y = e.y - (e.kind === 'hatch' ? 26 : 18)
+  b.block(x - 1, y - 1, e.max * 3 + 1, 4, ink)
+  for (let j = 0; j < e.max; j++)
+    b.block(x + j * 3, y, 2, 2, j >= e.hp ? '#494451' : e.hp <= 2 ? '#ff6941' : hot)
+  if (e.hp <= 2 && e.max >= 5) {
+    for (let j = 0; j < 3; j++) {
+      const a = (t + j * 7) % 21
+      b.block(e.x - 10 + sin(a * 0.28) * 2, e.y - 5 - a, 2 + a / 8, 3, '#382b388a')
+    }
   }
 }
 

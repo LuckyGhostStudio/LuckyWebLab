@@ -1,3 +1,4 @@
+import { tourJumps } from './switchyard-routes.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bot, deck } from '../src/arcade/switchyard/world.ts'
@@ -14,7 +15,7 @@ test('first twelve seconds and a jump let the player deliberately sample each gu
     p = r.player
   const samples = []
   for (let i = 1; i <= 780; i++) {
-    r.step({ ...fire, x: 1, jump: [107, 205, 369, 427, 593, 700].includes(i) })
+    r.step({ ...fire, x: 1, jump: tourJumps.includes(i) })
     if (r.pickup === 85) samples.push([r.bonus, p.weapon, p.rapid])
   }
   assert.deepEqual(samples, [
