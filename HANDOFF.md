@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 50 版**，对应 `studio-paper` 的 `15958ff`。仅更新[拆船滩](docs/design/switchyard/bridge/README.md)，保留第 49 版难度，移除战斗中的指导文字，增强敌弹辨识。[三版实机对照](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/looks/)新增细像素和纵深试验，默认仍用 A1。59 个文件和五条查询路线均通过授权回读，仅本人可见，公开站未变。请保留所有试玩目录，含 `/scale-cut/universe/` 和 `/rust-sea-bridge/looks/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
+**私有开发站已更新至 Sites 第 51 版**，对应 `studio-paper` 的 `74325ce`。秦线线确认 A，即 480 × 270 的 A1。仅更新[拆船滩的换枪与战斗反馈](docs/design/switchyard/bridge/README.md#换枪与战斗反馈)，保留第 49 版难度与复活、第 50 版无教学文字的设置。后续按 A 做分区场景。授权回读 59 个文件和五个查询入口均与构建一致，仅本人可见，公开站未变。保留各试玩目录，含 `/scale-cut/universe/` 和 `/rust-sea-bridge/looks/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
+
+**Sites 第 50 版**，对应 `studio-paper` 的 `15958ff`。仅更新[拆船滩](docs/design/switchyard/bridge/README.md)，保留第 49 版难度，移除战斗中的指导文字，增强敌弹辨识。[三版实机对照](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/looks/)新增细像素和纵深试验，默认仍用 A1。59 个文件和五条查询路线均通过授权回读，仅本人可见，公开站未变。请保留所有试玩目录，含 `/scale-cut/universe/` 和 `/rust-sea-bridge/looks/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 
 **Sites 第 49 版**，对应 `studio-paper` 的 `bcfd77c`。只更新[碎港机双炮与近身轰击](docs/design/switchyard/bridge/README.md#关底战碎港机)。完整第一关和关底练习共用新节奏，沿途配置、各处耐久和武器不变。授权回读 49 个文件与三个查询入口均与构建一致，匿名访问各入口及新脚本均为 401。仅本人可见，公开站未变。保留所有试玩目录，含 `/scale-cut/universe/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 
