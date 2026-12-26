@@ -1,4 +1,5 @@
 import './style.css'
+import { labels } from './arsenal.ts'
 import { Channel, edge, jetty, lockX as shortExit, yardExit } from './channel.ts'
 import { railShot, hatchShot, hatchPeriod } from './yard.ts'
 import type { Cue } from '../world.ts'
@@ -72,7 +73,9 @@ export function message(run: Channel) {
     if (p.x > 3430 && p.x < 3600) return '吊运区'
     if (p.x > 5510 && p.x < 5660) return '绞盘室外围'
   }
-  if (run.pickup) return '获得散射枪'
+  if (run.pickup) return run.bonus === 'R' ? '快速弹　·　弹速提升' : '获得' + labels[run.bonus ?? 'S']
+  if (run.freight && p.x >= 200 && p.x < 435 && run.carriers[0].mode === 'live')
+    return run.carriers[0].open ? '跳射打出 M 机枪' : '等军械箱打开'
   if (run.tick < 100) return '拆船滩　/　向右前进'
   if (run.yard) {
     for (const e of run.bots) {

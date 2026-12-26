@@ -8,6 +8,9 @@ export type Input = { x: number; y: number; jump: boolean; fire: boolean }
 export type Cue =
   | 'shoot'
   | 'fan'
+  | 'machine'
+  | 'laser'
+  | 'fireball'
   | 'jump'
   | 'hit'
   | 'break'
@@ -33,7 +36,18 @@ export type Bot = Vector & {
   dir: number
   active: boolean
 }
-type Bullet = Vector & { vx: number; vy: number; hostile: boolean }
+export type Weapon = 'P' | 'S' | 'M' | 'L' | 'F'
+export type Supply = Exclude<Weapon, 'P'> | 'R'
+export type Bullet = Vector & {
+  vx: number
+  vy: number
+  hostile: boolean
+  weapon?: Weapon
+  damage?: number
+  pierce?: Set<Bot>
+  distance?: number
+  trail?: Vector[]
+}
 type Spark = Vector & { vx: number; vy: number; color: string; life: number }
 export const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 export function deck(x: number, y: number, w: number, lift = false): Deck {
@@ -72,7 +86,14 @@ export class Run {
     lives: 3,
     invincible: 0,
     respawn: 0,
-    spread: false,
+    weapon: 'P' as Weapon,
+    rapid: false,
+    get spread() {
+      return this.weapon === 'S'
+    },
+    set spread(enabled: boolean) {
+      this.weapon = enabled ? 'S' : 'P'
+    },
     flash: 0,
   }
   decks = [
@@ -147,6 +168,7 @@ export class Run {
   kills = 0
   shake = 0
   pickup = 0
+  bonus?: Supply
   finish = 0
   result: 'won' | 'lost' | null = null
   protected exitX = lockX
@@ -185,15 +207,20 @@ export class Run {
     this.camera = clamp(Math.round(p.x - 150), 0, this.exitX + 67 - width)
     for (const i of this.items) {
       if (Math.abs(i.x - p.x) < 15 && Math.abs(i.y - (p.y - 13)) < 21) {
-        p.spread = true
-        this.cue('pickup')
-        this.burst(i.x, i.y, '#38ffe5', 18)
-        this.pickup = 85
+        this.equip('S', i, '#38ffe5')
         i.x = -500
       }
     }
   }
 
+  protected equip(code: Supply, at: Vector, color: string) {
+    if (code === 'R') this.player.rapid = true
+    else this.player.weapon = code
+    this.pickup = 85
+    this.bonus = code
+    this.cue('pickup')
+    this.burst(at.x, at.y, color, 18)
+  }
   protected travel(input: Input) {
     const p = this.player
     const { x, y } = input
@@ -250,7 +277,11 @@ export class Run {
     return true
   }
 
-  private shoot() {
+  get weaponName(): string {
+    return this.player.spread ? '散射枪' : '脉冲枪'
+  }
+
+  protected shoot() {
     const p = this.player
     p.cooldown = p.spread ? 10 : 7
     p.flash = 4
@@ -274,7 +305,9 @@ export class Run {
     p.lives--
     p.invincible = 146
     p.respawn = 29
-    p.spread = false
+    p.weapon = 'P'
+    this.bonus = undefined
+    p.rapid = false
     p.buffer = this.pickup = 0
     this.shake = 7
     this.cue('hurt')
@@ -317,10 +350,14 @@ export class Run {
     return false
   }
 
-  private tickShot(b: Bullet) {
-    const p = this.player
+  protected tickShot(b: Bullet) {
     b.x += b.vx
     b.y += b.vy
+    return this.resolveShot(b)
+  }
+
+  protected resolveShot(b: Bullet) {
+    const p = this.player
     if (b.x < this.camera - 22 || b.x > this.camera + width + 12 || b.y < 0 || b.y > ground + 3) return false
     if (this.intercept(b)) return false
     if (b.hostile) {
@@ -332,11 +369,12 @@ export class Run {
       }
     } else {
       for (const e of this.bots) {
-        if (!e.hp || e.x > this.camera + width + 10) continue
+        if (!e.hp || e.x > this.camera + width + 10 || b.pierce?.has(e)) continue
         if (!this.hits(b, e)) continue
         this.burst(b.x, b.y, '#feac55', 4)
         e.flash = 4
-        if (--e.hp === 0) {
+        e.hp = Math.max(0, e.hp - (b.damage ?? 1))
+        if (e.hp === 0) {
           this.kills++
           this.burst(e.x, e.y, '#ff8551', 20)
           this.shake = 3
@@ -346,7 +384,8 @@ export class Run {
             this.cue('clear')
           }
         } else this.cue('hit')
-        return false
+        if (!b.pierce) return false
+        b.pierce.add(e)
       }
     }
     return true

@@ -134,7 +134,51 @@ async function fullStage(p, upper, controls, suffix) {
   await shot(p, 'breakthrough' + suffix)
   console.log('Full stage', suffix, await p.locator('#summary').textContent())
 }
+async function changeWeapons(p, control, suffix) {
+  const taps = [107, 205, 369, 427, 593, 700]
+  let elapsed = 0
+  const check = async (at, weapon, tag) => {
+    await step(p, at - elapsed)
+    elapsed = at
+    await expect(p.locator('#weapon')).toHaveText(weapon)
+    await expect(p.locator('#lives .empty')).toHaveCount(0)
+    await shot(p, tag + '-' + suffix)
+  }
+  for (const tick of taps) {
+    if (tick === 107) await check(103, '脉冲枪', 'box')
+    if (tick === 205) await check(176, '机枪', 'machine')
+    if (tick === 369) {
+      await check(280, '散射枪', 'spread')
+      await check(322, '散射枪', 'drop')
+    }
+    if (tick === 427) await check(426, '螺旋火球', 'fireball')
+    if (tick === 593) {
+      await check(509, '螺旋火球', 'drone')
+      await check(581, '螺旋火球', 'rapid')
+      await expect(p.locator('#weapon')).toHaveAttribute('data-rapid', '')
+    }
+    if (tick === 700) await check(638, '螺旋火球', 'flyby')
+    await step(p, tick - elapsed - 1)
+    await control(true)
+    await step(p, 6)
+    await control(false)
+    elapsed = tick + 5
+  }
+  await check(770, '激光枪', 'laser')
+  await expect(p.locator('#weapon')).toHaveAttribute('data-rapid', '')
+  console.log('Five guns and rapid fire', suffix)
+}
 try {
+  const tour = await pageFor(1120, 630, false, 'stage')
+  await tour.locator('#primary').click()
+  await keys(tour, true)
+  await changeWeapons(tour, (press) => tour.keyboard[press ? 'down' : 'up']('k'), 'keys')
+  await keys(tour, false)
+  await tour.keyboard.press('r')
+  await step(tour, 3)
+  await expect(tour.locator('#weapon')).toHaveText('脉冲枪')
+  await expect(tour.locator('#weapon')).not.toHaveAttribute('data-rapid', '')
+  await tour.close()
   const stage = await pageFor(1120, 630, false, 'stage')
   await expect(stage.locator('#primary')).toContainText('完整第一关')
   await shot(stage, 'stage-title')
@@ -396,6 +440,15 @@ try {
         '-' + w,
       )
       await send('touchEnd', [])
+      await p.locator('#primary').tap()
+      await press()
+      await changeWeapons(
+        p,
+        (pressed) => (pressed ? send('touchStart', [pad, fire, jump]) : send('touchEnd', [jump])),
+        String(w),
+      )
+      await send('touchEnd', [])
+      await p.locator('#pause').tap()
     }
     await p.locator('#primary').tap()
     await step(p, 4)

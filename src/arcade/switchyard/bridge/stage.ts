@@ -160,19 +160,20 @@ export class Winch {
     return false
   }
   // The steel shutter intercepts shots even outside a damage window.
-  impact(b: Vector) {
+  impact(b: Vector, damage = 1, radius = 0) {
     if (
       !this.engaged ||
       this.phase === 'depart' ||
       b.x < spindle - 27 ||
       b.x > spindle + 34 ||
-      b.y > platformY ||
+      b.y > platformY + radius ||
       b.y < 53
     )
       return
-    if (this.phase !== 'open' || Math.abs(b.y - wireY) > 14) return 'armor'
+    if (this.phase !== 'open' || Math.abs(b.y - wireY) > 14 + radius) return 'armor'
     this.flash = 4
-    if (--this.hp) return 'hit'
+    this.hp = Math.max(0, this.hp - damage)
+    if (this.hp) return 'hit'
     this.broken++
     this.age = 0
     if (this.broken === 3) {

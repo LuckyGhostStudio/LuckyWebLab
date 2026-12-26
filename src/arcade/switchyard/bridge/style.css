@@ -35,6 +35,24 @@
 #notice {
   top: 12%;
 }
+#weapon[data-gun='M'] {
+  color: #c0ff60;
+}
+#weapon[data-gun='F'] {
+  color: #ffa667;
+}
+#weapon[data-gun='L'] {
+  color: #cebeff;
+}
+#weapon[data-rapid]::after {
+  content: 'R';
+  margin-inline-start: 0.48em;
+  color: #1f2232;
+  background: #ffda56;
+  font: bold italic 0.96em monospace;
+  padding: 0 0.25em;
+  border-radius: 2px;
+}
 #touchHelp {
   padding-inline: 8px;
 }

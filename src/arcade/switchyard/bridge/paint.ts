@@ -7,7 +7,13 @@ import { gunpost, patrolArt, hatchArt } from './enemies.ts'
 import { railHeight } from './yard.ts'
 import { room } from './stage.ts'
 import { freightArt, freightScenery, winchArt } from './stage-art.ts'
+import { cargo, capsule, roundArt } from './armory-art.ts'
 import port from '../trial/assets/A1.webp'
+
+const ammunition = {
+  spread: (b: Ink, x: number, y: number, t: number) => capsule(b, x, y, 'S', t),
+  round: roundArt,
+}
 
 const image = new Image()
 image.src = port
@@ -322,6 +328,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
       else if (e.kind === 'guard' || e.kind === 'saw' || e.kind === 'runner') patrolArt(b, e, t)
       else machine(b, e, t)
     }
+    for (const s of r.carriers) if (s.x > x - 24 && s.x < x + 504) cargo(b, s, t)
     if (r.mode === 'swim') swimmer(b, r, t)
     else if (r.mode === 'ramp') operator(b, { ...p, support: 1, angle: p.dir === 1 ? 0 : Math.PI }, t)
     else operator(b, p, t)
@@ -331,7 +338,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
       for (let k = 0; k < 6; k++) b.block(p.x - 16 + k * 6, water + sin(t * 0.28 + k) * 1.3, 4, 1, foam)
     }
     if (r.splashTime) spray(b, r.splashX, 26 - r.splashTime)
-    ordnance(b, r, t)
+    ordnance(b, r, t, r.freight ? ammunition : undefined)
     b.end()
     for (let j = -1; j < 2; j++) {
       const u = j * 390 - ((x * 1.35) % 390)

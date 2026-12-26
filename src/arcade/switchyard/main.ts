@@ -23,6 +23,9 @@ function unlockSound() {
 // Short, unpitched impacts and arcade sweeps. No audio files or background track.
 const fx: Record<Cue, [number, number, number, number, OscillatorType]> = {
   shoot: [725, 140, 0.065, 0.045, 'square'],
+  machine: [520, 92, 0.043, 0.037, 'square'],
+  laser: [1720, 185, 0.155, 0.058, 'triangle'],
+  fireball: [285, 52, 0.15, 0.063, 'sawtooth'],
   fan: [460, 75, 0.105, 0.07, 'sawtooth'],
   jump: [270, 730, 0.13, 0.04, 'triangle'],
   hit: [155, 65, 0.05, 0.04, 'sawtooth'],
@@ -257,7 +260,9 @@ function render() {
   paint(run, frame)
   const p = run.player
   hearts.forEach((heart, i) => heart.classList.toggle('empty', p.lives <= i))
-  const name = p.spread ? '散射枪' : '脉冲枪'
+  const name = run.weaponName
+  if (weapon.dataset.gun !== p.weapon) weapon.dataset.gun = p.weapon
+  if (weapon.hasAttribute('data-rapid') !== p.rapid) weapon.toggleAttribute('data-rapid', p.rapid)
   if (weapon.textContent !== name) {
     weapon.textContent = name
     weapon.classList.toggle('fan', p.spread)

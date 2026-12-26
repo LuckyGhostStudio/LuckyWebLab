@@ -1,4 +1,5 @@
-import { Run, deck, bot, clamp, type Bot, type Cue, type Input, type Vector } from '../world.ts'
+import { advanceRound, volleyFor, supplies, labels, tint } from './arsenal.ts'
+import { Run, type Bullet, deck, bot, clamp, type Bot, type Cue, type Input, type Vector } from '../world.ts'
 import {
   Winch,
   room,
@@ -43,6 +44,7 @@ export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (s
 
 export class Channel extends Run {
   readonly turret = bot(muzzle, surface - 13, 'turret')
+  readonly carriers: ReturnType<typeof supplies> = []
   readonly yard: boolean
   readonly freight?: Extension
   readonly winch?: Winch
@@ -114,6 +116,7 @@ export class Channel extends Run {
       if (yard === 'stage') {
         this.exitX = exit
         this.winch = new Winch()
+        this.carriers = supplies()
         const f = (this.freight = extension())
         this.bots.splice(-1, 1, ...f.bots)
         this.decks[1].w += exit - yardExit
@@ -175,6 +178,10 @@ export class Channel extends Run {
       }
       return
     }
+    for (const carrier of this.carriers) {
+      const code = carrier.update(p, this.decks)
+      if (code) this.equip(code, carrier, tint[code])
+    }
     if (this.freight && !p.respawn)
       for (const t of this.freight.traps) {
         if (updateTrap(t, p)) this.hurt()
@@ -213,7 +220,19 @@ export class Channel extends Run {
     return this.mode === 'land' || (this.mode === 'swim' && this.player.y <= surface && !this.submerged)
   }
 
-  protected override intercept(b: Vector & { hostile: boolean }) {
+  override get weaponName() {
+    return labels[this.player.weapon]
+  }
+  protected override shoot() {
+    if (!this.freight) return super.shoot()
+    const p = this.player
+    this.cue(({ P: 'shoot', M: 'machine', S: 'fan', L: 'laser', F: 'fireball' } as const)[p.weapon])
+    this.bullets.push(...volleyFor(p, this.gun()))
+  }
+  protected override tickShot(b: Bullet) {
+    return b.weapon ? advanceRound(b, (q) => this.resolveShot(q)) : super.tickShot(b)
+  }
+  protected override intercept(b: Bullet) {
     if (!this.freight) return false
     for (const d of this.freight.crates) {
       if (b.x >= d.x && b.x <= d.x + d.w && b.y >= d.y && b.y <= pier) {
@@ -222,7 +241,14 @@ export class Channel extends Run {
       }
     }
     if (b.hostile) return false
-    const contact = this.winch?.impact(b)
+    for (const carrier of this.carriers) {
+      if (!carrier.hit(b)) continue
+      this.cue('hit')
+      this.burst(carrier.x, carrier.y, tint[carrier.code], 12)
+      // Supplies never shield an enemy behind them.
+    }
+    // Count the visible fireball edge when the spiral grazes an open pin.
+    const contact = this.winch?.impact(b, b.damage, b.weapon === 'F' ? 4 : 0)
     if (!contact) return false
     this.burst(b.x, b.y, contact === 'armor' ? '#9fb9c6' : '#ffa340', contact === 'armor' ? 2 : 5)
     if (contact !== 'armor') this.cue(contact)

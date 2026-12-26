@@ -129,7 +129,12 @@ export function operator(b: Ink, p: Run['player'], t: number) {
   const lift = low ? 0 : -5
   limb(-1, lift, 2, 2, 2.5, rust, orange)
   limb(2, 2, 8, 0.8, 1.9, '#a44e30', skin)
-  b.poly('#39404b', [-2, -2, 9, -2, 10, -1.6, 14, -1.5, 14, 1, 7, 1.3, 4, 2.9, 2, 2.7, 2, 1, -2, 0.5], ink, 1.5)
+  b.poly(
+    '#39404b',
+    [-2, -2, 9, -2, 10, -1.6, 14, -1.5, 14, 1, 7, 1.3, 4, 2.9, 2, 2.7, 2, 1, -2, 0.5],
+    ink,
+    1.5,
+  )
   b.block(2, -2.8, 3.7, 1, ink)
   b.block(2, -2.8, 3, 0.45, '#d69863')
   b.block(0, -1.95, 10, 0.5, '#99a4a7')
@@ -266,9 +271,21 @@ export function machine(b: Ink, e: Bot, t: number, atlas?: HTMLImageElement) {
   b.end()
 }
 
-export function ordnance(b: Ink, run: Run, t: number) {
+export function ordnance(
+  b: Ink,
+  run: Run,
+  t: number,
+  art?: {
+    spread: (b: Ink, x: number, y: number, t: number) => void
+    round: (b: Ink, q: Run['bullets'][number]) => void
+  },
+) {
   for (const item of run.items) {
     if (item.x < run.camera - 12 || item.x > run.camera + 494) continue
+    if (art) {
+      art.spread(b, item.x, item.y, t)
+      continue
+    }
     b.at(item.x, item.y + sin(t * 0.085) * 2)
     b.oval(0, 0, 13 + sin(t * 0.09), 11 + sin(t * 0.09), '#42fff43b')
     b.block(-10, -5, 20, 11, ink)
@@ -307,6 +324,10 @@ export function ordnance(b: Ink, run: Run, t: number) {
     b.end()
   }
   for (const q of run.bullets) {
+    if (art && q.weapon) {
+      art.round(b, q)
+      continue
+    }
     if (q.hostile) {
       b.bar(q.x - q.vx * 3.4, q.y - q.vy * 3.4, q.x, q.y, 1.6, '#ff1828a0')
       b.oval(q.x, q.y, 5.5, 5.5, '#ff173259')
