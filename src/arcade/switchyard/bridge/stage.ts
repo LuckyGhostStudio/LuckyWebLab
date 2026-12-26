@@ -4,8 +4,17 @@ import { Squad } from './yard.ts'
 // Geometry is shared by the simulation and the pixel art. All timers count 60 Hz ticks.
 export const room = 7030
 export const exit = room + 413
-export const spindle = room + 367
-export const pinHP = 8
+export const spindle = room + 384
+export const coreY = 84,
+  coreHP = 48
+export const mortarHP = 20,
+  cableHP = 22
+export const mortarX = 280,
+  mortarY = 117,
+  cableX = 290
+export const blastRadius = 29
+export const aimTicks = 67,
+  flightTicks = 38
 export const stopLine = 200
 export const launcher = 305
 export const tensionTicks = 84,
@@ -96,37 +105,36 @@ export function updateTrap(t: Trap, p: Run['player']) {
   return rollerHits(p, rollingX(t.x, elapsed))
 }
 
-// One vulnerable locking pin per cycle. A missed window repeats the pattern.
-const high = [
-  ['tension', tensionTicks],
-  ['wire', 55],
-] as const
-const low = [
-  ['wind', windTicks],
-  ['roll', 83],
-] as const
-const rest = [
-  ['brake', 19],
-  ['open', 156],
-] as const
-const patterns = [
-  [...high, ...rest],
-  [...low, ...rest],
-  [...high, ...low, ...rest],
-] as const
-
-type Phase = (typeof patterns)[number][number][0] | 'idle' | 'ready' | 'snap' | 'depart'
+// The two guns are optional targets. A shot already in flight survives a gun kill.
+// Named transitions keep cancellation and normal expiry on the same path.
+const attacks = {
+  ready: [76, 'mark'],
+  mark: [aimTicks, 'flight'],
+  flight: [flightTicks, 'blast'],
+  blast: [20, 'cool'],
+  cool: [36, 'tension'],
+  tension: [tensionTicks, 'wire'],
+  wire: [wireTicks, 'wind'],
+  wind: [windTicks, 'roll'],
+  roll: [rollTicks, 'recover'],
+  recover: [60, 'mark'],
+} as const
+type Phase = keyof typeof attacks | 'idle' | 'depart'
 export const departureTicks = 202
 export const carX = (age: number) => 326 + Math.max(0, 72 - age) * 2.5 + Math.max(0, age - 143) ** 2 * 0.051
 
 export class Winch {
   phase: Phase = 'idle'
   age = 0
-  broken = 0
-  hp = pinHP
+  hp = coreHP
+  mortar = mortarHP
+  cable = cableHP
   flash = 0
+  mortarFlash = 0
+  cableFlash = 0
   rotation = 0
-  private index = 0
+  target = 0
+
   get engaged() {
     return this.phase !== 'idle'
   }
@@ -135,54 +143,62 @@ export class Winch {
   }
   resetCycle() {
     this.phase = 'ready'
-    this.flash = this.age = this.index = 0
+    this.age = this.flash = this.mortarFlash = this.cableFlash = 0
+  }
+  private enter(phase: keyof typeof attacks, p: Run['player']) {
+    if (phase === 'mark' && !this.mortar) phase = 'tension'
+    if (phase === 'tension' && !this.cable) phase = 'wind'
+    this.phase = phase
+    this.age = 0
+    if (phase === 'mark') this.target = Math.round(p.x - room)
   }
   advance(p: Run['player']) {
-    if (p.respawn || !p.lives) return false
+    if (p.respawn || !p.lives || this.phase === 'idle') return false
     if (this.flash) this.flash--
-    if (this.phase === 'wire' || this.phase === 'roll') this.rotation -= 0.09
-    if (this.phase === 'tension' || this.phase === 'wind') this.rotation += 0.022
+    if (this.mortarFlash) this.mortarFlash--
+    if (this.cableFlash) this.cableFlash--
+    this.rotation +=
+      this.phase === 'roll' || this.phase === 'wire' ? 0.073 : this.phase === 'wind' ? 0.034 : 0.011
     this.age++
-    if (this.phase === 'depart' || this.phase === 'idle') return false
-    const list = patterns[this.broken]
-    if (this.phase === 'ready' || this.phase === 'snap') {
-      if (this.age < 45) return false
-      this.index = 0
-      this.phase = list[0][0]
-      this.age = 0
-    } else if (this.age >= list[this.index][1]) {
-      this.index = (this.index + 1) % list.length
-      this.phase = list[this.index][0]
-      this.age = 0
-    }
+    if (this.phase === 'depart') return false
+    const [duration, next] = attacks[this.phase]
+    if (this.phase === 'mark' && !this.mortar) this.enter('cool', p)
+    else if (this.phase === 'tension' && !this.cable) this.enter('wind', p)
+    else if (this.age >= duration) this.enter(next, p)
+    if (this.phase === 'blast') return Math.abs(p.x - room - this.target) <= blastRadius
     if (this.phase === 'wire') return wireHits(p)
     if (this.phase === 'roll') return rollerHits(p, this.rolling)
     return false
   }
-  // The steel shutter intercepts shots even outside a damage window.
   impact(b: Vector, damage = 1, radius = 0) {
+    if (!this.engaged || this.phase === 'depart') return
+    const x = b.x - room,
+      y = b.y
+    // The angled breech can also be hit by firing up-right from the striped stop line.
+    const breech = Math.abs(x - (mortarX - 26)) <= 7 + radius && Math.abs(y - (mortarY - 8)) <= 4 + radius
     if (
-      !this.engaged ||
-      this.phase === 'depart' ||
-      b.x < spindle - 27 ||
-      b.x > spindle + 34 ||
-      b.y > platformY + radius ||
-      b.y < 53
-    )
-      return
-    if (this.phase !== 'open' || Math.abs(b.y - wireY) > 14 + radius) return 'armor'
+      this.mortar &&
+      (breech || (Math.abs(x - mortarX) <= 19 + radius && Math.abs(y - mortarY) <= 12 + radius))
+    ) {
+      this.mortarFlash = 4
+      this.mortar = Math.max(0, this.mortar - damage)
+      return this.mortar ? 'hit' : 'break'
+    }
+    if (this.cable && Math.abs(x - cableX) <= 20 + radius && Math.abs(y - wireY) <= 13 + radius) {
+      this.cableFlash = 4
+      this.cable = Math.max(0, this.cable - damage)
+      return this.cable ? 'hit' : 'break'
+    }
+    if (x < 333 || x > 450 || y < 28 || y > platformY + radius) return
+    if (Math.abs(y - coreY) > 21 + radius) return 'armor'
+    if (b.x < spindle - 22 - radius) return
+    if (b.x > spindle + 22 + radius) return 'armor'
     this.flash = 4
     this.hp = Math.max(0, this.hp - damage)
     if (this.hp) return 'hit'
-    this.broken++
+    this.phase = 'depart'
     this.age = 0
-    if (this.broken === 3) {
-      this.phase = 'depart'
-      return 'clear'
-    }
-    this.hp = pinHP
-    this.phase = 'snap'
-    return 'break'
+    return 'clear'
   }
   // Run to the car, jump onto its deck and ride away, independent of held inputs.
   board(p: Run['player']) {
@@ -222,22 +238,23 @@ export class Winch {
 export function stageMessage(w: Winch) {
   switch (w.phase) {
     case 'ready':
-      return '系船绞盘　·　击破三枚锁销'
-    case 'tension':
+      return '碎港机　·　跳射红芯'
+    case 'mark':
+    case 'flight':
+    case 'blast':
+      return '重炮落点　·　离开红区'
     case 'wire':
+    case 'tension':
       return '钢缆横扫　·　按住 ↓ 趴下'
     case 'wind':
-      return '贴地缆头　·　发射时跳'
+      return '贴地缆头　·　靠近时跳'
     case 'roll':
-      return '跳过缆头'
-    case 'brake':
-      return '锁销即将露出'
-    case 'open':
-      return '射击红色锁销'
-    case 'snap':
-      return '锁销已断　·　还剩 ' + (3 - w.broken) + ' 枚'
+      return '跳过缆头，瞄准红芯'
+    case 'cool':
+    case 'recover':
+      return w.mortar || w.cable ? '可拆炮台，或跳射红芯' : '跳射红芯'
     case 'depart':
-      return w.age < 85 ? '钢缆已断' : '登上运料车'
+      return w.age < 85 ? '碎港机已毁' : '登上运料车'
     default:
       return ''
   }

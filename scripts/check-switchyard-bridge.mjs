@@ -47,7 +47,9 @@ async function pageFor(width, height, mobile = false, yard = false) {
     }
     Object.defineProperty(performance, 'now', { value: () => now })
   })
-  await p.goto(host + (yard === 'stage' ? '?route=stage' : yard ? '?route=yard' : ''))
+  await p.goto(
+    host + (yard === 'boss' ? '?route=boss' : yard === 'stage' ? '?route=stage' : yard ? '?route=yard' : ''),
+  )
   await expect(p.locator('#loading')).toHaveCount(0)
   await expect(p.locator('canvas')).toHaveAttribute('width', '480')
   return p
@@ -71,13 +73,51 @@ async function clear(p, upper) {
   await expect(p.locator('#lives .empty')).toHaveCount(0)
 }
 // Record input edges at 60 Hz. Use in-game controls and the unmodified shipping bundle.
+// Read only visible combat phases. A gun breaking before it fires skips its attack.
+async function fightBoss(p, controls, suffix) {
+  let last = '',
+    age = 0,
+    lastJump = -80,
+    heading = 'right'
+  const seen = new Set()
+  const frames = { ready: 12, mark: 8, flight: 16, blast: 8, tension: 12, wire: 12, wind: 48, roll: 24 }
+  for (let tick = 0; tick < 1800; tick += 4) {
+    const phase = await p.locator('#cabinet').getAttribute('data-phase')
+    if (phase === 'depart') break
+    age = phase === last ? age + 4 : 0
+    last = phase
+    if (!seen.has(phase) && frames[phase] === age) {
+      seen.add(phase)
+      await shot(p, ({ ready: 'arrival', flight: 'mortar' }[phase] || phase) + suffix)
+    }
+    let dir = 'right'
+    if (phase === 'mark' && age >= 16 && age < 40) dir = 'left'
+    if ((phase === 'mark' && age >= 44) || phase === 'flight' || phase === 'blast') dir = 'hold'
+    if (phase === 'tension' || phase === 'wire') dir = 'down'
+    if (heading !== dir) {
+      await controls(dir)
+      heading = dir
+    }
+    const canJump = dir === 'right' && !(phase === 'wind' && age > 20) && !(phase === 'roll' && age < 8)
+    if (tick - lastJump === 8) await controls('release')
+    if (canJump && tick - lastJump >= 56) {
+      await controls('jump')
+      lastJump = tick
+    }
+    await step(p, 4)
+  }
+  await expect(p.locator('#cabinet')).toHaveAttribute('data-phase', 'depart')
+  expect([...seen]).toContain('roll')
+  if (suffix === '-keys') expect([...seen]).toContain('blast')
+}
 async function fullStage(p, upper, controls, suffix) {
   const actions = []
   const route = upper ? bridgeRoute : waterRoute
-  for (const tick of [...route.jumps, ...route.bossJumps]) {
+  const { arrival } = route
+  for (const tick of route.jumps) {
     actions.push([tick - 1, 'jump'], [tick + 6, 'release'])
   }
-  for (const [from, until] of [...route.ducks, ...route.bossDucks]) {
+  for (const [from, until] of route.ducks) {
     actions.push([from - 1, 'down'], [until - 1, 'right'])
   }
   if (!upper) actions.push([waterRoute.dive[0] - 1, 'dive'], [waterRoute.dive[1] - 1, 'rise'])
@@ -99,22 +139,11 @@ async function fullStage(p, upper, controls, suffix) {
     [1690 + offset, 'warning-roller'],
     [1735 + offset, 'roller'],
     [2175 + offset, 'cable'],
-    [2978 + offset, 'arrival', 'ready'],
-    [3050 + offset, 'tension', 'tension'],
-    [3130 + offset, 'wire', 'wire'],
-    [3187 + offset, 'open', 'open'],
-    [upper ? 3337 : 3380, 'wind', 'wind'],
-    [upper ? 3394 : 3425, 'roll', 'roll'],
-    [upper ? 3630 : 3650, 'third', 'tension'],
-    [upper ? 3986 : 3990, 'release-car', 'depart'],
-    [4070, 'board', 'depart'],
-    [4115, 'train', 'depart'],
   ]
-  for (const [tick, name, phase] of shots)
+  for (const [tick, name] of shots)
     actions.push([
       tick,
       async () => {
-        if (phase) await expect(p.locator('#cabinet')).toHaveAttribute('data-phase', phase)
         await shot(p, name + suffix)
       },
     ])
@@ -125,7 +154,15 @@ async function fullStage(p, upper, controls, suffix) {
     if (typeof action === 'function') await action()
     else await controls(action)
   }
-  await step(p, 4190 - last)
+  await step(p, arrival + 3 - last)
+  await fightBoss(p, controls, suffix)
+  await step(p, 16)
+  await shot(p, 'release-car' + suffix)
+  await step(p, 94)
+  await shot(p, 'board' + suffix)
+  await step(p, 40)
+  await shot(p, 'train' + suffix)
+  await step(p, 62)
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('拆船滩突破')
   await expect(p.locator('#weapon')).toHaveText(upper ? '散射枪' : '脉冲枪')
@@ -168,6 +205,27 @@ async function changeWeapons(p, control, suffix) {
   console.log('Five guns and rapid fire', suffix)
 }
 try {
+  const boss = await pageFor(1120, 630, false, 'boss')
+  await expect(boss.locator('#primary')).toContainText('关底练习')
+  await shot(boss, 'boss-title')
+  await boss.locator('#primary').click()
+  await step(boss, 100)
+  await shot(boss, 'boss-aim')
+  await step(boss, 64)
+  await shot(boss, 'boss-shell')
+  await step(boss, 31)
+  await expect(boss.locator('#lives .empty')).toHaveCount(1)
+  await boss.keyboard.press('r')
+  await step(boss, 3)
+  await expect(boss.locator('#lives .empty')).toHaveCount(0)
+  await expect(boss.locator('#cabinet')).toHaveAttribute('data-phase', 'ready')
+  await step(boss, 710)
+  await state(boss, 'lost')
+  await boss.locator('#stage').click()
+  await step(boss, 5)
+  await expect(boss.locator('#cabinet')).toHaveAttribute('data-phase', 'idle')
+  await bridge(boss, 'intact')
+  await boss.close()
   const tour = await pageFor(1120, 630, false, 'stage')
   await tour.locator('#primary').click()
   await keys(tour, true)
@@ -192,9 +250,9 @@ try {
       if (action === 'rise') await keyboard.up('s')
       if (action === 'jump') await keyboard.down('k')
       if (action === 'release') await keyboard.up('k')
-      if (action === 'down' || action === 'right') {
-        await keyboard.up(action === 'down' ? 'd' : 's')
-        await keyboard.down(action === 'down' ? 's' : 'd')
+      if (['down', 'right', 'hold', 'left'].includes(action)) {
+        for (const key of ['a', 'd', 's']) await keyboard.up(key)
+        if (action !== 'hold') await keyboard.down({ left: 'a', right: 'd', down: 's' }[action])
       }
     },
     '-keys',
@@ -425,14 +483,26 @@ try {
       await p.locator('#stage').tap()
       expect(new URL(p.url()).search).toBe('?route=stage')
       await press()
+      let stick = pad,
+        jumping = false
       await fullStage(
         p,
         true,
         async (action) => {
-          if (action === 'jump') await send('touchStart', [pad, fire, jump])
-          if (action === 'release') await send('touchEnd', [jump])
-          if (action === 'down' || action === 'right') {
-            await send('touchMove', [action === 'down' ? prone : pad, fire])
+          if (action === 'jump') {
+            jumping = true
+            await send('touchStart', [stick, fire, jump])
+          } else if (action === 'release') {
+            jumping = false
+            await send('touchEnd', [jump])
+          } else {
+            stick =
+              action === 'down'
+                ? prone
+                : action === 'right'
+                  ? pad
+                  : { ...pad, x: rect.x + rect.width * (action === 'left' ? 0.16 : 0.5) }
+            await send('touchMove', jumping ? [stick, fire, jump] : [stick, fire])
             await expect
               .poll(() => p.locator('#stick').evaluate((el) => el.style.transform))
               .toContain(action === 'down' ? '(0%,' : ', 0%)')

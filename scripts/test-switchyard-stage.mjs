@@ -1,4 +1,4 @@
-import { bridgeRoute, waterRoute } from './switchyard-routes.mjs'
+import { bridgeRoute, waterRoute, fight } from './switchyard-routes.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Channel, pier, lockX, yardExit } from '../src/arcade/switchyard/bridge/channel.ts'
@@ -7,7 +7,16 @@ import {
   exit,
   stopLine,
   launcher,
-  pinHP,
+  coreHP,
+  coreY,
+  mortarX,
+  mortarY,
+  mortarHP,
+  cableX,
+  cableHP,
+  aimTicks,
+  flightTicks,
+  blastRadius,
   wireY,
   spindle,
   departureTicks,
@@ -137,34 +146,94 @@ test('no passive clear in either loadout, including holding right and fire at th
     r.player.spread = spread
     step(r, 1200, { ...right, fire: true })
     assert.equal(r.result, 'lost')
-    assert.equal(r.winch.broken, 0)
+    assert.ok(r.winch.hp > 0)
   }
 })
-test('winch rejects high shots and overkill, preserves damage across a missed window and a death', () => {
+
+const core = { x: spindle, y: coreY },
+  upperGun = { x: room + mortarX, y: mortarY },
+  lowerGun = { x: room + cableX, y: wireY }
+test('an exposed core is a direct win, regardless of either gun', () => {
   const r = arena(),
     w = r.winch
-  const target = { x: spindle, y: wireY }
-  assert.equal(w.impact(target), 'armor')
-  for (let i = 0; i < 250 && w.phase !== 'open'; i++) r.step({ ...idle, y: 1 })
-  assert.equal(w.impact({ ...target, y: 80 }), 'armor')
-  assert.equal(w.impact(target), 'hit')
-  step(r, 156)
-  assert.equal(w.hp, pinHP - 1)
-  assert.equal(w.phase, 'tension')
-  for (let i = 0; i < 250 && w.phase !== 'open'; i++) r.step({ ...idle, y: 1 })
-  for (let i = 1; i < pinHP; i++) w.impact(target)
-  assert.equal(w.broken, 1)
-  assert.equal(w.impact(target), 'armor')
-  assert.equal(w.hp, pinHP)
-  r.player.spread = true
-  for (let n = 0; n < 225 && !r.player.respawn; n++) r.step(right)
+  assert.equal(w.impact({ ...core, y: wireY }), 'armor')
+  assert.equal(w.impact(core, coreHP + 3), 'clear')
+  assert.equal(w.hp, 0)
+  assert.equal(w.impact(core), undefined)
+  assert.equal(w.mortar, mortarHP)
+  assert.equal(w.cable, cableHP)
+  step(r, departureTicks)
+  assert.equal(r.result, 'won')
+})
+test('last life can beat the intact fortress with pulse jump shots alone', () => {
+  const r = arena()
+  r.player.lives = 1
+  let last = -100
+  while (!r.result && r.tick < 1600) {
+    const input = fight(r, last)
+    if (input.jump) last = r.tick
+    input.fire = r.player.y < 118
+    r.step(input)
+  }
+  assert.equal(r.result, 'won')
+  assert.equal(r.winch.mortar, mortarHP)
+  assert.equal(r.winch.cable, cableHP)
+  assert.equal(r.player.lives, 1)
+})
+test('aiming up-right from the line disables bombardment before launch, prone fire breaks the lower gun', () => {
+  const r = arena(),
+    w = r.winch
+  r.player.weapon = 'M'
+  step(r, 115, { ...right, y: -1, fire: true })
+  assert.equal(w.mortar, 0)
+  assert.equal(w.phase, 'cool')
+  assert.equal(w.cable, cableHP)
+  step(r, 110, { ...idle, y: 1, fire: true })
+  assert.equal(w.cable, 0)
+  assert.equal(w.phase, 'wind')
+  assert.equal(r.player.lives, 3)
+  assert.equal(w.hp, coreHP)
+})
+test('the mortar locks once and the blast column stays put through takeoff and movement', () => {
+  const r = arena(),
+    w = r.winch
+  step(r, 75)
+  assert.equal(w.phase, 'mark')
+  assert.equal(w.target, 150)
+  step(r, aimTicks, right)
+  assert.equal(w.phase, 'flight')
+  assert.equal(w.target, 150)
+  assert.equal(w.impact(upperGun, mortarHP), 'break')
+  step(r, flightTicks)
+  assert.equal(w.phase, 'blast')
+  assert.equal(r.player.lives, 3)
+  r.player.x = room + w.target + blastRadius
+  step(r, 1, { ...idle, jump: true })
   assert.equal(r.player.lives, 2)
-  assert.equal(r.player.spread, false)
-  assert.equal(w.broken, 1)
   assert.equal(w.phase, 'ready')
-  assert.equal(r.camera, room)
+  assert.equal(w.mortar, 0)
+})
+test('a deployed cable still sweeps after a gun kill, both guns stay down after respawn', () => {
+  const r = arena(),
+    w = r.winch
+  w.impact(upperGun, mortarHP)
+  assert.equal(w.impact(core, 7), 'hit')
+  step(r, 75)
+  assert.equal(w.phase, 'tension')
+  step(r, 84, { ...idle, y: 1 })
+  assert.equal(w.phase, 'wire')
+  assert.equal(w.impact(lowerGun, cableHP), 'break')
+  r.player.weapon = 'S'
+  step(r, 1)
+  assert.equal(r.player.weapon, 'P')
+  assert.equal(r.player.lives, 2)
   assert.equal(r.player.x, room + 115)
-  assert.equal(start().winch.broken, 0)
+  assert.equal(r.camera, room)
+  assert.equal(w.hp, coreHP - 7)
+  assert.equal(w.mortar + w.cable, 0)
+  step(r, 115)
+  assert.equal(w.phase, 'wind')
+  assert.equal(start().winch.hp, coreHP)
 })
 test('closest stance still gives twenty ticks after launch before a ground hit', () => {
   assert.ok(rollingX(launcher, 20) - stopLine >= 15)
@@ -175,11 +244,13 @@ test('closest stance still gives twenty ticks after launch before a ground hit',
 for (const upper of [true, false])
   test(
     (upper ? 'bridge and spread' : 'water and standard') +
-      ' route encounters 52 enemies and clears three pins before boarding',
+      ' route encounters 52 enemies and breaks the core before boarding',
     () => {
       const r = start(),
         w = r.winch
-      const { jumps, ducks } = upper ? bridgeRoute : waterRoute
+      const route = upper ? bridgeRoute : waterRoute
+      const { jumps, ducks } = route
+      let last = -100
       let arrival = 0,
         broken = 0,
         enemies = 0
@@ -187,22 +258,26 @@ for (const upper of [true, false])
       for (let i = 1; i < 5400 && !r.result; i++) {
         if (!w.engaged) enemies = r.bots.length
         else if (!arrival) arrival = r.tick
-        const jump = jumps.includes(i) || (w.phase === 'roll' && w.age === 11)
-        const diving = !upper && i >= waterRoute.dive[0] && i < waterRoute.dive[1]
-        const down =
-          ducks.some(([start, end]) => i >= start && i < end) || w.phase === 'tension' || w.phase === 'wire'
         if (w.phase === 'depart') {
           if (!broken) broken = r.tick
           r.step({ x: -1, y: 1, fire: true, jump: true })
-        } else r.step({ x: down ? 0 : 1, y: +(down || diving), fire: true, jump })
-        if (w.age === 0 && ['open', 'wire', 'roll'].includes(w.phase)) phases.push(w.phase)
+        } else if (w.engaged) {
+          const input = fight(r, last)
+          if (input.jump) last = r.tick
+          r.step(input)
+        } else {
+          const diving = route.dive && i >= route.dive[0] && i < route.dive[1]
+          const down = ducks.some(([start, end]) => i >= start && i < end)
+          r.step({ x: down ? 0 : 1, y: down || diving ? 1 : 0, fire: true, jump: jumps.includes(i) })
+        }
+        if (w.age === 0 && ['blast', 'roll', 'wire'].includes(w.phase)) phases.push(w.phase)
       }
       assert.equal(enemies, 52)
-      assert.deepEqual(phases, ['wire', 'open', 'roll', 'open', 'wire', 'roll', 'open'])
-      assert.ok(arrival > 48 * 60 && arrival < 51 * 60)
-      assert.ok(broken > 60 * 60 && broken < 75 * 60)
+      assert.deepEqual(phases, upper ? ['blast', 'roll'] : ['blast', 'wire', 'roll', 'blast', 'roll'])
+      assert.equal(arrival, route.arrival)
+      assert.equal(broken - arrival, route.release)
       assert.equal(r.tick - broken, departureTicks)
-      assert.equal(w.broken, 3)
+      assert.equal(w.hp, 0)
       assert.equal(r.result, 'won')
       assert.equal(r.player.spread, upper)
       assert.equal(r.player.lives, 3)

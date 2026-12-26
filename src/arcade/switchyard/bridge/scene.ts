@@ -4,30 +4,36 @@ import { Channel, edge, jetty, lockX as shortExit, yardExit } from './channel.ts
 import { railShot, hatchShot, hatchPeriod } from './yard.ts'
 import type { Cue } from '../world.ts'
 
-import { exit, stageMessage, trapWarning, wireTicks, rollTicks, rollingX } from './stage.ts'
+import { room, exit, stageMessage, trapWarning, wireTicks, rollTicks, rollingX } from './stage.ts'
 
-type Route = 'short' | 'yard' | 'stage'
+type Route = 'short' | 'yard' | 'stage' | 'boss'
 const route = new URLSearchParams(location.search).get('route')
-let selection: Route = route === 'stage' || route === 'yard' ? route : 'short'
+let selection: Route = route === 'boss' || route === 'stage' || route === 'yard' ? route : 'short'
 export let lockX: number, complete: string, objective: string
 export class Run extends Channel {
   constructor(cue: (c: Cue) => void) {
-    super(cue, selection === 'stage' ? 'stage' : selection === 'yard')
+    super(cue, selection === 'stage' || selection === 'boss' ? 'stage' : selection === 'yard')
+    if (selection === 'boss') {
+      this.camera = room
+      Object.assign(this.player, { x: room + 150, support: 1 })
+      this.bots.length = 0
+      this.winch!.resetCycle()
+    }
   }
 }
 export { makePainter } from './paint.ts'
-const choices = { short: '断桥短段', yard: '货台试战', stage: '完整第一关' }
+const choices = { boss: '关底练习', short: '断桥短段', yard: '货台试战', stage: '完整第一关' }
 const primary = document.getElementById('primary')!
 function setLabels() {
-  const stage = selection === 'stage'
+  const stage = selection === 'stage' || selection === 'boss'
   lockX = stage ? exit : selection === 'yard' ? yardExit : shortExit
-  complete = stage ? '拆船滩突破' : '抵达绞盘室'
-  objective = stage ? '穿过吊运区，击破绞盘的三枚锁销' : '向右过桥，击破绞盘室外的红色闸锁'
+  complete = selection === 'boss' ? '碎港机击破' : stage ? '拆船滩突破' : '抵达绞盘室'
+  objective = stage ? '跳射碎港机红芯，拆炮可削弱火力' : '向右过桥，击破绞盘室外的红色闸锁'
   document.querySelector('canvas')!.setAttribute('aria-label', '拆船滩，' + objective)
   if (document.getElementById('cabinet')!.dataset.mode === 'start')
     primary.querySelector('span')!.textContent = selection === 'short' ? '断桥试玩' : choices[selection]
   selectButton('variant', selection === 'yard' ? 'short' : 'yard')
-  selectButton('stage', stage ? 'short' : 'stage')
+  selectButton('stage', selection === 'stage' ? 'boss' : 'stage')
 }
 function selectButton(id: string, next: Route) {
   const button = document.getElementById(id)!

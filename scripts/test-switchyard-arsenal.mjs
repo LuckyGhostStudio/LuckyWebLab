@@ -1,4 +1,4 @@
-import { tourJumps } from './switchyard-routes.mjs'
+import { tourJumps, fight } from './switchyard-routes.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bot, deck } from '../src/arcade/switchyard/world.ts'
@@ -154,21 +154,20 @@ test('laser damages each target once and stops at solid freight', () => {
   )
 })
 
-test('every loadout can break the winch at the entrance or up close without changing the attack cycle', () => {
+test('all guns can clear on the last life with or without rapid fire from different entry positions', () => {
   for (const weapon of 'PMSFL')
     for (const rapid of [false, true])
-      for (const near of [true, false]) {
-        const r = stage(),
-          p = r.player,
-          w = r.winch
-        Object.assign(p, { x: room + 150, support: 1, weapon, rapid })
-        for (let i = 0; i < 1400 && !r.result; i++) {
-          const down = w.phase === 'tension' || w.phase === 'wire'
-          r.step({ ...fire, x: near && !down ? 1 : 0, y: +down, jump: w.phase === 'roll' && w.age === 11 })
+      for (const x of [150, 200]) {
+        const r = stage()
+        Object.assign(r.player, { x: room + x, support: 1, weapon, rapid, lives: 1 })
+        let last = -100
+        while (!r.result && r.tick < 1700) {
+          const input = fight(r, last)
+          if (input.jump) last = r.tick
+          r.step(input)
         }
-        assert.equal(r.result, 'won', weapon + ' ' + rapid + ' ' + near)
-        assert.equal(p.lives, 3)
-        assert.equal(w.broken, 3)
+        assert.equal(r.result, 'won', weapon + ' ' + rapid + ' ' + x)
+        assert.equal(r.winch.hp, 0)
         assert.equal(r.kills, 1)
       }
 })

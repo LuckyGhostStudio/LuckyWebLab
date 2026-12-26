@@ -7,6 +7,7 @@ import {
   stopLine,
   exit,
   spindle,
+  coreY,
   departureTicks,
   extension,
   updateTrap,
@@ -181,14 +182,21 @@ export class Channel extends Run {
         w.resetCycle()
         this.cue('snap')
       }
-      if (w.advance(p)) this.hurt()
+      const struck = w.advance(p)
       if (w.age === 0 && (w.phase === 'roll' || w.phase === 'wire')) this.cue('snap')
-      if (w.age === 0 && w.phase === 'open') this.cue('pickup')
+      if (w.age === 0 && w.phase === 'mark') this.cue('snap')
+      if (w.age === 0 && w.phase === 'flight') this.cue('bolt')
+      if (w.age === 0 && w.phase === 'blast') {
+        this.burst(room + w.target, pier - 6, '#ff7124', 28)
+        this.shake = 4
+        this.cue('break')
+      }
+      if (struck) this.hurt()
       if (w.phase === 'depart') {
         if (w.age < 55 && w.age % 8 === 0) {
           this.shake = 4
           this.cue('break')
-          this.burst(spindle + Math.sin(w.age) * 34, pier - 15 - w.age * 1.7, '#ffae46', 24)
+          this.burst(spindle + Math.sin(w.age) * 34, coreY + Math.cos(w.age * 0.75) * 34, '#ffae46', 24)
         }
         if (w.age === 92) this.cue('jump')
         if (w.age === 134) this.cue('bolt')
@@ -267,13 +275,13 @@ export class Channel extends Run {
       this.burst(carrier.x, carrier.y, tint[carrier.code], 12)
       // Supplies never shield an enemy behind them.
     }
-    // Count the visible fireball edge when the spiral grazes an open pin.
+    // Include the visible edge of a spiral fireball.
     const contact = this.winch?.impact(b, b.damage, b.weapon === 'F' ? 4 : 0)
     if (!contact) return false
     this.burst(b.x, b.y, contact === 'armor' ? '#9fb9c6' : '#ffa340', contact === 'armor' ? 2 : 5)
     if (contact !== 'armor') this.cue(contact)
     if (contact === 'break' || contact === 'clear') {
-      this.burst(spindle, pier - 15, '#ff8531', 27)
+      this.burst(b.x, b.y, '#ff8531', 27)
       this.shake = 6
     }
     if (contact === 'clear') this.kills++
@@ -444,7 +452,9 @@ export class Channel extends Run {
     const p = this.player
     if (p.invincible || this.finish) return
     super.hurt()
-    if (this.winch?.engaged && p.lives) {
+    if (this.winch?.engaged) {
+      this.bullets.length = 0
+      if (!p.lives) return
       this.winch.resetCycle()
       Object.assign(p, {
         x: room + 115,
@@ -457,7 +467,6 @@ export class Channel extends Run {
         crouch: false,
         support: 1,
       })
-      this.bullets.length = 0
     }
     if (this.mode !== 'land' || (p.y > pier && p.x > edge && p.x < jetty)) this.returnToBank = true
   }

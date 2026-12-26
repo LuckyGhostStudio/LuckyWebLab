@@ -1,3 +1,4 @@
+import { breaker, bombardment } from './breaker-art.ts'
 import { type Ink, ink, bone, hot, cold, sin, cos, PI, random } from '../trial/ink.ts'
 import { girder } from '../trial/harbor.ts'
 import {
@@ -10,7 +11,8 @@ import {
   rollerY,
   rollingX,
   trapWarning,
-  pinHP,
+  coreY,
+  spindle,
   tensionTicks,
   windTicks,
   wireTicks,
@@ -216,51 +218,6 @@ export function freightArt(b: Ink, f: Extension, camera: number) {
   }
 }
 
-// A cable drum, layered hub, tension guides and a three-pin shear plate.
-function drum(b: Ink, angle: number, smoke: boolean) {
-  b.at(367, 92)
-  for (const s of [-1, 1]) {
-    b.bar(34 * s, 4, 60 * s, 71, 13, dark)
-    b.bar(34 * s, 4, 60 * s, 71, 7, steel)
-    b.bar(34 * s, 4, 60 * s, 71, 2, '#7c7172')
-    b.block(s * 56 - 11, 68, 23, 9, ink)
-  }
-  for (let k = 0; k < 24; k++) {
-    const a = (k * PI) / 12 + angle
-    const x = cos(a) * 52,
-      y = sin(a) * 52
-    b.block(x - 5, y - 5, 10, 10, dark)
-    b.block(x - 4, y - 4, 8, 7, steel)
-    b.block(x - 4, y - 4, 8, 1, edge)
-  }
-  b.oval(0, 0, 54, 54, dark)
-  b.oval(0, -1, 51, 51, smoke ? steel : ember)
-  b.oval(0, 0, 50, 50, smoke ? '#353243' : rust)
-  b.oval(0, 0, 44, 44, dark)
-  for (let j = 0; j < 5; j++) {
-    const r = 42 - j * 3
-    b.oval(0, 0, r, r, '#735654')
-    b.oval(0, 1, r - 1, r - 1, '#201f30')
-  }
-  for (let k = 0; k < 8; k++) {
-    const a = (k * PI) / 4 + angle,
-      x = cos(a),
-      y = sin(a)
-    b.bar(14 * x, 14 * y, 43 * x, 43 * y, 10, ink)
-    b.bar(14 * x, 14 * y, 43 * x, 43 * y, 6, smoke ? steel : '#b85b36')
-    b.bar(15 * x, 15 * y - 2, 43 * x, 43 * y - 2, 1, smoke ? steel : hot)
-    b.block(47 * x - 2, 47 * y - 2, 5, 5, dark)
-    b.block(47 * x - 1, 47 * y - 1, 3, 2, edge)
-  }
-  for (let i = 0; i < 5; i++) {
-    const r = 24 - i * 4
-    b.oval(0, 0, r, r, [ink, steel, '#86818a', dark, smoke ? steel : ember][i])
-  }
-  b.block(-6, -3, 13, 6, dark)
-  b.block(-5, -2, 11, 4, smoke ? ink : hot)
-  b.end()
-}
-
 function carriage(b: Ink, age: number) {
   b.at(carX(age), platformY)
   for (const x of [-54, -40, 27, 42]) {
@@ -297,60 +254,11 @@ function carriage(b: Ink, age: number) {
 export function winchArt(b: Ink, w: Winch, t: number) {
   b.at(room, 0)
   const { phase, age } = w
-  const depart = phase === 'depart',
-    open = phase === 'open'
-  const moving = phase === 'wire' || phase === 'roll'
-  const angle = phase === 'idle' ? t * 0.004 : depart ? Math.min(age, 40) * 0.08 : w.rotation
-  drum(b, angle, depart)
+  const depart = phase === 'depart'
+  breaker(b, w, t)
   if (!depart) {
     stripes(b, stopLine + 6, platformY + 2, 9)
-    for (const x of [stopLine + 8, stopLine + 86]) {
-      b.block(x - 2, platformY - 4, 5, 4, dark)
-      b.block(x - 1, platformY - 4, 3, 2, hot)
-    }
-  }
-  // Port guide and rails.
-  b.block(305, 144, 47, 25, dark)
-  b.block(307, 146, 28, 22, steel)
-  for (const y of [wireY, rollerY]) {
-    b.block(301, y - 4, 32, 8, dark)
-    b.block(301, y - 3, 26, 3, y === (phase === 'roll' ? rollerY : wireY) && moving ? hot : '#98725a')
-    b.block(301, y - 3, 3, 6, edge)
-  }
-  b.block(333, 131, 69, 39, dark)
-  b.block(336, 133, 63, 36, steel)
-  b.block(340, 137, 55, 32, ink)
-  if (open) {
-    b.oval(367, wireY, 28, 22, '#ff3b2944')
-    b.block(350, 141, 34, 26, '#901f2d')
-    b.block(352, 143, 30, 22, w.flash ? bone : red)
-    b.oval(367, wireY, 10, 10, '#b71e23')
-    b.oval(367, wireY, 8, 8, w.flash ? bone : hot)
-    b.block(362, wireY - 2, 11, 5, bone)
-    for (const s of [-1, 1]) {
-      const x = 367 + s * (25 + sin(age * 0.24) * 2)
-      b.bar(x, wireY - 4, x - s * 4, wireY, 2, bone)
-      b.bar(x, wireY + 4, x - s * 4, wireY, 2, bone)
-    }
-  } else if (!depart) {
-    for (let i = 0; i < 4; i++) {
-      const y = 138 + i * 8
-      b.block(341, y, 53, 7, '#646071')
-      b.block(341, y, 53, 1, edge)
-      b.block(341, y + 4, 53, 3, '#37384b')
-    }
-    stripes(b, 342, 151, 5)
-  }
-  // Each group records eight hits, even across missed windows and lost lives.
-  b.block(330, 119, 75, 13, dark)
-  for (let i = 0; i < 3; i++) {
-    const x = 334 + i * 23
-    b.block(x, 122, 20, 6, i < w.broken ? '#403442' : '#711c2a')
-    if (i >= w.broken) {
-      const n = i === w.broken ? w.hp : pinHP
-      b.block(x, 122, (n / pinHP) * 20, 6, open && i === w.broken ? red : ember)
-      b.block(x, 122, (n / pinHP) * 20, 1, bone)
-    }
+    bombardment(b, w)
   }
   if (phase === 'tension' || phase === 'wire')
     hazard(b, true, launcher, launcher, age, phase === 'tension' ? tensionTicks : 0)
@@ -361,8 +269,8 @@ export function winchArt(b: Ink, w: Winch, t: number) {
       const s = (age + 5 * j) % 80
       if (s > age) continue
       b.oval(
-        367 + sin(j * 7) * 26 + s * 0.25,
-        147 - s * 1.6,
+        spindle - room + sin(j * 7) * 38 + s * 0.25,
+        coreY + 28 - s * 1.1,
         6 + s * 0.14,
         8 + s * 0.1,
         j % 2 ? '#251e2fbb' : '#66505b99',

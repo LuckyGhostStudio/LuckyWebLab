@@ -6,11 +6,8 @@ export const bridgeRoute = {
     [1385, 1415],
     [2133, 2203],
   ],
-  bossJumps: [3372, 3801],
-  bossDucks: [
-    [3040, 3159],
-    [3590, 3730],
-  ],
+  arrival: 2968,
+  release: 478,
 }
 export const waterRoute = {
   dive: [267, 311],
@@ -21,9 +18,19 @@ export const waterRoute = {
     [1441, 1471],
     [2189, 2259],
   ],
-  bossJumps: [3408, 3820],
-  bossDucks: [
-    [3096, 3215],
-    [3611, 3742],
-  ],
+  arrival: 3024,
+  release: 916,
+}
+
+// React to telegraphs, independently of weapon damage and break times.
+// Keep firing, briefly sidestep the locked blast, then turn back to the right.
+export function fight(r, lastJump) {
+  const { phase, age } = r.winch
+  const input = { x: 1, y: 0, jump: false, fire: true }
+  if (phase === 'mark' && age > 15 && age < 42) return { ...input, x: -1 }
+  if ((phase === 'mark' && age >= 45) || phase === 'flight' || phase === 'blast') return { ...input, x: 0 }
+  if (phase === 'tension' || phase === 'wire') return { ...input, x: 0, y: 1 }
+  if (phase === 'wind' && age > 20) return input
+  input.jump = r.player.support >= 0 && r.tick - lastJump >= 54 && (phase !== 'roll' || age >= 7)
+  return input
 }
