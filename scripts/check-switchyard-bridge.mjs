@@ -164,10 +164,12 @@ async function fullStage(p, upper, controls, suffix) {
     [1940 + offset, 'overlook'],
     [1525 + offset, 'freight'],
     [1560 + offset, 'vault-crate'],
+    [1630 + offset, 'propeller'],
     [1690 + offset, 'warning-roller'],
     [1735 + offset, 'roller'],
     [2175 + offset, 'cable'],
     [2330 + offset, 'fan'],
+    [2490 + offset, 'exhaust'],
     [2670 + offset, 'pipes'],
     [2850 + offset, 'threshold'],
   ]
@@ -190,7 +192,9 @@ async function fullStage(p, upper, controls, suffix) {
   await fightBoss(p, controls, suffix)
   await step(p, 16)
   await shot(p, 'release-car' + suffix)
-  await step(p, 94)
+  await step(p, 54)
+  await shot(p, 'shutter' + suffix)
+  await step(p, 40)
   await shot(p, 'board' + suffix)
   await step(p, 40)
   await shot(p, 'train' + suffix)
@@ -278,6 +282,30 @@ async function onlineChecks() {
   await shot(boss, 'boss-title')
   await boss.locator('#primary').click()
   const phase = async (name) => expect(boss.locator('#cabinet')).toHaveAttribute('data-phase', name)
+  if (!fine) {
+    // Only the connecting rod and cranks move inside this sample. Compare
+    // the actual pixels so the pause overlay cannot conceal a running motor.
+    const gearPixels = () =>
+      boss
+        .locator('canvas')
+        .evaluate((canvas) =>
+          Array.from(canvas.getContext('2d').getImageData(267, 183, 52, 26).data).join(','),
+        )
+    await step(boss, 4)
+    const initial = await gearPixels()
+    await step(boss, 22)
+    const running = await gearPixels()
+    expect(running === initial).toBe(false)
+    await boss.keyboard.press('Escape')
+    await state(boss, 'paused')
+    await step(boss, 90)
+    expect((await gearPixels()) === running).toBe(true)
+    await boss.keyboard.press('Escape')
+    await step(boss, 15)
+    expect((await gearPixels()) === running).toBe(false)
+    await boss.keyboard.press('r')
+    console.log('Drive moves, stops during pause, and resumes')
+  }
   await keys(boss, true)
   await step(boss, 70)
   await phase('tension')

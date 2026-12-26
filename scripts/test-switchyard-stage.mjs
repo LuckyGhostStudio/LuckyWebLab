@@ -166,6 +166,21 @@ test('an exposed core is a direct win, regardless of either gun', () => {
   step(r, departureTicks)
   assert.equal(r.result, 'won')
 })
+test('the drive stops on core failure but the exit animation and boarding continue', () => {
+  const r = arena(),
+    w = r.winch
+  step(r, 30)
+  const angle = w.rotation
+  assert.ok(angle > 0)
+  assert.equal(w.impact(core, coreHP), 'clear')
+  step(r, 70)
+  assert.equal(w.rotation, angle)
+  assert.equal(w.age, 70)
+  assert.ok(w.slide > 0)
+  step(r, departureTicks - 70)
+  assert.equal(w.rotation, angle)
+  assert.equal(r.result, 'won')
+})
 test('last life can beat the intact fortress with pulse jump shots alone', () => {
   const r = arena()
   r.player.lives = 1

@@ -4,6 +4,17 @@
 
 **[从头玩完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)**　先走高台抢散射枪，再试从断桥落水，用脉冲枪打到登车。可单独进入[关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss)。此前的两处短线练习为[货台试战](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=yard)和[断桥短段](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/)。这两个练习入口在红色闸锁处结束。[A1 / A2 练习场](../trial/README.md)保持独立。
 
+## 环境动画与机房
+
+第 53 版沿用 A 的 480 × 270 画布。货轮烟囱排烟，螺旋桨随吊索轻摆，切割机沿拆船架上缘工作。厂房风机在格栅后旋转，蒸汽从不同管口错时喷出。复用缓存的风扇和螺旋桨图块，只有进镜的机械才逐帧绘制。所有动画随游戏暂停。
+
+| 螺旋桨吊运 | 风机与排汽 |
+| --- | --- |
+| ![双吊索](propeller-844.png) | ![排汽管和风机](exhaust-844.png) |
+| ![停机后卷门打开](shutter-844.png) | ![乘运料车离开厂房](train-844.png) |
+
+[机房](../../../../src/arcade/switchyard/bridge/machine-room.ts)甲板下的连杆随碎港机主轮变速。击破红芯后，传动机构停转，灯暗下，管道泄压。卷门从第 24 帧开始升起，第 94 帧完全打开，露出开场的落日海湾。运料车停稳时不再冒轮轨火花。角色仍按原有时序登车并离开，没有延长结算或更改战斗判定。
+
 ## 拆船滩分区美术
 
 第 52 版在完整第一关的 A 版画面加入连续远景，开场保留落日海面。过断桥后，货轮的船头和锚链先进入视野，经过驾驶楼和烟囱后能看到被吊起的螺旋桨与拆开的船体。室内的冷光风机、铜管和暖色水面倒影通往 01 号碎港机房。地形、补给、敌人和时序不变。
@@ -14,7 +25,7 @@
 
 [远景绘制](../../../../src/arcade/switchyard/bridge/shipyard.ts)使用固定种子，在首次绘制时生成一张 2432 × 212 像素的画布。镜头每走 5 像素，远景移动 2 像素。甲板下的支架和管线与栈桥一起缓存。第 50 版的两种试验画布和两处短段练习仍沿用原场景。
 
-运行 `npm run offline:rust-sea` 可导出完整关单文件，见[离线验证](../../../standalone.md#锈海快线)。下一轮细化背景机械运动与机房氛围。
+运行 `npm run offline:rust-sea` 可导出完整关单文件，见[离线验证](../../../standalone.md#锈海快线)。
 
 ## 换枪与战斗反馈
 

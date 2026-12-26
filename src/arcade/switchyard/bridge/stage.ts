@@ -172,10 +172,10 @@ export class Winch {
     if (this.flash) this.flash--
     if (this.mortarFlash) this.mortarFlash--
     if (this.cableFlash) this.cableFlash--
-    this.rotation +=
-      this.phase === 'roll' || this.phase === 'wire' ? 0.073 : this.phase === 'wind' ? 0.034 : 0.011
     this.age++
     if (this.phase === 'depart') return false
+    this.rotation +=
+      this.phase === 'roll' || this.phase === 'wire' ? 0.073 : this.phase === 'wind' ? 0.034 : 0.011
     const [duration, next] = attacks[this.phase]
     if (this.phase === 'mark' && !this.mortar) this.enter('cool', p)
     else if (this.phase === 'tension' && !this.cable) this.enter('mark', p)

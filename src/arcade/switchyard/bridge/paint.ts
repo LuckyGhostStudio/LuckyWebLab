@@ -314,7 +314,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
         v = 44 + sin(t * 0.018 + i) * 8 + (i % 3) * 23
       for (const d of [-1, 1]) b.bar(u, v, u + 3 * d, v - 1 + sin(t * 0.22 + i) * 2, 1, bone)
     }
-    if (r.freight && scale === 1) scenery(b, x)
+    if (r.freight && scale === 1) scenery(b, x, t)
     b.at(-x, 0)
     for (const sx of [28, 424, 900, 1263])
       if (sx > x - 15 && sx < x + 500) hook(b, sx, 40 + (sx % 23), sin(t * 0.025 + sx) * 0.055)
@@ -352,7 +352,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
       )
     }
     if (r.freight) freightArt(b, r.freight, x)
-    if (r.winch && x > room - width) winchArt(b, r.winch, t)
+    if (r.winch && x > room - width) winchArt(b, r.winch, t, scale === 1 ? sky.canvas : undefined)
     for (const s of r.squads) {
       if (s.door < x - 16 || s.door > x + 496) continue
       const lit = s.age > 0 && s.age < 23

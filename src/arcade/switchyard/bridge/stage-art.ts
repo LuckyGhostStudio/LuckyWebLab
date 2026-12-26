@@ -1,3 +1,4 @@
+import { machineRoom } from './machine-room.ts'
 import { breaker, bombardment } from './breaker-art.ts'
 import { type Ink, ink, bone, hot, cold, sin, cos, PI, random } from '../trial/ink.ts'
 import { girder } from '../trial/harbor.ts'
@@ -224,6 +225,8 @@ function carriage(b: Ink, age: number) {
     b.oval(x, -6, 7, 7, dark)
     b.oval(x, -6, 5, 5, edge)
     b.oval(x, -6, 3, 3, ink)
+    const angle = carX(age) / 7
+    b.block(x + cos(angle) * 4 - 1, -7 + sin(angle) * 4, 2, 2, bone)
   }
   b.block(-69, -18, 132, 11, dark)
   b.block(-68, -18, 131, 2, bone)
@@ -244,6 +247,7 @@ function carriage(b: Ink, age: number) {
   b.block(24, -24, 12, 3, ink)
   b.block(-61, -28, 4, 11, steel)
   b.block(-62, -30, 6, 4, cold)
+  if (age >= 72 && age <= 143) return b.end()
   for (let i = 0; i < 12; i++) {
     const k = (age + i * 3) % 31
     b.block(-68 - k * 1.5, -5 - k * 0.21 + sin(i) * 2, 4, 1, i % 2 ? hot : ember)
@@ -251,10 +255,11 @@ function carriage(b: Ink, age: number) {
   b.end()
 }
 
-export function winchArt(b: Ink, w: Winch, t: number) {
+export function winchArt(b: Ink, w: Winch, t: number, sky?: HTMLCanvasElement) {
   b.at(room, 0)
   const { phase, age } = w
   const depart = phase === 'depart'
+  if (sky) machineRoom(b, w, t, sky)
   breaker(b, w, t)
   if (!depart) {
     stripes(b, stopLine + 6, platformY + 2, 9)
@@ -266,8 +271,9 @@ export function winchArt(b: Ink, w: Winch, t: number) {
     hazard(b, false, launcher, launcher, age, phase === 'wind' ? windTicks : 0)
   if (depart) {
     for (let j = 0; j < 16; j++) {
-      const s = (age + 5 * j) % 80
-      if (s > age) continue
+      const s = age - 3 * j
+      if (s < 0 || s >= 74) continue
+      b.c.globalAlpha = (1 - s / 74) ** 1.25
       b.oval(
         spindle - room + sin(j * 7) * 38 + s * 0.25,
         coreY + 28 - s * 1.1,
@@ -276,6 +282,7 @@ export function winchArt(b: Ink, w: Winch, t: number) {
         j % 2 ? '#251e2fbb' : '#66505b99',
       )
     }
+    b.c.globalAlpha = 1
     carriage(b, age)
   }
   b.end()

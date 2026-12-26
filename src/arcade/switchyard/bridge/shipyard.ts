@@ -1,4 +1,5 @@
 import { type Ink, PI, cos, sin, random, sheet } from '../trial/ink.ts'
+import { plume } from './steam.ts'
 import { room } from './stage.ts'
 
 // A single continuous backdrop, anchored to the level. Positions here are on
@@ -129,13 +130,9 @@ function freighter(b: Ink) {
     b.block(1000 + dice() * 535, 157 + dice() * 24, 3 + dice() * 13, 1, i % 3 ? '#40334a' : '#c96f5e')
 }
 
-// The slings pass behind the propeller and meet its bronze boss.
-function propeller(b: Ink) {
-  b.at(1817, 81)
-  for (const sign of [-1, 1]) {
-    for (const offset of [-4, 3]) b.bar(sign * 35 + offset, -62, offset, 0, 3, navy)
-    b.bar(sign * 35, -62, 0, 0, 1, sun)
-  }
+function propeller() {
+  const b = sheet(128, 128, 1)
+  b.at(64, 64)
   for (let i = 0; i < 5; i++) {
     b.c.rotate((PI * 2) / 5)
     b.poly(
@@ -161,6 +158,9 @@ function propeller(b: Ink) {
     b.oval(0, 0, r, r, c)
   for (let i = 0; i < 10; i++) b.block(12 * cos(i * 0.628), 12 * sin(i * 0.628), 2, 2, '#e09960')
   b.end()
+  b.c.globalCompositeOperation = 'source-atop'
+  b.block(0, 0, 128, 128, b.shade(0, 128, '#4f436012', '#89566448', '#51445c71'))
+  return b.canvas
 }
 
 function gantry(b: Ink) {
@@ -197,7 +197,6 @@ function gantry(b: Ink) {
     b.block(x + 1, 66, 3, 1, brass)
     b.block(x + 3, 71, 2, 5, iron)
   }
-  propeller(b)
   b.block(1466, 0, 880, 22, navy)
   for (let x = 1472; x < 2320; x += 22) {
     b.bar(x, 18, x + 16, 3, 6, rust)
@@ -208,6 +207,82 @@ function gantry(b: Ink) {
     b.block(x - 13, 13, 27, 16, navy)
     b.block(x - 11, 15, 23, 8, iron)
     b.block(x - 9, 24, 19, 2, sun)
+  }
+}
+
+const fans = [2385, 2690, 2988]
+
+function rotor() {
+  const b = sheet(100, 100, 1)
+  b.at(50, 50)
+  b.oval(0, 0, 49, 49, '#85aeb9')
+  for (let j = 0; j < 12; j++) {
+    b.c.rotate(PI / 6)
+    b.poly('#2d394e', [-5, 0, -12, -20, -11, -45, 4, -47, 2, -29, 8, -9])
+    b.bar(-10, -44, -10, -27, 2, '#526478')
+  }
+  b.end()
+  return b.canvas
+}
+
+// Two slings with fixed upper ends. The hoist takes up slack and the
+// suspended load follows a short arc, with very little torsion at the hub.
+function hoist(b: Ink, wheel: HTMLCanvasElement, t: number) {
+  const swing = 0.109 * sin(t * 0.031)
+  const length = 68 - 5 * cos(t * 0.019)
+  const x = Math.round(1815 + length * sin(swing)),
+    y = Math.round(27 + length * cos(swing))
+  for (const sign of [-1, 1]) {
+    const hook = 1815 + sign * 35
+    for (const offset of [-3, 3]) {
+      b.bar(hook + offset, 27, x + offset, y, 2, navy)
+      b.bar(hook + offset, 27, x + offset, y, 1, '#93635b')
+    }
+    b.oval(hook, 24, 5, 5, navy)
+    b.block(hook - 2, 23, 4, 2, brass)
+  }
+  b.at(x, y)
+  b.c.rotate(-swing * 0.46)
+  b.stamp(wheel, -64, -64)
+  b.end()
+}
+
+// Cutting torch follows the top seam. Gold filings are small, fall in
+// short arcs on the far side of the hull and never use the live-round red.
+function cutting(b: Ink, t: number) {
+  const pass = t % 304
+  const travel = pass <= 204 ? pass / 204 : (304 - pass) / 100
+  b.at(2067 + travel * 96, 63)
+  // Cutter slides back along the overhead beam with the torch off.
+  b.block(-10, -46, 20, 12, navy)
+  b.block(-7, -42, 14, 5, rust)
+  b.block(-4, -34, 7, 23, navy)
+  b.block(-3, -33, 2, 20, brass)
+  b.block(-6, -17, 11, 7, iron)
+  b.block(-2, -10, 4, 8, navy)
+  if (pass > 204) return b.end()
+  b.c.globalAlpha = Math.min(1, pass / 12, (204 - pass) / 12)
+  b.oval(0, 0, 7 + sin(t * 1.3) * 2, 5, '#84f5ff40')
+  b.block(-3, -1, 7, 1, '#aee9ee')
+  b.block(-1, -2, 2, 4, '#d3efec')
+  for (let j = 0; j < 12; j++) {
+    const age = (t + 7 * j) % 25
+    const v = sin(j * 6.93) * 1.4 - 0.53
+    const y = age * (0.088 * age - 0.6 * (j % 3))
+    b.block(age * v, y, 1, age > 15 ? 2 : 1, age < 10 ? '#ffcf81' : '#d87f479c')
+  }
+  b.end()
+}
+
+function steamLines(b: Ink, left: number, t: number) {
+  for (let x = 2296; x < 3100; x += 151) {
+    if (x < left - 64 || x > left + 490) continue
+    const y = 46 + (x % 3) * 18
+    b.block(x - 10, y - 4, 17, 8, navy)
+    b.block(x - 10, y - 3, 15, 4, brass)
+    b.block(x + 2, y - 5, 4, 10, navy)
+    b.block(x + 3, y - 4, 1, 7, '#a07c6d')
+    plume(b, x + 6, y, t + 17 * x, 1)
   }
 }
 
@@ -225,20 +300,21 @@ function vents(b: Ink) {
     b.block(x + 4, 13, 23, 2, '#9bbabf')
     b.poly('#b2f4ff14', [x + 11, 18, x + 40, 18, x - 7, 134, x - 63, 134])
   }
-  for (const x of [2385, 2690, 2988]) {
+  for (const x of fans) {
     b.at(x, 72)
     for (const [r, c] of [
       [63, navy],
       [59, iron],
       [56, '#15233b'],
       [51, '#50899c'],
-      [47, '#89b3b8'],
     ] as const)
       b.oval(0, 0, r, r, c)
+    // The fan turns behind the fixed guard, pipework and light shafts.
+    b.c.globalCompositeOperation = 'destination-out'
+    b.oval(0, 0, 47, 47, navy)
+    b.c.globalCompositeOperation = 'source-over'
     for (let j = 0; j < 12; j++) {
       b.c.rotate(PI / 6)
-      b.poly('#293248', [-5, 0, -12, -20, -11, -45, 4, -47, 2, -29, 8, -9])
-      b.bar(-10, -44, -10, -27, 2, '#4d5d6e')
       b.block(0, -59, 3, 3, '#81929d')
     }
     b.oval(0, 0, 17, 17, navy)
@@ -305,13 +381,29 @@ function panorama() {
 
 export function shipyard() {
   let strip: HTMLCanvasElement | undefined
-  return (b: Ink, camera: number) => {
+  const blades = rotor(),
+    wheel = propeller()
+  return (b: Ink, camera: number, t: number) => {
     const left = Math.round(camera * speed) - start
     strip ??= panorama()
     if (left <= -480) return
     const x = Math.max(0, left),
       dest = Math.max(0, -left)
+    const edge = left + start
+    for (const fan of fans) {
+      if (fan < edge - 50 || fan > edge + 530) continue
+      b.at(fan - edge, 72)
+      b.c.rotate(t * (fan === fans[1] ? -0.016 : 0.019))
+      b.stamp(blades, -50, -50)
+      b.end()
+    }
     b.c.drawImage(strip, x, 0, 480 - dest, 212, dest, 0, 480 - dest, 212)
+    b.at(-edge, 0)
+    if (edge > 880 && edge < 1420) plume(b, 1397, 31, t, -1, true)
+    if (edge > 1260 && edge < 1882) hoist(b, wheel, t)
+    if (edge > 1540 && edge < 2210) cutting(b, t)
+    if (edge > 1790) steamLines(b, edge, t)
+    b.end()
   }
 }
 
