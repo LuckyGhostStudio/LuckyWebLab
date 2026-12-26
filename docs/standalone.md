@@ -38,3 +38,9 @@ LuckyWebLab 提供作品入口。每件作品都要能单独启动，保留正�
 - 游戏的标题、控制、暂停、结算和商店都由作品自己负责。站内若用弹层，限定在作品区域，确保用户随时能返回。独立页不能留下通向空路由的按钮。
 - 用 `npm run test:works` 重建后逐份检查。[离线检查](../scripts/check-works.mjs)为每一份 HTML 新建断网 Chromium 上下文，仅载入该文件的内容，执行代表性操作，检查异常与额外请求。有些受管理的浏览器会禁止打开 file URL，因此脚本使用页面内容测试。GitHub Actions 另用文件路径检查两份试玩导出。此测试不代替双击体验、真机触摸、系统保存权限或 Windows 桌面测试。
 - 站内再跑 `npm run build` 和 `npm test`，检查桌面与手机、站点返回、路由切换、输入焦点、定时器与音频清理。正式目录仍只构建当前公开的内容。
+
+## 锈海快线
+
+在 Node.js 24 下运行 `npm run offline:rust-sea`，生成 `offline/RustSea-01.html`。转发这一份即可，打开后默认选择完整第一关。可在游戏内切换练习路线。脚本、样式、A1 远景与合成音效随文件提供，离线版切换路线不改写本地文件地址。网页目录与三版对照页仍由 `node scripts/build-switchyard-bridge.mjs` 独立构建。
+
+运行 `BRIDGE_FILE=offline/RustSea-01.html node scripts/check-switchyard-bridge.mjs`，在断网 Chromium 中读取导出文件的内容，拦截外部请求，走键盘水路到结算，并检查模拟触屏下的关底练习、暂停和重试。

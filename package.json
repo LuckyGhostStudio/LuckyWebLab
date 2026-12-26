@@ -18,6 +18,7 @@
     "test:works": "npm run offline:works && node scripts/check-works.mjs",
     "offline": "npm run wallpapers && node scripts/offline.mjs",
     "offline:works": "node scripts/offline.mjs --works",
+    "offline:rust-sea": "node scripts/build-switchyard-bridge.mjs --offline",
     "offline:tide": "node scripts/offline.mjs --tide",
     "offline:studio": "npm run wallpapers && node scripts/offline.mjs --studio"
   },

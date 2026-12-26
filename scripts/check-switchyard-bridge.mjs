@@ -2,11 +2,13 @@ import { bridgeRoute, waterRoute, tourJumps } from './switchyard-routes.mjs'
 // The shipping bundle is served to the test page from disk, with the network disabled.
 import { chromium, expect } from '@playwright/test'
 import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const browser = await chromium.launch(
   existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {},
 )
+const file = process.env.BRIDGE_FILE
 const host = 'https://trial.localhost/rust-sea-bridge/'
 const errors = []
 const output = process.env.BRIDGE_SHOTS
@@ -30,14 +32,14 @@ async function pageFor(width, height, mobile = false, yard = false) {
   })
   await p.route('**/*', (route) => {
     const url = route.request().url()
-    if (!url.startsWith(host)) {
+    if (file || !url.startsWith(host)) {
       errors.push(url)
       return route.abort()
     }
-    const file = url.slice(host.length).split(/[?#]/)[0] || 'index.html'
-    return route.fulfill({ path: join('offline/rust-sea-bridge', file) })
+    const asset = url.slice(host.length).split(/[?#]/)[0] || 'index.html'
+    return route.fulfill({ path: join('offline/rust-sea-bridge', asset) })
   })
-  await p.addInitScript(() => {
+  const clock = () => {
     let now = 0,
       queue = []
     window.requestAnimationFrame = (fn) => queue.push(fn)
@@ -52,11 +54,27 @@ async function pageFor(width, height, mobile = false, yard = false) {
       }
     }
     Object.defineProperty(performance, 'now', { value: () => now })
-  })
+  }
   const url = new URL(host)
   if (yard) url.searchParams.set('route', yard === true ? 'yard' : yard)
   if (art) url.searchParams.set('art', art)
-  await p.goto(url.href)
+  if (file) {
+    // Managed Chrome blocks file: navigation. Load the exact export without a base URL.
+    await p.evaluate(clock)
+    await p.setContent(await readFile(file, 'utf8'))
+    await expect(p.locator('script[src],link[rel=stylesheet]')).toHaveCount(0)
+    expect(
+      await p.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .filter((e) => !e.name.startsWith('data:'))
+          .map((e) => e.name),
+      ),
+    ).toEqual([])
+  } else {
+    await p.addInitScript(clock)
+    await p.goto(url.href)
+  }
   await expect(p.locator('#loading')).toHaveCount(0)
   await expect(p.locator('canvas')).toHaveAttribute('width', fine ? '960' : '480')
   await expect(p.locator('canvas')).toHaveAttribute('height', fine ? '540' : '270')
@@ -139,6 +157,8 @@ async function fullStage(p, upper, controls, suffix) {
       : []),
     [363 + offset, 'lock-on'],
     [420 + offset, 'crossfire'],
+    [810 + offset, 'bow'],
+    [1110 + offset, 'ship'],
     [1340 + offset, 'sentry'],
     [1410 + offset, 'prone'],
     [1940 + offset, 'overlook'],
@@ -147,6 +167,9 @@ async function fullStage(p, upper, controls, suffix) {
     [1690 + offset, 'warning-roller'],
     [1735 + offset, 'roller'],
     [2175 + offset, 'cable'],
+    [2330 + offset, 'fan'],
+    [2670 + offset, 'pipes'],
+    [2850 + offset, 'threshold'],
   ]
   for (const [tick, name] of shots)
     actions.push([
@@ -220,7 +243,36 @@ async function changeWeapons(p, control, suffix) {
   await expect(p.locator('#weapon')).toHaveAttribute('data-rapid', '')
   console.log('Five guns and rapid fire', suffix)
 }
-try {
+async function keyboardStage() {
+  const stage = await pageFor(1120, 630, false, 'stage')
+  await expect(stage.locator('#primary')).toContainText('完整第一关')
+  await shot(stage, 'stage-title')
+  await stage.locator('#primary').click()
+  await keys(stage, true)
+  await fullStage(
+    stage,
+    false,
+    async (action) => {
+      const keyboard = stage.keyboard
+      if (action === 'dive') await keyboard.down('s')
+      if (action === 'rise') await keyboard.up('s')
+      if (action === 'jump') await keyboard.down('k')
+      if (action === 'release') await keyboard.up('k')
+      if (['down', 'right', 'hold', 'left'].includes(action)) {
+        for (const key of ['a', 'd', 's']) await keyboard.up(key)
+        if (action !== 'hold') await keyboard.down({ left: 'a', right: 'd', down: 's' }[action])
+      }
+    },
+    '-keys',
+  )
+  await keys(stage, false)
+  await stage.keyboard.press('r')
+  await step(stage, 3)
+  await expect(stage.locator('#cabinet')).toHaveAttribute('data-phase', 'idle')
+  await bridge(stage, 'intact')
+  await stage.close()
+}
+async function onlineChecks() {
   const boss = await pageFor(1120, 630, false, 'boss')
   await expect(boss.locator('#primary')).toContainText('关底练习')
   await shot(boss, 'boss-title')
@@ -292,33 +344,7 @@ try {
   await expect(tour.locator('#weapon')).toHaveText('脉冲枪')
   await expect(tour.locator('#weapon')).not.toHaveAttribute('data-rapid', '')
   await tour.close()
-  const stage = await pageFor(1120, 630, false, 'stage')
-  await expect(stage.locator('#primary')).toContainText('完整第一关')
-  await shot(stage, 'stage-title')
-  await stage.locator('#primary').click()
-  await keys(stage, true)
-  await fullStage(
-    stage,
-    false,
-    async (action) => {
-      const keyboard = stage.keyboard
-      if (action === 'dive') await keyboard.down('s')
-      if (action === 'rise') await keyboard.up('s')
-      if (action === 'jump') await keyboard.down('k')
-      if (action === 'release') await keyboard.up('k')
-      if (['down', 'right', 'hold', 'left'].includes(action)) {
-        for (const key of ['a', 'd', 's']) await keyboard.up(key)
-        if (action !== 'hold') await keyboard.down({ left: 'a', right: 'd', down: 's' }[action])
-      }
-    },
-    '-keys',
-  )
-  await keys(stage, false)
-  await stage.keyboard.press('r')
-  await step(stage, 3)
-  await expect(stage.locator('#cabinet')).toHaveAttribute('data-phase', 'idle')
-  await bridge(stage, 'intact')
-  await stage.close()
+  await keyboardStage()
   const p = await pageFor(1120, 630)
   await shot(p, 'start')
   await p.locator('#primary').click()
@@ -588,6 +614,21 @@ try {
     await p.close()
     console.log('Touch clears and restart OK', w, h)
   }
+}
+try {
+  if (file) {
+    await keyboardStage()
+    const mobile = await pageFor(844, 390, true, 'stage')
+    await mobile.locator('#stage').tap()
+    await step(mobile, 4)
+    await expect(mobile.locator('#cabinet')).toHaveAttribute('data-phase', 'ready')
+    await mobile.locator('#pause').tap()
+    await state(mobile, 'paused')
+    await mobile.locator('#retry').tap()
+    await state(mobile, 'playing')
+    await mobile.close()
+    console.log('Standalone file, mobile boss and retry OK')
+  } else await onlineChecks()
   expect(errors).toEqual([])
 } finally {
   await browser.close()

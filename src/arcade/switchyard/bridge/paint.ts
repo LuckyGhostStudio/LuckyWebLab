@@ -10,6 +10,7 @@ import { freightArt, freightScenery, winchArt } from './stage-art.ts'
 import { impactArt } from './feedback.ts'
 import { tint } from './arsenal.ts'
 import { cargo, capsule, roundArt, enemyRound, pickupArt } from './armory-art.ts'
+import { shipyard, foundations } from './shipyard.ts'
 import { shipyardDepth } from './depth.ts'
 import port from '../trial/assets/A1.webp'
 
@@ -110,7 +111,10 @@ function piers(r: Channel, scale: number, start: number, spanWidth: number) {
     b.end()
     b.c.restore()
   }
-  if (r.freight) freightScenery(b, r.freight)
+  if (r.freight) {
+    if (scale === 1) foundations(b)
+    freightScenery(b, r.freight)
+  }
   if (r.yard) yardScenery(b, r)
   for (const { x, y, w } of r.platforms) {
     b.c.save()
@@ -283,6 +287,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const b = new Ink(canvas, scale, true),
     c = b.c
   c.scale(scale, scale)
+  const scenery = shipyard()
   const { sky, layer } = horizon(b, image)
   // Keep each backing canvas below 8192 pixels wide even for the double grid.
   const segment = 3840
@@ -290,6 +295,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const fixed: HTMLCanvasElement[] = []
   const shallows = b.shade(water, 58, '#087985c8', '#114369eb', '#0a1e38', '#061122')
   const cabinet = document.getElementById('cabinet')!
+  const factoryWater = b.shade(water, 58, '#793f39ae', '#3b2438a6', '#10162778')
   loading.remove()
   return (r: Channel, t: number) => {
     const p = r.player,
@@ -308,6 +314,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
         v = 44 + sin(t * 0.018 + i) * 8 + (i % 3) * 23
       for (const d of [-1, 1]) b.bar(u, v, u + 3 * d, v - 1 + sin(t * 0.22 + i) * 2, 1, bone)
     }
+    if (r.freight && scale === 1) scenery(b, x)
     b.at(-x, 0)
     for (const sx of [28, 424, 900, 1263])
       if (sx > x - 15 && sx < x + 500) hook(b, sx, 40 + (sx % 23), sin(t * 0.025 + sx) * 0.055)
@@ -326,11 +333,23 @@ export function makePainter(canvas: HTMLCanvasElement) {
       b.block(lockX - 23, pier - 65, 46, 2, cold)
     }
     b.block(x - 4, water, 488, 70, shallows)
+    const warmth = r.freight && scale === 1 ? clamp((x - 5030) / 900, 0, 1) : 0
+    if (warmth) {
+      c.globalAlpha = warmth
+      b.block(x - 4, water, 488, 70, factoryWater)
+      c.globalAlpha = 1
+    }
     // Narrow bands of moving reflections are offset from the collision surface.
     for (let i = 0; i < 104; i++) {
       const xx = ((i * 137 + t * 0.05 - x * 0.16 + 960) % 490) - 4
       const v = (i * 17) % 54
-      b.block(x + xx + sin(i + t * 0.03) * 2, water + v, 2 + (i % 9), 1, v < 12 ? '#9dfbf999' : '#4ab4c33b')
+      b.block(
+        x + xx + sin(i + t * 0.03) * 2,
+        water + v,
+        2 + (i % 9),
+        1,
+        i % 10 < warmth * 10 ? (v < 12 ? '#ffb7619e' : '#e171543e') : v < 12 ? '#9dfbf999' : '#4ab4c33b',
+      )
     }
     if (r.freight) freightArt(b, r.freight, x)
     if (r.winch && x > room - width) winchArt(b, r.winch, t)

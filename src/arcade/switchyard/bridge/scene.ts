@@ -5,7 +5,8 @@ import type { Cue } from '../world.ts'
 import { room, exit } from './stage.ts'
 
 type Route = 'short' | 'yard' | 'stage' | 'boss'
-const route = new URLSearchParams(location.search).get('route')
+const standalone = import.meta.env.VITE_STANDALONE_STAGE
+const route = standalone ? 'stage' : new URLSearchParams(location.search).get('route')
 let selection: Route = route === 'boss' || route === 'stage' || route === 'yard' ? route : 'short'
 export let lockX: number, complete: string, objective: string
 export class Run extends Channel {
@@ -38,10 +39,13 @@ function selectButton(id: string, next: Route) {
   button.textContent = choices[next]
   button.onclick = () => {
     selection = next
-    const url = new URL(location.href)
-    if (next === 'short') url.searchParams.delete('route')
-    else url.searchParams.set('route', next)
-    history.replaceState(null, '', url)
+    // A file URL may have an opaque origin. Route changes only need local state here.
+    if (!standalone) {
+      const url = new URL(location.href)
+      if (next === 'short') url.searchParams.delete('route')
+      else url.searchParams.set('route', next)
+      history.replaceState(null, '', url)
+    }
     setLabels()
     primary.click()
   }

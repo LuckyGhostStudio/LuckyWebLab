@@ -1,9 +1,12 @@
 // Dedicated stage preview. Reuse the cabinet, input loop and HUD without shipping A2.
 import { build } from 'vite'
-import { cp, rename } from 'node:fs/promises'
+import { cp, rename, mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { inlineEntry } from './entry.ts'
+const single = process.argv.includes('--offline')
 const outDir = 'offline/rust-sea-bridge'
-await build({
+const result = await build({
+  define: { 'import.meta.env.VITE_STANDALONE_STAGE': JSON.stringify(single) },
   configFile: false,
   publicDir: false,
   base: './',
@@ -11,6 +14,7 @@ await build({
     alias: [{ find: /^\.\/scene\.ts$/, replacement: resolve('src/arcade/switchyard/bridge/scene.ts') }],
   },
   plugins: [
+    single && inlineEntry(),
     {
       name: 'bridge-cabinet',
       transformIndexHtml(html) {
@@ -37,12 +41,23 @@ await build({
   ],
   build: {
     outDir,
+    write: !single,
+    assetsInlineLimit: single ? Number.MAX_SAFE_INTEGER : 4096,
     emptyOutDir: true,
     target: 'es2022',
     modulePreload: false,
     rolldownOptions: { input: 'switchyard.html' },
   },
 })
-await rename(outDir + '/switchyard.html', outDir + '/index.html')
-// Standalone review page. Gameplay never requests these comparison frames.
-await cp('docs/design/switchyard/bridge/looks', outDir + '/looks', { recursive: true })
+if (single) {
+  const files = result.output ?? result[0].output
+  if (files.length !== 1 || files[0].fileName !== 'switchyard.html')
+    throw new Error('Expected one self-contained HTML file')
+  await mkdir('offline', { recursive: true })
+  await writeFile('offline/RustSea-01.html', files[0].source)
+  console.log('offline/RustSea-01.html')
+} else {
+  await rename(outDir + '/switchyard.html', outDir + '/index.html')
+  // Standalone review page. Gameplay never requests these comparison frames.
+  await cp('docs/design/switchyard/bridge/looks', outDir + '/looks', { recursive: true })
+}

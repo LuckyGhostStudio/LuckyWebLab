@@ -4,6 +4,18 @@
 
 **[从头玩完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)**　先走高台抢散射枪，再试从断桥落水，用脉冲枪打到登车。可单独进入[关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss)。此前的两处短线练习为[货台试战](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=yard)和[断桥短段](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/)。这两个练习入口在红色闸锁处结束。[A1 / A2 练习场](../trial/README.md)保持独立。
 
+## 拆船滩分区美术
+
+第 52 版在完整第一关的 A 版画面加入连续远景，开场保留落日海面。过断桥后，货轮的船头和锚链先进入视野，经过驾驶楼和烟囱后能看到被吊起的螺旋桨与拆开的船体。室内的冷光风机、铜管和暖色水面倒影通往 01 号碎港机房。地形、补给、敌人和时序不变。
+
+| 锚链与货轮 | 螺旋桨吊架 | 风机厂房 |
+| --- | --- | --- |
+| ![货台交火](bow-844.png) | ![吊运区](vault-crate-844.png) | ![厂房入口](fan-844.png) |
+
+[远景绘制](../../../../src/arcade/switchyard/bridge/shipyard.ts)使用固定种子，在首次绘制时生成一张 2432 × 212 像素的画布。镜头每走 5 像素，远景移动 2 像素。甲板下的支架和管线与栈桥一起缓存。第 50 版的两种试验画布和两处短段练习仍沿用原场景。
+
+运行 `npm run offline:rust-sea` 可导出完整关单文件，见[离线验证](../../../standalone.md#锈海快线)。下一轮细化背景机械运动与机房氛围。
+
 ## 换枪与战斗反馈
 
 第 51 版沿用秦线线选定的 A，画布 480 × 270。完整关和关底练习沿用第 49 版难度、复活与攻击时序，保持第 50 版无教学文字的战斗画面。
