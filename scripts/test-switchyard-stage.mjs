@@ -14,6 +14,7 @@ import {
   mortarHP,
   cableX,
   cableHP,
+  tensionTicks,
   aimTicks,
   flightTicks,
   blastRadius,
@@ -169,7 +170,7 @@ test('last life can beat the intact fortress with pulse jump shots alone', () =>
   const r = arena()
   r.player.lives = 1
   let last = -100
-  while (!r.result && r.tick < 1600) {
+  while (!r.result && r.tick < 2200) {
     const input = fight(r, last)
     if (input.jump) last = r.tick
     input.fire = r.player.y < 118
@@ -180,25 +181,63 @@ test('last life can beat the intact fortress with pulse jump shots alone', () =>
   assert.equal(r.winch.cable, cableHP)
   assert.equal(r.player.lives, 1)
 })
-test('aiming up-right from the line disables bombardment before launch, prone fire breaks the lower gun', () => {
+test('breaking the cable gun before it fires starts a close shot that can still be interrupted', () => {
   const r = arena(),
     w = r.winch
   r.player.weapon = 'M'
-  step(r, 115, { ...right, y: -1, fire: true })
+  step(r, 40, { ...right, fire: true })
+  step(r, 60, { ...idle, y: 1, fire: true })
+  assert.equal(w.cable, 0)
+  assert.equal(w.phase, 'mark')
+  assert.ok(w.coveringFront)
+  w.impact(upperGun, mortarHP - 6)
+  step(r, 35, { ...right, y: -1, fire: true })
   assert.equal(w.mortar, 0)
   assert.equal(w.phase, 'cool')
-  assert.equal(w.cable, cableHP)
-  step(r, 110, { ...idle, y: 1, fire: true })
-  assert.equal(w.cable, 0)
-  assert.equal(w.phase, 'wind')
+  assert.equal(w.coveringFront, false)
   assert.equal(r.player.lives, 3)
   assert.equal(w.hp, coreHP)
+})
+test('the striped line is covered once across respawns, then ordinary targeting resumes', () => {
+  for (const x of [150, stopLine]) {
+    const r = arena(),
+      w = r.winch
+    r.player.x = room + x
+    w.impact(lowerGun, cableHP)
+    step(r, 47)
+    assert.ok(w.coveringFront)
+    assert.equal(w.target, 182)
+    step(r, aimTicks + flightTicks - 1)
+    assert.equal(r.player.lives, 3)
+    step(r, 1)
+    assert.equal(r.player.lives, 2)
+    for (let i = 0; i < 120 && w.phase !== 'mark'; i++) r.step(right)
+    assert.equal(w.phase, 'mark')
+    assert.equal(w.coveringFront, false)
+    assert.equal(w.target, stopLine)
+  }
+})
+test('a distant lock leaves the close shot available for a later approach', () => {
+  const r = arena(),
+    w = r.winch
+  r.player.x = room + 149
+  w.impact(lowerGun, cableHP)
+  step(r, 47)
+  assert.equal(w.target, 149)
+  assert.equal(w.coveringFront, false)
+  step(r, aimTicks + flightTicks + 20, right)
+  assert.equal(r.player.lives, 3)
+  for (let i = 0; i < 300 && w.phase !== 'mark'; i++)
+    r.step({ ...right, jump: w.phase === 'roll' && w.age === 8 })
+  assert.equal(r.player.lives, 3)
+  assert.ok(w.coveringFront)
 })
 test('the mortar locks once and the blast column stays put through takeoff and movement', () => {
   const r = arena(),
     w = r.winch
-  step(r, 75)
+  step(r, 152, { ...idle, y: 1 })
   assert.equal(w.phase, 'mark')
+  assert.equal(w.coveringFront, false)
   assert.equal(w.target, 150)
   step(r, aimTicks, right)
   assert.equal(w.phase, 'flight')
@@ -218,9 +257,9 @@ test('a deployed cable still sweeps after a gun kill, both guns stay down after 
     w = r.winch
   w.impact(upperGun, mortarHP)
   assert.equal(w.impact(core, 7), 'hit')
-  step(r, 75)
+  step(r, 47)
   assert.equal(w.phase, 'tension')
-  step(r, 84, { ...idle, y: 1 })
+  step(r, tensionTicks, { ...idle, y: 1 })
   assert.equal(w.phase, 'wire')
   assert.equal(w.impact(lowerGun, cableHP), 'break')
   r.player.weapon = 'S'
@@ -273,7 +312,12 @@ for (const upper of [true, false])
         if (w.age === 0 && ['blast', 'roll', 'wire'].includes(w.phase)) phases.push(w.phase)
       }
       assert.equal(enemies, 52)
-      assert.deepEqual(phases, upper ? ['blast', 'roll'] : ['blast', 'wire', 'roll', 'blast', 'roll'])
+      assert.deepEqual(
+        phases,
+        upper
+          ? ['wire', 'blast', 'roll', 'roll']
+          : ['wire', 'blast', 'roll', 'blast', 'roll', 'blast', 'roll'],
+      )
       assert.equal(arrival, route.arrival)
       assert.equal(broken - arrival, route.release)
       assert.equal(r.tick - broken, departureTicks)

@@ -220,7 +220,7 @@ export function bombardment(b: Ink, w: Winch) {
   if (phase === 'blast') {
     const dim = age > 12
     b.block(x - blastRadius, 65, blastRadius * 2, 105, '#ff392246')
-    for (let i = -4; i <= 4; i++) {
+    for (let i = -5; i <= 5; i++) {
       const h = 76 + sin(i * 12 + age * 0.8) * 24 - Math.abs(i) * 6
       b.block(x + i * 6 - 3, 170 - h, 6, h, dim ? '#d5312188' : '#fc3e23bf')
       b.block(x + i * 6 - 1, 180 - h, 3, h - 10, dim ? '#ff882699' : hot)
@@ -240,6 +240,17 @@ export function bombardment(b: Ink, w: Winch) {
     b.block(x - blastRadius, 61, (2 * blastRadius * rem) / (aimTicks + flightTicks), 4, color)
     for (let j = 0; j < 2; j++)
       for (const side of [-1, 1]) b.bar(x + 8 * side, 69 + j * 8, x, 75 + j * 8, 3, bone)
+    if (w.coveringFront) {
+      // Mark the safe side of the locked zone without obscuring the player's feet.
+      const left = x - blastRadius
+      for (let i = 0; i < 2; i++) {
+        const u = left - 17 + i * 7 - (age % 12) / 3
+        for (const side of [-1, 1]) {
+          b.bar(u, 118, u + 5, 118 + side * 5, 4, dark)
+          b.bar(u, 118, u + 5, 118 + side * 5, 2, bone)
+        }
+      }
+    }
     if (phase === 'flight') {
       for (let j = 4; j >= 0; j--) {
         const a = Math.max(0, (age - j) / flightTicks)

@@ -91,8 +91,8 @@ async function fightBoss(p, controls, suffix) {
       await shot(p, ({ ready: 'arrival', flight: 'mortar' }[phase] || phase) + suffix)
     }
     let dir = 'right'
-    if (phase === 'mark' && age >= 16 && age < 40) dir = 'left'
-    if ((phase === 'mark' && age >= 44) || phase === 'flight' || phase === 'blast') dir = 'hold'
+    if (phase === 'mark' && age >= 16) dir = 'left'
+    if (phase === 'flight' || phase === 'blast') dir = 'hold'
     if (phase === 'tension' || phase === 'wire') dir = 'down'
     if (heading !== dir) {
       await controls(dir)
@@ -107,8 +107,8 @@ async function fightBoss(p, controls, suffix) {
     await step(p, 4)
   }
   await expect(p.locator('#cabinet')).toHaveAttribute('data-phase', 'depart')
-  expect([...seen]).toContain('roll')
-  if (suffix === '-keys') expect([...seen]).toContain('blast')
+  for (const attack of ['tension', 'mark', 'blast', 'roll']) expect([...seen]).toContain(attack)
+  expect([...seen].indexOf('tension')).toBeLessThan([...seen].indexOf('mark'))
 }
 async function fullStage(p, upper, controls, suffix) {
   const actions = []
@@ -209,11 +209,49 @@ try {
   await expect(boss.locator('#primary')).toContainText('关底练习')
   await shot(boss, 'boss-title')
   await boss.locator('#primary').click()
-  await step(boss, 100)
-  await shot(boss, 'boss-aim')
-  await step(boss, 64)
-  await shot(boss, 'boss-shell')
-  await step(boss, 31)
+  const phase = async (name) => expect(boss.locator('#cabinet')).toHaveAttribute('data-phase', name)
+  await keys(boss, true)
+  await step(boss, 70)
+  await phase('tension')
+  await shot(boss, 'boss-tension')
+  await boss.keyboard.up('d')
+  await boss.keyboard.down('s')
+  await step(boss, 56)
+  await phase('wire')
+  await shot(boss, 'boss-wire')
+  await step(boss, 44)
+  await phase('mark')
+  await boss.keyboard.up('s')
+  await boss.keyboard.down('a')
+  await step(boss, 33)
+  await phase('flight')
+  await boss.keyboard.up('a')
+  await step(boss, 47)
+  await boss.keyboard.down('d')
+  await step(boss, 105)
+  await phase('roll')
+  await boss.keyboard.press('k')
+  await step(boss, 135)
+  await phase('mark')
+  await expect(boss.locator('#notice')).toContainText('向左撤')
+  await shot(boss, 'boss-front')
+  await boss.keyboard.up('d')
+  await boss.keyboard.down('a')
+  await step(boss, 32)
+  await boss.keyboard.up('a')
+  await step(boss, 34)
+  await phase('blast')
+  await shot(boss, 'boss-retreat')
+  await step(boss, 25)
+  await boss.keyboard.down('d')
+  await boss.keyboard.down('w')
+  await step(boss, 48)
+  await shot(boss, 'boss-return')
+  await expect(boss.locator('#lives .empty')).toHaveCount(0)
+  await boss.keyboard.up('w')
+  await keys(boss, false)
+  await boss.keyboard.press('r')
+  await step(boss, 114)
   await expect(boss.locator('#lives .empty')).toHaveCount(1)
   await boss.keyboard.press('r')
   await step(boss, 3)

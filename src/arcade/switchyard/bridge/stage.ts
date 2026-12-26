@@ -12,12 +12,14 @@ export const mortarHP = 20,
 export const mortarX = 280,
   mortarY = 117,
   cableX = 290
-export const blastRadius = 29
-export const aimTicks = 67,
-  flightTicks = 38
+export const blastRadius = 35
+export const aimTicks = 42,
+  flightTicks = 30
 export const stopLine = 200
+const closeRange = stopLine - 50,
+  frontTarget = stopLine - 18
 export const launcher = 305
-export const tensionTicks = 84,
+export const tensionTicks = 54,
   windTicks = 72,
   wireTicks = 51,
   rollTicks = 80
@@ -108,16 +110,16 @@ export function updateTrap(t: Trap, p: Run['player']) {
 // The two guns are optional targets. A shot already in flight survives a gun kill.
 // Named transitions keep cancellation and normal expiry on the same path.
 const attacks = {
-  ready: [76, 'mark'],
+  ready: [48, 'tension'],
+  tension: [tensionTicks, 'wire'],
+  wire: [wireTicks, 'mark'],
   mark: [aimTicks, 'flight'],
   flight: [flightTicks, 'blast'],
   blast: [20, 'cool'],
-  cool: [36, 'tension'],
-  tension: [tensionTicks, 'wire'],
-  wire: [wireTicks, 'wind'],
+  cool: [30, 'wind'],
   wind: [windTicks, 'roll'],
   roll: [rollTicks, 'recover'],
-  recover: [60, 'mark'],
+  recover: [48, 'tension'],
 } as const
 type Phase = keyof typeof attacks | 'idle' | 'depart'
 export const departureTicks = 202
@@ -134,6 +136,12 @@ export class Winch {
   cableFlash = 0
   rotation = 0
   target = 0
+  private coveredFront = false
+  private frontShot = false
+
+  get coveringFront() {
+    return this.frontShot && (this.phase === 'mark' || this.phase === 'flight' || this.phase === 'blast')
+  }
 
   get engaged() {
     return this.phase !== 'idle'
@@ -146,11 +154,18 @@ export class Winch {
     this.age = this.flash = this.mortarFlash = this.cableFlash = 0
   }
   private enter(phase: keyof typeof attacks, p: Run['player']) {
-    if (phase === 'mark' && !this.mortar) phase = 'tension'
-    if (phase === 'tension' && !this.cable) phase = 'wind'
+    if (phase === 'tension' && !this.cable) phase = 'mark'
+    if (phase === 'mark' && !this.mortar) phase = 'wind'
     this.phase = phase
     this.age = 0
-    if (phase === 'mark') this.target = Math.round(p.x - room)
+    if (phase === 'mark') {
+      // Cover the striped firing position once per fight, including across respawns.
+      // Commit the point before showing the warning. Later shots aim normally.
+      const x = p.x - room
+      this.frontShot = !this.cable && !this.coveredFront && x >= closeRange
+      if (this.frontShot) this.coveredFront = true
+      this.target = this.frontShot ? frontTarget : Math.round(x)
+    }
   }
   advance(p: Run['player']) {
     if (p.respawn || !p.lives || this.phase === 'idle') return false
@@ -163,7 +178,7 @@ export class Winch {
     if (this.phase === 'depart') return false
     const [duration, next] = attacks[this.phase]
     if (this.phase === 'mark' && !this.mortar) this.enter('cool', p)
-    else if (this.phase === 'tension' && !this.cable) this.enter('wind', p)
+    else if (this.phase === 'tension' && !this.cable) this.enter('mark', p)
     else if (this.age >= duration) this.enter(next, p)
     if (this.phase === 'blast') return Math.abs(p.x - room - this.target) <= blastRadius
     if (this.phase === 'wire') return wireHits(p)
@@ -242,7 +257,7 @@ export function stageMessage(w: Winch) {
     case 'mark':
     case 'flight':
     case 'blast':
-      return '重炮落点　·　离开红区'
+      return w.coveringFront ? '近身炮击　·　向左撤' : '重炮落点　·　离开红区'
     case 'wire':
     case 'tension':
       return '钢缆横扫　·　按住 ↓ 趴下'

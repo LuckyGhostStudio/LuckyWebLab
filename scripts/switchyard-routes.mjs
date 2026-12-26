@@ -7,7 +7,7 @@ export const bridgeRoute = {
     [2133, 2203],
   ],
   arrival: 2968,
-  release: 478,
+  release: 708,
 }
 export const waterRoute = {
   dive: [267, 311],
@@ -19,7 +19,7 @@ export const waterRoute = {
     [2189, 2259],
   ],
   arrival: 3024,
-  release: 916,
+  release: 1133,
 }
 
 // React to telegraphs, independently of weapon damage and break times.
@@ -27,8 +27,8 @@ export const waterRoute = {
 export function fight(r, lastJump) {
   const { phase, age } = r.winch
   const input = { x: 1, y: 0, jump: false, fire: true }
-  if (phase === 'mark' && age > 15 && age < 42) return { ...input, x: -1 }
-  if ((phase === 'mark' && age >= 45) || phase === 'flight' || phase === 'blast') return { ...input, x: 0 }
+  if (phase === 'mark' && age >= 16) return { ...input, x: -1 }
+  if (phase === 'flight' || phase === 'blast') return { ...input, x: 0 }
   if (phase === 'tension' || phase === 'wire') return { ...input, x: 0, y: 1 }
   if (phase === 'wind' && age > 20) return input
   input.jump = r.player.support >= 0 && r.tick - lastJump >= 54 && (phase !== 'roll' || age >= 7)
