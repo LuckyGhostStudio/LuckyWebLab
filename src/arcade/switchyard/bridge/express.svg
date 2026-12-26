@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 286 82">
+  <defs>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".47" stop-color="#ffedba"/>
+      <stop offset=".48" stop-color="#ffbc48"/><stop offset=".52" stop-color="#ffda76"/>
+      <stop offset="1" stop-color="#ff7032"/>
+    </linearGradient>
+    <g id="name" transform="scale(.965 1)">
+      <path d="M6 1H15L13 6H21V13H10L8 16H19V23H14V27H20V34H14V42L20 39V47L6 54V34H0V27H6V23H2V18H0ZM22 5L53 1V8L41 10V12H56V19H46L56 25V33L41 23V30H33V23L21 32V24L29 19H21V12H33V10L22 11ZM23 31H50L48 38H56L53 54H40L39 48H46L47 44H38L40 38H35L32 48L21 55V46L26 42L27 38H23Z"/>
+      <path transform="translate(63)" fill-rule="evenodd" d="M1 1L15 6V15L1 10ZM0 15L14 20V29L0 24ZM0 44L14 29V42L0 56ZM23 1H33L31 5H56V12H26L24 15H52L51 27H57V34H51L50 40H55V47H50L49 54H35L34 49H41V47H15L17 34H13V27H18L19 19H14ZM27 22L26 27H32L29 22ZM34 22L38 27H43V22ZM25 34L24 40H31L28 34ZM34 34L38 40H42L43 34Z"/>
+      <path transform="translate(127)" d="M4 12H9L7 31H0ZM10 1H19V12L23 16V26L19 22V54H10ZM33 1H42V8H54V26H58V34H44L57 45V55L37 39L21 55V44L30 34H22V26H33V16H24V8H33ZM42 16V26H46V16Z" fill-rule="evenodd"/>
+      <path transform="translate(192)" d="M11 1H20L10 17L16 16L20 11H28L13 31L23 29V36L0 41V34L9 23L1 24V17ZM0 46L22 40V48L0 55ZM30 1H39L40 10L47 9L42 2H51L56 8L54 9H57V16L41 18L42 22L57 20V27L43 29L45 34L50 29H59L49 40L53 44L58 39V50L53 55L43 46L25 55V46L38 39L34 30L24 31V24L33 23L32 19L27 20V13L31 12Z"/>
+    </g>
+  </defs>
+  <g transform="translate(31 14) skewY(-2) skewX(-13)" stroke-linejoin="bevel">
+    <path fill="#ff7131" d="M-27 15H15V18H-18ZM-20 21H8V26H-12ZM-16 37H8V42H-7ZM205 27H260L243 31H205ZM233 35H250L240 39H233Z"/>
+    <use xlink:href="#name" transform="translate(0 6)" stroke="#0c1029" stroke-width="6" fill="#0c1029"/>
+    <use xlink:href="#name" stroke="#0c1029" stroke-width="6"/>
+    <use xlink:href="#name" transform="translate(0 4)" fill="#ad3222"/>
+    <use xlink:href="#name" transform="translate(0 2)" fill="#ff5527"/>
+    <use xlink:href="#name" transform="translate(0 -1)" fill="#fff"/>
+    <use xlink:href="#name" fill="url(#steel)"/>
+  </g>
+</svg>

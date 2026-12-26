@@ -4,6 +4,20 @@
 
 **[从头玩完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)**　先走高台抢散射枪，再试从断桥落水，用脉冲枪打到登车。可单独进入[关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss)。此前的两处短线练习为[货台试战](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=yard)和[断桥短段](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/)。这两个练习入口在红色闸锁处结束。[A1 / A2 练习场](../trial/README.md)保持独立。
 
+## 开场与离港结算
+
+第 55 版给《锈海快线》制作了独立标题画。主角的工装、护目镜和脉冲枪取自第一关角色设定。[生成的港口原画](port-sunset.png)保留在这里，游戏使用约 228 KiB 的 WebP 和[独立绘制的标题字](../../../../src/arcade/switchyard/bridge/express.svg)。战斗画布仍为 480 × 270。标题静止时不重复绘制背后的战场。
+
+![拆船滩标题页](stage-title.png)
+
+- 完整第一关点「开始游戏」出发。关底练习、货台试战和断桥短段仍有各自入口。暂停可继续、重新开始或返回标题。返回时保留当前路线和静音选择，清空本局输入与成绩。
+- [离港镜头](../../../../src/arcade/switchyard/bridge/ride.ts)从原有登车结束帧切入，使用本局武器、运料车与海港。桥梁、吊机、海面和车轮按不同速度移动。启用系统的减少动态效果时保留静帧。用时按模拟帧数计算，含登车演出，结算界面不计时。
+- 失败停在最后的战斗画面，主按钮为「再试一次」。通关后可「再玩一次」。两者均可回标题切换练习，Enter 和 R 保留原快捷操作。战斗中没有新增指引。
+
+![第一关通关后驶离港口](breakthrough-keys.png)
+
+[失败重试](boss-defeat.png) · [手机竖屏开场](title-mobile.png) · [手机竖屏结算](breakthrough-390.png)
+
 ## 第一关声音
 
 第 54 版在完整第一关和关底练习中使用原创配乐。标题页保持安静，按下开始后才加载声音。右上角扬声器同时控制音乐与音效。暂停或切出页面时冻结音频时钟，继续时从暂停处接上。旧的断桥短段和货台练习保留合成音效。

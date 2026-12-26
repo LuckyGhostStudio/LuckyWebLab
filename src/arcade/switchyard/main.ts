@@ -1,7 +1,7 @@
 import './style.css'
 import { clamp, hz, type Cue } from './world.ts'
 import type { Mode } from './effects.ts'
-import { Mixer, Run, makePainter, lockX, message, complete, objective, quickRetry } from './scene.ts'
+import { Mixer, Run, makePainter, lockX, message, quickRetry, showMenu, animateMenu } from './scene.ts'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const cabinet = el('cabinet'),
@@ -65,16 +65,7 @@ function setMode(next: Mode) {
   notice.textContent = ''
   el('pause').hidden = mode !== 'playing'
   el('retry').hidden = mode !== 'paused'
-  if (mode === 'paused' || mode === 'won' || mode === 'lost') {
-    const paused = mode === 'paused'
-    el('english').textContent = paused ? 'PAUSE' : mode === 'won' ? 'CLEAR' : 'RETRY'
-    el('title').textContent = paused ? '已暂停' : mode === 'won' ? complete : '行动中断'
-    el('summary').hidden = false
-    el('summary').textContent = paused
-      ? objective
-      : '击破 ' + run.kills + ' 台　·　用时 ' + (run.tick / hz).toFixed(1) + ' 秒'
-    primary.querySelector('span')!.textContent = paused ? '继续游戏' : '再试一次'
-  }
+  if (mode !== 'playing') showMenu(mode, run)
   if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
 }
 function start(fresh = false) {
@@ -88,6 +79,11 @@ function togglePause() {
   else if (mode === 'paused') start()
 }
 primary.onclick = () => start()
+document.getElementById('home')?.addEventListener('click', () => {
+  run = new Run(cue)
+  setMode('start')
+  render()
+})
 el('retry').onclick = () => start(true)
 el('pause').onclick = togglePause
 audioButton.onclick = () => {
@@ -210,11 +206,10 @@ document.addEventListener('visibilitychange', () => {
 })
 
 function step() {
-  if (mode === 'start') {
-    frame++
+  if (mode !== 'playing') {
+    if (animateMenu(mode)) frame++
     return
   }
-  if (mode !== 'playing') return
   frame++
   const x = stickX || Number(held('KeyD', 'ArrowRight')) - Number(held('KeyA', 'ArrowLeft'))
   const y = stickY || Number(held('KeyS', 'ArrowDown')) - Number(held('KeyW', 'ArrowUp'))
@@ -255,7 +250,8 @@ function loop(now: number) {
       step()
       lag--
     }
-    if (mode === 'playing' || mode === 'start') render()
+    if (mode === 'playing') render()
+    else if (animateMenu(mode)) paint(run, frame)
   }
   requestAnimationFrame(loop)
 }

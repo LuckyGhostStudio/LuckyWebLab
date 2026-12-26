@@ -21,14 +21,25 @@ const result = await build({
         return html
           .replace('落日货场 · 单人试玩', '锈海快线 · 01 拆船滩')
           .replace('落日货场，向右前进，击破出口的红色闸锁', '拆船滩，向右过桥或潜水，击破绞盘室闸锁')
-          .replace('SWITCHYARD', 'STAGE 01　/　拆船滩')
+          .replace('SWITCHYARD', 'RUST SEA EXPRESS')
           .replace('落日货场', '锈海快线')
           .replace('开始试玩', '断桥试玩')
+          .replace(
+            '<p id="summary" hidden></p>',
+            `
+            <div id="summary" hidden>
+              <span>用时<b id="elapsed"></b></span>
+              <span>击破<b id="destroyed"></b></span>
+              <span>剩余生命<b id="remaining"></b></span>
+            </div>`,
+          )
+          .replace('<div class="actions">', '<div id="station"></div><div class="actions">')
           .replaceAll('关闭音效', '关闭声音')
           .replace(
             '<button id="retry"',
-            '<button id="variant">货台试战</button><button id="stage">完整第一关</button><button id="retry"',
+            '<button id="stage">完整第一关</button><button id="variant">货台试战</button><button id="retry"',
           )
+          .replace('重新开始</button>', '重新开始</button><button id="home">返回标题</button>')
           .replace('<span><kbd>下</kbd> 趴下</span>', '<span><kbd>下</kbd> 趴下 / 潜水</span>')
           .replace('<span><kbd>下 + K</kbd> 下层</span>', '<span><kbd>R</kbd> 重试</span>')
           .replaceAll('向下趴下', '向下趴下或潜水')

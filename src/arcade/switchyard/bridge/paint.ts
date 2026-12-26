@@ -11,6 +11,7 @@ import { impactArt } from './feedback.ts'
 import { tint } from './arsenal.ts'
 import { cargo, capsule, roundArt, enemyRound, pickupArt } from './armory-art.ts'
 import { shipyard, foundations } from './shipyard.ts'
+import { ride } from './ride.ts'
 import { shipyardDepth } from './depth.ts'
 import port from '../trial/assets/A1.webp'
 
@@ -298,6 +299,10 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const factoryWater = b.shade(water, 58, '#793f39ae', '#3b2438a6', '#10162778')
   loading.remove()
   return (r: Channel, t: number) => {
+    if (r.result === 'won' && r.winch) {
+      ride(b, sky.canvas, layer, r.player, t)
+      return
+    }
     const p = r.player,
       x = r.camera
     c.save()

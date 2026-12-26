@@ -219,13 +219,12 @@ export function freightArt(b: Ink, f: Extension, camera: number) {
   }
 }
 
-function carriage(b: Ink, age: number) {
-  b.at(carX(age), platformY)
+export function carriage(b: Ink, age: number, distance: number, parked: boolean) {
   for (const x of [-54, -40, 27, 42]) {
     b.oval(x, -6, 7, 7, dark)
     b.oval(x, -6, 5, 5, edge)
     b.oval(x, -6, 3, 3, ink)
-    const angle = carX(age) / 7
+    const angle = distance / 7
     b.block(x + cos(angle) * 4 - 1, -7 + sin(angle) * 4, 2, 2, bone)
   }
   b.block(-69, -18, 132, 11, dark)
@@ -247,12 +246,11 @@ function carriage(b: Ink, age: number) {
   b.block(24, -24, 12, 3, ink)
   b.block(-61, -28, 4, 11, steel)
   b.block(-62, -30, 6, 4, cold)
-  if (age >= 72 && age <= 143) return b.end()
+  if (parked) return
   for (let i = 0; i < 12; i++) {
     const k = (age + i * 3) % 31
     b.block(-68 - k * 1.5, -5 - k * 0.21 + sin(i) * 2, 4, 1, i % 2 ? hot : ember)
   }
-  b.end()
 }
 
 export function winchArt(b: Ink, w: Winch, t: number, sky?: HTMLCanvasElement) {
@@ -283,7 +281,9 @@ export function winchArt(b: Ink, w: Winch, t: number, sky?: HTMLCanvasElement) {
       )
     }
     b.c.globalAlpha = 1
-    carriage(b, age)
+    b.at(carX(age), platformY)
+    carriage(b, age, carX(age), age >= 72 && age <= 143)
+    b.end()
   }
   b.end()
 }

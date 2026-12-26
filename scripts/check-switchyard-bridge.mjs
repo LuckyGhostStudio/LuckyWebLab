@@ -108,6 +108,24 @@ const state = (p, s) => expect(p.locator('main')).toHaveAttribute('data-mode', s
 const shot = async (p, id) => {
   if (output) await p.screenshot({ path: join(output, id + '.png') })
 }
+// Check actual hit targets, including buttons outside the frame in portrait.
+async function checkMenu(p) {
+  const blocked = await p.locator('button:visible').evaluateAll((buttons) =>
+    buttons
+      .filter((button) => {
+        const r = button.getBoundingClientRect()
+        return (
+          r.left < 0 ||
+          r.top < 0 ||
+          r.right > innerWidth ||
+          r.bottom > innerHeight ||
+          !button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+        )
+      })
+      .map((button) => button.id),
+  )
+  expect(blocked).toEqual([])
+}
 const progress = (p) => p.locator('#progress').getAttribute('style')
 
 const motion = (p, s) => expect(p.locator('main')).toHaveAttribute('data-motion', s)
@@ -226,7 +244,24 @@ async function fullStage(p, upper, controls, suffix) {
   await expect(p.locator('#title')).toHaveText('拆船滩突破')
   await expect(p.locator('#weapon')).toHaveText(upper ? '散射枪' : '脉冲枪')
   await expect(p.locator('#lives .empty')).toHaveCount(0)
+  await expect(p.locator('#primary')).toContainText('再玩一次')
+  await expect(p.locator('#remaining')).toHaveText('3')
+  await expect(p.locator('#elapsed')).toHaveText(/^\d+\.\ds$/)
+  await expect(p.locator('#hud')).toBeHidden()
+  await expect(p.locator('#stage')).toBeHidden()
   await shot(p, 'breakthrough' + suffix)
+  await checkMenu(p)
+  const record = await p.locator('#summary').innerText()
+  const pixels = () => p.locator('canvas').evaluate((el) => el.toDataURL())
+  const arrivalImage = await pixels()
+  await step(p, 120)
+  const movingImage = await pixels()
+  expect(movingImage).not.toBe(arrivalImage)
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await step(p, 18)
+  expect(await pixels()).toBe(movingImage)
+  await p.emulateMedia({ reducedMotion: 'no-preference' })
+  expect(await p.locator('#summary').innerText()).toBe(record)
   console.log('Full stage', suffix, await p.locator('#summary').textContent())
 }
 async function changeWeapons(p, control, suffix) {
@@ -272,7 +307,9 @@ async function changeWeapons(p, control, suffix) {
 }
 async function keyboardStage() {
   const stage = await pageFor(1120, 630, false, 'stage')
-  await expect(stage.locator('#primary')).toContainText('完整第一关')
+  await expect(stage.locator('#primary')).toContainText('开始游戏')
+  await expect(stage.locator('#station')).toContainText('拆船滩')
+  await expect(stage.locator('#home')).toBeHidden()
   await shot(stage, 'stage-title')
   expect(await stage.evaluate(() => !!window.mix.master)).toBe(false)
   await stage.locator('#primary').click()
@@ -414,6 +451,14 @@ async function onlineChecks() {
     .poll(() => boss.evaluate(() => window.mix.stopped.length === window.mix.started.length))
     .toBe(true)
   expect(await boss.evaluate(() => window.mix.started.some(([length]) => length === 11))).toBe(true)
+  await expect(boss.locator('#remaining')).toHaveText('0')
+  await expect(boss.locator('#primary')).toContainText('再试一次')
+  await shot(boss, 'boss-defeat')
+  await boss.locator('#home').click()
+  await state(boss, 'start')
+  await expect(boss.locator('#title')).toHaveText('锈海快线')
+  await expect(boss.locator('#summary')).toBeHidden()
+  await expect(boss.locator('#primary')).toContainText('关底练习')
   await boss.locator('#stage').click()
   await step(boss, 5)
   await expect(boss.locator('#cabinet')).toHaveAttribute('data-phase', 'idle')
@@ -543,6 +588,7 @@ async function onlineChecks() {
   await step(q, 800)
   await state(q, 'lost')
   await keys(q, false)
+  await q.locator('#home').click()
   await q.locator('#variant').click()
   await state(q, 'playing')
   await step(q, 2) // data attributes are published by the next rendered frame
@@ -563,8 +609,7 @@ async function onlineChecks() {
   ]) {
     const p = await pageFor(w, h, true)
     await shot(p, 'title-' + w)
-    const actions = await p.locator('#stage').boundingBox()
-    expect(actions.x + actions.width <= w && actions.y + actions.height <= h).toBeTruthy()
+    await checkMenu(p)
     await p.locator('#primary').tap()
     const touch = await p.context().newCDPSession(p)
     const send = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })
@@ -613,6 +658,7 @@ async function onlineChecks() {
     await send('touchEnd', [])
     await clear(p, false)
     if (w === 844 || w === 390) {
+      await p.locator('#home').tap()
       await p.locator('#variant').tap()
       await press()
       await step(p, 273)
@@ -648,6 +694,7 @@ async function onlineChecks() {
       await step(p, 1500 - elapsed)
       await send('touchEnd', [])
       await clear(p, true)
+      await p.locator('#home').tap()
       await p.locator('#stage').tap()
       expect(new URL(p.url()).searchParams.get('route')).toBe('stage')
       expect(new URL(p.url()).searchParams.get('art')).toBe(art || null)
@@ -694,6 +741,13 @@ async function onlineChecks() {
     await step(p, 4)
     await p.locator('#pause').tap()
     await state(p, 'paused')
+    await checkMenu(p)
+    await p.locator('#home').tap()
+    await state(p, 'start')
+    await checkMenu(p)
+    await p.locator('#primary').tap()
+    await step(p, 3)
+    await p.locator('#pause').tap()
     await p.locator('#retry').tap()
     await state(p, 'playing')
     await p.close()
@@ -709,6 +763,12 @@ try {
     await expect(mobile.locator('#cabinet')).toHaveAttribute('data-phase', 'ready')
     await mobile.locator('#pause').tap()
     await state(mobile, 'paused')
+    await mobile.locator('#home').tap()
+    await state(mobile, 'start')
+    await mobile.locator('#stage').tap()
+    await step(mobile, 4)
+    await expect(mobile.locator('#cabinet')).toHaveAttribute('data-phase', 'idle')
+    await mobile.locator('#pause').tap()
     await mobile.locator('#retry').tap()
     await state(mobile, 'playing')
     await mobile.close()

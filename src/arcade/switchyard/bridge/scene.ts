@@ -1,6 +1,7 @@
 import './style.css'
 import { Channel, lockX as shortExit, yardExit } from './channel.ts'
-import type { Cue } from '../world.ts'
+import { type Cue, hz } from '../world.ts'
+import type { Mode } from '../effects.ts'
 
 import { room, exit } from './stage.ts'
 
@@ -8,7 +9,8 @@ type Route = 'short' | 'yard' | 'stage' | 'boss'
 const standalone = import.meta.env.VITE_STANDALONE_STAGE
 const route = standalone ? 'stage' : new URLSearchParams(location.search).get('route')
 let selection: Route = route === 'boss' || route === 'stage' || route === 'yard' ? route : 'short'
-export let lockX: number, complete: string, objective: string
+export let lockX: number
+let complete: string
 export class Run extends Channel {
   constructor(cue: (c: Cue) => void) {
     super(cue, selection === 'stage' || selection === 'boss' ? 'stage' : selection === 'yard')
@@ -27,10 +29,7 @@ function setLabels() {
   const stage = selection === 'stage' || selection === 'boss'
   lockX = stage ? exit : selection === 'yard' ? yardExit : shortExit
   complete = selection === 'boss' ? '碎港机击破' : stage ? '拆船滩突破' : '抵达绞盘室'
-  objective = choices[selection]
-  document.querySelector('canvas')!.setAttribute('aria-label', '拆船滩，' + objective)
-  if (document.getElementById('cabinet')!.dataset.mode === 'start')
-    primary.querySelector('span')!.textContent = selection === 'short' ? '断桥试玩' : choices[selection]
+  document.querySelector('canvas')!.setAttribute('aria-label', '拆船滩，' + choices[selection])
   selectButton('variant', selection === 'yard' ? 'short' : 'yard')
   selectButton('stage', selection === 'stage' ? 'boss' : 'stage')
 }
@@ -50,7 +49,45 @@ function selectButton(id: string, next: Route) {
     primary.click()
   }
 }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+export function animateMenu(mode: Mode) {
+  return mode === 'won' && (selection === 'stage' || selection === 'boss') && !reducedMotion.matches
+}
+const el = (id: string) => document.getElementById(id)!
+export function showMenu(mode: Mode, run?: Run) {
+  const start = mode === 'start',
+    paused = mode === 'paused',
+    won = mode === 'won'
+  const name = choices[selection]
+  el('english').textContent = start
+    ? 'RUST SEA EXPRESS'
+    : paused
+      ? 'PAUSE'
+      : won
+        ? selection === 'stage'
+          ? 'STAGE CLEAR'
+          : 'TRAINING CLEAR'
+        : 'GAME OVER'
+  el('title').textContent = start ? '锈海快线' : paused ? '已暂停' : won ? complete : '行动中断'
+  el('station').textContent = start || selection === 'stage' ? '01　拆船滩' : '01　拆船滩　/　' + name
+  primary.querySelector('span')!.textContent = start
+    ? selection === 'stage'
+      ? '开始游戏'
+      : name
+    : paused
+      ? '继续游戏'
+      : won
+        ? '再玩一次'
+        : '再试一次'
+  el('summary').hidden = start || paused
+  if (run && !start && !paused) {
+    el('elapsed').textContent = (run.tick / hz).toFixed(1) + 's'
+    el('destroyed').textContent = String(run.kills)
+    el('remaining').textContent = String(run.player.lives)
+  }
+}
 setLabels()
+showMenu('start')
 export const quickRetry = true
 
 // The shared cabinet also hosts earlier prototypes with a live tutorial.
