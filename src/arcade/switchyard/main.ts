@@ -31,6 +31,8 @@ const fx: Record<Cue, [number, number, number, number, OscillatorType]> = {
   hit: [155, 65, 0.05, 0.04, 'sawtooth'],
   break: [180, 20, 0.23, 0.095, 'sawtooth'],
   pickup: [400, 1700, 0.22, 0.06, 'sine'],
+  rapid: [280, 2450, 0.19, 0.052, 'triangle'],
+  ricochet: [1610, 490, 0.075, 0.027, 'triangle'],
   hurt: [290, 28, 0.38, 0.1, 'square'],
   clear: [90, 1120, 0.55, 0.08, 'triangle'],
   bolt: [550, 225, 0.14, 0.04, 'triangle'],

@@ -1,3 +1,4 @@
+import { damagedPlate } from './feedback.ts'
 import type { Sight } from './defense.ts'
 import type { Bot, Deck } from '../world.ts'
 import { pier } from './channel.ts'
@@ -27,6 +28,7 @@ export function gunpost(b: Ink, e: Bot, aim: boolean, t: number) {
   b.oval(2, -1, 3, 3, ink)
   b.oval(2, -1, 2, 2, aim ? bone : '#ff5636')
   for (let i = 0; i < 3; i++) b.block(-4 + i * 3, 3, 2, 1, i < (3 * e.hp) / e.max ? bone : ink)
+  if (e.hp <= e.max / 2) damagedPlate(b, -4, -3, t, e.hp <= 2)
   if (aim) {
     for (let i = 14; i < 168; i += 9) {
       b.block(-i - 1, -1, 8, 3, '#3b1628c9')
@@ -81,18 +83,13 @@ export function defenseArt(b: Ink, e: Bot, aim: Sight | undefined, t: number, cr
     for (let j = 0; j < 3; j++) b.bar(-7 + 3 * j, 1, -6 + 3 * j, -1, 1, ink)
     b.end()
   }
+  if (e.hp <= e.max / 2) damagedPlate(b, e.x - 7 * e.dir, e.y - 4, t, e.hp <= 2)
   if (!aim && e.hp === e.max) return
   const x = e.x - Math.floor((e.max * 3) / 2),
     y = e.y - (e.kind === 'hatch' ? 26 : 18)
   b.block(x - 1, y - 1, e.max * 3 + 1, 4, ink)
   for (let j = 0; j < e.max; j++)
     b.block(x + j * 3, y, 2, 2, j >= e.hp ? '#494451' : e.hp <= 2 ? '#ff6941' : hot)
-  if (e.hp <= 2 && e.max >= 5) {
-    for (let j = 0; j < 3; j++) {
-      const a = (t + j * 7) % 21
-      b.block(e.x - 10 + sin(a * 0.28) * 2, e.y - 5 - a, 2 + a / 8, 3, '#382b388a')
-    }
-  }
 }
 
 export function hatchArt(b: Ink, e: Bot, t: number) {

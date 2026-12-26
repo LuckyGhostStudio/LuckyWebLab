@@ -215,6 +215,9 @@ export class Winch {
     this.age = 0
     return 'clear'
   }
+  get slide() {
+    return this.phase === 'depart' ? Math.min(270, this.age * this.age * 0.045) : 0
+  }
   // Run to the car, jump onto its deck and ride away, independent of held inputs.
   board(p: Run['player']) {
     const t = this.age

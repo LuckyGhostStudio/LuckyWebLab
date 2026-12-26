@@ -40,10 +40,32 @@ export function capsule(b: Ink, x: number, y: number, code: Supply, t: number) {
   b.end()
 }
 
+// Six small streaks converge on the carrier's new owner, then lift away.
+export function pickupArt(b: Ink, x: number, y: number, code: Supply, age: number) {
+  b.at(x, y)
+  const color = tint[code]
+  for (const dir of [-1, 1]) {
+    for (let i = -1; i <= 1; i++) {
+      const a = age - 2 * Math.abs(i)
+      if (a < 0) continue
+      const d = dir * (10 + Math.max(0, 10 - a) * 1.55)
+      const v = i * 10 - Math.max(0, a - 9) * 1.8
+      b.c.globalAlpha = Math.min(1, (20 - age) / 7)
+      b.bar(d, v, d + dir * 5, v + i * 2, 2, color)
+      b.block(d - 1, v - 1, 2, 2, bone)
+    }
+  }
+  b.end()
+}
+
 export function cargo(b: Ink, s: Carrier, t: number) {
   if (s.mode === 'gone' || (s.mode === 'waiting' && s.kind === 'drone')) return
-  if (s.mode === 'landed' || s.mode === 'falling') return capsule(b, s.x, s.y, s.code, t)
   const color = tint[s.code]
+  if (s.mode === 'landed' || s.mode === 'falling') {
+    if (s.mode === 'landed') b.oval(s.x, s.y + 7, 12, 2, color + '66')
+    else for (const d of [-1, 1]) b.block(s.x + d * 8 - 1, s.y - 11, 2, 10, color + 'af')
+    return capsule(b, s.x, s.y, s.code, t)
+  }
   b.at(s.x, s.y)
   if (s.kind === 'box') {
     b.block(-15, -10, 31, 25, dark)

@@ -15,13 +15,14 @@ const stride = [
 const orange = '#ff731f',
   rust = '#a33117',
   skin = '#e9965c'
-export function operator(b: Ink, p: Run['player'], t: number) {
+const kick = { P: 0.24, S: 0.46, M: 0.2, L: 0.4, F: 0.36 }
+export function operator(b: Ink, p: Run['player'], t: number, accent?: string) {
   if (p.respawn || (p.invincible > 0 && (p.invincible >> 2) % 2)) return
   const c = b.c,
     air = p.support < 0,
     low = p.crouch,
     running = !!p.axis && !air
-  const recoil = p.flash * 0.24
+  const recoil = p.flash * (accent ? kick[p.weapon] : 0.24)
   const turn = air ? Math.min(1, p.spin / 3.9) : 0
   const roll = turn > 0 && turn < 1
   const phase = Math.floor((p.stride / PI) * 4) % 8
@@ -142,6 +143,23 @@ export function operator(b: Ink, p: Run['player'], t: number) {
   for (let i = 0; i < 4; i++) b.block(6.55 + i * 1.16, -1.2, 0.65, 1.54, p.spread ? cold : '#95dbec')
   b.block(13, -2, 2, 3.6, ink)
   b.block(13.3, -1.5, 0.65, 2.6, '#c79763')
+  if (accent && p.weapon !== 'P') {
+    b.block(6, -1, 5, 1.5, accent)
+    if (p.weapon === 'M') {
+      b.block(5, 1, 4, 4, ink)
+      b.block(6, 2, 2, 2, '#748054')
+    } else if (p.weapon === 'F') {
+      b.block(10, -3, 4, 6, ink)
+      b.block(11, -2, 2, 4, accent)
+    } else {
+      for (const d of [-1, 1]) {
+        b.block(10, d * 2 - 1, 6, 2, ink)
+        b.block(11, d * 2 - 1, 4, 1, accent)
+      }
+      if (p.weapon === 'L') b.block(11, -1, 5, 2, bone)
+      else b.block(13, -1, 3, 2, ink)
+    }
+  }
   // The near arm crosses the jacket and supports the grip.
   limb(-1, lift, low ? -2 : -2.6, low ? 3 : -0.25, 3.1, rust, orange)
   b.bar(-2, lift, -1.4, lift - 1, 1.8, orange)
@@ -151,7 +169,7 @@ export function operator(b: Ink, p: Run['player'], t: number) {
   b.block(1, 0.1, 1.8, 0.56, '#9d8572')
   if (p.flash) {
     const tip = 17 + p.flash * 2
-    b.poly(p.spread ? cold : hot, [14, -1, 20, -4, 19, -1.3, tip + 2, 0, 19, 1, 20, 3.4, 14, 1])
+    b.poly(accent ?? (p.spread ? cold : hot), [14, -1, 20, -4, 19, -1.3, tip + 2, 0, 19, 1, 20, 3.4, 14, 1])
     b.poly('white', [14, -0.7, 17, -1.6, tip, 0, 17, 1.6, 14, 0.6])
   }
   b.end()

@@ -37,6 +37,9 @@
 #cabinet[data-mode='playing'] #touchHelp {
   display: none;
 }
+#cabinet[data-equip] #weapon {
+  text-shadow: 0 0 0.55em currentColor;
+}
 #weapon[data-gun='M'] {
   color: #c0ff60;
 }

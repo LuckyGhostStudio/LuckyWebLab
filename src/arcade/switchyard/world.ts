@@ -15,6 +15,8 @@ export type Cue =
   | 'hit'
   | 'break'
   | 'pickup'
+  | 'rapid'
+  | 'ricochet'
   | 'hurt'
   | 'clear'
   | 'bolt'
@@ -218,7 +220,7 @@ export class Run {
     else this.player.weapon = code
     this.pickup = 85
     this.bonus = code
-    this.cue('pickup')
+    this.cue(code === 'R' ? 'rapid' : 'pickup')
     this.burst(at.x, at.y, color, 18)
   }
   protected travel(input: Input) {
@@ -356,6 +358,10 @@ export class Run {
     return this.resolveShot(b)
   }
 
+  protected hitFeedback(b: Bullet, _e: Bot) {
+    this.burst(b.x, b.y, '#feac55', 4)
+  }
+
   protected resolveShot(b: Bullet) {
     const p = this.player
     if (b.x < this.camera - 22 || b.x > this.camera + width + 12 || b.y < 0 || b.y > ground + 3) return false
@@ -371,9 +377,9 @@ export class Run {
       for (const e of this.bots) {
         if (!e.hp || e.x > this.camera + width + 10 || b.pierce?.has(e)) continue
         if (!this.hits(b, e)) continue
-        this.burst(b.x, b.y, '#feac55', 4)
         e.flash = 4
         e.hp = Math.max(0, e.hp - (b.damage ?? 1))
+        this.hitFeedback(b, e)
         if (e.hp === 0) {
           this.kills++
           this.burst(e.x, e.y, '#ff8551', 20)

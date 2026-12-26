@@ -1,6 +1,18 @@
+import { Impacts } from './impacts.ts'
 import { reinforce, sight, warningTicks, type Sight } from './defense.ts'
 import { advanceRound, volleyFor, supplies, labels, tint } from './arsenal.ts'
-import { Run, type Bullet, deck, bot, clamp, type Bot, type Cue, type Input, type Vector } from '../world.ts'
+import {
+  Run,
+  type Bullet,
+  deck,
+  bot,
+  clamp,
+  type Bot,
+  type Cue,
+  type Input,
+  type Supply,
+  type Vector,
+} from '../world.ts'
 import {
   Winch,
   room,
@@ -45,6 +57,8 @@ export const warning = 24,
 export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (surface - pier)
 
 export class Channel extends Run {
+  readonly impacts = new Impacts()
+  private lastRicochet = -10
   readonly sights = new Map<Bot, Sight>()
   readonly turret = bot(muzzle, surface - 13, 'turret')
   readonly carriers: ReturnType<typeof supplies> = []
@@ -171,6 +185,29 @@ export class Channel extends Run {
     )
   }
 
+  override step(input: Input) {
+    super.step(input)
+    this.impacts.expire(this.tick)
+  }
+
+  protected override equip(code: Supply, at: Vector, color: string) {
+    if (this.freight && (code === 'R' ? this.player.rapid : this.player.weapon === code)) {
+      // Picking up the same module never stacks or restarts an upgrade pulse.
+      this.burst(at.x, at.y, color, 4)
+      return
+    }
+    super.equip(code, at, color)
+  }
+
+  protected override hitFeedback(b: Bullet, e: Bot) {
+    if (!this.freight) return super.hitFeedback(b, e)
+    this.impacts.strike(this.tick, b)
+    if (e.hp) return
+    if (e.kind === 'runner' || e.kind === 'guard')
+      this.impacts.add(this.tick, 'fall', e, Math.sign(b.vx) || 1)
+    else this.impacts.add(this.tick, 'wreck', e, e.kind === 'saw' ? 0.7 : 1)
+  }
+
   protected override scan() {
     const p = this.player
     const w = this.winch
@@ -196,7 +233,11 @@ export class Channel extends Run {
         if (w.age < 55 && w.age % 8 === 0) {
           this.shake = 4
           this.cue('break')
-          this.burst(spindle + Math.sin(w.age) * 34, coreY + Math.cos(w.age * 0.75) * 34, '#ffae46', 24)
+          // The falling machinery moves to the right as it breaks up.
+          const x = spindle + w.slide + Math.sin(w.age) * 34
+          const y = coreY + Math.cos(w.age * 0.75) * 34
+          this.impacts.add(this.tick, 'wreck', { x, y }, 1.35)
+          this.burst(x, y, '#ffae46', 16)
         }
         if (w.age === 92) this.cue('jump')
         if (w.age === 134) this.cue('bolt')
@@ -278,10 +319,16 @@ export class Channel extends Run {
     // Include the visible edge of a spiral fireball.
     const contact = this.winch?.impact(b, b.damage, b.weapon === 'F' ? 4 : 0)
     if (!contact) return false
-    this.burst(b.x, b.y, contact === 'armor' ? '#9fb9c6' : '#ffa340', contact === 'armor' ? 2 : 5)
-    if (contact !== 'armor') this.cue(contact)
+    this.impacts.strike(this.tick, b, contact === 'armor')
+    if (contact === 'armor') {
+      if (this.tick - this.lastRicochet >= 10) {
+        this.cue('ricochet')
+        this.lastRicochet = this.tick
+      }
+    } else this.cue(contact)
     if (contact === 'break' || contact === 'clear') {
-      this.burst(b.x, b.y, '#ff8531', 27)
+      this.impacts.add(this.tick, 'wreck', b, contact === 'clear' ? 1.9 : 1.35)
+      this.burst(b.x, b.y, '#ff8531', 20)
       this.shake = 6
     }
     if (contact === 'clear') this.kills++
@@ -451,6 +498,7 @@ export class Channel extends Run {
   protected override hurt() {
     const p = this.player
     if (p.invincible || this.finish) return
+    if (this.freight) this.impacts.add(this.tick, 'hurt', { x: p.x, y: p.y - (p.crouch ? 5 : 13) }, -p.dir)
     super.hurt()
     if (this.winch?.engaged) {
       this.bullets.length = 0
@@ -501,7 +549,8 @@ export class Channel extends Run {
         this.winch.board(p)
         return
       }
-      const oldX = p.x
+      const oldX = p.x,
+        landingSpeed = p.vy
       super.travel(input)
       if (this.winch?.engaged) {
         p.x = clamp(p.x, room + 42, room + stopLine)
@@ -512,6 +561,7 @@ export class Channel extends Run {
           if (oldX <= d.x - 4 && p.x > d.x - 4) p.x = d.x - 4
           if (oldX >= d.x + d.w + 4 && p.x < d.x + d.w + 4) p.x = d.x + d.w + 4
         }
+      if (this.freight && landingSpeed > 3 && p.support >= 0) this.impacts.add(this.tick, 'land', p, p.axis)
       if (p.y < surface) return
       this.mode = 'swim'
       this.wetTicks = 0

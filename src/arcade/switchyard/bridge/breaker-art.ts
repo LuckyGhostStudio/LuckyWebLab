@@ -1,3 +1,4 @@
+import { damagedPlate } from './feedback.ts'
 import { type Ink, ink, bone, hot, cos, sin, PI } from '../trial/ink.ts'
 import {
   type Winch,
@@ -151,6 +152,7 @@ function battery(b: Ink, w: Winch, upper: boolean, t: number) {
     b.block(-2, -2, 3, 2, bone)
     pin(b, 12, 1)
     const n = upper ? mortarHP : cableHP
+    if (hp <= n / 2) damagedPlate(b, 12, -5, t, hp <= n / 4)
     b.block(-n - 1, -20, n * 2 + 2, 5, ink)
     b.block(-n, -19, hp * 2, 3, charge ? red : hot)
     for (let j = 2; j < n; j += 2) b.block(-n + 2 * j, -19, 1, 3, dark)
@@ -165,7 +167,7 @@ function battery(b: Ink, w: Winch, upper: boolean, t: number) {
 
 export function breaker(b: Ink, w: Winch, t: number) {
   const dead = w.phase === 'depart'
-  b.at(dead ? Math.min(270, w.age * w.age * 0.045) : 0, 0)
+  b.at(w.slide, 0)
   // Riveted boiler, copper feed lines, a heavy cantilever supporting the gun cradle.
   b.poly(dark, [258, 163, 261, 104, 323, 54, 344, 36, 405, 27, 460, 59, 480, 58, 480, 170, 258, 170])
   for (let i = 0; i < 4; i++) {

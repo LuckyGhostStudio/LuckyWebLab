@@ -4,6 +4,18 @@
 
 **[从头玩完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)**　先走高台抢散射枪，再试从断桥落水，用脉冲枪打到登车。可单独进入[关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss)。此前的两处短线练习为[货台试战](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=yard)和[断桥短段](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/)。这两个练习入口在红色闸锁处结束。[A1 / A2 练习场](../trial/README.md)保持独立。
 
+## 换枪与战斗反馈
+
+第 51 版沿用秦线线选定的 A，画布 480 × 270。完整关和关底练习沿用第 49 版难度、复活与攻击时序，保持第 50 版无教学文字的战斗画面。
+
+| 高台换成散射枪 | 原地受击后仰 | 碎港机解体 |
+| --- | --- | --- |
+| ![青色拾取光与上一把机枪的绿弹](pickup-844.png) | ![受击点与重生位置分开](hurt.png) | ![碎港机退开时的连续爆破](release-car-844.png) |
+
+- 换枪时，拾取光往角色身上收拢，左上角武器名短暂发亮。枪身、枪口火光和后坐幅度随武器变化。首次拿到 R 有独立音效，重复拿到当前武器或已有的 R 只溅出少量火花。
+- 命中产生与武器同色的火花。打中碎港机的护板会弹开蓝灰色碎屑，连续击中时限制金属音的频率。炮台半血出现裂痕，残血冒烟。击破机械时，火球先收缩，钢板随后落下。敌弹始终画在火花上方。
+- 跑跳落地扬尘，受击动作留在中弹处，复活沿用原来的处理。新增特效按游戏帧计时，最多保留 48 个事件。
+
 ## 三种实机画面
 
 [切换同一帧的三种画法](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/looks/) · [默认 A1](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) · [细像素](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage&art=fine) · [细像素加纵深](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage&art=depth)
@@ -16,7 +28,7 @@
 
 画面为 1120 × 630 浏览器截图。同一场景使用相同输入和镜头。逻辑空间一直是 480 × 270，人物、子弹、跳跃距离、视野及计时相同。两种试验画布均为 960 × 540，重新采样 1672 × 941 的 A1 远景，重绘角色、枪械、桁架和弹道。画布像素数增至四倍，实际性能要在手机上测。
 
-纵深稿用 Canvas 透视投影表现中景钢柱、货箱的侧面与顶面，远处吊机和吊具用分层视差和动画，入港到绞盘室逐渐压暗。角色和战斗仍为二维，没有引入实时 3D 模型。建议先评细像素的清晰度，再看纵深稿是否需要减少柱子、降低货箱对比度。两种试验画风都待确认。
+纵深稿用 Canvas 透视投影表现中景钢柱、货箱的侧面与顶面，远处吊机和吊具用分层视差和动画，入港到绞盘室逐渐压暗。角色和战斗仍为二维，没有引入实时 3D 模型。第 50 版的两种试验稿留作对照，后续按 A 制作。
 
 **参考方向**　[HUNTDOWN](https://store.steampowered.com/app/598550/HUNTDOWN/) 看横向交火中人物剪影和弹道的分离，[纪元：变异](https://store.steampowered.com/app/1368030/ANNO_Mutationem/) 看像素人物和立体建筑的搭配，[REPLACED](https://www.coatsink.com/games/replaced) 看逆光、雾和前中后景的明暗关系。三版共用项目自己的素材。未核实 B 站所述生成案例的来源及技术实现。
 
@@ -173,7 +185,7 @@
 
 源码 `15958ff`，私有站源码 `bfafd58`。仅更新拆船滩，含单独的对照页。授权回读全部 59 个文件和五条查询路线，均与构建一致。匿名访问入口、对照页、抽查图片与脚本均返回 401。仅所有者可访问，公开站未变。
 
-71 项逻辑测试、类型检查和 41 个起跳落点通过。Sites 预览中继超时，本地 Chromium 断网回放三版，完整关键盘水路均为 74.5 秒，模拟触屏横竖屏高台均为 64.6 秒。三版还分别通过七种尺寸的短段回放，旧 A1/A2 练习场也已复测。画面对照页在 1280 × 800、844 × 390、390 × 844 和 320 × 568 下核对九张图、切换及进入游戏。手机真机帧率与画风选择待核实。
+71 项逻辑测试、类型检查和 41 个起跳落点通过。Sites 预览中继超时，本地 Chromium 断网回放三版，完整关键盘水路均为 74.5 秒，模拟触屏横竖屏高台均为 64.6 秒。三版还分别通过七种尺寸的短段回放，旧 A1/A2 练习场也已复测。画面对照页在 1280 × 800、844 × 390、390 × 844 和 320 × 568 下核对九张图、切换及进入游戏。当时尚待真机测试和画风确认。
 
 ## 第 49 版双炮与近身轰击记录
 

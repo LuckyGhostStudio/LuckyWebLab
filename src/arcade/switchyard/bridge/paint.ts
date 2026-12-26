@@ -7,7 +7,9 @@ import { gunpost, patrolArt, hatchArt, defenseArt } from './enemies.ts'
 import { railHeight } from './yard.ts'
 import { room } from './stage.ts'
 import { freightArt, freightScenery, winchArt } from './stage-art.ts'
-import { cargo, capsule, roundArt, enemyRound } from './armory-art.ts'
+import { impactArt } from './feedback.ts'
+import { tint } from './arsenal.ts'
+import { cargo, capsule, roundArt, enemyRound, pickupArt } from './armory-art.ts'
 import { shipyardDepth } from './depth.ts'
 import port from '../trial/assets/A1.webp'
 
@@ -258,7 +260,7 @@ function swimmer(b: Ink, r: Channel, t: number) {
     b.c.rotate(p.dir === 1 ? p.angle : Math.PI - p.angle)
     b.block(2, -1, 14, 4, ink)
     b.block(5, -1, 9, 1, '#9cb3bc')
-    b.block(10, 0, 3, 1, p.spread ? cold : '#efe7c0')
+    b.block(10, 0, 3, 1, r.freight ? tint[p.weapon] : p.spread ? cold : '#efe7c0')
     if (p.flash) b.block(16, -1, p.flash * 2, 3, bone)
     b.end()
   }
@@ -347,9 +349,14 @@ export function makePainter(canvas: HTMLCanvasElement) {
       else machine(b, e, t)
       if (r.freight) defenseArt(b, e, r.sights.get(e), t, r.freight.crates)
     }
+    const accent = r.freight ? tint[p.weapon] : undefined
+    if (r.freight) {
+      impactArt(b, r.impacts, r.tick)
+      if (r.bonus && r.pickup > 65) pickupArt(b, p.x, p.y - (p.crouch ? 5 : 13), r.bonus, 85 - r.pickup)
+    }
     if (r.mode === 'swim') swimmer(b, r, t)
-    else if (r.mode === 'ramp') operator(b, { ...p, support: 1, angle: p.dir === 1 ? 0 : Math.PI }, t)
-    else operator(b, p, t)
+    else if (r.mode === 'ramp') operator(b, { ...p, support: 1, angle: p.dir === 1 ? 0 : Math.PI }, t, accent)
+    else operator(b, p, t, accent)
     b.block(x - 5, water, 490, 1, '#88e5d9ab')
     b.block(x - 5, water + 1, 490, 52, '#06547025')
     if (r.mode === 'swim' && p.y < water + 16 && !p.respawn) {
@@ -370,6 +377,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
     // Mirror the simulation state without putting an input or debug API on window.
     const mode = p.respawn ? 'respawn' : r.submerged ? 'dive' : r.mode
     if (cabinet.dataset.motion !== mode) cabinet.dataset.motion = mode
+    cabinet.toggleAttribute('data-equip', !!r.freight && r.pickup > 65)
     const phase = r.winch?.phase ?? 'idle'
     if (cabinet.dataset.phase !== phase) cabinet.dataset.phase = phase
     const cannon = String(r.turret.hp)

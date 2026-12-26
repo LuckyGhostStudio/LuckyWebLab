@@ -190,10 +190,17 @@ async function changeWeapons(p, control, suffix) {
     await shot(p, tag + '-' + suffix)
   }
   for (const tick of taps) {
-    if (tick === 107) await check(103, '脉冲枪', 'box')
+    if (tick === 107) {
+      await check(50, '脉冲枪', 'blast')
+      await check(103, '脉冲枪', 'box')
+    }
     if (tick === 205) await check(176, '机枪', 'machine')
     if (tick === 369) {
+      await check(260, '散射枪', 'pickup')
+      await expect(p.locator('#cabinet')).toHaveAttribute('data-equip', '')
+      await noHints(p)
       await check(280, '散射枪', 'spread')
+      await expect(p.locator('#cabinet')).not.toHaveAttribute('data-equip', '')
       await check(322, '散射枪', 'drop')
     }
     if (tick === 427) await check(426, '螺旋火球', 'fireball')
@@ -260,7 +267,9 @@ try {
   await boss.keyboard.up('w')
   await keys(boss, false)
   await boss.keyboard.press('r')
-  await step(boss, 114)
+  await step(boss, 108)
+  await shot(boss, 'hurt')
+  await step(boss, 6)
   await expect(boss.locator('#lives .empty')).toHaveCount(1)
   await boss.keyboard.press('r')
   await step(boss, 3)

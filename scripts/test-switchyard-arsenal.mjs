@@ -171,3 +171,76 @@ test('all guns can clear on the last life with or without rapid fire from differ
         assert.equal(r.kills, 1)
       }
 })
+
+test('repeated pickups keep their original pulse and do not replay the upgrade sound', () => {
+  const cues = []
+  const r = new Channel((cue) => cues.push(cue), 'stage')
+  for (const code of ['M', 'R']) {
+    r.equip(code, origin, '#ffeebb')
+    assert.equal(r.pickup, 85)
+    r.step(fire)
+    r.equip(code, origin, '#ffeebb')
+    assert.equal(r.pickup, 84)
+  }
+  assert.deepEqual(
+    cues.filter((c) => c === 'rapid' || c === 'pickup'),
+    ['pickup', 'rapid'],
+  )
+  assert.equal(r.player.rapid, true)
+  assert.equal(r.player.weapon, 'M')
+})
+
+test('the last hit breaks a machine once and leaves the impact at the point of contact', () => {
+  const r = stage(),
+    e = bot(155, 154)
+  r.bots = [e]
+  const q = { x: e.x, y: e.y, vx: 7, vy: 0, weapon: 'M', damage: 1, hostile: false }
+  const { events } = r.impacts
+  r.resolveShot(q)
+  assert.equal(e.hp, e.max - 1)
+  assert.deepEqual(
+    events.map((a) => a.kind),
+    ['strike'],
+  )
+  for (let i = 1; i <= e.max; i++) r.resolveShot(q)
+  q.x += 15
+  assert.equal(r.kills, 1)
+  assert.equal(events[0].x, 155)
+  assert.equal(events.filter((a) => a.kind === 'wreck').length, 1)
+  r.impacts.expire(28)
+  assert.equal(events.length, 0)
+})
+
+test('a volley against plating is harmless, capped and audible only once every ten ticks', () => {
+  const cues = []
+  const r = new Channel((cue) => cues.push(cue), 'stage')
+  r.camera = room
+  r.winch.resetCycle()
+  const hp = r.winch.hp
+  const q = { x: room + 350, y: 150, vx: 8, vy: 0, weapon: 'S', damage: 1, hostile: false }
+  for (let i = 0; i < 60; i++) assert.equal(r.intercept(q), true)
+  assert.equal(r.impacts.events.length, 48)
+  assert.ok(r.impacts.events.every((e) => e.kind === 'armor'))
+  r.tick += 9
+  r.intercept(q)
+  assert.deepEqual(cues, ['ricochet'])
+  r.tick++
+  r.intercept(q)
+  assert.deepEqual(cues, ['ricochet', 'ricochet'])
+  assert.equal(r.winch.hp, hp)
+})
+
+test('injury stays at the old position during respawn and expires before control returns', () => {
+  const r = stage()
+  r.player.x = 230
+  r.hurt()
+  r.hurt()
+  assert.equal(r.player.lives, 2)
+  assert.deepEqual(
+    r.impacts.events.map((e) => [e.kind, e.x]),
+    [['hurt', 230]],
+  )
+  for (let i = 0; i < 21; i++) r.step(fire)
+  assert.ok(r.player.respawn > 0)
+  assert.equal(r.impacts.events.length, 0)
+})
