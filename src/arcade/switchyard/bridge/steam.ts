@@ -1,5 +1,10 @@
 import { type Ink, sin } from '../trial/ink.ts'
 
+// The same positions and phase offsets drive the visible and audible jets.
+export const valves = [2296, 2447, 2598, 2749, 2900, 3051]
+export const valveTime = (x: number, tick: number) => (tick + 17 * x) % 154
+export const yardEdge = (camera: number) => Math.round(camera * 0.4)
+
 // Every plume is evaluated from the simulation clock. The lobes expand
 // and lose contrast as they rise, with neither a particle list nor a timer.
 export function plume(b: Ink, x: number, y: number, tick: number, direction: number, exhaust = false) {

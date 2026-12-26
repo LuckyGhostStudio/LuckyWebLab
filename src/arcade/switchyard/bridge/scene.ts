@@ -57,3 +57,5 @@ export const quickRetry = true
 export function message() {
   return ''
 }
+
+export { StageSound as Mixer } from './score.ts'

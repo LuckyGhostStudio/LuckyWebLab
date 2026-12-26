@@ -24,6 +24,7 @@ const result = await build({
           .replace('SWITCHYARD', 'STAGE 01　/　拆船滩')
           .replace('落日货场', '锈海快线')
           .replace('开始试玩', '断桥试玩')
+          .replaceAll('关闭音效', '关闭声音')
           .replace(
             '<button id="retry"',
             '<button id="variant">货台试战</button><button id="stage">完整第一关</button><button id="retry"',

@@ -1,6 +1,7 @@
 import './style.css'
 import { clamp, hz, type Cue } from './world.ts'
-import { Run, makePainter, lockX, message, complete, objective, quickRetry } from './scene.ts'
+import type { Mode } from './effects.ts'
+import { Mixer, Run, makePainter, lockX, message, complete, objective, quickRetry } from './scene.ts'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const cabinet = el('cabinet'),
@@ -13,63 +14,22 @@ const pad = el('pad'),
   stick = el('stick')
 const audioButton = el('audio'),
   screenButton = el('screen')
-let sound = true,
-  audio: AudioContext | undefined
+const audioLabel = audioButton.title === '关闭声音' ? '声音' : '音效'
+let sound = true
+let mixer: Mixer | undefined
 function unlockSound() {
   if (!sound || !window.AudioContext) return
-  audio ??= new AudioContext()
-  if (audio.state === 'suspended') void audio.resume()
-}
-// Short, unpitched impacts and arcade sweeps. No audio files or background track.
-const fx: Record<Cue, [number, number, number, number, OscillatorType]> = {
-  shoot: [725, 140, 0.065, 0.045, 'square'],
-  machine: [520, 92, 0.043, 0.037, 'square'],
-  laser: [1720, 185, 0.155, 0.058, 'triangle'],
-  fireball: [285, 52, 0.15, 0.063, 'sawtooth'],
-  fan: [460, 75, 0.105, 0.07, 'sawtooth'],
-  jump: [270, 730, 0.13, 0.04, 'triangle'],
-  hit: [155, 65, 0.05, 0.04, 'sawtooth'],
-  break: [180, 20, 0.23, 0.095, 'sawtooth'],
-  pickup: [400, 1700, 0.22, 0.06, 'sine'],
-  rapid: [280, 2450, 0.19, 0.052, 'triangle'],
-  ricochet: [1610, 490, 0.075, 0.027, 'triangle'],
-  hurt: [290, 28, 0.38, 0.1, 'square'],
-  clear: [90, 1120, 0.55, 0.08, 'triangle'],
-  bolt: [550, 225, 0.14, 0.04, 'triangle'],
-  snap: [126, 24, 0.45, 0.14, 'sawtooth'],
-  splash: [235, 86, 0.24, 0.05, 'sine'],
-  dive: [365, 66, 0.19, 0.07, 'sine'],
-  rise: [110, 368, 0.16, 0.06, 'sine'],
+  try {
+    mixer ??= new Mixer(new AudioContext())
+    if (mode !== 'paused') void mixer.audio.resume().catch(() => {})
+  } catch {
+    // Audio may be disabled by the host. Input and rendering remain available.
+    return
+  }
 }
 function cue(id: Cue) {
-  if (!sound || !audio || audio.state !== 'running') return
-  const [start, stop, duration, volume, wave] = fx[id]
-  const osc = audio.createOscillator(),
-    g = audio.createGain(),
-    t = audio.currentTime
-  if (id === 'snap' || id === 'splash') {
-    const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * duration), audio.sampleRate)
-    const data = buf.getChannelData(0)
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-    const noise = audio.createBufferSource(),
-      filter = audio.createBiquadFilter()
-    filter.frequency.setValueAtTime(id === 'snap' ? 5400 : 2400, t)
-    filter.frequency.exponentialRampToValueAtTime(250, t + duration)
-    noise.buffer = buf
-    noise.connect(filter).connect(g)
-    noise.start(t)
-  }
-  osc.type = wave
-  osc.frequency.setValueAtTime(start, t)
-  osc.frequency.exponentialRampToValueAtTime(stop, t + duration)
-  g.gain.setValueAtTime(volume, t)
-  g.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-  osc.connect(g).connect(audio.destination)
-  osc.start(t)
-  osc.stop(t + duration)
+  if (sound) mixer?.cue(id)
 }
-
-type Mode = 'start' | 'playing' | 'paused' | 'won' | 'lost'
 let mode: Mode = 'start'
 let run = new Run(cue)
 let jump = false,
@@ -94,6 +54,10 @@ function release() {
 }
 function setMode(next: Mode) {
   mode = next
+  if (mixer) {
+    if (mode === 'paused') void mixer.audio.suspend().catch(() => {})
+    else mixer.update(run, mode)
+  }
   release()
   cabinet.dataset.mode = mode
   menu.hidden = mode === 'playing'
@@ -114,7 +78,8 @@ function setMode(next: Mode) {
   if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
 }
 function start(fresh = false) {
-  unlockSound()
+  if (mode === 'paused' && mixer) void mixer.audio.resume().catch(() => {})
+  else unlockSound()
   if (fresh || mode !== 'paused') run = new Run(cue)
   setMode('playing')
 }
@@ -128,10 +93,14 @@ el('pause').onclick = togglePause
 audioButton.onclick = () => {
   sound = !sound
   audioButton.classList.toggle('silent', !sound)
-  audioButton.title = sound ? '关闭音效' : '开启音效'
+  audioButton.title = (sound ? '关闭' : '开启') + audioLabel
   audioButton.setAttribute('aria-label', audioButton.title)
   unlockSound()
-  if (sound) cue('jump')
+  mixer?.mute(!sound)
+  if (sound && mode !== 'paused') {
+    mixer?.update(run, mode)
+    if (mode === 'start') cue('jump')
+  }
   audioButton.blur()
 }
 screenButton.hidden = !document.fullscreenEnabled
@@ -251,6 +220,7 @@ function step() {
   const y = stickY || Number(held('KeyS', 'ArrowDown')) - Number(held('KeyW', 'ArrowUp'))
   run.step({ x, y, jump, fire: held('KeyJ', 'KeyZ') || [...fingers.values()].includes('fire') })
   jump = false
+  if (!run.result) mixer?.update(run, mode)
   if (run.result) {
     setMode(run.result)
     render()

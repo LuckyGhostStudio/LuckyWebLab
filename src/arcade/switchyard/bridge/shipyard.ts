@@ -1,11 +1,10 @@
 import { type Ink, PI, cos, sin, random, sheet } from '../trial/ink.ts'
-import { plume } from './steam.ts'
+import { plume, valves, valveTime, yardEdge } from './steam.ts'
 import { room } from './stage.ts'
 
 // A single continuous backdrop, anchored to the level. Positions here are on
 // the distant rail, moving 2 pixels for every 5 on the playable deck.
-const start = 870,
-  speed = 0.4
+const start = 870
 const navy = '#222339',
   iron = '#474456',
   sun = '#f29a61',
@@ -275,14 +274,14 @@ function cutting(b: Ink, t: number) {
 }
 
 function steamLines(b: Ink, left: number, t: number) {
-  for (let x = 2296; x < 3100; x += 151) {
+  for (const x of valves) {
     if (x < left - 64 || x > left + 490) continue
     const y = 46 + (x % 3) * 18
     b.block(x - 10, y - 4, 17, 8, navy)
     b.block(x - 10, y - 3, 15, 4, brass)
     b.block(x + 2, y - 5, 4, 10, navy)
     b.block(x + 3, y - 4, 1, 7, '#a07c6d')
-    plume(b, x + 6, y, t + 17 * x, 1)
+    plume(b, x + 6, y, valveTime(x, t), 1)
   }
 }
 
@@ -344,7 +343,7 @@ function vents(b: Ink) {
 }
 
 function panorama() {
-  const width = Math.ceil(room * speed) + 490 - start
+  const width = yardEdge(room) + 490 - start
   const b = sheet(width, 212, 1)
   b.at(-start, 0)
   sunset(b)
@@ -384,7 +383,7 @@ export function shipyard() {
   const blades = rotor(),
     wheel = propeller()
   return (b: Ink, camera: number, t: number) => {
-    const left = Math.round(camera * speed) - start
+    const left = yardEdge(camera) - start
     strip ??= panorama()
     if (left <= -480) return
     const x = Math.max(0, left),

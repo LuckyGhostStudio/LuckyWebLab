@@ -40,6 +40,29 @@ async function pageFor(width, height, mobile = false, yard = false) {
     return route.fulfill({ path: join('offline/rust-sea-bridge', asset) })
   })
   const clock = () => {
+    // Inspect scheduled sounds in the test page only. The game has no
+    // playback or debug API on window.
+    const log = (window.mix = { started: [], stopped: [], decoded: [] })
+    const connect = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function (node, ...rest) {
+      if (node === this.context.destination) log.master = this
+      return connect.call(this, node, ...rest)
+    }
+    const decode = BaseAudioContext.prototype.decodeAudioData
+    BaseAudioContext.prototype.decodeAudioData = async function (bytes) {
+      const buffer = await decode.call(this, bytes)
+      log.decoded.push(buffer.duration)
+      return buffer
+    }
+    const play = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer.duration > 2) {
+        const length = Math.round(this.buffer.duration)
+        log.started.push([length, this.loop])
+        this.addEventListener('ended', () => log.stopped.push(length))
+      }
+      return play.apply(this, args)
+    }
     let now = 0,
       queue = []
     window.requestAnimationFrame = (fn) => queue.push(fn)
@@ -251,7 +274,25 @@ async function keyboardStage() {
   const stage = await pageFor(1120, 630, false, 'stage')
   await expect(stage.locator('#primary')).toContainText('完整第一关')
   await shot(stage, 'stage-title')
+  expect(await stage.evaluate(() => !!window.mix.master)).toBe(false)
   await stage.locator('#primary').click()
+  await expect.poll(() => stage.evaluate(() => window.mix.decoded.length)).toBe(2)
+  await step(stage, 3)
+  const volume = () => stage.evaluate(() => window.mix.master.gain.value)
+  const soundState = () => stage.evaluate(() => window.mix.master.context.state)
+  await stage.locator('#audio').click()
+  await expect.poll(volume).toBeLessThan(0.001)
+  await stage.locator('#audio').click()
+  await expect.poll(volume).toBeGreaterThan(0.99)
+  await stage.keyboard.press('Escape')
+  await expect.poll(soundState).toBe('suspended')
+  await stage.keyboard.press('Escape')
+  await expect.poll(soundState).toBe('running')
+  expect(await stage.evaluate(() => window.mix.started)).toEqual([
+    [26, true],
+    [8, true],
+  ])
+  await stage.keyboard.press('r')
   await keys(stage, true)
   await fullStage(
     stage,
@@ -270,10 +311,22 @@ async function keyboardStage() {
     '-keys',
   )
   await keys(stage, false)
+  expect(await stage.evaluate(() => window.mix.started)).toEqual([
+    [26, true],
+    [8, true],
+    [26, true],
+    [8, true],
+    [11, true],
+    [3, false],
+  ])
+  await expect.poll(() => stage.evaluate(() => window.mix.stopped.includes(11))).toBe(true)
+  expect(await stage.evaluate(() => window.mix.decoded.length)).toBe(4)
   await stage.keyboard.press('r')
   await step(stage, 3)
   await expect(stage.locator('#cabinet')).toHaveAttribute('data-phase', 'idle')
   await bridge(stage, 'intact')
+  await expect.poll(() => stage.evaluate(() => window.mix.stopped.includes(3))).toBe(true)
+  console.log('Music, sea, mute, pause, boss switch, clear and retry OK')
   await stage.close()
 }
 async function onlineChecks() {
@@ -357,6 +410,10 @@ async function onlineChecks() {
   await expect(boss.locator('#cabinet')).toHaveAttribute('data-phase', 'ready')
   await step(boss, 710)
   await state(boss, 'lost')
+  await expect
+    .poll(() => boss.evaluate(() => window.mix.stopped.length === window.mix.started.length))
+    .toBe(true)
+  expect(await boss.evaluate(() => window.mix.started.some(([length]) => length === 11))).toBe(true)
   await boss.locator('#stage').click()
   await step(boss, 5)
   await expect(boss.locator('#cabinet')).toHaveAttribute('data-phase', 'idle')

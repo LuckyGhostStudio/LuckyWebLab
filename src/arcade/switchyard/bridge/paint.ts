@@ -314,7 +314,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
         v = 44 + sin(t * 0.018 + i) * 8 + (i % 3) * 23
       for (const d of [-1, 1]) b.bar(u, v, u + 3 * d, v - 1 + sin(t * 0.22 + i) * 2, 1, bone)
     }
-    if (r.freight && scale === 1) scenery(b, x, t)
+    if (r.freight && scale === 1) scenery(b, x, r.tick)
     b.at(-x, 0)
     for (const sx of [28, 424, 900, 1263])
       if (sx > x - 15 && sx < x + 500) hook(b, sx, 40 + (sx % 23), sin(t * 0.025 + sx) * 0.055)
