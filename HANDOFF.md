@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 56 版**，对应 `studio-paper` 的 `85af88e`，私有站源码 `23c9de7`。仅修正[拆船滩结算数字](docs/design/switchyard/bridge/README.md#开场与离港结算)。单文件断网通关，网页和单文件核对失败页，确认三项数据均使用内嵌粗等宽字。76 项逻辑测试通过。授权回读 64 个文件与五个查询入口均与构建一致，匿名访问受限，保留所有试玩目录。正式站未变。
+**私有开发站已更新至 Sites 第 57 版**，对应 `studio-paper` 的 `27d7f20`，私有站源码 `84b71d1`。新增[第二关《盐雾车站》纵深射击首版](docs/design/switchyard/station/README.md)，从 `/rust-sea-bridge/?route=station` 试玩或在完整第一关结算后带生命和武器登车。82 项逻辑测试通过。断网键盘左线和模拟触控右线均无伤通关，单文件验证第一关通关后换关和重试。先评审横移、距离和跳缆时机，再决定时长和关底调整。音乐暂沿用第一关，手机真机待测。授权回读 65 个文件和六个查询入口均与构建一致，匿名检查返回 401，保留其他试玩，正式站未变。
+
+**Sites 第 56 版**，对应 `studio-paper` 的 `85af88e`，私有站源码 `23c9de7`。仅修正[拆船滩结算数字](docs/design/switchyard/bridge/README.md#开场与离港结算)。单文件断网通关，网页和单文件核对失败页，确认三项数据均使用内嵌粗等宽字。76 项逻辑测试通过。授权回读 64 个文件与五个查询入口均与构建一致，匿名访问受限，保留所有试玩目录。正式站未变。
 
 **Sites 第 55 版**，对应 `studio-paper` 的 `f70dbed`。仅更新[拆船滩开场与离港结算](docs/design/switchyard/bridge/README.md#开场与离港结算)。保持 A、难度、复活与通关时序。下一步复核手机真机，再试第二关《盐雾车站》。授权回读 64 个文件和五个查询入口与构建一致。仅本人可见，公开站未变。保留所有试玩目录，含 `/scale-cut/universe/` 和 `/rust-sea-bridge/looks/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 
