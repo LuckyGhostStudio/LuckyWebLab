@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 61 版**，对应 `studio-paper` 的 `8e1c30d`，私有站源码 `49f962d`。第二关加入[封轨机](docs/design/switchyard/station/README.md#封轨机)和[关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=interlock)。97 项逻辑测试通过，键盘左线和模拟双指右线无伤，单文件断网复核第一关、换关、重试及练习入口。授权回读 65 个文件、七个查询入口与构建一致，匿名检查返回 401。正式站未变。待复核关底节奏和手机真机体验。
+**私有开发站已更新至 Sites 第 62 版**，对应 `studio-paper` 的 `5aeeb95`，私有站源码 `1fbaa2a`。第二关加入[分区远景、原创配乐和机械声](docs/design/switchyard/station/README.md#沿线景色和声音)，保留第 61 版战斗配置。97 项逻辑测试通过，断网 Chromium 检查键盘左线、模拟双指右线、静音与切曲、关底练习和单文件换关。授权回读 67 个文件、七个查询入口与构建一致，匿名检查返回 401。正式站未变。手机真机待验。建议下一步试做第三关《悬轨桥》的双列车跳跃。
+
+**Sites 第 61 版**，对应 `studio-paper` 的 `8e1c30d`，私有站源码 `49f962d`。第二关加入[封轨机](docs/design/switchyard/station/README.md#封轨机)和[关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=interlock)。97 项逻辑测试通过，键盘左线和模拟双指右线无伤，单文件断网复核第一关、换关、重试及练习入口。授权回读 65 个文件、七个查询入口与构建一致，匿名检查返回 401。正式站未变。待复核关底节奏和手机真机体验。
 
 **Sites 第 60 版**，对应 `studio-paper` 的 `752f5ff`，私有站源码 `c4b5e61`。修复[盐雾车站追车战](docs/design/switchyard/station/README.md#追车战与补给)敌人提前消失和到时硬切。93 项逻辑测试通过，浏览器键盘左线和模拟双指右线均无伤，后者接齐五种补给。单文件断网复核第一关通关、换关、重试和第二关直达。授权回读 65 个文件、六个查询入口与构建一致，匿名检查返回 401，正式站未变。手机真机待验，接下来复核过渡并设计第二关关底。
 
