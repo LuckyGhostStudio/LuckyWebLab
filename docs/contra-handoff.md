@@ -2,7 +2,7 @@
 
 **固定交付**　每次更新《锈海快线》私有试玩版，都同时提供同版[单文件静态网页](standalone.md#锈海快线)下载链接。用同一份源码构建并断网验证，文件名带版本号，方便转发给朋友。
 
-**第三关进度**　第 63 版开放[悬轨桥双列车试跳](design/switchyard/viaduct/README.md)，可[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=viaduct)或从第二关带装备继续。第 63 版手感已认可。第 64 版把七次换车增加至十一次，新增[双层货车](design/switchyard/viaduct/README.md#双层货车)、三处低梁、通电导轨和出桥交火。车顶和车内固定输入分别约 58、63 秒。待评审手机斜下钻梁与两路节奏，再打磨检修车。配乐暂用第二关已有曲目。
+**第三关进度**　第 63 版开放[悬轨桥双列车试跳](design/switchyard/viaduct/README.md)，可[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=viaduct)或从第二关带装备继续。第 63 版手感已认可。第 64 版把七次换车增加至十一次，新增[双层货车](design/switchyard/viaduct/README.md#双层货车)、三处低梁、通电导轨和出桥交火。车顶和车内固定输入分别约 58、63 秒。第 65 版加入[两阶段检修车](design/switchyard/viaduct/README.md#登上检修车)与[单练入口](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=crane)，双线固定输入约 68、74 秒。待评审关底和手机操作。配乐暂用第二关已有曲目。
 
 **第二关进度**　第 59 版加入[集装箱区、双锁货闸、盐雾隧道和五种补给](design/switchyard/station/README.md#追车战与补给)。离线版标题可直接试玩第二关。第 60 版修复跑兵凭空消失和追车战到时硬切。守卫、跑兵和重炮留场至击破，冲车可躲过，来弹结算完再驶入下一区。脉冲枪两线固定输入约 77～80 秒。第 60 版衔接已认可。第 61 版接入两阶段[封轨机](design/switchyard/station/README.md#封轨机)，[单练关底](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=interlock)与整关重试分开。普通枪两线固定输入约 88～90 秒。第 61 版关底节奏已认可。第 62 版补齐[沿线景色和声音](design/switchyard/station/README.md#沿线景色和声音)。第 62 版试玩已认可。第一关战斗和手机按键保持原样。
 

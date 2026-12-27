@@ -11,7 +11,7 @@ import {
   phase,
   charged,
 } from '../src/arcade/switchyard/viaduct/fleet.ts'
-import { viaductRoute, cabinRoute } from './switchyard-viaduct-route.mjs'
+import { viaductRoute, cabinRoute, craneRoute } from './switchyard-viaduct-route.mjs'
 
 const run = () => new Channel(undefined, 'viaduct')
 const idle = { x: 0, y: 0, fire: false, jump: false }
@@ -24,8 +24,8 @@ function onCar(r, car, at) {
 }
 
 for (const [lane, route, ticks] of [
-  ['roof', viaductRoute, 3478],
-  ['cabin', cabinRoute, 3806],
+  ['roof', viaductRoute, 4100],
+  ['cabin', cabinRoute, 4428],
 ])
   test(lane + ' route clears all eleven train crossings without losing a life', () => {
     const r = run(),
@@ -38,7 +38,7 @@ for (const [lane, route, ticks] of [
       keys = commands.get(i) ?? keys
       advance(r, 1, {
         fire: true,
-        x: Number(keys.includes('d')),
+        x: Number(keys.includes('d')) - Number(keys.includes('a')),
         y: Number(keys.includes('s')),
         jump: keys.includes('k'),
       })
@@ -217,4 +217,111 @@ test('the warning is safe, then the live conductor hits only the exposed deck', 
     advance(r, 1)
     assert.equal(r.player.lives, car === canopy ? 2 : 3)
   }
+})
+
+test('practice starts on the last orange car and the unmodified pulse gun can win', () => {
+  const r = run(),
+    f = r.fleet
+  f.startPractice(r)
+  assert.deepEqual(
+    [r.player.support, r.player.weapon, r.player.lives, r.bots.length],
+    [service - 1, 'P', 3, 1],
+  )
+  let prev = 0,
+    held = ''
+  for (const [frame, keys] of craneRoute) {
+    advance(r, frame - prev, {
+      x: +held.includes('d') - Number(held.includes('a')),
+      y: +held.includes('s'),
+      fire: true,
+      jump: held.includes('k'),
+    })
+    held = keys
+    prev = frame
+  }
+  assert.deepEqual([r.result, r.kills, r.player.lives, r.player.weapon, r.tick], ['won', 1, 3, 'P', 1295])
+})
+
+function onService() {
+  const r = run()
+  r.fleet.startPractice(r)
+  onCar(r, service, 64)
+  advance(r, 1)
+  return r
+}
+function coreShot(r, damage = 1) {
+  const { x, y } = r.fleet.core
+  r.bullets.push({ x: x - 22, y, vx: 5, vy: 0, damage, hostile: false })
+}
+
+test('breaking the housing clamps damage from the whole volley and keeps the rolling wheel live', () => {
+  const r = onService(),
+    f = r.fleet
+  advance(r, 100, { y: 1 })
+  const wheel = f.roller
+  assert.ok(wheel)
+  for (let i = 0; i < 5; i++) coreShot(r, 22)
+  advance(r, 1, { y: 1 })
+  assert.equal(f.core.hp, 42)
+  assert.equal(f.roller, wheel)
+  assert.ok(f.shield && !f.brake)
+  advance(r, 17, { y: 1 })
+  advance(r, 1, { jump: true })
+  advance(r, 24)
+  assert.ok(f.roller && !f.brake)
+  advance(r, 35)
+  assert.equal(r.player.lives, 3)
+  assert.ok(f.brake && f.press)
+})
+
+test('the first jaw locks on the last tracked position and punishes staying prone', () => {
+  const r = onService(),
+    f = r.fleet
+  f.age = 187
+  advance(r, 10, { x: 1 })
+  const a = f.press
+  assert.equal(a.x, r.player.x)
+  advance(r, 12)
+  assert.ok(a.locked)
+  const target = a.x
+  advance(r, 35, { y: 1 })
+  assert.equal(a.x, target)
+  assert.equal(r.player.lives, 3)
+  advance(r, 1, { y: 1 })
+  assert.equal(r.player.lives, 2)
+  assert.equal(r.player.support, service)
+  advance(r, 18)
+  assert.equal(r.player.lives, 2)
+})
+
+test('the second jaw retargets the sidestep and the shield opens between presses', () => {
+  const r = onService(),
+    f = r.fleet
+  coreShot(r, 45)
+  advance(r, 1)
+  advance(r, 42)
+  assert.ok(f.brake && f.shield)
+  advance(r, 15)
+  const first = f.press.x
+  coreShot(r)
+  advance(r, 23, { x: 1 })
+  assert.equal(f.press.x, first)
+  assert.equal(f.core.hp, 42)
+  advance(r, 19)
+  assert.ok(!f.shield)
+  coreShot(r)
+  advance(r, 1)
+  assert.equal(f.core.hp, 41)
+  advance(r, 34)
+  assert.ok(f.press.locked && f.shield)
+  assert.ok(f.press.x > first + 50)
+  advance(r, 22, { x: -1 })
+  advance(r, 26)
+  assert.deepEqual([r.player.lives, f.shield], [3, false])
+})
+
+test('the old crouch-and-fire strategy cannot outlast the press', () => {
+  const r = onService()
+  advance(r, 2100, { y: 1, fire: true })
+  assert.equal(r.result, 'lost')
 })

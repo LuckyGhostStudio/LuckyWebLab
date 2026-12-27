@@ -219,6 +219,7 @@ export class Channel extends Run {
   protected override hitFeedback(b: Bullet, e: Bot) {
     if (!this.freight && !this.fleet) return super.hitFeedback(b, e)
     this.impacts.strike(this.tick, b)
+    if (this.fleet && e === this.fleet.core) this.fleet.damage(this)
     if (e.hp) return
     if (this.fleet && e === this.fleet.core) {
       this.exitX = e.x
@@ -241,7 +242,7 @@ export class Channel extends Run {
         else this.hurt()
         return
       }
-      if (f.shock(this)) this.hurt()
+      if (f.shock(this) || f.press?.hits(p.x, p.y, farY)) this.hurt()
       if (f.roller && Math.abs(p.x - f.roller.x) < 13 && p.y >= f.roller.y - 5 && p.y <= f.roller.y + 25)
         this.hurt()
       if (p.respawn) return
@@ -352,7 +353,7 @@ export class Channel extends Run {
         this.burst(b.x, b.y, '#ffbf65', 2)
         return true
       }
-      if (!b.hostile && !this.fleet.coupled && super.hits(b, this.fleet.core)) {
+      if (!b.hostile && this.fleet.shield && super.hits(b, this.fleet.core)) {
         this.impacts.strike(this.tick, b, true)
         if (this.tick - this.lastRicochet > 10) {
           this.cue('ricochet')

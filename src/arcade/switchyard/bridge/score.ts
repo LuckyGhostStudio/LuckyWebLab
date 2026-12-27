@@ -103,6 +103,13 @@ export class StageSound extends Effects {
       if (f.encounter) this.load('exit')
       this.select(track)
       if (this.lastTick !== run.tick) {
+        const a = f.press
+        if (a?.frame === 1) this.sweep('sawtooth', 81, 289, 0.32, 0.033)
+        if (a && a.frame === a.lock) this.burst(2700, 670, 0.075, 0.12)
+        if (a && a.frame === a.impact) {
+          this.sweep('triangle', 114, 35, 0.35, 0.2)
+          this.burst(1840, 62, 0.26, 0.24)
+        }
         if (run.tick % 21 === 0) {
           this.burst(1250, 154, 0.13, 0.046)
           this.sweep('triangle', 158, 67, 0.085, 0.035)

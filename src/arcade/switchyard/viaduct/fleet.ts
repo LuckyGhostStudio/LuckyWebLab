@@ -1,3 +1,4 @@
+import { Press } from './press.ts'
 import {
   bot,
   clamp,
@@ -29,6 +30,7 @@ const layout = [
   [7264, 300],
 ]
 export const service = layout.length - 1
+export const brakeHP = 42
 export const finishX = layout[service][0] + 170
 export const freight = 6,
   canopy = layout.length
@@ -70,6 +72,10 @@ export class Fleet {
   coupled = false
   encounter = false
   age = 0
+  press?: Press
+  shifting = 0
+  brake = false
+  practice = false
   roller?: { x: number; y: number }
   private cue: (id: Cue) => void
   constructor(cue: (id: Cue) => void) {
@@ -120,18 +126,53 @@ export class Fleet {
     place(9, 312, 'rover', 8)
     place(10, 175, 'rover', 7)
     place(10, 322, 'runner', 2)
-    this.core.hp = this.core.max = 38
+    this.core.hp = this.core.max = 84
     this.bots.push(this.core)
   }
 
   get nose() {
     return layout[service][0] + this.offset
   }
+  startPractice(run: Run) {
+    this.practice = this.encounter = true
+    this.lastCar = service - 1
+    const d = this.decks[this.lastCar]
+    Object.assign(run.player, { x: d.x + d.w - 222, y: d.y, support: this.lastCar })
+    run.camera = run.player.x - 150
+    this.bots.splice(0, this.bots.length - 1)
+    this.mounts.clear()
+    this.boxes = []
+  }
   get pulse() {
-    return this.age % 163
+    return this.age % (this.brake ? 300 : 312)
   }
   get warning() {
-    return this.coupled && this.pulse >= 65 && this.pulse < 101
+    return (
+      this.coupled &&
+      !this.shifting &&
+      !this.roller &&
+      this.pulse >= this.launch - 36 &&
+      this.pulse < this.launch
+    )
+  }
+  private get launch() {
+    return this.brake ? 191 : 101
+  }
+  get shield() {
+    return (
+      !this.coupled ||
+      !!this.shifting ||
+      (this.brake && !!this.press && this.press.frame < this.press.impact + 12)
+    )
+  }
+
+  // Break the housing once, even when a laser or several pellets land together.
+  damage(run: Run) {
+    if (this.brake || this.shifting || this.core.hp > brakeHP) return
+    this.core.hp = brakeHP
+    this.shifting = 42
+    run.shake = 5
+    this.cue('break')
   }
 
   // Move supports before the normal sweep against the new deck positions.
@@ -165,6 +206,7 @@ export class Fleet {
   // The canopy is a one-way platform. Down+jump drops to the cargo floor.
   // A low girder requires a prone entry, then keeps the player low until clear.
   travel(p: Run['player'], input: Input, move: (keys: Input) => void) {
+    if (this.practice) p.x = Math.max(p.x, this.decks[service - 1].x + 20)
     if (p.support === canopy && (input.jump || p.buffer) && input.y > 0 && underBeam(p.x, 16)) {
       p.buffer = 0
       move({ ...input, jump: false })
@@ -232,14 +274,38 @@ export class Fleet {
     if (this.coupled) p.x = Math.min(p.x, this.core.x - 28)
     if (!this.encounter && p.x >= finishX - 500) this.encounter = true
     if (!this.coupled || !this.core.hp) return
-    this.age++
-    if (this.pulse === 65) this.cue('laser')
-    if (this.pulse === 101) {
-      this.roller = { x: this.core.x - 15, y: farY - 5 }
-      this.cue('snap')
+    // Let a wheel already on the deck or a descending press finish before
+    // changing the pattern. No projectile is erased at the phase boundary.
+    if (this.shifting) {
+      if (this.shifting > 1 || (!this.press && !this.roller)) this.shifting--
+      if (!this.shifting) {
+        this.brake = true
+        this.age = 0
+      }
+    }
+    if (!this.shifting) {
+      this.age++
+      if (this.pulse === this.launch - 36) this.cue('laser')
+      if (this.pulse === this.launch) {
+        this.roller = { x: this.core.x - 15, y: farY - 5 }
+        this.cue('snap')
+      }
+      if (this.brake ? this.pulse === 1 || this.pulse === 78 : this.pulse === 188) {
+        this.press = new Press(p.x, this.brake)
+      }
+    }
+    if (this.press) {
+      const a = this.press
+      a.advance(clamp(p.x, this.decks[service].x + 4, this.core.x - 30))
+      if (a.frame === a.lock) this.cue('ricochet')
+      if (a.frame === a.impact) {
+        this.cue('snap')
+        run.shake = 4
+      }
+      if (a.done) this.press = undefined
     }
     if (this.roller) {
-      this.roller.x -= 2.4
+      this.roller.x -= this.brake ? 3 : 2.4
       if (this.roller.x < this.decks[service].x - 8) this.roller = undefined
     }
   }
@@ -273,7 +339,7 @@ export class Fleet {
     if (e.kind === 'lock') {
       if (!this.coupled || p.respawn) return false
       e.active = true
-      if (this.pulse === 24 || this.pulse === 41) {
+      if (!this.brake && !this.shifting && (this.pulse === 24 || this.pulse === 41)) {
         run.bullets.push({ x: e.x - 13, y: farY - 16, vx: -2.85, vy: 0, hostile: true })
         this.cue('bolt')
       }

@@ -1,4 +1,4 @@
-import { viaductRoute, cabinRoute } from './switchyard-viaduct-route.mjs'
+import { viaductRoute, cabinRoute, craneRoute } from './switchyard-viaduct-route.mjs'
 import { trainRoute } from './switchyard-station-route.mjs'
 import { bridgeRoute, waterRoute, tourJumps } from './switchyard-routes.mjs'
 // The shipping bundle is served to the test page from disk, with the network disabled.
@@ -99,7 +99,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
       ),
     ).toEqual([])
   } else {
-    await p.addInitScript(clock, yard === 'station' || yard === 'viaduct')
+    await p.addInitScript(clock, yard === 'station' || yard === 'viaduct' || yard === 'crane')
     await p.goto(url.href)
   }
   await expect(p.locator('#loading')).toHaveCount(0)
@@ -866,7 +866,15 @@ async function viaductChecks() {
     [3124, 'latch'],
     [3227, 'warning'],
     [3320, 'core'],
-    [3450, 'wreck'],
+    [3374, 'locked'],
+    [3392, 'slam'],
+    [3447, 'housing'],
+    [3504, 'press'],
+    [3523, 'strike'],
+    [3598, 'repeat'],
+    [3630, 'turbine'],
+    [3690, 'wheel'],
+    [4072, 'wreck'],
   ])
   const commands = new Map(viaductRoute)
   for (const t of [...new Set([...commands.keys(), ...views.keys()])].sort((a, b) => a - b)) {
@@ -890,9 +898,19 @@ async function viaductChecks() {
   await checkMenu(m)
   await m.locator('#primary').tap()
   const { targets, send } = await touchControls(m)
-  const cabinViews = [...cabinRoute, [1507, 'ds']].sort((a, b) => a[0] - b[0])
+  const cabinViews = [...cabinRoute, [1507, 'ds'], [3829, 'd'], [3928, 's']].sort((a, b) => a[0] - b[0])
   await touchReplay(m, targets, send, cabinViews, async (frame) => {
-    const landings = { 208: '1', 1471: '6', 1507: '6', 1549: '6', 1772: '6', 2037: '6', 3473: '11' }
+    const landings = {
+      208: '1',
+      1471: '6',
+      1507: '6',
+      1549: '6',
+      1772: '6',
+      2037: '6',
+      3473: '11',
+      3829: '11',
+      3928: '11',
+    }
     if (frame in landings) {
       await expect(m.locator('main')).toHaveAttribute('data-car', landings[frame])
       if (frame === 1772) await expect(m.locator('#weapon')).toHaveAttribute('data-gun', 'F')
@@ -904,6 +922,32 @@ async function viaductChecks() {
   await checkMenu(m)
   await m.close()
   console.log('Viaduct keyboard & touch OK')
+  const q = await pageFor(960, 540, false, 'crane')
+  await checkMenu(q)
+  await expect(q.locator('#station')).toContainText('检修车练习')
+  await q.locator('#primary').click()
+  await step(q, 10)
+  await expect(q.locator('main')).toHaveAttribute('data-car', '10')
+  await expect(q.locator('#weapon')).toHaveAttribute('data-gun', 'P')
+  await q.keyboard.press('Escape')
+  await q.locator('#retry').click()
+  await q.keyboard.down('j')
+  prev = 0
+  held = ''
+  for (const [frame, keys] of craneRoute) {
+    if (frame > prev) await step(q, frame - prev)
+    for (const k of held) if (!keys.includes(k)) await q.keyboard.up(k)
+    for (const k of keys) if (!held.includes(k)) await q.keyboard.down(k)
+    held = keys
+    prev = frame
+  }
+  await state(q, 'won')
+  await expect(q.locator('#remaining')).toHaveText('3')
+  await expect(q.locator('#title')).toHaveText('检修车击破')
+  await expect(q.locator('#next')).toBeHidden()
+  await shot(q, 'crane-clear')
+  await q.close()
+  console.log('Crane practice retry & clear OK')
 }
 async function stationChecks() {
   const p = await pageFor(1120, 630, false, 'station')
@@ -1200,6 +1244,14 @@ try {
     await expect(mobile.locator('main')).toHaveAttribute('data-car', '0')
     await mobile.locator('#pause').tap()
     await mobile.locator('#home').tap()
+    await expect(mobile.locator('#variant')).toHaveText('检修车练习')
+    await checkMenu(mobile)
+    await mobile.locator('#variant').tap()
+    await step(mobile, 10)
+    await expect(mobile.locator('main')).toHaveAttribute('data-car', '10')
+    await mobile.locator('#pause').tap()
+    await mobile.locator('#home').tap()
+    await expect(mobile.locator('#variant')).toHaveText('悬轨桥')
     await mobile.locator('#stage').tap()
     await step(mobile, 4)
     await mobile.locator('#pause').tap()

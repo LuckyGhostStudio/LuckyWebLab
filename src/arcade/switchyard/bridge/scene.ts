@@ -8,11 +8,12 @@ import { Rail, type Loadout } from '../station/rail.ts'
 import { finishX } from '../viaduct/fleet.ts'
 import { room, exit } from './stage.ts'
 
-type Route = 'short' | 'yard' | 'stage' | 'boss' | 'station' | 'interlock' | 'viaduct'
+type Route = 'short' | 'yard' | 'stage' | 'boss' | 'station' | 'interlock' | 'viaduct' | 'crane'
 const standalone = import.meta.env.VITE_STANDALONE_STAGE
 const route = standalone ? 'stage' : new URLSearchParams(location.search).get('route')
 let inherited: Loadout | undefined
 let selection: Route =
+  route === 'crane' ||
   route === 'viaduct' ||
   route === 'interlock' ||
   route === 'station' ||
@@ -27,7 +28,7 @@ export class Run extends Channel {
   constructor(cue: (c: Cue) => void) {
     super(
       cue,
-      selection === 'viaduct'
+      selection === 'crane' || selection === 'viaduct'
         ? 'viaduct'
         : selection === 'stage' || selection === 'boss'
           ? 'stage'
@@ -40,6 +41,7 @@ export class Run extends Channel {
       if (inherited) Object.assign(this.player, inherited)
       inherited = undefined
     }
+    if (selection === 'crane') this.fleet!.startPractice(this)
     if (selection === 'boss') {
       this.camera = room
       Object.assign(this.player, { x: room + 150, support: 1 })
@@ -51,6 +53,7 @@ export class Run extends Channel {
 export { makePainter } from './paint.ts'
 const choices = {
   viaduct: '悬轨桥',
+  crane: '检修车练习',
   station: '盐雾车站',
   interlock: '封轨机练习',
   boss: '关底练习',
@@ -62,19 +65,22 @@ const primary = document.getElementById('primary')!
 function setLabels() {
   const stage = selection === 'stage' || selection === 'boss'
   const train = selection === 'station' || selection === 'interlock'
-  const viaduct = selection === 'viaduct'
+  const viaduct = selection === 'viaduct' || selection === 'crane'
   lockX = viaduct ? finishX : train ? 1100 : stage ? exit : selection === 'yard' ? yardExit : shortExit
-  complete = viaduct
-    ? '悬轨桥突破'
-    : selection === 'interlock'
-      ? '封轨机击破'
-      : train
-        ? '盐雾车站突破'
-        : selection === 'boss'
-          ? '碎港机击破'
-          : stage
-            ? '拆船滩突破'
-            : '抵达绞盘室'
+  complete =
+    selection === 'crane'
+      ? '检修车击破'
+      : viaduct
+        ? '悬轨桥突破'
+        : selection === 'interlock'
+          ? '封轨机击破'
+          : train
+            ? '盐雾车站突破'
+            : selection === 'boss'
+              ? '碎港机击破'
+              : stage
+                ? '拆船滩突破'
+                : '抵达绞盘室'
   document.title =
     '锈海快线 · ' + (viaduct ? '03 悬轨桥' : train ? '02 盐雾车站' : '01 拆船滩') + ' | LuckyWebLab'
   document
@@ -96,7 +102,7 @@ function setLabels() {
   if (viaduct) {
     document.querySelector('#keys span:nth-child(4)')!.innerHTML = '<kbd>下</kbd> 趴下'
     document.getElementById('touchHelp')!.textContent = '滑动摇杆移动和瞄准，向下趴下'
-    selectButton('variant', 'station')
+    selectButton('variant', selection === 'crane' ? 'viaduct' : 'crane')
   } else if (standalone && selection === 'stage') {
     selectButton('variant', 'station')
     document.getElementById('variant')!.textContent = '试玩第二关'
@@ -166,15 +172,18 @@ export function showMenu(mode: Mode, run?: Run) {
           : 'TRAINING CLEAR'
         : 'GAME OVER'
   el('title').textContent = start ? '锈海快线' : paused ? '已暂停' : won ? complete : '行动中断'
-  el('station').textContent = third
-    ? '03　悬轨桥'
-    : train
-      ? selection === 'interlock'
-        ? '02　封轨机练习'
-        : '02　盐雾车站'
-      : start || selection === 'stage'
-        ? '01　拆船滩'
-        : '01　拆船滩　/　' + name
+  el('station').textContent =
+    selection === 'crane'
+      ? '03　检修车练习'
+      : third
+        ? '03　悬轨桥'
+        : train
+          ? selection === 'interlock'
+            ? '02　封轨机练习'
+            : '02　盐雾车站'
+          : start || selection === 'stage'
+            ? '01　拆船滩'
+            : '01　拆船滩　/　' + name
   primary.querySelector('span')!.textContent = start
     ? selection === 'stage' || selection === 'station' || third
       ? '开始游戏'

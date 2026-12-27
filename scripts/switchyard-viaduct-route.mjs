@@ -27,6 +27,32 @@ const approach = [
   [1229, 'dk'],
   [1230, 'd'],
 ]
+// Keep the same two sidesteps on each pair of presses, then jump the wheel.
+// The first hit on the housing varies with the weapon and projectile travel.
+function boarding(start, jump, brake, cycles) {
+  const edges = [
+    [0, 's'],
+    [jump, 'sk'],
+    [jump + 1, 's'],
+    [208, 'd'],
+    [232, 's'],
+  ]
+  for (let i = 0; i < cycles; i++) {
+    const first = brake + i * 300
+    const wheel = first + (cycles === 3 ? 198 : 193)
+    edges.push(
+      [first, 'd'],
+      [first + 24, 's'],
+      [first + 77, 'a'],
+      [first + 101, 'd'],
+      [first + 102, 's'],
+      [wheel, 'sk'],
+      [wheel + 1, 's'],
+    )
+  }
+  return edges.map(([t, k]) => [t + start, k])
+}
+export const craneRoute = [[0, 'd'], [85, 'dk'], [86, 'd'], ...boarding(123, 155, 391, 3), [1320, '']]
 export const viaductRoute = [
   ...approach,
   [1317, 'dk'],
@@ -52,10 +78,8 @@ export const viaductRoute = [
   [2911, 'd'],
   [3105, 'dk'],
   [3106, 'd'],
-  [3143, 's'],
-  [3291, 'sk'],
-  [3292, 's'],
-  [3498, ''],
+  ...boarding(3143, 148, 345, 2),
+  [4120, ''],
 ]
 export const cabinRoute = [
   ...approach,
@@ -89,8 +113,6 @@ export const cabinRoute = [
   [3241, 'd'],
   [3435, 'dk'],
   [3436, 'd'],
-  [3473, 's'],
-  [3621, 'sk'],
-  [3622, 's'],
-  [3826, ''],
+  ...boarding(3473, 148, 343, 2),
+  [4450, ''],
 ]

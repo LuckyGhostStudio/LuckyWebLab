@@ -217,57 +217,142 @@ function car(b: Ink, w: number, upper: boolean, t: number, lead: boolean, tail: 
     }
   }
 }
+// The same telescopic arm runs out along the overhead rail and then
+// drops vertically. Its projected footprint stays put once the jaws close.
+function arm(b: Ink, f: Fleet, t: number) {
+  const a = f.press,
+    slide = a?.slide ?? 0,
+    drop = a?.reach ?? 0
+  const x = -39 + ((a?.x ?? f.core.x) - f.core.x + 39) * slide
+  const wrist = -29 - 15 * slide + 37 * drop
+  const tint = f.brake ? '#ee4027' : hot
+  const locked = a?.locked && a.frame < a.impact
+  const beam = locked ? '#ff4832' : hot
+  b.bar(42, 1, 35, -59, 19, ink)
+  b.bar(42, 1, 35, -59, 14, '#962d2c')
+  b.bar(38, 1, 31, -59, 6, tint)
+  b.bar(18, -37, 30, -57, 7, steel)
+  b.bar(18, -37, 30, -57, 3, bone)
+  for (const [i, w] of [16, 11, 7].entries()) {
+    const u = 20 + ((x - 20) * (i + 1)) / 3
+    const v = 35 + ((x - 20) * i) / 3
+    b.block(u, -59 - w / 2, v - u, w, ink)
+    b.block(u, -57 - w / 2, v - u, w - 4, i === 2 ? rim : '#b84624')
+    b.block(u, -57 - w / 2, v - u, 2, i === 2 ? bone : tint)
+    b.block(u, -60 - w / 2, 5, w + 2, iron)
+    b.block(u + 1, -60 - w / 2, 2, w + 1, rim)
+  }
+  b.oval(34, -58, 10, 10, ink)
+  b.oval(34, -58, 7, 7, tint)
+  b.oval(34, -58, 4, 4, steel)
+  b.block(32, -60, 4, 4, bone)
+  if (a && a.frame < a.impact) {
+    const aim = a.x - f.core.x
+    b.block(aim - 19, 12, 38, 4, ink)
+    b.block(aim - 18, 13, 36, 2, beam)
+    for (const s of [-1, 1]) {
+      const u = aim + s * 18
+      b.block(u - 1, 3, 3, 12, ink)
+      b.block(u, 4, 1, 11, bone)
+      b.bar(u, 5, u - 5 * s, 5, 2, beam)
+      if (locked) for (let j = -31; j < 1; j += 6) b.block(u, j + (t % 6), 1, 3, '#ff4832c9')
+    }
+    if (locked) b.block(aim - 17, -31, 34, 43, t % 8 < 4 ? '#ff372629' : '#ff372615')
+  }
+  b.at(x, wrist)
+  const height = wrist + 59
+  b.block(-6, -height, 13, height, ink)
+  b.block(-4, -height, 9, height, rim)
+  b.block(-3, -height, 3, height, bone)
+  b.block(-10, -height - 6, 21, 13, ink)
+  b.block(-8, -height - 4, 17, 8, tint)
+  b.block(-6, -height - 3, 13, 3, bone)
+  for (let i = 0; i < 3; i++) b.block(-6, -height + 2 + i * drop * 10, 13, 3, steel)
+  const gap = locked ? 14 : 11
+  for (const s of [-1, 1]) {
+    b.bar(6 * s, 2, gap * s, 10, 7, ink)
+    b.bar(6 * s, 2, gap * s, 10, 4, tint)
+    b.bar(gap * s, 10, (gap - 2) * s, 19, 6, ink)
+    b.bar(gap * s, 10, (gap - 2) * s, 19, 3, rim)
+    b.bar((gap - 2) * s, 19, (gap - 7) * s, 21, 4, ink)
+    b.block(gap * s - 1, 9, 3, 3, bone)
+  }
+  b.block(-12, -6, 25, 13, ink)
+  b.block(-10, -4, 21, 8, steel)
+  chevrons(b, -9, -3, 3)
+  b.block(-4, 3, 9, 3, locked ? bone : '#ff4d27')
+  b.end()
+  if (a?.striking) {
+    const i = a.frame - a.impact
+    for (const s of [-1, 1]) {
+      for (let j = 0; j < 6; j++) {
+        const dx = 14 + i * (j + 3) * 0.62,
+          dy = i * (j + 2) * 0.48 - i * i * 0.13
+        b.bar(x + dx * s, 15 - dy, x + (dx + 3) * s, 14 - dy, 1, j % 2 ? hot : bone)
+      }
+      b.oval(x + s * (18 + i * 2), 12 - i * 0.42, 4 + i * 0.66, 2 + i * 0.44, '#ffca8388')
+    }
+  }
+}
 function crane(b: Ink, f: Fleet, t: number) {
   const e = f.core,
     x = e.x,
     y = e.y,
-    lit = e.flash ? bone : '#fb5836'
+    lit = e.flash ? bone : f.brake ? '#4cfff5' : '#ff5931'
   b.at(x, y)
   b.block(-26, 9, 92, 7, ink)
   b.block(-22, 10, 79, 2, rim)
   chevrons(b, 12, 11, 7)
   if (e.hp) {
-    const rise = sin(t * 0.04) * 3 - (f.warning ? 6 : 0)
-    for (const [u, v, a, h] of [
-      [42, 4, 31, -53 + rise],
-      [31, -53 + rise, -28, -38 + rise],
-      [-28, -38 + rise, -35, -24],
-    ]) {
-      b.bar(u, v, a, h, 15, ink)
-      b.bar(u, v, a, h, 10, '#c34c24')
-      b.bar(u, v - 2, a, h - 2, 5, hot)
-      b.bar(u, v, a, h, 1, bone)
-      b.oval(a, h, 8, 8, ink)
-      b.oval(a, h, 5, 5, rim)
-      b.oval(a, h, 3, 3, iron)
-    }
-    for (const i of [-1, 1]) {
-      b.bar(-35, -24, -35 + 11 * i, -15, 5, ink)
-      b.bar(-35 + 11 * i, -15, -35 + 8 * i, -9, 4, steel)
-    }
-    b.block(19, -35, 39, 44, ink)
-    b.block(24, -32, 30, 23, '#9b3931')
-    b.block(25, -31, 28, 15, '#236178')
+    arm(b, f, t)
+    b.block(17, -37, 43, 46, ink)
+    b.block(19, -39, 36, 3, hot)
+    b.block(23, -34, 33, 23, f.brake ? '#b42c30' : '#963d28')
+    b.block(25, -32, 29, 15, '#236178')
     for (let i = 0; i < 3; i++) b.bar(27 + i * 8, -18, 34 + i * 8, -30, 3, '#80d7c7')
-    b.block(20, -16, 38, 4, hot)
+    b.block(41, -33, 3, 16, ink)
+    b.block(20, -16, 38, 4, f.brake ? '#fe382b' : hot)
     for (let i = 0; i < 5; i++) b.block(24 + i * 6, -9, 3, 14, steel)
+    b.block(49, -43, 7, 5, (f.shifting || f.brake) && t % 16 < 8 ? bone : '#ed342b')
     b.block(-20, -19, 41, 32, ink)
     b.block(-18, -17, 37, 28, steel)
-    if (f.coupled) {
+    if (!f.shield) {
       b.oval(0, 0, 16, 16, ink)
       for (let i = 0; i < 8; i++) {
-        const a = t / 11 + (i * Math.PI) / 4
+        const a = t / (f.brake ? 6 : 11) + (i * Math.PI) / 4
         b.bar(cos(a) * 8, sin(a) * 8, cos(a + 0.26) * 13, sin(a + 0.26) * 13, 4, lit)
       }
       b.oval(0, 0, 8, 8, lit)
       b.oval(0, 0, 5, 5, bone)
       b.block(-27, -4, 11, 8, ink)
       b.block(-27, -3, 3, 6, hot)
-      b.block(-21, -74, 82, 6, ink)
-      b.block(-20, -73, (80 * e.hp) / e.max, 4, lit)
     } else {
-      for (let i = -15; i < 11; i += 5) b.block(-17, i, 35, 3, rim)
+      for (let j = -15; j < 11; j += 5) b.block(-17, j, 35, 3, rim)
       chevrons(b, -15, -4, 5)
+      b.block(-3, -17, 6, 29, iron)
+      b.block(-1, -15, 2, 24, f.brake ? '#fa492e' : rim)
+    }
+    if (f.coupled) {
+      b.block(-24, -82, 88, 8, ink)
+      for (let i = 0; i < 2; i++) {
+        const u = -22 + 42 * i,
+          n = Math.min(40, Math.ceil((80 * e.hp) / e.max) - 40 * i)
+        b.block(u, -80, 40, 4, steel)
+        if (n > 0) b.block(u, -80, n, 4, i ? hot : cold)
+      }
+    }
+    if (f.shifting) {
+      const dt = 42 - f.shifting
+      for (let j = 0; j < 9; j++) {
+        const n = (dt + j * 6) % 42
+        b.oval(
+          8 - j * 3 - sin(j * 2) * n * 0.55,
+          -15 - n * 0.9,
+          2 + n * 0.14,
+          2 + n * 0.17,
+          n < 9 ? hot : '#41384e98',
+        )
+      }
     }
   } else {
     for (let i = 0; i < 12; i++) {
@@ -277,14 +362,19 @@ function crane(b: Ink, f: Fleet, t: number) {
   }
   b.end()
   if (f.warning && e.hp) {
-    for (let u = f.decks[service].x + ((100 - f.pulse) % 12); u < x - 16; u += 12)
+    for (let u = f.decks[service].x + (12 - (t % 12)); u < x - 16; u += 12)
       b.block(u, farY - 4, 7, 2, t % 6 < 3 ? '#ff3739' : bone)
   }
   if (e.hp && f.roller) {
     const { x: u, y: v } = f.roller
+    b.oval(u, v, 8, 8, ink)
     b.oval(u, v, 7, 7, '#ff3723')
-    b.oval(u, v, 5, 5, bone)
-    for (let i = 0; i < 5; i++) b.block(u + ((t * 3 + i * 5) % 22), v + sin(i + t) * 4, 4, 1, hot)
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * 0.4 - t * 0.44
+      b.bar(u, v, u + cos(a) * 6, v + sin(a) * 6, 2, hot)
+      b.block(u + ((t * 3 + i * 5) % 22), v + sin(i + t) * 4, 4, 1, hot)
+    }
+    b.oval(u, v, 3, 3, bone)
   }
 }
 
