@@ -95,6 +95,24 @@ export class StageSound extends Effects {
       this.session = run
     }
     if (mode === 'paused') return
+    if (mode === 'playing' && run instanceof Channel && run.fleet) {
+      const f = run.fleet
+      const track = run.finish ? 'exit' : f.encounter ? 'siege' : 'trains'
+      this.load(track)
+      if (run.player.x > 2430) this.load('siege')
+      if (f.encounter) this.load('exit')
+      this.select(track)
+      if (this.lastTick !== run.tick) {
+        if (run.tick % 21 === 0) {
+          this.burst(1250, 154, 0.13, 0.046)
+          this.sweep('triangle', 158, 67, 0.085, 0.035)
+          this.burst(970, 188, 0.09, 0.034, 0.076)
+        }
+        if (run.tick % 145 === 0) this.burst(1400, 420, 0.9, 0.04)
+        this.lastTick = run.tick
+      }
+      return
+    }
     if (mode === 'playing' && run instanceof Channel && run.rail) {
       const rail = run.rail
       const final = rail.section === 'exit'
@@ -219,7 +237,7 @@ export class StageSound extends Effects {
   }
   override cue(id: Cue) {
     const run = this.session
-    if (!(run instanceof Channel) || (!run.freight && !run.rail)) return super.cue(id)
+    if (!(run instanceof Channel) || (!run.freight && !run.rail && !run.fleet)) return super.cue(id)
     switch (id) {
       case 'hit':
         if (run.tick - this.lastHit < 4) return

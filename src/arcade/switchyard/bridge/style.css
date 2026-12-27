@@ -420,3 +420,18 @@
     font-size: 3.15vw;
   }
 }
+
+#cabinet[data-mode='start'] .actions:has(#third:not([hidden])) {
+  grid-template-columns: repeat(3, 1fr);
+  width: max(42cqw, 188px);
+  margin-left: -3cqw;
+}
+@container (max-width: 480px) {
+  #cabinet[data-mode='start'] .actions:has(#third:not([hidden])) {
+    margin-left: 0;
+    width: max(52cqw, 184px);
+  }
+  #cabinet[data-mode='start'] .actions #third {
+    padding-inline: 0.4cqw;
+  }
+}

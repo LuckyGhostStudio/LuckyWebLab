@@ -5,23 +5,38 @@ import { type Cue, hz } from '../world.ts'
 import type { Mode } from '../effects.ts'
 
 import { Rail, type Loadout } from '../station/rail.ts'
+import { finishX } from '../viaduct/fleet.ts'
 import { room, exit } from './stage.ts'
 
-type Route = 'short' | 'yard' | 'stage' | 'boss' | 'station' | 'interlock'
+type Route = 'short' | 'yard' | 'stage' | 'boss' | 'station' | 'interlock' | 'viaduct'
 const standalone = import.meta.env.VITE_STANDALONE_STAGE
 const route = standalone ? 'stage' : new URLSearchParams(location.search).get('route')
 let inherited: Loadout | undefined
 let selection: Route =
-  route === 'interlock' || route === 'station' || route === 'boss' || route === 'stage' || route === 'yard'
+  route === 'viaduct' ||
+  route === 'interlock' ||
+  route === 'station' ||
+  route === 'boss' ||
+  route === 'stage' ||
+  route === 'yard'
     ? route
     : 'short'
 export let lockX: number
 let complete: string
 export class Run extends Channel {
   constructor(cue: (c: Cue) => void) {
-    super(cue, selection === 'stage' || selection === 'boss' ? 'stage' : selection === 'yard')
+    super(
+      cue,
+      selection === 'viaduct'
+        ? 'viaduct'
+        : selection === 'stage' || selection === 'boss'
+          ? 'stage'
+          : selection === 'yard',
+    )
     if (selection === 'station' || selection === 'interlock') {
       this.rail = new Rail(cue, selection === 'interlock')
+    }
+    if (this.rail || this.fleet) {
       if (inherited) Object.assign(this.player, inherited)
       inherited = undefined
     }
@@ -35,6 +50,7 @@ export class Run extends Channel {
 }
 export { makePainter } from './paint.ts'
 const choices = {
+  viaduct: '悬轨桥',
   station: '盐雾车站',
   interlock: '封轨机练习',
   boss: '关底练习',
@@ -46,9 +62,11 @@ const primary = document.getElementById('primary')!
 function setLabels() {
   const stage = selection === 'stage' || selection === 'boss'
   const train = selection === 'station' || selection === 'interlock'
-  lockX = train ? 1100 : stage ? exit : selection === 'yard' ? yardExit : shortExit
-  complete =
-    selection === 'interlock'
+  const viaduct = selection === 'viaduct'
+  lockX = viaduct ? finishX : train ? 1100 : stage ? exit : selection === 'yard' ? yardExit : shortExit
+  complete = viaduct
+    ? '悬轨桥突破'
+    : selection === 'interlock'
       ? '封轨机击破'
       : train
         ? '盐雾车站突破'
@@ -57,10 +75,14 @@ function setLabels() {
           : stage
             ? '拆船滩突破'
             : '抵达绞盘室'
-  document.title = '锈海快线 · ' + (train ? '02 盐雾车站' : '01 拆船滩') + ' | LuckyWebLab'
+  document.title =
+    '锈海快线 · ' + (viaduct ? '03 悬轨桥' : train ? '02 盐雾车站' : '01 拆船滩') + ' | LuckyWebLab'
   document
     .querySelector('canvas')!
-    .setAttribute('aria-label', train ? '盐雾车站，列车纵深射击' : '拆船滩，' + choices[selection])
+    .setAttribute(
+      'aria-label',
+      viaduct ? '悬轨桥，双列车横向射击' : train ? '盐雾车站，列车纵深射击' : '拆船滩，' + choices[selection],
+    )
   document.getElementById('cabinet')!.toggleAttribute('data-train', train)
   document.querySelector('#keys span')!.innerHTML = train
     ? '<kbd>A D</kbd> 或 <kbd>← →</kbd> 横移'
@@ -71,7 +93,11 @@ function setLabels() {
   document.getElementById('touchHelp')!.textContent = train
     ? '左右横移，向下趴下，按住射击向前开火'
     : '滑动摇杆移动和瞄准，向下趴下或潜水，斜下可潜行'
-  if (standalone && selection === 'stage') {
+  if (viaduct) {
+    document.querySelector('#keys span:nth-child(4)')!.innerHTML = '<kbd>下</kbd> 趴下'
+    document.getElementById('touchHelp')!.textContent = '滑动摇杆移动和瞄准，向下趴下'
+    selectButton('variant', 'station')
+  } else if (standalone && selection === 'stage') {
     selectButton('variant', 'station')
     document.getElementById('variant')!.textContent = '试玩第二关'
   } else
@@ -115,7 +141,12 @@ export function showMenu(mode: Mode, run?: Run) {
     won = mode === 'won'
   const name = choices[selection]
   const train = selection === 'station' || selection === 'interlock'
-  const onward = won && selection === 'stage' && !!run
+  const third = selection === 'viaduct'
+  const next = selection === 'station' ? 'viaduct' : 'station'
+  el('third').hidden = !start || (selection !== 'stage' && selection !== 'station')
+  el('third').onclick = () => begin('viaduct')
+  const onward = won && (selection === 'stage' || selection === 'station') && !!run
+  el('next').textContent = next === 'viaduct' ? '进入第三关　▶' : '进入第二关　▶'
   el('next').hidden = !onward
   el('station').hidden = onward
   el('next').onclick = !onward
@@ -123,27 +154,29 @@ export function showMenu(mode: Mode, run?: Run) {
     : () => {
         const { lives, weapon, rapid } = run.player
         inherited = { lives, weapon, rapid }
-        begin('station')
+        begin(next)
       }
   el('english').textContent = start
     ? 'RUST SEA EXPRESS'
     : paused
       ? 'PAUSE'
       : won
-        ? selection === 'stage' || selection === 'station'
+        ? selection === 'stage' || selection === 'station' || third
           ? 'STAGE CLEAR'
           : 'TRAINING CLEAR'
         : 'GAME OVER'
   el('title').textContent = start ? '锈海快线' : paused ? '已暂停' : won ? complete : '行动中断'
-  el('station').textContent = train
-    ? selection === 'interlock'
-      ? '02　封轨机练习'
-      : '02　盐雾车站'
-    : start || selection === 'stage'
-      ? '01　拆船滩'
-      : '01　拆船滩　/　' + name
+  el('station').textContent = third
+    ? '03　悬轨桥'
+    : train
+      ? selection === 'interlock'
+        ? '02　封轨机练习'
+        : '02　盐雾车站'
+      : start || selection === 'stage'
+        ? '01　拆船滩'
+        : '01　拆船滩　/　' + name
   primary.querySelector('span')!.textContent = start
-    ? selection === 'stage' || selection === 'station'
+    ? selection === 'stage' || selection === 'station' || third
       ? '开始游戏'
       : name
     : paused

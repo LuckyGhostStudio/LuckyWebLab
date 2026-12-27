@@ -12,6 +12,7 @@ import { tint } from './arsenal.ts'
 import { cargo, capsule, roundArt, enemyRound, pickupArt } from './armory-art.ts'
 import { shipyard, foundations } from './shipyard.ts'
 import { stationPainter } from '../station/paint.ts'
+import { paintViaduct } from '../viaduct/paint.ts'
 import { ride } from './ride.ts'
 import { shipyardDepth } from './depth.ts'
 import port from '../trial/assets/A1.webp'
@@ -301,6 +302,20 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const factoryWater = b.shade(water, 58, '#793f39ae', '#3b2438a6', '#10162778')
   loading.remove()
   return (r: Channel, t: number) => {
+    if (r.fleet) {
+      if (!cabinet.dataset.car) {
+        for (const name of ['rail', 'turret', 'bridge']) delete cabinet.dataset[name]
+        cabinet.dataset.phase = 'idle'
+      }
+      const car = String(r.player.support)
+      if (cabinet.dataset.car !== car) cabinet.dataset.car = car
+      const motion = r.player.respawn ? 'respawn' : r.mode
+      if (cabinet.dataset.motion !== motion) cabinet.dataset.motion = motion
+      cabinet.toggleAttribute('data-equip', r.pickup > 65)
+      paintViaduct(b, r, r.fleet)
+      return
+    }
+    if (cabinet.dataset.car) delete cabinet.dataset.car
     if (r.rail) {
       const phase = r.rail.shift ? 'crossing' : r.rail.section
       if (!cabinet.dataset.rail) {

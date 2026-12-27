@@ -1,3 +1,4 @@
+import { Fleet, finishX, farY, nearY } from '../viaduct/fleet.ts'
 import { Impacts } from './impacts.ts'
 import { reinforce, sight, warningTicks, type Sight } from './defense.ts'
 import { advanceRound, volleyFor, supplies, labels, tint } from './arsenal.ts'
@@ -57,6 +58,7 @@ export const warning = 24,
 export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (surface - pier)
 
 export class Channel extends Run {
+  fleet?: Fleet
   rail?: import('../station/rail.ts').Rail
   readonly impacts = new Impacts()
   private lastRicochet = -10
@@ -99,9 +101,19 @@ export class Channel extends Run {
   splashTime = 0
   private returnToBank = false
 
-  constructor(cue?: (c: Cue) => void, yard: boolean | 'stage' = false) {
+  constructor(cue?: (c: Cue) => void, yard: boolean | 'stage' | 'viaduct' = false) {
     super(cue)
     this.yard = !!yard
+    if (yard === 'viaduct') {
+      const fleet = (this.fleet = new Fleet(this.cue))
+      this.exitX = finishX + 55
+      this.floorY = nearY
+      this.player.y = nearY
+      this.decks = fleet.decks
+      this.bots = fleet.bots
+      this.items = []
+      return
+    }
     if (yard) {
       this.exitX = yardExit
       const training = deck(360, pier - 44, 112)
@@ -188,12 +200,15 @@ export class Channel extends Run {
 
   override step(input: Input) {
     if (this.rail) return this.rail.step(this, input)
+    if (this.fleet && !this.result && !this.finish) this.fleet.advance(this)
     super.step(input)
+    // A fatal hit can occur inside the shared bullet filter.
+    if (this.fleet && this.player.respawn) this.bullets.length = 0
     this.impacts.expire(this.tick)
   }
 
   protected override equip(code: Supply, at: Vector, color: string) {
-    if (this.freight && (code === 'R' ? this.player.rapid : this.player.weapon === code)) {
+    if ((this.freight || this.fleet) && (code === 'R' ? this.player.rapid : this.player.weapon === code)) {
       // Picking up the same module never stacks or restarts an upgrade pulse.
       this.burst(at.x, at.y, color, 4)
       return
@@ -202,9 +217,13 @@ export class Channel extends Run {
   }
 
   protected override hitFeedback(b: Bullet, e: Bot) {
-    if (!this.freight) return super.hitFeedback(b, e)
+    if (!this.freight && !this.fleet) return super.hitFeedback(b, e)
     this.impacts.strike(this.tick, b)
     if (e.hp) return
+    if (this.fleet && e === this.fleet.core) {
+      this.exitX = e.x
+      this.floorY = farY
+    }
     if (e.kind === 'runner' || e.kind === 'guard')
       this.impacts.add(this.tick, 'fall', e, Math.sign(b.vx) || 1)
     else this.impacts.add(this.tick, 'wreck', e, e.kind === 'saw' ? 0.7 : 1)
@@ -212,6 +231,29 @@ export class Channel extends Run {
 
   protected override scan() {
     const p = this.player
+    if (this.fleet) {
+      const f = this.fleet
+      f.land(this)
+      if (p.respawn) return
+      if (p.y > 252) {
+        // A second fall during respawn protection must still return to a roof.
+        if (p.invincible) f.restore(this)
+        else this.hurt()
+        return
+      }
+      if (f.roller && Math.abs(p.x - f.roller.x) < 13 && p.y >= f.roller.y - 5 && p.y <= f.roller.y + 25)
+        this.hurt()
+      if (p.respawn) return
+      for (const gift of f.boxes) {
+        const d = f.decks[gift.car],
+          x = d.x + gift.at
+        if (!gift.taken && Math.abs(x - p.x) < 15 && Math.abs(d.y - p.y) < 18) {
+          this.equip(gift.code, { x, y: d.y - 14 }, tint[gift.code])
+          gift.taken = true
+        }
+      }
+      return
+    }
     const w = this.winch
     if (w && (w.engaged || p.x >= room + 150)) {
       this.camera = room
@@ -295,7 +337,7 @@ export class Channel extends Run {
     return labels[this.player.weapon]
   }
   protected override shoot() {
-    if (!this.freight) return super.shoot()
+    if (!this.freight && !this.fleet) return super.shoot()
     const p = this.player
     this.cue(({ P: 'shoot', M: 'machine', S: 'fan', L: 'laser', F: 'fireball' } as const)[p.weapon])
     this.bullets.push(...volleyFor(p, this.gun()))
@@ -304,6 +346,17 @@ export class Channel extends Run {
     return b.weapon ? advanceRound(b, (q) => this.resolveShot(q)) : super.tickShot(b)
   }
   protected override intercept(b: Bullet) {
+    if (this.fleet) {
+      if (!b.hostile && !this.fleet.coupled && super.hits(b, this.fleet.core)) {
+        this.impacts.strike(this.tick, b, true)
+        if (this.tick - this.lastRicochet > 10) {
+          this.cue('ricochet')
+          this.lastRicochet = this.tick
+        }
+        return true
+      }
+      return false
+    }
     if (!this.freight) return false
     for (const d of this.freight.crates) {
       if (b.x >= d.x && b.x <= d.x + d.w && b.y >= d.y && b.y <= pier) {
@@ -357,6 +410,10 @@ export class Channel extends Run {
   }
 
   protected override tickBot(e: Bot) {
+    if (this.fleet) {
+      if (this.fleet.enemy(this, e)) this.hurt()
+      return
+    }
     if (e.kind === 'turret') {
       if (e.flash) e.flash--
       return
@@ -500,8 +557,13 @@ export class Channel extends Run {
   protected override hurt() {
     const p = this.player
     if (p.invincible || this.finish) return
-    if (this.freight) this.impacts.add(this.tick, 'hurt', { x: p.x, y: p.y - (p.crouch ? 5 : 13) }, -p.dir)
+    if (this.freight || this.fleet)
+      this.impacts.add(this.tick, 'hurt', { x: p.x, y: p.y - (p.crouch ? 5 : 13) }, -p.dir)
     super.hurt()
+    if (this.fleet) {
+      if (p.lives) this.fleet.restore(this)
+      return
+    }
     if (this.winch?.engaged) {
       this.bullets.length = 0
       if (!p.lives) return
@@ -522,6 +584,7 @@ export class Channel extends Run {
   }
 
   protected override travel(input: Input) {
+    if (this.fleet) return super.travel(input)
     const p = this.player
     if (this.splashTime) this.splashTime--
     if (this.returnToBank) {

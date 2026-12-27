@@ -1,3 +1,4 @@
+import { viaductRoute } from './switchyard-viaduct-route.mjs'
 import { trainRoute } from './switchyard-station-route.mjs'
 import { bridgeRoute, waterRoute, tourJumps } from './switchyard-routes.mjs'
 // The shipping bundle is served to the test page from disk, with the network disabled.
@@ -98,7 +99,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
       ),
     ).toEqual([])
   } else {
-    await p.addInitScript(clock, yard === 'station')
+    await p.addInitScript(clock, yard === 'station' || yard === 'viaduct')
     await p.goto(url.href)
   }
   await expect(p.locator('#loading')).toHaveCount(0)
@@ -791,6 +792,109 @@ async function onlineChecks() {
     console.log('Touch clears and restart OK', w, h)
   }
 }
+async function touchControls(m) {
+  const touch = await m.context().newCDPSession(m)
+  const targets = []
+  for (const [id, name] of ['pad', 'fire', 'jump'].entries()) {
+    const r = await m.locator('#' + name).boundingBox()
+    targets.push({ id, x: r.x + r.width * (id ? 0.5 : 0.84), y: r.y + r.height * 0.5 })
+  }
+  const send = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints })
+
+  return { send, targets }
+}
+async function touchReplay(m, targets, send, route, inspect) {
+  const [pad, fire, jump] = targets
+  const box = await m.locator('#pad').boundingBox()
+  let prev = 0,
+    held = ''
+  await send('touchStart', [pad])
+  await send('touchStart', [pad, fire])
+  for (const [frame, keys] of route) {
+    if (frame > prev) await step(m, frame - prev)
+    if (await m.locator('#menu').isVisible()) break
+    if (held.includes('k')) {
+      await send('touchMove', [pad, fire])
+      await expect(m.locator('#jump')).not.toHaveClass(/held/)
+    }
+    const x = Number(keys.includes('d')) - Number(keys.includes('a'))
+    pad.x = box.x + box.width * (0.5 + x * 0.34)
+    pad.y = box.y + box.height * (keys.includes('s') ? 0.84 : 0.5)
+    await send('touchMove', [pad, fire])
+    // The browser may coalesce pointermove until its next real frame.
+    // Wait for the requested direction before advancing the game clock.
+    const stick = m.locator('#stick')
+    await expect
+      .poll(() =>
+        stick.evaluate((el) => el.style.transform.match(/-?[\d.]+/g)?.map((v) => Math.round(Number(v) / 70))),
+      )
+      .toEqual([x, Number(keys.includes('s'))])
+    if (keys.includes('k')) {
+      await send('touchMove', [pad, { ...jump, id: fire.id }])
+      await expect(m.locator('#jump')).toHaveClass(/held/)
+      await expect(m.locator('#fire')).toHaveClass(/held/)
+    }
+
+    await inspect(frame)
+    held = keys
+    prev = frame
+  }
+  await send('touchEnd', [])
+}
+async function viaductChecks() {
+  const p = await pageFor(1120, 630, false, 'viaduct')
+  await checkMenu(p)
+  await shot(p, 'viaduct-title')
+  await p.locator('#primary').click()
+  await p.keyboard.down('j')
+  let prev = 0,
+    held = ''
+  const views = new Map([
+    [74, 'roof'],
+    [155, 'crossing'],
+    [245, 'teal'],
+    [414, 'return'],
+    [600, 'mid'],
+    [960, 'gap'],
+    [1452, 'latch'],
+    [1557, 'warning'],
+    [1650, 'core'],
+    [1785, 'wreck'],
+  ])
+  const commands = new Map(viaductRoute)
+  for (const t of [...new Set([...commands.keys(), ...views.keys()])].sort((a, b) => a - b)) {
+    if (t > prev) await step(p, t - prev)
+    if (views.has(t)) await shot(p, 'viaduct-' + views.get(t))
+    if (commands.has(t)) {
+      const keys = commands.get(t)
+      for (const k of held) if (!keys.includes(k)) await p.keyboard.up(k)
+      for (const k of keys) if (!held.includes(k)) await p.keyboard.down(k)
+      held = keys
+    }
+    prev = t
+  }
+  await state(p, 'won')
+  await expect(p.locator('#title')).toHaveText('悬轨桥突破')
+  await expect(p.locator('#next')).toBeHidden()
+  await expect(p.locator('#remaining')).toHaveText('3')
+  await shot(p, 'viaduct-clear')
+  await p.close()
+  const m = await pageFor(844, 390, true, 'viaduct')
+  await checkMenu(m)
+  await m.locator('#primary').tap()
+  const { targets, send } = await touchControls(m)
+  await touchReplay(m, targets, send, viaductRoute, async (frame) => {
+    if (frame === 208 || frame === 1473) {
+      await expect(m.locator('main')).toHaveAttribute('data-car', frame === 208 ? '1' : '7')
+      await shot(m, 'viaduct-mobile-' + frame)
+    }
+  })
+  await state(m, 'won')
+  await expect(m.locator('#remaining')).toHaveText('3')
+  await checkMenu(m)
+  await m.close()
+  console.log('Viaduct keyboard & touch OK')
+}
 async function stationChecks() {
   const p = await pageFor(1120, 630, false, 'station')
   await expect(p.locator('#station')).toContainText('盐雾车站')
@@ -861,7 +965,8 @@ async function stationChecks() {
   }
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('盐雾车站突破')
-  await expect(p.locator('#next')).toBeHidden()
+  await expect(p.locator('#next')).toBeVisible()
+  await expect(p.locator('#next')).toHaveText(/进入第三关/)
   await expect(p.locator('#remaining')).toHaveText('3')
   await checkMenu(p)
   await checkResultsFont(p)
@@ -873,6 +978,10 @@ async function stationChecks() {
   ])
   await expect.poll(() => p.evaluate(() => window.mix.stopped.includes(20))).toBe(true)
   await shot(p, 'station-clear')
+  await p.locator('#next').click()
+  await step(p, 6)
+  await expect(p.locator('main')).toHaveAttribute('data-car', '0')
+  await expect(p.locator('#weapon')).toHaveAttribute('data-gun', 'P')
   await p.close()
   const direct = await pageFor(960, 540, false, 'interlock')
   await checkMenu(direct)
@@ -900,13 +1009,7 @@ async function stationChecks() {
     const m = await pageFor(w, h, true, 'station')
     await checkMenu(m)
     await m.locator('#primary').tap()
-    const touch = await m.context().newCDPSession(m)
-    const targets = []
-    for (const [id, name] of ['pad', 'fire', 'jump'].entries()) {
-      const r = await m.locator('#' + name).boundingBox()
-      targets.push({ id, x: r.x + r.width * (id ? 0.5 : 0.84), y: r.y + r.height * 0.5 })
-    }
-    const send = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints })
+    const { send, targets } = await touchControls(m)
     await send('touchStart', targets.slice(0, 1))
     await send('touchStart', targets.slice(0, 2))
     await step(m, 27)
@@ -923,38 +1026,7 @@ async function stationChecks() {
     await m.locator('#retry').tap()
     await state(m, 'playing')
     if (w > h) {
-      const [pad, fire, jump] = targets
-      const box = await m.locator('#pad').boundingBox()
-      let prev = 0,
-        held = ''
-      await send('touchStart', [pad])
-      await send('touchStart', [pad, fire])
-      for (const [frame, keys] of trainRoute(true, true)) {
-        if (frame > prev) await step(m, frame - prev)
-        if (await m.locator('#menu').isVisible()) break
-        if (held.includes('k')) {
-          await send('touchMove', [pad, fire])
-          await expect(m.locator('#jump')).not.toHaveClass(/held/)
-        }
-        const x = Number(keys.includes('d')) - Number(keys.includes('a'))
-        pad.x = box.x + box.width * (0.5 + x * 0.34)
-        pad.y = box.y + box.height * (keys.includes('s') ? 0.84 : 0.5)
-        await send('touchMove', [pad, fire])
-        // The browser may coalesce pointermove until its next real frame.
-        // Wait for the requested direction before advancing the game clock.
-        const stick = m.locator('#stick')
-        await expect
-          .poll(() =>
-            stick.evaluate((el) =>
-              el.style.transform.match(/-?[\d.]+/g)?.map((v) => Math.round(Number(v) / 70)),
-            ),
-          )
-          .toEqual([x, Number(keys.includes('s'))])
-        if (keys.includes('k')) {
-          await send('touchMove', [pad, { ...jump, id: fire.id }])
-          await expect(m.locator('#jump')).toHaveClass(/held/)
-          await expect(m.locator('#fire')).toHaveClass(/held/)
-        }
+      await touchReplay(m, targets, send, trainRoute(true, true), async (frame) => {
         const expected = { 546: 'M', 799: 'M', 1123: 'S', 3271: 'F', 3652: 'L' }
         if (frame in expected) {
           await expect(m.locator('#weapon')).toHaveAttribute('data-gun', expected[frame])
@@ -969,10 +1041,7 @@ async function stationChecks() {
           await expect(m.locator('main')).toHaveAttribute('data-rail', 'siding')
           await shot(m, 'station-siding')
         }
-        held = keys
-        prev = frame
-      }
-      await send('touchEnd', [])
+      })
       await state(m, 'won')
       await expect(m.locator('#remaining')).toHaveText('3')
       await checkMenu(m)
@@ -982,6 +1051,16 @@ async function stationChecks() {
         [3, false],
       ])
       await shot(m, 'station-mobile-clear')
+      await m.locator('#next').tap()
+      await step(m, 6)
+      await expect(m.locator('main')).toHaveAttribute('data-car', '0')
+      await expect(m.locator('#weapon')).toHaveAttribute('data-gun', 'L')
+      await expect(m.locator('#weapon')).toHaveAttribute('data-rapid', '')
+      await m.locator('#pause').tap()
+      await m.locator('#retry').tap()
+      await step(m, 6)
+      await expect(m.locator('#weapon')).toHaveAttribute('data-gun', 'P')
+      await expect(m.locator('#weapon')).not.toHaveAttribute('data-rapid', '')
     }
     await m.close()
     console.log('Station touch OK', w, h)
@@ -1083,6 +1162,7 @@ async function touchLayoutChecks() {
 }
 try {
   if (process.env.BRIDGE_TOUCH) await touchLayoutChecks()
+  else if (process.env.BRIDGE_VIADUCT) await viaductChecks()
   else if (process.env.BRIDGE_STATION) await stationChecks()
   else if (file) {
     await keyboardStage()
@@ -1105,6 +1185,15 @@ try {
     await expect(mobile.locator('#variant')).toHaveText('试玩第二关')
     await checkMenu(mobile)
     await shot(mobile, 'offline-title')
+    await mobile.locator('#third').tap()
+    await step(mobile, 20)
+    await expect(mobile.locator('main')).toHaveAttribute('data-car', '0')
+    await mobile.locator('#pause').tap()
+    await mobile.locator('#home').tap()
+    await mobile.locator('#stage').tap()
+    await step(mobile, 4)
+    await mobile.locator('#pause').tap()
+    await mobile.locator('#home').tap()
     await mobile.locator('#variant').tap()
     await step(mobile, 8)
     await expect(mobile.locator('main')).toHaveAttribute('data-rail', 'arrival')
