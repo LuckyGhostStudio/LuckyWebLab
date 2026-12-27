@@ -1,5 +1,7 @@
 # 童年游戏厅第二作 · 单人八关交接单
 
+**固定交付**　每次更新《锈海快线》私有试玩版，都同时提供同版[单文件静态网页](standalone.md#锈海快线)下载链接。用同一份源码构建并断网验证，文件名带版本号，方便转发给朋友。
+
 **手机键位试调**　第 58 版按试玩反馈把跳放到右下角，射击放在上方。按住射击下滑到跳可连续开火。暂停页可拖动三个按键，横竖屏分别保存。详见[按键和手势](design/switchyard/bridge/README.md#手机键位)，等待真机反馈。
 
 **在哪里做**　GitHub 仓库 [LuckyGhostStudio/LuckyWebLab](https://github.com/LuckyGhostStudio/LuckyWebLab/tree/studio-paper)，开发分支 `studio-paper`，Node.js 24。

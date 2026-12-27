@@ -41,6 +41,6 @@ LuckyWebLab 提供作品入口。每件作品都要能单独启动，保留正�
 
 ## 锈海快线
 
-在 Node.js 24 下运行 `npm run offline:rust-sea`，生成 `offline/RustSea-01.html`。转发这一份即可，打开后默认选择完整第一关。可在游戏内切换练习路线。脚本、样式、A1 远景与合成音效随文件提供，离线版切换路线不改写本地文件地址。网页目录与三版对照页仍由 `node scripts/build-switchyard-bridge.mjs` 独立构建。
+在 Node.js 24 下运行 `npm run offline:rust-sea`，生成 `offline/RustSea-01.html`。每次更新私有试玩版，都从同一份源码导出并验证这一份 HTML，按私有站版本号命名后直接交付，例如 `RustSea-V58.html`。默认进入完整第一关，通关后点「进入第二关」继续。可在游戏内切换练习路线。脚本、样式、字体、远景、配乐和音效随文件提供，离线版切换路线不改写本地文件地址。网页目录与三版对照页仍由 `node scripts/build-switchyard-bridge.mjs` 独立构建。
 
-运行 `BRIDGE_FILE=offline/RustSea-01.html node scripts/check-switchyard-bridge.mjs`，在断网 Chromium 中读取导出文件的内容，拦截外部请求，走键盘水路到结算，并检查模拟触屏下的关底练习、暂停和重试。
+运行 `BRIDGE_FILE=offline/RustSea-01.html node scripts/check-switchyard-bridge.mjs`，在断网 Chromium 中读取导出文件的内容，拦截外部请求，走键盘水路到结算，验证进入第二关和重试，并检查模拟触屏下的关底练习、暂停和重试。
