@@ -1,3 +1,19 @@
+#next {
+  font-size: max(13px, 1.9cqw);
+  padding: 0.5cqw 2.2cqw;
+  background: #113b48;
+  color: #7fffe4;
+  border: 0.16cqw solid #4cdbc6;
+}
+#next:hover,
+#next:active {
+  background: #235e65;
+}
+#cabinet[data-train][data-mode='start'] #menu {
+  background:
+    linear-gradient(90deg, #08172e9c, transparent 70%),
+    url('../station/harbor.webp') center / cover;
+}
 #loading {
   position: fixed;
   inset: 0;

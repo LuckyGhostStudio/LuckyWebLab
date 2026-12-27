@@ -1,3 +1,4 @@
+import { trainRoute } from './switchyard-station-route.mjs'
 import { bridgeRoute, waterRoute, tourJumps } from './switchyard-routes.mjs'
 // The shipping bundle is served to the test page from disk, with the network disabled.
 import { chromium, expect } from '@playwright/test'
@@ -376,6 +377,21 @@ async function keyboardStage() {
   ])
   await expect.poll(() => stage.evaluate(() => window.mix.stopped.includes(11))).toBe(true)
   expect(await stage.evaluate(() => window.mix.decoded.length)).toBe(4)
+  if (file) {
+    const rapid = await stage.locator('#weapon').getAttribute('data-rapid')
+    await stage.locator('#next').click()
+    await step(stage, 3)
+    await expect(stage.locator('#cabinet')).toHaveAttribute('data-rail', 'arrival')
+    await expect(stage.locator('#weapon')).toHaveText('脉冲枪')
+    expect(await stage.locator('#weapon').getAttribute('data-rapid')).toBe(rapid)
+    await stage.keyboard.press('r')
+    await step(stage, 3)
+    await expect(stage.locator('#weapon')).not.toHaveAttribute('data-rapid', '')
+    await stage.locator('#pause').click()
+    await stage.locator('#home').click()
+    await stage.locator('#stage').click()
+    console.log('Through to station and back OK')
+  }
   await stage.keyboard.press('r')
   await step(stage, 3)
   await expect(stage.locator('#cabinet')).toHaveAttribute('data-phase', 'idle')
@@ -773,8 +789,132 @@ async function onlineChecks() {
     console.log('Touch clears and restart OK', w, h)
   }
 }
+async function stationChecks() {
+  const p = await pageFor(1120, 630, false, 'station')
+  await expect(p.locator('#station')).toContainText('盐雾车站')
+  await checkMenu(p)
+  await p.locator('#primary').click()
+  const rail = (section) => expect(p.locator('main')).toHaveAttribute('data-rail', section)
+  await step(p, 12)
+  await p.keyboard.press('Escape')
+  await state(p, 'paused')
+  await step(p, 240)
+  await p.keyboard.press('Escape')
+  await step(p, 4)
+  await expect(p.locator('#lives .empty')).toHaveCount(0)
+  await step(p, 800)
+  await state(p, 'lost')
+  await p.keyboard.press('r')
+  await state(p, 'playing')
+  await p.keyboard.down('j')
+  let prev = 0,
+    held = ''
+  const views = new Map([
+    [116, 'freight'],
+    [480, 'fork'],
+    [773, 'turn'],
+    [958, 'light'],
+    [1275, 'exit'],
+    [1410, 'shunt'],
+  ])
+  const commands = new Map(trainRoute(false))
+  for (const t of [...commands.keys(), ...views.keys()].sort((a, b) => a - b)) {
+    if (t > prev) await step(p, t - prev)
+    if (views.has(t)) {
+      if (t === 480 || t === 958 || t === 1275) await rail(views.get(t))
+      await shot(p, 'station-' + views.get(t))
+    } else {
+      const keys = commands.get(t)
+      for (const k of held) if (!keys.includes(k)) await p.keyboard.up(k)
+      for (const k of keys) if (!held.includes(k)) await p.keyboard.down(k)
+      held = keys
+    }
+    prev = t
+  }
+  await state(p, 'won')
+  await expect(p.locator('#title')).toHaveText('盐雾车站突破')
+  await expect(p.locator('#next')).toBeHidden()
+  await expect(p.locator('#remaining')).toHaveText('3')
+  await checkMenu(p)
+  await checkResultsFont(p)
+  await shot(p, 'station-clear')
+  await p.close()
+  console.log('Station keyboard, loss, pause, retry, shortcut and clear OK')
+  for (const [w, h] of [
+    [844, 390],
+    [390, 844],
+  ]) {
+    const m = await pageFor(w, h, true, 'station')
+    await checkMenu(m)
+    await m.locator('#primary').tap()
+    const touch = await m.context().newCDPSession(m)
+    const targets = []
+    for (const [id, name] of ['pad', 'fire', 'jump'].entries()) {
+      const r = await m.locator('#' + name).boundingBox()
+      targets.push({ id, x: r.x + r.width * (id ? 0.5 : 0.84), y: r.y + r.height * 0.5 })
+    }
+    const send = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await send('touchStart', targets.slice(0, 1))
+    await send('touchStart', targets.slice(0, 2))
+    await step(m, 27)
+    await send('touchEnd', [targets[0]])
+    await step(m, 80)
+    await noHints(m)
+    await shot(m, 'station-touch-' + w)
+    await send('touchStart', targets.slice(1))
+    await step(m, 48)
+    await send('touchEnd', [])
+    await expect(m.locator('#lives .empty')).toHaveCount(0)
+    await m.locator('#pause').tap()
+    await checkMenu(m)
+    await m.locator('#retry').tap()
+    await state(m, 'playing')
+    if (w > h) {
+      const [pad, fire, jump] = targets
+      const box = await m.locator('#pad').boundingBox()
+      let prev = 0,
+        held = ''
+      await send('touchStart', [pad])
+      await send('touchStart', [pad, fire])
+      for (const [frame, keys] of trainRoute(true)) {
+        if (frame > prev) await step(m, frame - prev)
+        if (await m.locator('#menu').isVisible()) break
+        if (held.includes('k')) await send('touchEnd', [jump])
+        const x = Number(keys.includes('d')) - Number(keys.includes('a'))
+        pad.x = box.x + box.width * (0.5 + x * 0.34)
+        pad.y = box.y + box.height * (keys.includes('s') ? 0.84 : 0.5)
+        await send('touchMove', [pad, fire])
+        // The browser may coalesce pointermove until its next real frame.
+        // Wait for the requested direction before advancing the game clock.
+        const stick = m.locator('#stick')
+        await expect
+          .poll(() =>
+            stick.evaluate((el) =>
+              el.style.transform.match(/-?[\d.]+/g)?.map((v) => Math.round(Number(v) / 70)),
+            ),
+          )
+          .toEqual([x, Number(keys.includes('s'))])
+        if (keys.includes('k')) await send('touchStart', [pad, fire, jump])
+        if (frame === 719) {
+          await expect(m.locator('main')).toHaveAttribute('data-rail', 'siding')
+          await shot(m, 'station-siding')
+        }
+        held = keys
+        prev = frame
+      }
+      await send('touchEnd', [])
+      await state(m, 'won')
+      await expect(m.locator('#remaining')).toHaveText('3')
+      await checkMenu(m)
+      await shot(m, 'station-mobile-clear')
+    }
+    await m.close()
+    console.log('Station touch OK', w, h)
+  }
+}
 try {
-  if (file) {
+  if (process.env.BRIDGE_STATION) await stationChecks()
+  else if (file) {
     await keyboardStage()
     const mobile = await pageFor(844, 390, true, 'stage')
     await mobile.locator('#stage').tap()

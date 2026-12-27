@@ -90,6 +90,19 @@ export class StageSound extends Effects {
       this.session = run
     }
     if (mode === 'paused') return
+    if (mode === 'playing' && run instanceof Channel && run.rail) {
+      const final = run.rail.section === 'exit'
+      const track = final ? (run.rail.shift ? 'exit' : 'winch') : 'pier'
+      this.load(track)
+      if (final) this.load('exit')
+      this.select(track)
+      if (run.tick !== this.lastTick && run.tick % (run.rail.shift ? 8 : 19) === 0) {
+        this.burst(830, 120, 0.085, 0.035)
+        this.sweep('triangle', 135, 61, 0.065, 0.022)
+      }
+      this.lastTick = run.tick
+      return
+    }
     if (mode !== 'playing' || !(run instanceof Channel) || !run.winch) {
       // Let the one-shot finish over the results screen.
       if (mode !== 'won' || this.current !== 'exit') this.select()
@@ -168,7 +181,7 @@ export class StageSound extends Effects {
   }
   override cue(id: Cue) {
     const run = this.session
-    if (!(run instanceof Channel) || !run.freight) return super.cue(id)
+    if (!(run instanceof Channel) || (!run.freight && !run.rail)) return super.cue(id)
     switch (id) {
       case 'hit':
         if (run.tick - this.lastHit < 4) return

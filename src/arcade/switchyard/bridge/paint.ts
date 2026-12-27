@@ -11,6 +11,7 @@ import { impactArt } from './feedback.ts'
 import { tint } from './arsenal.ts'
 import { cargo, capsule, roundArt, enemyRound, pickupArt } from './armory-art.ts'
 import { shipyard, foundations } from './shipyard.ts'
+import { stationPainter } from '../station/paint.ts'
 import { ride } from './ride.ts'
 import { shipyardDepth } from './depth.ts'
 import port from '../trial/assets/A1.webp'
@@ -28,6 +29,7 @@ await image.decode().catch((err) => {
   loading.textContent = '港口装载失败，请刷新重试'
   throw err
 })
+const paintStation = await stationPainter()
 const dark = '#0a1526',
   iron = '#535365',
   rust = '#984831',
@@ -299,6 +301,17 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const factoryWater = b.shade(water, 58, '#793f39ae', '#3b2438a6', '#10162778')
   loading.remove()
   return (r: Channel, t: number) => {
+    if (r.rail) {
+      const phase = r.rail.shift ? 'crossing' : r.rail.section
+      if (!cabinet.dataset.rail) {
+        for (const name of ['equip', 'bridge', 'turret', 'motion']) delete cabinet.dataset[name]
+        cabinet.dataset.phase = 'idle'
+      }
+      if (cabinet.dataset.rail !== phase) cabinet.dataset.rail = phase
+      paintStation(b, r.rail, r)
+      return
+    }
+    if (cabinet.dataset.rail) delete cabinet.dataset.rail
     if (r.result === 'won' && r.winch) {
       ride(b, sky.canvas, layer, r.player, t)
       return

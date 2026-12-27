@@ -1,0 +1,396 @@
+import { Ink, bone, hot, cold, sin, cos, sheet } from '../trial/ink.ts'
+import { tint } from '../bridge/arsenal.ts'
+import type { Run } from '../world.ts'
+import { type Rail, range, crossing, type Unit } from './rail.ts'
+import harbor from './harbor.webp'
+
+const night = '#0a1121',
+  steel = '#404966',
+  rim = '#8597a6',
+  oxide = '#973e2e',
+  orange = '#ff7031',
+  red = '#ff392e'
+const sea = new Image()
+sea.src = harbor
+const ready = sea.decode().catch(() => null)
+const scale = (z: number) => 230 / (230 + z)
+const px = (x: number, z: number) => 240 + x * scale(z)
+const py = (h: number, z: number) => 70 + (155 - h) * scale(z)
+
+// Sprites are drawn at deck scale, then stamped with nearest-neighbour
+// sampling. World-space hazards and their shadows share the same projection.
+function place(b: Ink, x: number, z: number, h = 0) {
+  b.at(px(x, z), py(h, z))
+  b.c.scale(scale(z), scale(z))
+}
+function light(b: Ink, x: number, y: number, color: string, r = 3) {
+  b.block(x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4, color + '38')
+  b.block(x - r, y - r, r * 2, r * 2, color)
+  b.block(x - r / 2, y - 1, r, 2, bone)
+}
+function stripes(b: Ink, x: number, y: number, n: number) {
+  b.block(x, y, n * 12, 6, night)
+  for (let i = 0; i < n; i++) b.bar(x + i * 12 + 3, y + 4, x + i * 12 + 7, y + 1, 4, hot)
+}
+function line(b: Ink, x: number, h: number, z: number, end: number, color: string, size = 1) {
+  b.bar(px(x, z), py(h, z), px(x, end), py(h, end), size, color)
+}
+function tracks(b: Ink, r: Rail) {
+  const far = 1680,
+    near = -56
+  b.poly('#1b283c', [px(-184, far), py(0, far), px(184, far), py(0, far), 510, 279, -30, 279])
+  for (let z = far - (r.travel % 38); z > near; z -= 38) {
+    const k = scale(z)
+    b.block(240 - 178 * k, py(0, z), 356 * k, 6 * k, '#090f20')
+    b.block(240 - 170 * k, py(0, z), 340 * k, 2 * k, '#334154')
+  }
+  for (const side of [-1, 1]) {
+    for (const offset of [28, 72, 128, 176]) {
+      line(b, side * offset, 0, near, far, '#101629', 6)
+      line(b, side * offset, 1, near, far, '#697182', 2)
+      line(b, side * offset, 2, near, far, '#e9996a')
+    }
+    for (const h of [2, 19, 26]) {
+      line(b, 190 * side, h, near, far, night, h === 2 ? 5 : 2)
+      line(b, 190 * side, h + 1, near, far, '#526076')
+    }
+    for (let z = far - (r.travel % 78); z > near; z -= 78) {
+      place(b, 190 * side, z)
+      b.block(-4, -32, 8, 42, night)
+      b.block(-3, -31, 2, 31, steel)
+      b.block(-4, -29, 8, 3, hot)
+      b.end()
+    }
+  }
+  for (let z = far - (r.travel % 480); z > near; z -= 480) {
+    const k = scale(z)
+    if (z > range) b.c.globalAlpha = Math.max(0.15, 1 - z / far)
+    for (const s of [-1, 1]) {
+      place(b, s * 208, z)
+      b.block(-11, -234, 22, 252, night)
+      b.block(-7, -232, 11, 209, '#294057')
+      for (let y = -210; y < -32; y += 28) b.bar(-6, y, 6, y + 18, 3, night)
+      b.block(-12, -59, 25, 52, steel)
+      b.block(-10, -54, 21, 42, night)
+      light(b, 0, -44, orange, 4)
+      b.bar(0, -143, -68 * s, -226, 11, night)
+      b.bar(0, -143, -68 * s, -226, 3, steel)
+      b.end()
+      if (z < 830) line(b, 160 * s, 197, z, z + 480, '#141830')
+    }
+    b.block(240 - 230 * k, py(240, z), 460 * k, 22 * k, night)
+    b.block(240 - 230 * k, py(225, z), 460 * k, 4 * k, steel)
+    for (const n of [-145, 112]) b.block(240 + n * k, py(218, z), 33 * k, 4 * k, bone)
+    b.c.globalAlpha = 1
+  }
+}
+function deck(b: Ink) {
+  b.poly(night, [80, 193, 400, 193, 487, 270, -7, 270])
+  b.poly('#364158', [84, 195, 396, 195, 475, 270, 5, 270])
+  b.block(82, 194, 316, 2, '#bf765d')
+  for (let i = -3; i <= 3; i++) {
+    line(b, i * 50, 0, -50, 49, night, 3)
+    line(b, i * 50 + 2, 0, -50, 49, '#596079')
+  }
+  for (const y of [202, 218, 243, 262]) {
+    const w = y * 1.04 - 122
+    b.block(240 - w * 2, y, 4 * w, 2, night)
+    b.block(240 - w * 2, y + 2, 4 * w, 1, '#56637a')
+    for (let i = -3; i < 3; i++) {
+      b.block(240 + (i + 0.5) * w * 0.58, y + 5, 6, 2, night)
+      b.block(240 + (i + 0.5) * w * 0.58, y + 5, 4, 1, rim)
+    }
+  }
+  for (const s of [-1, 1]) {
+    b.bar(240 + s * 153, 196, 240 + s * 229, 270, 10, night)
+    b.bar(240 + s * 153, 196, 240 + s * 229, 270, 6, oxide)
+    b.bar(240 + s * 149, 196, 240 + s * 225, 270, 2, hot)
+    stripes(b, 240 + s * 141 - 23, 235, 4)
+    for (const x of [108, 134]) b.block(240 + x * s - 6, 196, 12, 2, cold)
+    for (let i = 0; i < 7; i++) b.block(240 + s * 96 - 19 + i * 6, 252, 4, 6, night)
+  }
+}
+function wagon(b: Ink, x: number, z: number, shunter = false) {
+  place(b, x, z)
+  b.oval(0, 0, 47, 5, '#060913ba')
+  for (const s of [-1, 1]) {
+    b.block(s * 29 - 6, -14, 12, 15, night)
+    b.block(s * 29 - 4, -13, 7, 10, steel)
+  }
+  b.block(-43, -65, 86, 57, night)
+  b.block(-40, -62, 80, 48, shunter ? steel : oxide)
+  b.block(-40, -63, 80, 3, shunter ? rim : hot)
+  b.block(-45, -17, 90, 10, night)
+  stripes(b, -42, -14, 7)
+  if (shunter) {
+    b.block(-37, -77, 74, 39, night)
+    b.block(-33, -73, 66, 3, hot)
+    for (const s of [-1, 1]) {
+      b.block(s * 16 - 14, -66, 28, 20, '#207a90')
+      b.block(s * 16 - 14, -55, 28, 9, '#63d0cc')
+      b.bar(s * 16 - 10, -52, s * 16, -63, 4, '#8aede0')
+      light(b, s * 30, -30, red, 5)
+    }
+    for (let i = 0; i < 3; i++) b.block(-14, -35 + i * 5, 28, 3, night)
+  } else {
+    for (let i = -32; i <= 32; i += 8) {
+      b.block(i, -57, 4, 38, '#6e2926')
+      b.block(i + 3, -57, 2, 38, '#d46038')
+    }
+    b.bar(-32, -54, 32, -22, 4, night)
+    b.bar(-32, -22, 32, -54, 4, night)
+    b.block(-9, -48, 18, 20, night)
+    b.block(-6, -45, 12, 14, '#b16a41')
+    for (const s of [-1, 1]) light(b, s * 34, -53, red, 4)
+  }
+  b.end()
+}
+function consoleUnit(b: Ink, u: Unit, r: Rail) {
+  b.at(u.x, -42)
+  b.block(-38, -39, 76, 80, night)
+  b.block(-35, -36, 70, 72, u.flash ? '#ffdb9b' : steel)
+  b.block(-33, -33, 66, 66, '#141e36')
+  if (!u.hp) {
+    for (let i = -20; i <= 20; i += 10) b.block(-22, i, 44, 5, night)
+    b.end()
+    return
+  }
+  if (u.kind === 'signal') {
+    const on = Math.abs(u.x - r.x) < 32
+    const color = u.flash ? bone : orange
+    for (const s of [-1, 1]) {
+      b.block(30 * s - 2, -21, 4, 42, on ? cold : oxide)
+      b.block(-17, s * 29 - 1, 34, 3, hot)
+    }
+    for (const [size, paint] of [
+      [29, oxide],
+      [24, color],
+      [18, night],
+      [12, color],
+      [6, bone],
+    ] as const)
+      b.poly(paint, [0, -size, size, 0, 0, size, -size, 0])
+  } else {
+    b.oval(0, 0, 28, 28, night)
+    b.oval(0, 0, 23, 23, r.charge(u) ? red : rim)
+    b.oval(0, 0, 18, 18, '#182e46')
+    if (u.kind === 'lamp') {
+      b.oval(0, 0, 14, 14, hot)
+      b.oval(-3, -2, 9, 9, bone)
+    } else {
+      for (const s of [-1, 1]) {
+        b.block(s * 14 - 5, -14, 10, 28, night)
+        b.block(s * 14 - 4, -10, 8, 14, oxide)
+      }
+      light(b, 0, 0, r.charge(u) ? orange : red, r.charge(u) ? 11 : 6)
+    }
+  }
+  b.block(-30, -47, 60, 6, night)
+  b.block(-29, -46, (58 * u.hp) / u.max, 4, u.kind === 'signal' ? hot : red)
+  b.end()
+}
+function gantry(b: Ink, r: Rail) {
+  const t = r.shift / crossing
+  const z = range - 445 * t * t
+  place(b, 0, z)
+  for (const s of [-1, 1]) {
+    b.block(170 * s - 12, -162, 24, 174, night)
+    b.block(170 * s - 8, -154, 16, 136, steel)
+    b.block(170 * s - 5, -149, 4, 112, rim)
+    light(b, 170 * s, -124, r.shift ? cold : red, 5)
+    b.block(s * 170 - 15, -84, 30, 65, night)
+    for (let i = 0; i < 4; i++) b.block(s * 170 - 11, -78 + i * 14, 22, 6, orange)
+  }
+  b.at(0, -Math.min(1, t * 2.25) * 202)
+  b.block(-171, -123, 342, 123, night)
+  b.block(-160, -114, 320, 103, '#243655')
+  for (let i = -148; i <= 148; i += 11) b.block(i, -112, 6, 102, '#142032')
+  b.block(-178, -127, 356, 8, night)
+  b.block(-172, -123, 344, 3, rim)
+  stripes(b, -156, -112, 26)
+  for (const x of [-142, -48, 48, 142]) b.block(x, -98, 4, 91, steel)
+  b.block(-158, -6, 316, 3, r.shift ? cold : oxide)
+  for (const u of r.units) consoleUnit(b, u, r)
+  b.end()
+  b.end()
+}
+function hero(b: Ink, r: Rail, p: Run['player']) {
+  if (p.respawn) return
+  b.at(240 + r.x, 225)
+  b.oval(0, 0, 21 - r.height * 0.12, 4, '#060a19b0')
+  if (p.invincible && p.invincible % 8 < 3) {
+    b.end()
+    return
+  }
+  b.at(0, -r.height)
+  const tuck = p.crouch ? 15 : 0
+  const step = p.axis ? sin(r.age * 0.36) * 5 : 0
+  const lean = p.axis * 3
+  for (const s of [-1, 1]) {
+    const knee = 11 * s + step,
+      boot = 13 * s - step
+    const lift = r.jump ? 7 + (s + 1) * 3 : Math.max(0, step * s)
+    for (const [weight, color] of [
+      [11, night],
+      [7, steel],
+      [3, '#74798a'],
+    ] as const) {
+      b.bar(s * 4, -21 + tuck * 0.6, knee, -11 + lift, weight, color)
+      b.bar(knee, -11 + lift, boot, -4 - lift, weight, color)
+    }
+    b.block(boot - 6, -6 - lift, 13, 7, night)
+    b.block(boot - 5, -6 - lift, 9, 2, '#82523b')
+  }
+  b.at(lean, -21 + tuck)
+  b.block(-11, -21, 22, 22, night)
+  b.block(-10, -19, 20, 16, oxide)
+  b.block(-9, -18, 18, 10, orange)
+  for (const s of [-1, 1]) {
+    b.bar(9 * s, -16, 15 * s, -9, 9, night)
+    b.bar(9 * s, -16, 15 * s, -10, 6, orange)
+    b.bar(10 * s, -17, 14 * s, -12, 2, hot)
+  }
+  b.block(7, -28, 7, 17, night)
+  b.block(8, -26, 3, 12, rim)
+  b.block(7, -23, 7, 3, tint[p.weapon])
+  if (p.flash) {
+    b.bar(10, -27, 4, -35, 4, hot)
+    b.block(7, -32, 6, 6, bone)
+  }
+  b.bar(-7, -19, 7, -3, 4, night)
+  b.bar(-7, -19, 7, -3, 2, bone)
+  b.block(-9, -14, 13, 12, night)
+  b.block(-8, -13, 10, 9, '#81533c')
+  b.block(-7, -11, 8, 2, hot)
+  b.block(-5, -7, 4, 2, cold)
+  b.block(-10, -3, 20, 5, night)
+  b.block(4, -3, 4, 4, '#af8462')
+  b.block(-7, -30, 14, 12, night)
+  b.block(-5, -32, 10, 3, night)
+  b.block(-6, -30, 11, 3, '#563331')
+  b.block(-6, -31, 8, 1, hot)
+  b.block(-8, -25, 16, 3, '#845444')
+  b.block(-7, -25, 4, 2, hot)
+  b.block(-4, -20, 8, 2, '#b56848')
+  b.end()
+  b.end()
+  b.end()
+}
+export async function stationPainter() {
+  await ready
+  const sky = sheet(480, 270, 1)
+  sky.block(0, 0, 480, 270, sky.shade(0, 270, night, '#367b83', night))
+  if (sea.naturalWidth) {
+    sky.c.imageSmoothingEnabled = true
+    sky.c.imageSmoothingQuality = 'high'
+    sky.c.drawImage(sea, 0, 0, 480, 175)
+  }
+  return (b: Ink, r: Rail, run: Run) => {
+    const c = b.c
+    c.save()
+    b.stamp(sky.canvas, 0, 0)
+    for (let i = 0; i < 82; i++) {
+      const x = (i * 47 + sin(i + run.tick * 0.035) * 6) % 480
+      b.block(x, 115 + ((i * 17) % 75), 1 + (i % 10), 1, i % 3 ? '#57ccd43e' : '#ef9d5244')
+    }
+    // Look into the selected track as the gate lifts. Keep the deck
+    // anchored at the player's feet, and level out before combat resumes.
+    const bend = r.section === 'fork' ? r.branch * sin((Math.PI * r.shift) / crossing) : 0
+    if (r.section === 'siding' || r.section === 'light' || r.section === 'exit') {
+      const density = r.section === 'siding' ? 0.14 : r.section === 'light' ? 0.24 : 0.36
+      c.globalAlpha = density
+      for (let i = 0; i < 4; i++) {
+        const offset = sin(run.tick * 0.009 + i * 3) * 80
+        b.oval(215 + offset, 73 + i * 9, 360, 10 + i * 5, '#83c7cd85')
+      }
+      c.globalAlpha = 1
+    }
+    c.save()
+    c.transform(1, 0, -bend * 0.36, 1, bend * 81, 0)
+    tracks(b, r)
+    if (r.section === 'fork') {
+      for (const side of [-1, 1]) {
+        if (r.shift && r.branch !== side) continue
+        for (const offset of [-27, 27]) {
+          const x = px(offset, 45),
+            goal = px(side * 100 + offset, range)
+          b.bar(x, py(0, 45), goal, py(0, range), 4, night)
+          b.bar(x, py(1, 45), goal, py(1, range), 2, r.shift ? cold : rim)
+        }
+      }
+    }
+    gantry(b, r)
+    c.restore()
+    for (const u of r.units) {
+      if (!r.charge(u)) continue
+      const a = px(u.x, range),
+        y = py(42, range)
+      const w = u.kind === 'lamp' ? 54 : 15
+      b.poly(u.kind === 'lamp' ? '#ffbf503c' : '#ff3c3d36', [
+        a - 3,
+        y,
+        a + 3,
+        y,
+        240 + u.aim + w,
+        224,
+        240 + u.aim - w,
+        224,
+      ])
+      b.bar(a, y, 240 + u.aim, 209, 1, '#ff7131ab')
+    }
+    for (const screen of r.screens.reverse()) wagon(b, screen.x, screen.z, true)
+    deck(b)
+    for (const u of r.units) {
+      if (u.kind !== 'signal' || !u.hp || r.shift) continue
+      const aligned = Math.abs(u.x - r.x) < 32
+      for (const s of [-1, 1]) {
+        b.bar(240 + u.x + 8 * s, 208, 240 + u.x, 203, 2, aligned ? cold : hot)
+        b.bar(240 + u.x + 8 * s, 214, 240 + u.x, 209, 2, aligned ? cold : hot)
+      }
+    }
+    for (const o of [...r.incoming].sort((a, b) => b.z - a.z)) {
+      const k = scale(o.z),
+        x = px(o.x, o.z),
+        y = py(o.h, o.z)
+      if (o.kind === 'box') {
+        b.poly('#fd532632', [x - 40 * k, py(0, o.z), x + 40 * k, py(0, o.z), 280 + o.x, 225, 200 + o.x, 225])
+        wagon(b, o.x, o.z)
+      } else if (o.kind === 'cable') {
+        b.block(240 - 180 * k, y - 3, 360 * k, 7, night)
+        b.block(240 - 180 * k, y - 2, 360 * k, 4, red)
+        b.block(240 - 180 * k, y, 360 * k, 1, bone)
+        for (const s of [-1, 1]) light(b, 240 + 175 * k * s, y, orange, 6)
+      } else {
+        b.oval(x, py(0, o.z), 8 * k, 2, '#ff493555')
+        b.oval(x, y, 10 * k, 10 * k, night)
+        b.oval(x, y, 8 * k, 8 * k, red)
+        b.oval(x, y, 4 * k, 4 * k, bone)
+      }
+    }
+    for (const s of r.shots) {
+      const x = px(s.x, s.z),
+        y = py(s.h, s.z)
+      const tail = Math.max(0, s.z - (s.gun === 'L' ? 88 : 22))
+      const tx = px(s.x - ((s.z - tail) * s.vx) / s.speed, tail)
+      const ty = py(s.start + ((s.h - s.start) * tail) / s.z, tail)
+      b.bar(tx, ty, x, y, 4, tint[s.gun])
+      b.bar(tx, ty, x, y, 1, bone)
+    }
+    for (const spark of r.bursts) {
+      const v = spark.age / 18
+      for (let i = 0; i < 9; i++) {
+        const d = spark.size * scale(spark.z) * v * 1.7
+        b.block(
+          px(spark.x, spark.z) + cos(i * 2.4) * d,
+          py(spark.h, spark.z) + sin(i * 2.4) * d + v * v * 4,
+          (1 - v) * 5,
+          (1 - v) * 4,
+          i % 2 ? hot : bone,
+        )
+      }
+    }
+    hero(b, r, run.player)
+    if (run.player.respawn > 36) b.block(0, 0, 480, 270, '#ff452733')
+    c.restore()
+  }
+}

@@ -3,17 +3,25 @@ import { Channel, lockX as shortExit, yardExit } from './channel.ts'
 import { type Cue, hz } from '../world.ts'
 import type { Mode } from '../effects.ts'
 
+import { Rail, type Loadout } from '../station/rail.ts'
 import { room, exit } from './stage.ts'
 
-type Route = 'short' | 'yard' | 'stage' | 'boss'
+type Route = 'short' | 'yard' | 'stage' | 'boss' | 'station'
 const standalone = import.meta.env.VITE_STANDALONE_STAGE
 const route = standalone ? 'stage' : new URLSearchParams(location.search).get('route')
-let selection: Route = route === 'boss' || route === 'stage' || route === 'yard' ? route : 'short'
+let inherited: Loadout | undefined
+let selection: Route =
+  route === 'station' || route === 'boss' || route === 'stage' || route === 'yard' ? route : 'short'
 export let lockX: number
 let complete: string
 export class Run extends Channel {
   constructor(cue: (c: Cue) => void) {
     super(cue, selection === 'stage' || selection === 'boss' ? 'stage' : selection === 'yard')
+    if (selection === 'station') {
+      this.rail = new Rail(cue)
+      if (inherited) Object.assign(this.player, inherited)
+      inherited = undefined
+    }
     if (selection === 'boss') {
       this.camera = room
       Object.assign(this.player, { x: room + 150, support: 1 })
@@ -23,31 +31,58 @@ export class Run extends Channel {
   }
 }
 export { makePainter } from './paint.ts'
-const choices = { boss: '关底练习', short: '断桥短段', yard: '货台试战', stage: '完整第一关' }
+const choices = {
+  station: '盐雾车站',
+  boss: '关底练习',
+  short: '断桥短段',
+  yard: '货台试战',
+  stage: '完整第一关',
+}
 const primary = document.getElementById('primary')!
 function setLabels() {
   const stage = selection === 'stage' || selection === 'boss'
-  lockX = stage ? exit : selection === 'yard' ? yardExit : shortExit
-  complete = selection === 'boss' ? '碎港机击破' : stage ? '拆船滩突破' : '抵达绞盘室'
-  document.querySelector('canvas')!.setAttribute('aria-label', '拆船滩，' + choices[selection])
-  selectButton('variant', selection === 'yard' ? 'short' : 'yard')
+  const train = selection === 'station'
+  lockX = train ? 1100 : stage ? exit : selection === 'yard' ? yardExit : shortExit
+  complete = train
+    ? '盐雾车站突破'
+    : selection === 'boss'
+      ? '碎港机击破'
+      : stage
+        ? '拆船滩突破'
+        : '抵达绞盘室'
+  document.title = '锈海快线 · ' + (train ? '02 盐雾车站' : '01 拆船滩') + ' | LuckyWebLab'
+  document
+    .querySelector('canvas')!
+    .setAttribute('aria-label', train ? '盐雾车站，列车纵深射击' : '拆船滩，' + choices[selection])
+  document.getElementById('cabinet')!.toggleAttribute('data-train', train)
+  document.querySelector('#keys span')!.innerHTML = train
+    ? '<kbd>A D</kbd> 或 <kbd>← →</kbd> 横移'
+    : '<kbd>WASD</kbd> 或 <kbd>方向键</kbd> 移动 / 瞄准'
+  document.querySelector('#keys span:nth-child(4)')!.innerHTML = train
+    ? '<kbd>下</kbd> 趴下'
+    : '<kbd>下</kbd> 趴下 / 潜水'
+  document.getElementById('touchHelp')!.textContent = train
+    ? '左右横移，向下趴下，按住射击向前开火'
+    : '滑动摇杆移动和瞄准，向下趴下或潜水，斜下可潜行'
+  selectButton('variant', train ? 'boss' : selection === 'yard' ? 'short' : 'yard')
   selectButton('stage', selection === 'stage' ? 'boss' : 'stage')
 }
 function selectButton(id: string, next: Route) {
   const button = document.getElementById(id)!
   button.textContent = choices[next]
-  button.onclick = () => {
-    selection = next
-    // A file URL may have an opaque origin. Route changes only need local state here.
-    if (!standalone) {
-      const url = new URL(location.href)
-      if (next === 'short') url.searchParams.delete('route')
-      else url.searchParams.set('route', next)
-      history.replaceState(null, '', url)
-    }
-    setLabels()
-    primary.click()
+  button.onclick = () => begin(next)
+}
+function begin(next: Route) {
+  selection = next
+  // A file URL may have an opaque origin. Route changes only need local state here.
+  if (!standalone) {
+    const url = new URL(location.href)
+    if (next === 'short') url.searchParams.delete('route')
+    else url.searchParams.set('route', next)
+    history.replaceState(null, '', url)
   }
+  setLabels()
+  primary.click()
 }
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 export function animateMenu(mode: Mode) {
@@ -59,19 +94,34 @@ export function showMenu(mode: Mode, run?: Run) {
     paused = mode === 'paused',
     won = mode === 'won'
   const name = choices[selection]
+  const train = selection === 'station'
+  const onward = won && selection === 'stage' && !!run
+  el('next').hidden = !onward
+  el('station').hidden = onward
+  el('next').onclick = !onward
+    ? null
+    : () => {
+        const { lives, weapon, rapid } = run.player
+        inherited = { lives, weapon, rapid }
+        begin('station')
+      }
   el('english').textContent = start
     ? 'RUST SEA EXPRESS'
     : paused
       ? 'PAUSE'
       : won
-        ? selection === 'stage'
+        ? selection === 'stage' || train
           ? 'STAGE CLEAR'
           : 'TRAINING CLEAR'
         : 'GAME OVER'
   el('title').textContent = start ? '锈海快线' : paused ? '已暂停' : won ? complete : '行动中断'
-  el('station').textContent = start || selection === 'stage' ? '01　拆船滩' : '01　拆船滩　/　' + name
+  el('station').textContent = train
+    ? '02　盐雾车站'
+    : start || selection === 'stage'
+      ? '01　拆船滩'
+      : '01　拆船滩　/　' + name
   primary.querySelector('span')!.textContent = start
-    ? selection === 'stage'
+    ? selection === 'stage' || train
       ? '开始游戏'
       : name
     : paused

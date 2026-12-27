@@ -33,7 +33,10 @@ const result = await build({
               <span>剩余生命<b id="remaining"></b></span>
             </div>`,
           )
-          .replace('<div class="actions">', '<div id="station"></div><div class="actions">')
+          .replace(
+            '<div class="actions">',
+            '<div id="station"></div><button hidden id="next">进入第二关　▶</button><div class="actions">',
+          )
           .replaceAll('关闭音效', '关闭声音')
           .replace(
             '<button id="retry"',

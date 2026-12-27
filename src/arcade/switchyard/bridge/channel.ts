@@ -57,6 +57,7 @@ export const warning = 24,
 export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (surface - pier)
 
 export class Channel extends Run {
+  rail?: import('../station/rail.ts').Rail
   readonly impacts = new Impacts()
   private lastRicochet = -10
   readonly sights = new Map<Bot, Sight>()
@@ -186,6 +187,7 @@ export class Channel extends Run {
   }
 
   override step(input: Input) {
+    if (this.rail) return this.rail.step(this, input)
     super.step(input)
     this.impacts.expire(this.tick)
   }
