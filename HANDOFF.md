@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 64 版**，对应 `studio-paper` 的 `1adea46`，私有站源码 `f0a2f3a`。第三关[双层货车](docs/design/switchyard/viaduct/README.md#双层货车)新增低梁匍匐、通电导轨和出桥交火，共十一次换车。108 项逻辑测试通过，断网 Chromium 键盘走车顶约 58 秒，模拟双指走车厢约 63 秒，均无伤。单文件已验。授权回读 67 个文件和八个查询入口与构建一致，匿名检查返回 401。正式站未变。手机真机待验。下一步评审两路手感，再打磨检修车。
+**私有开发站已更新至 Sites 第 65 版**，对应 `studio-paper` 的 `b532b9f`，私有站源码 `f4bd9f0`。第三关加入[两阶段检修车](docs/design/switchyard/viaduct/README.md#登上检修车)和[单练入口](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=crane)。113 项逻辑测试通过。断网 Chromium 键盘走车顶约 68 秒，模拟双指走车厢约 74 秒，脉冲枪单练含登车约 22 秒，均无伤。单文件已验。授权回读 67 个文件和九个查询入口与构建一致，整关及练习匿名检查均返回 401。正式站未变。待评审关底和手机真机手感，再收尾第三关声音。
+
+**Sites 第 64 版**，对应 `studio-paper` 的 `1adea46`，私有站源码 `f0a2f3a`。第三关[双层货车](docs/design/switchyard/viaduct/README.md#双层货车)新增低梁匍匐、通电导轨和出桥交火，共十一次换车。108 项逻辑测试通过，断网 Chromium 键盘走车顶约 58 秒，模拟双指走车厢约 63 秒，均无伤。单文件已验。授权回读 67 个文件和八个查询入口与构建一致，匿名检查返回 401。正式站未变。手机真机待验。
 
 **Sites 第 63 版**，对应 `studio-paper` 的 `715d857`，私有站源码 `76330fd`。第三关[悬轨桥试跳](docs/design/switchyard/viaduct/README.md)已接第二关结算，单文件标题可直接试玩。103 项逻辑测试通过，断网 Chromium 验证键盘和模拟双指跨车、第二关两线换关和装备继承、单文件入口。授权回读 67 个文件和八个查询入口与构建一致，匿名检查返回 401。正式站未变。手机真机待验。
 
