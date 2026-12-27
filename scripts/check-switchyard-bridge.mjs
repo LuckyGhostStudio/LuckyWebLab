@@ -126,6 +126,23 @@ async function checkMenu(p) {
   )
   expect(blocked).toEqual([])
 }
+// A CSS family name alone cannot tell us if a platform silently fell back.
+async function checkResultsFont(p) {
+  await p.evaluate(() => document.fonts.ready)
+  const client = await p.context().newCDPSession(p)
+  try {
+    await client.send('DOM.enable')
+    await client.send('CSS.enable')
+    const { root } = await client.send('DOM.getDocument')
+    for (const selector of ['#elapsed', '#destroyed', '#remaining']) {
+      const { nodeId } = await client.send('DOM.querySelector', { nodeId: root.nodeId, selector })
+      const { fonts } = await client.send('CSS.getPlatformFontsForNode', { nodeId })
+      expect(fonts).toMatchObject([{ postScriptName: 'DejaVuSansMono-Bold', isCustomFont: true }])
+    }
+  } finally {
+    await client.detach()
+  }
+}
 const progress = (p) => p.locator('#progress').getAttribute('style')
 
 const motion = (p, s) => expect(p.locator('main')).toHaveAttribute('data-motion', s)
@@ -249,6 +266,7 @@ async function fullStage(p, upper, controls, suffix) {
   await expect(p.locator('#elapsed')).toHaveText(/^\d+\.\ds$/)
   await expect(p.locator('#hud')).toBeHidden()
   await expect(p.locator('#stage')).toBeHidden()
+  await checkResultsFont(p)
   await shot(p, 'breakthrough' + suffix)
   await checkMenu(p)
   const record = await p.locator('#summary').innerText()
@@ -453,6 +471,7 @@ async function onlineChecks() {
   expect(await boss.evaluate(() => window.mix.started.some(([length]) => length === 11))).toBe(true)
   await expect(boss.locator('#remaining')).toHaveText('0')
   await expect(boss.locator('#primary')).toContainText('再试一次')
+  await checkResultsFont(boss)
   await shot(boss, 'boss-defeat')
   await boss.locator('#home').click()
   await state(boss, 'start')

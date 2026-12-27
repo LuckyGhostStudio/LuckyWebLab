@@ -189,6 +189,12 @@
 #cabinet:is([data-mode='won'], [data-mode='lost']) #title {
   font-size: 6.35cqw;
 }
+/* Subset of DejaVu Sans Mono Bold. Keep both builds independent of system fonts. */
+@font-face {
+  font-family: 'Rust Sea Results';
+  src: url('./results.woff?inline') format('woff');
+  font-weight: 700;
+}
 #summary:not([hidden]) {
   margin: 0 0 1.5cqw;
   width: 37cqw;
@@ -209,7 +215,7 @@
   margin-top: 0.55cqw;
   color: #fff1c6;
   font:
-    900 2.97cqw/1.1 ui-monospace,
+    700 2.97cqw/1.1 'Rust Sea Results',
     monospace;
 }
 #touchHelp {
