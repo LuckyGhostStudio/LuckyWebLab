@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 63 版**，对应 `studio-paper` 的 `715d857`，私有站源码 `76330fd`。第三关[悬轨桥试跳](docs/design/switchyard/viaduct/README.md)已接第二关结算，单文件标题可直接试玩。103 项逻辑测试通过，断网 Chromium 验证键盘和模拟双指跨车、第二关两线换关和装备继承、单文件入口。授权回读 67 个文件和八个查询入口与构建一致，匿名检查返回 401。正式站未变。手机真机待验。下一步评审换车手感，再扩充车厢内侧路线。
+**私有开发站已更新至 Sites 第 64 版**，对应 `studio-paper` 的 `1adea46`，私有站源码 `f0a2f3a`。第三关[双层货车](docs/design/switchyard/viaduct/README.md#双层货车)新增低梁匍匐、通电导轨和出桥交火，共十一次换车。108 项逻辑测试通过，断网 Chromium 键盘走车顶约 58 秒，模拟双指走车厢约 63 秒，均无伤。单文件已验。授权回读 67 个文件和八个查询入口与构建一致，匿名检查返回 401。正式站未变。手机真机待验。下一步评审两路手感，再打磨检修车。
+
+**Sites 第 63 版**，对应 `studio-paper` 的 `715d857`，私有站源码 `76330fd`。第三关[悬轨桥试跳](docs/design/switchyard/viaduct/README.md)已接第二关结算，单文件标题可直接试玩。103 项逻辑测试通过，断网 Chromium 验证键盘和模拟双指跨车、第二关两线换关和装备继承、单文件入口。授权回读 67 个文件和八个查询入口与构建一致，匿名检查返回 401。正式站未变。手机真机待验。
 
 **Sites 第 62 版**，对应 `studio-paper` 的 `5aeeb95`，私有站源码 `1fbaa2a`。第二关加入[分区远景、原创配乐和机械声](docs/design/switchyard/station/README.md#沿线景色和声音)，保留第 61 版战斗配置。97 项逻辑测试通过，断网 Chromium 检查键盘左线、模拟双指右线、静音与切曲、关底练习和单文件换关。授权回读 67 个文件、七个查询入口与构建一致，匿名检查返回 401。正式站未变。手机真机待验。
 
