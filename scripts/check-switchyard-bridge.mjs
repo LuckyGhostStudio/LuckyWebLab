@@ -810,18 +810,23 @@ async function stationChecks() {
   let prev = 0,
     held = ''
   const views = new Map([
-    [116, 'freight'],
-    [480, 'fork'],
-    [773, 'turn'],
-    [958, 'light'],
-    [1275, 'exit'],
-    [1410, 'shunt'],
+    [116, 'arrival'],
+    [514, 'freight'],
+    [587, 'ram'],
+    [1280, 'locks'],
+    [1878, 'fork'],
+    [2174, 'turn'],
+    [2356, 'light'],
+    [2644, 'tunnel'],
+    [2838, 'cable'],
+    [3633, 'exit'],
+    [3768, 'shunt'],
   ])
   const commands = new Map(trainRoute(false))
   for (const t of [...commands.keys(), ...views.keys()].sort((a, b) => a - b)) {
     if (t > prev) await step(p, t - prev)
     if (views.has(t)) {
-      if (t === 480 || t === 958 || t === 1275) await rail(views.get(t))
+      if (![587, 2174, 2838, 3768].includes(t)) await rail(views.get(t))
       await shot(p, 'station-' + views.get(t))
     } else {
       const keys = commands.get(t)
@@ -876,7 +881,7 @@ async function stationChecks() {
         held = ''
       await send('touchStart', [pad])
       await send('touchStart', [pad, fire])
-      for (const [frame, keys] of trainRoute(true)) {
+      for (const [frame, keys] of trainRoute(true, true)) {
         if (frame > prev) await step(m, frame - prev)
         if (await m.locator('#menu').isVisible()) break
         if (held.includes('k')) {
@@ -902,7 +907,13 @@ async function stationChecks() {
           await expect(m.locator('#jump')).toHaveClass(/held/)
           await expect(m.locator('#fire')).toHaveClass(/held/)
         }
-        if (frame === 719) {
+        if ([536, 819, 1134, 3002, 3405].includes(frame)) {
+          const expected = { 536: 'M', 819: 'M', 1134: 'S', 3002: 'F', 3405: 'L' }
+          await expect(m.locator('#weapon')).toHaveAttribute('data-gun', expected[frame])
+          if (frame >= 819) await expect(m.locator('#weapon')).toHaveAttribute('data-rapid', '')
+          await shot(m, 'station-supply-' + frame)
+        }
+        if (frame === 2124) {
           await expect(m.locator('main')).toHaveAttribute('data-rail', 'siding')
           await shot(m, 'station-siding')
         }
@@ -1032,8 +1043,17 @@ try {
     await mobile.locator('#pause').tap()
     await mobile.locator('#retry').tap()
     await state(mobile, 'playing')
+    await mobile.locator('#pause').tap()
+    await mobile.locator('#home').tap()
+    await expect(mobile.locator('#variant')).toHaveText('试玩第二关')
+    await checkMenu(mobile)
+    await shot(mobile, 'offline-title')
+    await mobile.locator('#variant').tap()
+    await step(mobile, 8)
+    await expect(mobile.locator('main')).toHaveAttribute('data-rail', 'arrival')
+    await expect(mobile.locator('#weapon')).toHaveText('脉冲枪')
     await mobile.close()
-    console.log('Standalone file, mobile boss and retry OK')
+    console.log('Standalone file, mobile boss, retry and direct station entry OK')
   } else await onlineChecks()
   expect(errors).toEqual([])
 } finally {

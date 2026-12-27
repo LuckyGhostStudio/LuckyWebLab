@@ -65,7 +65,10 @@ function setLabels() {
   document.getElementById('touchHelp')!.textContent = train
     ? '左右横移，向下趴下，按住射击向前开火'
     : '滑动摇杆移动和瞄准，向下趴下或潜水，斜下可潜行'
-  selectButton('variant', train ? 'boss' : selection === 'yard' ? 'short' : 'yard')
+  if (standalone && selection === 'stage') {
+    selectButton('variant', 'station')
+    document.getElementById('variant')!.textContent = '试玩第二关'
+  } else selectButton('variant', train ? 'boss' : selection === 'yard' ? 'short' : 'yard')
   selectButton('stage', selection === 'stage' ? 'boss' : 'stage')
 }
 function selectButton(id: string, next: Route) {

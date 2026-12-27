@@ -1,11 +1,13 @@
 import { clamp, type Cue, type Input, type Run, type Weapon } from '../world.ts'
+import { Convoy, distance, type Obstacle } from './convoy.ts'
 import { volleyFor } from '../bridge/arsenal.ts'
 
 // Lateral distance on the deck and forward distance down the track are
 // independent of the perspective projection. The player is always at z=0.
 export const range = 340
 export const crossing = 102
-export type Section = 'arrival' | 'fork' | 'siding' | 'light' | 'exit'
+const stations = ['arrival', 'freight', 'locks', 'fork', 'siding', 'light', 'tunnel', 'exit'] as const
+export type Section = (typeof stations)[number]
 type Kind = 'signal' | 'lamp' | 'gun'
 export type Unit = {
   kind: Kind
@@ -24,6 +26,11 @@ function formation(section: Section, dark: boolean): Unit[] {
   switch (section) {
     case 'arrival':
       return [unit('signal', 0, 16), unit('gun', 104, 5, 165, 0)]
+    case 'freight':
+    case 'tunnel':
+      return []
+    case 'locks':
+      return [unit('signal', -101, 16), unit('gun', 0, 10, 120, 23), unit('signal', 101, 16)]
     case 'fork':
       return [unit('signal', -100, 16), unit('gun', 0, 8, 124, 25), unit('signal', 100, 16)]
     case 'siding':
@@ -48,15 +55,8 @@ type Shot = {
   damage: number
   gun: Weapon
   start: number
-}
-type Obstacle = {
-  kind: 'box' | 'cable' | 'bolt'
-  x: number
-  z: number
-  vx: number
-  speed: number
-  h: number
-  radius: number
+  aimZ: number
+  aimH: number
 }
 type Burst = { x: number; z: number; h: number; age: number; size: number }
 export type Loadout = Pick<Run['player'], 'weapon' | 'lives' | 'rapid'>
@@ -74,15 +74,21 @@ export class Rail {
   incoming: Obstacle[] = []
   shots: Shot[] = []
   bursts: Burst[] = []
+  convoy: Convoy
   private cue: (id: Cue) => void
   constructor(cue: (id: Cue) => void) {
     this.cue = cue
+    this.convoy = new Convoy(cue)
   }
 
   get progress() {
-    const current = { arrival: 0, fork: 1, siding: 2, light: 3, exit: 4 }[this.section]
-    const distance = this.section === 'fork' && this.branch < 0 ? 2 : 1
-    return (current + (distance * this.shift) / crossing) / 5
+    const i = stations.indexOf(this.section)
+    const span = this.section === 'fork' && this.branch < 0 ? 2 : 1
+    const fraction = this.passage ? this.age / distance[this.passage] : this.shift / crossing
+    return (i + span * fraction) / stations.length
+  }
+  get passage() {
+    return this.section === 'freight' || this.section === 'tunnel' ? this.section : undefined
   }
 
   // Two shunters run across different tracks in front of the signal.
@@ -107,6 +113,14 @@ export class Rail {
     if (this.section === 'arrival') {
       if (t === 1) box(0, 2.25)
       if (t % 245 === 200) box(this.x < 0 ? -100 : 100, 2.6)
+    } else if (this.passage) {
+      this.convoy.update(this.passage, t, this.x, this.incoming)
+      if (this.passage === 'tunnel' && [220, 675].includes(t)) {
+        this.incoming.push({ kind: 'cable', x: 0, z: 330, h: 12, radius: 200, vx: 0, speed: 3 })
+        this.cue('snap')
+      }
+    } else if (this.section === 'locks') {
+      if (t % 218 === 50) box(this.x < 0 ? -100 : 100, 2.5)
     } else if (this.section === 'fork') {
       if (t % 209 === 38) box(t % 418 < 209 ? -100 : 100, 2.6)
     } else if (this.section === 'siding') {
@@ -140,20 +154,22 @@ export class Rail {
   }
 
   private open(u: Unit) {
+    if (this.section === 'locks' && this.units.some((v) => v.kind === 'signal' && v.hp)) return
     if (this.section === 'fork') this.branch = Math.sign(u.x)
     this.shift = 1
     this.incoming = []
     this.cue(this.section === 'exit' ? 'clear' : 'pickup')
   }
   private advance(run: Run) {
-    if (++this.shift < crossing) return
+    if (!this.passage && ++this.shift < crossing) return
     if (this.section === 'exit') {
       run.result = 'won'
       return
     }
-    this.section = (
-      { arrival: 'fork', fork: this.branch > 0 ? 'siding' : 'light', siding: 'light', light: 'exit' } as const
-    )[this.section]
+    this.section =
+      this.section === 'fork' && this.branch < 0 ? 'light' : stations[stations.indexOf(this.section) + 1]
+    this.incoming = []
+    this.convoy.actors = []
     this.units = formation(this.section, this.dark)
     this.shift = 0
     this.age = 0
@@ -164,7 +180,12 @@ export class Rail {
     this.cue(({ P: 'shoot', S: 'fan', L: 'laser', M: 'machine', F: 'fireball' } as const)[p.weapon])
     const start = this.height + (p.crouch ? 15 : 34)
     for (const b of volleyFor(p, { x: 0, y: 0 })) {
+      const target = this.convoy.actors.find(
+        (a) => a.kind !== 'drop' && Math.abs(a.x - this.x - (a.z * b.vy) / b.vx) < a.radius,
+      )
       this.shots.push({
+        aimZ: target?.z ?? range,
+        aimH: target?.h ?? 42,
         origin: this.x,
         x: this.x,
         z: 0,
@@ -184,12 +205,13 @@ export class Rail {
     s.z += s.speed
     s.x += s.vx
     const fraction = Math.min(1, s.z / range)
-    s.h = s.start + (42 - s.start) * fraction
+    s.h = s.start + (s.aimH - s.start) * Math.min(1, s.z / Math.max(1, s.aimZ))
     if (s.gun === 'F') {
       const arc = fraction * Math.PI * 6
       s.x = s.origin + 11 * Math.sin(arc)
       s.h += 10 * (1 - Math.cos(arc))
     }
+    if (this.passage && this.convoy.hit(s, prev, this.bursts)) return false
     const impact = (size: number) => this.bursts.push({ x: s.x, z: s.z, h: s.h, age: 0, size })
     for (const o of this.incoming) {
       if (
@@ -228,7 +250,9 @@ export class Rail {
     if (run.result) return
     const p = run.player
     run.tick++
-    this.travel += this.shift ? 6 : 2
+    this.travel += this.shift ? 6 : this.passage ? 3 : 2
+    const gift = this.convoy.pickup
+    if (gift && ++gift.age > 20) this.convoy.pickup = undefined
     this.bursts = this.bursts.filter((b) => ++b.age < 18)
     if (p.invincible) p.invincible--
     if (p.cooldown) p.cooldown--
@@ -262,6 +286,7 @@ export class Rail {
       const alive = this.units.filter((u) => u.hp).length
       this.shots = this.shots.filter((s) => this.resolve(s))
       run.kills += alive - this.units.filter((u) => u.hp).length
+      if (this.passage) this.convoy.finish(run, this.x, this.height, this.incoming)
       this.incoming = this.incoming.filter((o) => {
         const before = o.z
         o.z -= o.speed
@@ -286,6 +311,7 @@ export class Rail {
         }
         return o.z > 0
       })
+      if (this.passage && this.age >= distance[this.passage]) this.advance(run)
     }
     // The cabinet reads longitudinal progress from the same field as stage one.
     p.x = 68 + this.progress * 1000

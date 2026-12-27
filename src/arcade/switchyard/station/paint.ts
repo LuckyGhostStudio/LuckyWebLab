@@ -2,6 +2,9 @@ import { Ink, bone, hot, cold, sin, cos, sheet } from '../trial/ink.ts'
 import { tint } from '../bridge/arsenal.ts'
 import type { Run } from '../world.ts'
 import { type Rail, range, crossing, type Unit } from './rail.ts'
+import { capsule, pickupArt } from '../bridge/armory-art.ts'
+import { armored, charge, distance, type Actor } from './convoy.ts'
+import { lineside } from './lineside.ts'
 import harbor from './harbor.webp'
 
 const night = '#0a1121',
@@ -190,6 +193,7 @@ function consoleUnit(b: Ink, u: Unit, r: Rail) {
   b.end()
 }
 function gantry(b: Ink, r: Rail) {
+  if (r.passage) return
   const t = r.shift / crossing
   const z = range - 445 * t * t
   place(b, 0, z)
@@ -210,8 +214,140 @@ function gantry(b: Ink, r: Rail) {
   stripes(b, -156, -112, 26)
   for (const x of [-142, -48, 48, 142]) b.block(x, -98, 4, 91, steel)
   b.block(-158, -6, 316, 3, r.shift ? cold : oxide)
+  if (r.section === 'locks') {
+    for (const u of r.units) {
+      if (u.kind !== 'signal') continue
+      const side = Math.sign(u.x)
+      b.block(u.x - 6, -141, 12, 67, night)
+      b.block(Math.min(0, u.x), -142, 101, 14, night)
+      b.block(Math.min(0, u.x), -139, 101, 6, u.hp ? orange : cold)
+      b.block(u.x - 3, -139, 6, 64, u.hp ? orange : cold)
+      light(b, u.x, -135, u.hp ? orange : cold, 9)
+      if (u.hp) b.block(side * 161 - 8, -78, 16, 80, hot)
+    }
+    b.block(-18, -151, 36, 33, night)
+    stripes(b, -12, -138, 2)
+  }
   for (const u of r.units) consoleUnit(b, u, r)
   b.end()
+  b.end()
+}
+function actor(b: Ink, a: Actor, r: Rail) {
+  const lock = charge(a)
+  const size = scale(a.z)
+  const x = px(a.x, a.z),
+    y = py(32, a.z)
+  const shade = a.flash ? bone : '#c34b31'
+  const heavy = a.kind === 'cannon'
+  if (lock || a.kind === 'ram') {
+    const ram = a.kind === 'ram'
+    const target = 240 + (ram ? a.x : a.aim)
+    const w = ram ? 33 : heavy ? 27 : 13
+    const from = ram ? py(0, a.z) : y
+    b.poly(heavy ? '#ff892334' : '#ff413938', [x - 6, from, x + 6, from, target + w, 223, target - w, 223])
+    b.bar(x, from, target, 215, 1, heavy ? hot : '#ff685890')
+    if (heavy || ram) for (const s of [-1, 1]) b.block(target + s * w - 1, 206, 3, 12, heavy ? hot : red)
+  }
+  if (a.code) {
+    const color = tint[a.code]
+    b.oval(x, py(0, a.z), 24 * size, 4 * size, color + '55')
+    if (a.kind === 'drop') {
+      b.bar(x, py(0, a.z), x, py(a.h, a.z), 2, color)
+      for (const s of [-1, 1]) b.bar(240 + a.x + s * 16, 209, 240 + a.x + s * 9, 214, 3, color)
+    }
+    place(b, a.x, a.z, a.h)
+    if (a.kind === 'drone') {
+      for (const s of [-1, 1]) {
+        b.bar(s * 6, 0, s * 28, -10, 7, night)
+        b.block(s * 28 - 7, -15, 14, 17, night)
+        b.block(s * 28 - 5, -13, 10, 6, rim)
+        b.block(s * 28 - 3, 1, 6, 5, color)
+        b.block(s * 28 - 1, 5, 2, 5 + (r.age % 4), bone)
+        const span = 8 + 8 * Math.abs(sin(r.age * 0.7))
+        b.block(s * 28 - span, -19, span * 2, 2, bone)
+      }
+    }
+    b.c.scale(1.85, 1.85)
+    capsule(b, 0, 0, a.code, r.age)
+    b.end()
+    return
+  }
+  place(b, a.x, a.z)
+  b.oval(0, 0, a.radius + 5, 5, '#060a19bb')
+  if (heavy || a.kind === 'ram') {
+    for (const s of [-1, 1]) {
+      b.block(s * 23 - 9, -29, 18, 30, night)
+      for (let j = 0; j < 4; j++) b.block(s * 23 - 6, -27 + j * 7 + (r.age % 3), 12, 3, steel)
+    }
+    b.block(-29, -42, 58, 34, night)
+    b.block(-26, -39, 52, 25, shade)
+    b.block(-26, -39, 52, 3, hot)
+    for (const s of [-1, 1]) light(b, 20 * s, -28, red, 4)
+    if (heavy) {
+      b.block(-18, -56, 36, 42, night)
+      b.block(-14, -52, 28, 36, steel)
+      b.oval(0, -34, 16, 16, night)
+      b.oval(0, -34, 12, 12, lock ? orange : rim)
+      b.oval(0, -34, 9, 9, night)
+      if (lock) light(b, 0, -34, hot, 3 + lock / 9)
+    } else {
+      b.block(-18, -51, 36, 21, night)
+      b.block(-14, -48, 28, 10, '#821e38')
+      b.block(-12, -46, 24, 4, red)
+      b.block(-5, -46, 10, 3, bone)
+      for (const s of [-1, 1]) {
+        b.bar(s * 29, -22, s * 3, -10, 10, night)
+        b.bar(s * 29, -22, s * 3, -10, 4, hot)
+      }
+    }
+  } else {
+    const cover = a.kind === 'guard'
+    const crouch = armored(a)
+    b.at(0, crouch ? 22 : 0)
+    if (crouch) {
+      b.c.beginPath()
+      b.c.rect(-35, -75, 70, 45)
+      b.c.clip()
+    }
+    for (const s of [-1, 1]) {
+      const step = cover || lock ? 0 : sin(a.age * 0.39) * 7
+      b.bar(s * 6, -21, s * (9 + step), -5, 10, night)
+      b.bar(s * 6, -20, s * (8 + step), -7, 5, steel)
+      b.block(s * (9 + step) - 6, -6, 12, 6, night)
+    }
+    b.block(-15, -42, 30, 24, night)
+    b.block(-12, -40, 24, 17, shade)
+    b.block(-6, -36, 12, 10, oxide)
+    b.block(-11, -60, 22, 21, night)
+    b.block(-8, -59, 16, 5, cover ? rim : orange)
+    b.block(-14, -54, 28, 5, cover ? steel : shade)
+    b.block(-8, -48, 16, 4, red)
+    b.block(-3, -48, 6, 3, bone)
+    for (const s of [-1, 1]) {
+      b.bar(s * 15, -36, s * 10, -30, 10, night)
+      b.block(s * 15 - 5, -41, 10, 8, shade)
+      b.block(s * 10 - 4, -31, 8, 5, rim)
+    }
+    b.block(-7, -39, 14, 15, night)
+    light(b, 0, -32, lock ? orange : rim, lock ? 5 : 2)
+    b.end()
+    if (cover) {
+      b.oval(0, 0, 32, 5, '#060a19bb')
+      b.block(-28, -27, 56, 30, night)
+      b.block(-25, -25, 50, 22, steel)
+      b.block(-25, -25, 50, 3, rim)
+      stripes(b, -24, -12, 4)
+      if (crouch) {
+        b.block(-25, -45, 50, 23, night)
+        b.block(-22, -42, 44, 17, steel)
+        b.block(-17, -40, 34, 4, hot)
+      }
+    }
+  }
+  if (a.hp < a.max) {
+    b.block(-22, -70, 44, 6, night)
+    b.block(-20, -69, (40 * a.hp) / a.max, 3, red)
+  }
   b.end()
 }
 function hero(b: Ink, r: Rail, p: Run['player']) {
@@ -307,7 +443,20 @@ export async function stationPainter() {
     }
     c.save()
     c.transform(1, 0, -bend * 0.36, 1, bend * 81, 0)
+    if (r.section === 'freight' || r.section === 'locks') lineside(b, r.travel, false)
+    if (r.section === 'tunnel') lineside(b, r.travel, true)
     tracks(b, r)
+    if (r.passage) {
+      const end = distance[r.passage] - r.age
+      if (end < 160) {
+        const z = range + end * 5
+        place(b, 0, z)
+        for (const s of [-1, 1]) b.block(s * 176 - 8, -130, 16, 130, night)
+        b.block(-184, -140, 368, 18, night)
+        stripes(b, -156, -136, 26)
+        b.end()
+      }
+    }
     if (r.section === 'fork') {
       for (const side of [-1, 1]) {
         if (r.shift && r.branch !== side) continue
@@ -348,6 +497,7 @@ export async function stationPainter() {
         b.bar(240 + u.x + 8 * s, 214, 240 + u.x, 209, 2, aligned ? cold : hot)
       }
     }
+    for (let i = r.convoy.actors.length - 1; i >= 0; i--) actor(b, r.convoy.actors[i], r)
     for (const o of [...r.incoming].sort((a, b) => b.z - a.z)) {
       const k = scale(o.z),
         x = px(o.x, o.z),
@@ -360,6 +510,12 @@ export async function stationPainter() {
         b.block(240 - 180 * k, y - 2, 360 * k, 4, red)
         b.block(240 - 180 * k, y, 360 * k, 1, bone)
         for (const s of [-1, 1]) light(b, 240 + 175 * k * s, y, orange, 6)
+      } else if (o.kind === 'shell') {
+        b.oval(x, py(0, o.z), 22 * k, 4, red + '88')
+        b.oval(x, y, 17 * k, 14 * k, night)
+        b.oval(x, y, 14 * k, 11 * k, orange)
+        b.oval(x, y, 9 * k, 7 * k, hot)
+        b.block(x - 5 * k, y - 2, 10 * k, 4, bone)
       } else {
         b.oval(x, py(0, o.z), 8 * k, 2, '#ff493555')
         b.oval(x, y, 10 * k, 10 * k, night)
@@ -390,6 +546,8 @@ export async function stationPainter() {
       }
     }
     hero(b, r, run.player)
+    const gift = r.convoy.pickup
+    if (gift) pickupArt(b, 240 + r.x, 195 - r.height, gift.code, gift.age)
     if (run.player.respawn > 36) b.block(0, 0, 480, 270, '#ff452733')
     c.restore()
   }
