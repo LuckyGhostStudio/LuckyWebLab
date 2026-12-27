@@ -1,4 +1,4 @@
-import { viaductRoute } from './switchyard-viaduct-route.mjs'
+import { viaductRoute, cabinRoute } from './switchyard-viaduct-route.mjs'
 import { trainRoute } from './switchyard-station-route.mjs'
 import { bridgeRoute, waterRoute, tourJumps } from './switchyard-routes.mjs'
 // The shipping bundle is served to the test page from disk, with the network disabled.
@@ -856,10 +856,17 @@ async function viaductChecks() {
     [414, 'return'],
     [600, 'mid'],
     [960, 'gap'],
-    [1452, 'latch'],
-    [1557, 'warning'],
-    [1650, 'core'],
-    [1785, 'wreck'],
+    [1310, 'approach'],
+    [1390, 'canopy'],
+    [1536, 'arc'],
+    [1810, 'arc2'],
+    [1995, 'exit'],
+    [2388, 'open'],
+    [2450, 'charge'],
+    [3124, 'latch'],
+    [3227, 'warning'],
+    [3320, 'core'],
+    [3450, 'wreck'],
   ])
   const commands = new Map(viaductRoute)
   for (const t of [...new Set([...commands.keys(), ...views.keys()])].sort((a, b) => a - b)) {
@@ -883,9 +890,12 @@ async function viaductChecks() {
   await checkMenu(m)
   await m.locator('#primary').tap()
   const { targets, send } = await touchControls(m)
-  await touchReplay(m, targets, send, viaductRoute, async (frame) => {
-    if (frame === 208 || frame === 1473) {
-      await expect(m.locator('main')).toHaveAttribute('data-car', frame === 208 ? '1' : '7')
+  const cabinViews = [...cabinRoute, [1507, 'ds']].sort((a, b) => a[0] - b[0])
+  await touchReplay(m, targets, send, cabinViews, async (frame) => {
+    const landings = { 208: '1', 1471: '6', 1507: '6', 1549: '6', 1772: '6', 2037: '6', 3473: '11' }
+    if (frame in landings) {
+      await expect(m.locator('main')).toHaveAttribute('data-car', landings[frame])
+      if (frame === 1772) await expect(m.locator('#weapon')).toHaveAttribute('data-gun', 'F')
       await shot(m, 'viaduct-mobile-' + frame)
     }
   })

@@ -241,6 +241,7 @@ export class Channel extends Run {
         else this.hurt()
         return
       }
+      if (f.shock(this)) this.hurt()
       if (f.roller && Math.abs(p.x - f.roller.x) < 13 && p.y >= f.roller.y - 5 && p.y <= f.roller.y + 25)
         this.hurt()
       if (p.respawn) return
@@ -347,6 +348,10 @@ export class Channel extends Run {
   }
   protected override intercept(b: Bullet) {
     if (this.fleet) {
+      if (this.fleet.blocks(b)) {
+        this.burst(b.x, b.y, '#ffbf65', 2)
+        return true
+      }
       if (!b.hostile && !this.fleet.coupled && super.hits(b, this.fleet.core)) {
         this.impacts.strike(this.tick, b, true)
         if (this.tick - this.lastRicochet > 10) {
@@ -584,7 +589,7 @@ export class Channel extends Run {
   }
 
   protected override travel(input: Input) {
-    if (this.fleet) return super.travel(input)
+    if (this.fleet) return this.fleet.travel(this.player, input, (keys) => super.travel(keys))
     const p = this.player
     if (this.splashTime) this.splashTime--
     if (this.returnToBank) {

@@ -1,8 +1,17 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Channel } from '../src/arcade/switchyard/bridge/channel.ts'
-import { service } from '../src/arcade/switchyard/viaduct/fleet.ts'
-import { viaductRoute } from './switchyard-viaduct-route.mjs'
+import {
+  service,
+  canopy,
+  freight,
+  cabin,
+  beams,
+  coils,
+  phase,
+  charged,
+} from '../src/arcade/switchyard/viaduct/fleet.ts'
+import { viaductRoute, cabinRoute } from './switchyard-viaduct-route.mjs'
 
 const run = () => new Channel(undefined, 'viaduct')
 const idle = { x: 0, y: 0, fire: false, jump: false }
@@ -14,33 +23,44 @@ function onCar(r, car, at) {
   Object.assign(r.player, { support: car, x: d.x + at, y: d.y })
 }
 
-test('one continuous roof run boards every car and dodges the traction unit without losing a life', () => {
-  const r = run(),
-    f = r.fleet
-  const commands = new Map(viaductRoute),
-    visited = new Set()
-  let keys = '',
-    sawRoller = false
-  for (let i = 0; i < 1830 && !r.result; i++) {
-    keys = commands.get(i) ?? keys
-    advance(r, 1, {
-      fire: true,
-      x: Number(keys.includes('d')),
-      y: Number(keys.includes('s')),
-      jump: keys.includes('k'),
-    })
-    if (r.player.support >= 0) visited.add(r.player.support)
-    if (!f.coupled) assert.equal(f.core.hp, f.core.max)
-    if (f.roller) sawRoller = true
-  }
-  assert.deepEqual([...visited], [0, 1, 2, 3, 4, 5, 6, 7])
-  assert.ok(sawRoller && f.coupled)
-  assert.ok(f.boxes.every((b) => b.taken))
-  assert.deepEqual(
-    [r.result, r.player.lives, r.player.weapon, r.player.rapid, r.tick],
-    ['won', 3, 'L', true, 1809],
-  )
-})
+for (const [lane, route, ticks] of [
+  ['roof', viaductRoute, 3478],
+  ['cabin', cabinRoute, 3806],
+])
+  test(lane + ' route clears all eleven train crossings without losing a life', () => {
+    const r = run(),
+      f = r.fleet
+    const commands = new Map(route),
+      visited = new Set()
+    let keys = '',
+      sawRoller = false
+    for (let i = 0; i < route.at(-1)[0] && !r.result; i++) {
+      keys = commands.get(i) ?? keys
+      advance(r, 1, {
+        fire: true,
+        x: Number(keys.includes('d')),
+        y: Number(keys.includes('s')),
+        jump: keys.includes('k'),
+      })
+      if (r.player.support >= 0) visited.add(r.player.support)
+      if (!f.coupled) assert.equal(f.core.hp, f.core.max)
+      if (f.roller) sawRoller = true
+    }
+    assert.deepEqual(
+      [...visited].filter((i) => i !== canopy),
+      Array.from({ length: service + 1 }, (_, i) => i),
+    )
+    assert.equal(visited.has(canopy), lane === 'roof')
+    assert.ok(sawRoller && f.coupled)
+    assert.deepEqual(
+      f.boxes.filter((b) => !b.taken).map((b) => b.code),
+      [lane === 'roof' ? 'F' : 'M'],
+    )
+    assert.deepEqual(
+      [r.result, r.player.lives, r.player.weapon, r.player.rapid, r.tick],
+      ['won', 3, 'L', true, ticks],
+    )
+  })
 
 test('roof, gun carriage and supply stay aligned while the camera moves in both directions', () => {
   const r = run(),
@@ -89,7 +109,7 @@ test('the last step extends from the nose, protects the core from premature fire
   const r = run(),
     f = r.fleet,
     d = r.decks[service]
-  onCar(r, 6, 410)
+  onCar(r, service - 1, 410)
   advance(r, 1)
   assert.equal(f.extension, 0)
   const e = f.core
@@ -131,4 +151,70 @@ test('staying still on the first roof loses the run, then the simulation stops',
   const pos = r.decks[1].x
   advance(r, 40)
   assert.equal(r.decks[1].x, pos)
+})
+
+test('standing stops at a beam, prone fire clears it and movement resumes on the other side', () => {
+  const r = run(),
+    p = r.player,
+    u = beams[0].x
+  onCar(r, freight, u - r.decks[freight].x - 29)
+  advance(r, 14, { x: 1 })
+  assert.ok(!p.crouch && p.x < u - 14)
+  const entry = p.x
+  advance(r, 10, { x: 1, y: 1, fire: true })
+  assert.ok(p.crouch && p.x > entry)
+  assert.equal(p.angle, 0)
+  assert.ok(r.bullets.some((b) => !b.hostile && b.y === p.y - 5))
+  advance(r, 40, { x: 1, jump: true })
+  assert.equal(p.support, freight)
+  assert.ok(p.crouch)
+  advance(r, 31, { x: 1 })
+  assert.ok(!p.crouch && p.x > u + beams[0].w)
+})
+
+test('a blocked runner can jump to the canopy and drop back through clear space', () => {
+  const r = run(),
+    p = r.player,
+    u = beams[0].x
+  onCar(r, freight, u - r.decks[freight].x - 15)
+  advance(r, 1, { x: 1, jump: true })
+  advance(r, 39, { x: 1 })
+  assert.equal(p.support, canopy)
+  assert.ok(p.x >= u && p.x < u + beams[0].w)
+  advance(r, 1, { y: 1, jump: true })
+  assert.equal(p.support, canopy)
+  advance(r, 19, { x: 1 })
+  advance(r, 1, { y: 1, jump: true })
+  advance(r, 20)
+  assert.equal(p.support, freight)
+})
+
+test('both sides of the canopy stop bullets, leaving the low crawl space open', () => {
+  const r = run(),
+    x = beams[0].x + 26
+  onCar(r, freight, x - r.decks[freight].x - 60)
+  r.bullets = [
+    { x, y: cabin.y - 1, vy: 2, vx: 0, hostile: true },
+    { x, y: cabin.y + 8, vy: -4, vx: 0, hostile: false },
+    { x, y: cabin.y + 26, vy: 0, vx: 2, hostile: true },
+    { x, y: cabin.y + 43, vy: 0, vx: 2, hostile: false },
+  ]
+  advance(r, 1)
+  assert.deepEqual(
+    r.bullets.map((b) => b.y),
+    [cabin.y + 43],
+  )
+})
+
+test('the warning is safe, then the live conductor hits only the exposed deck', () => {
+  for (const car of [canopy, freight]) {
+    const r = run()
+    onCar(r, car, coils[0].x - r.decks[car].x)
+    while (phase(r.tick, 0) !== 104) r.tick++
+    advance(r, 1)
+    assert.ok(!charged(phase(r.tick, 0)))
+    assert.equal(r.player.lives, 3)
+    advance(r, 1)
+    assert.equal(r.player.lives, car === canopy ? 2 : 3)
+  }
 })

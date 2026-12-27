@@ -5,7 +5,7 @@ import { impactArt } from '../bridge/feedback.ts'
 import { tint } from '../bridge/arsenal.ts'
 import { capsule, roundArt, enemyRound, pickupArt } from '../bridge/armory-art.ts'
 import type { Channel } from '../bridge/channel.ts'
-import { nearY, farY, service, type Fleet } from './fleet.ts'
+import { nearY, farY, service, cabin, canopy, beams, coils, phase, charged, type Fleet } from './fleet.ts'
 
 const steel = '#333650',
   iron = '#1d2339',
@@ -58,7 +58,7 @@ function ridge() {
 }
 // Cache the distant layers once. Moving cables and rails share the ground speed.
 let sky: HTMLCanvasElement, cliffs: HTMLCanvasElement
-function crossing(b: Ink, scroll: number, t: number) {
+function crossing(b: Ink, scroll: number, t: number, left: number) {
   sky ??= sunset()
   cliffs ??= ridge()
   b.c.drawImage(sky, 0, 0)
@@ -97,6 +97,7 @@ function crossing(b: Ink, scroll: number, t: number) {
     }
     b.block(u - 2, 17, 4, 4, t % 50 < 29 ? '#ff663a' : bone)
   }
+  span(b, scroll, left, t)
   for (const y of [farY + 51, nearY + 51]) {
     // Keep the distant truss dim where it passes just below the near roof.
     b.at(0, 0)
@@ -287,13 +288,182 @@ function crane(b: Ink, f: Fleet, t: number) {
   }
 }
 
+// Cool shadows roll over the train as it enters the covered section.
+function span(b: Ink, scroll: number, left: number, t: number) {
+  const start = Math.max(0, cabin.x - left - 115)
+  const end = Math.min(480, cabin.x + cabin.w - left + 110)
+  if (start >= end) return
+  b.at(0, 0)
+  b.c.beginPath()
+  b.c.rect(start, 0, end - start, 270)
+  b.c.clip()
+  b.block(start, 0, end - start, 270, '#171d41a3')
+  for (let x = -(scroll * 0.68) % 196; x < 480; x += 196) {
+    for (const s of [-1, 1]) {
+      b.bar(x, 171, x + 88 * s, 14, 11, '#302641')
+      b.bar(x + 3, 171, x + 88 * s + 3, 14, 2, '#74435a')
+      b.bar(x, 48, x + 40 * s, 11, 8, iron)
+    }
+    b.block(x - 9, 0, 18, 202, iron)
+    b.block(x - 9, 0, 3, 196, '#945064')
+    for (let j = 36; j < 184; j += 34) {
+      b.block(x - 12, j, 24, 8, '#171c32')
+      b.block(x - 12, j, 24, 2, '#635272')
+      for (const k of [-8, 6]) b.block(x + k, j + 3, 2, 2, rim)
+    }
+    b.block(x - 5, 83, 10, 20, ink)
+    for (let j = 0; j < 3; j++) b.block(x - 3, 85 + 5 * j, 6, 3, t % 100 < 65 ? hot : '#914542')
+  }
+  b.block(0, 0, 480, 27, ink)
+  for (let j = 5; j < 24; j += 7) {
+    b.block(0, j, 480, 5, steel)
+    b.block(0, j, 480, 1, '#655071')
+  }
+  for (let x = -scroll % 98; x < 480; x += 98) {
+    b.block(x, 0, 8, 30, iron)
+    b.block(x + 19, 27, 55, 5, ink)
+    b.block(x + 24, 29, 44, 2, '#9bf8e5')
+    for (let i = 0; i < 5; i++)
+      b.block(
+        x + 24 - i * 4,
+        31 + i * 7,
+        44 + i * 8,
+        7,
+        ['#6deaf229', '#6deaf21a', '#6deaf212', '#6deaf20b', '#6deaf206'][i],
+      )
+  }
+  b.end()
+  for (const [u, s] of [
+    [cabin.x - left - 115, 1],
+    [cabin.x + cabin.w - left + 110, -1],
+  ]) {
+    if (u < -90 || u > 570) continue
+    b.at(u, 0)
+    b.c.scale(s, 1)
+    for (let j = 0; j < 6; j++)
+      b.block(
+        j * 12,
+        0,
+        12,
+        208,
+        ['#ffa75244', '#ff974636', '#ff95462c', '#ffa3531e', '#ff9f4815', '#ffa5410a'][j],
+      )
+    b.bar(0, 88, 60, 26, 13, iron)
+    b.bar(0, 88, 60, 26, 3, rim)
+    b.block(-6, 0, 17, 192, iron)
+    b.block(-5, 0, 3, 190, '#ca6544')
+    b.block(-6, 0, 1, 190, hot)
+    for (let j = 9; j < 189; j += 29) {
+      b.block(-8, j, 21, 8, ink)
+      b.block(-8, j, 21, 1, rim)
+      b.block(-5, j + 2, 3, 3, hot)
+    }
+    b.end()
+  }
+}
+function carriage(b: Ink, left: number, t: number) {
+  const { x, y, w } = cabin
+  if (left + 480 < x || left > x + w) return
+  b.at(x, y)
+  b.block(0, 3, w, 45, '#19203a')
+  b.block(0, 10, w, 37, '#363655')
+  for (let j = 0; j < 12; j++) {
+    const u = Math.round((j * w) / 12),
+      width = Math.round(((j + 1) * w) / 12) - u
+    if (u + x > left + 480 || u + x + width < left) continue
+    b.at(u, 0)
+    b.block(0, 9, width, 3, ink)
+    b.block(0, 36, width, 11, '#242744')
+    b.block(0, 37, width, 1, rim)
+    b.block(0, 44, width, 2, ink)
+    for (let k = 0; k < 3; k++) {
+      const v = 10 + k * 42
+      b.block(v, 14, 39, 21, iron)
+      b.block(v + 2, 16, 35, 16, '#74526c')
+      b.block(v + 2, 27, 35, 5, '#a86b70')
+      for (let i = 0; i < 4; i++) b.bar(v + 3 + i * 6, 31, v + 16 + i * 6, 16, 2, '#e1a48455')
+      b.block(v + 18, 15, 3, 18, iron)
+      b.block(v + 1, 32, 37, 2, '#b65946')
+    }
+    if (j % 3 === 1) {
+      b.block(38, 11, 58, 34, ink)
+      for (let i = 0; i < 2; i++) {
+        const l = 40 + i * 27
+        b.block(l, 12, 26, 32, '#794048')
+        b.block(l + 2, 15, 22, 13, iron)
+        b.block(l + 4, 17, 18, 9, '#38728a')
+        b.block(l + 2, 31, 22, 2, '#ca6851')
+      }
+    }
+    b.block(0, 3, 8, 45, ink)
+    b.block(1, 7, 5, 38, '#8d3732')
+    b.block(2, 8, 1, 36, '#e06535')
+    b.block(32, 7, 76, 5, ink)
+    b.block(35, 8, 69, 2, '#8bf5ed')
+    b.block(33, 10, 73, 3, '#78eafa25')
+    b.end()
+  }
+  for (const j of [12, w - 25]) {
+    for (let i = 0; i < 8; i++) b.block(j, 5 + 5 * i, 12, 2, hot)
+    for (const v of [j, j + 11]) b.block(v, 5, 2, 42, '#bf6341')
+  }
+  for (const beam of beams) {
+    const u = beam.x - x
+    b.block(u, 4, beam.w, 29, ink)
+    b.block(u + 2, 7, beam.w - 4, 20, '#903b2e')
+    for (let i = 4; i < beam.w - 5; i += 9) {
+      b.block(u + i, 8, 6, 16, steel)
+      b.block(u + i, 8, 6, 2, rim)
+      b.block(u + i + 1, 19, 4, 3, iron)
+    }
+    chevrons(b, u, 27, beam.w / 6)
+    for (const v of [u + 3, u + beam.w - 8]) b.block(v, 22, 5, 3, t % 50 < 31 ? bone : '#ff4a22')
+  }
+  b.block(0, 0, w, 7, ink)
+  b.block(0, 0, w, 2, bone)
+  b.block(0, 2, w, 2, '#f97338')
+  for (let j = 12; j < w - 12; j += 27) b.block(j, 4, 8, 1, rim)
+  b.end()
+}
+function conductor(b: Ink, x: number, y: number, cycle: number) {
+  const on = charged(cycle),
+    warm = cycle >= 74
+  b.at(x, y)
+  b.block(-25, -2, 50, 5, ink)
+  for (let j = -21; j < 21; j += 7) b.block(j, 0, 5, 2, warm ? hot : rim)
+  for (const side of [-1, 1]) {
+    const u = side * 24
+    b.block(u - 4, -14, 9, 15, ink)
+    for (let j = -12; j < -2; j += 4) b.block(u - 3, j, 7, 2, warm ? '#ef6331' : rim)
+    b.block(u - 2, -15, 5, 5, on ? bone : warm ? hot : '#659eb9')
+  }
+  if (warm && !on) {
+    const w = (cycle - 74) * 0.62
+    for (const i of [-1, 1]) b.bar(i * 20, -13, i * (20 - w), -12 + sin(cycle) * 3, 2, hot)
+  }
+  if (on) {
+    b.block(-23, -18, 46, 17, '#52faff3b')
+    for (let j = 0; j < 2; j++) {
+      let v = -12
+      for (let u = -24; u < 24; u += 6) {
+        const next = u === 18 ? -12 : -10 + Math.round(sin(cycle * 2 + u * 1.7 + j * 3) * 6)
+        b.bar(u, v, u + 6, next, 4, '#277dff')
+        b.bar(u, v, u + 6, next, 2, j ? cold : bone)
+        v = next
+      }
+    }
+  }
+  b.end()
+}
+
 export function paintViaduct(b: Ink, r: Channel, f: Fleet) {
   const t = r.tick,
     p = r.player,
     left = r.camera
-  crossing(b, left + t * 2.7, t)
+  crossing(b, left + t * 2.7, t, left)
   b.at(-left, 0)
   for (const [i, d] of f.decks.entries()) {
+    if (i === canopy) continue
     if (d.x + d.w < left || d.x > left + 480) continue
     const start = i === service ? f.nose : d.x
     if (i === service && f.extension > 0) {
@@ -313,6 +483,9 @@ export function paintViaduct(b: Ink, r: Channel, f: Fleet) {
       b.end()
     }
   }
+  carriage(b, left, t)
+  for (const [i, c] of coils.entries())
+    if (c.x > left - 32 && c.x < left + 512) conductor(b, c.x, c.y, phase(t, i))
   if (f.core.x < left + 550) crane(b, f, t)
   for (const gift of f.boxes) {
     const d = f.decks[gift.car],

@@ -99,7 +99,7 @@ export class StageSound extends Effects {
       const f = run.fleet
       const track = run.finish ? 'exit' : f.encounter ? 'siege' : 'trains'
       this.load(track)
-      if (run.player.x > 2430) this.load('siege')
+      if (run.player.x > run.gateX - 1100) this.load('siege')
       if (f.encounter) this.load('exit')
       this.select(track)
       if (this.lastTick !== run.tick) {
