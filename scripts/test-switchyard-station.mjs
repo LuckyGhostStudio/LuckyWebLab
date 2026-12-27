@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Channel } from '../src/arcade/switchyard/bridge/channel.ts'
-import { Rail } from '../src/arcade/switchyard/station/rail.ts'
+import { distance } from '../src/arcade/switchyard/station/convoy.ts'
+import { Rail, crossing } from '../src/arcade/switchyard/station/rail.ts'
 import { trainRoute } from './switchyard-station-route.mjs'
 
 function station() {
@@ -122,7 +123,7 @@ test('crane locks require both plates and do not choose a branch', () => {
   const { rail, run, advance } = station()
   let held = ''
   for (const [frame, keys] of trainRoute(false)) {
-    if (frame > 1578) break
+    if (rail.section === 'locks' && rail.units[0].hp === 0 && held === 's') break
     advance(frame - run.tick, held)
     held = keys
   }
@@ -132,7 +133,7 @@ test('crane locks require both plates and do not choose a branch', () => {
     [false, true],
   )
   assert.equal(rail.shift, 0)
-  advance(224, held)
+  while (rail.section === 'locks' && !run.result && run.tick < 2200) advance(1, held)
   assert.equal(rail.section, 'fork')
   assert.equal(rail.branch, 0)
 })
@@ -183,10 +184,114 @@ test('missed supply is gone at the next gate and carries no kill credit', () => 
   advance(45, '', true)
   assert.ok(rail.convoy.actors.some((a) => a.kind === 'drop'))
   advance(90, 'a', false)
+  assert.ok(rail.convoy.actors.some((a) => a.kind === 'drop' && a.z < 0))
+  advance(65, '', false)
   assert.equal(run.player.weapon, 'P')
   assert.equal(
     rail.convoy.actors.some((a) => a.kind === 'drop'),
     false,
   )
+  assert.equal(run.kills, 0)
+})
+
+test('a runner turns back, a guard and cannon stay active, and their lanes are reserved', () => {
+  const { rail } = station()
+  const convoy = rail.convoy
+  const shots = []
+  convoy.update('freight', 1, 0, shots)
+  convoy.update('freight', 60, 0, shots)
+  convoy.update('tunnel', 1, 0, shots)
+  const runner = convoy.actors.find((a) => a.kind === 'runner')
+  let returned = false
+  for (let tick = 0; tick < 390; tick++) {
+    const x = runner.x
+    convoy.update('freight', undefined, 0, shots)
+    if (x > 80 && runner.x < x) returned = true
+    assert.ok(convoy.actors.every((a) => a.hp === a.max))
+    assert.ok(Math.abs(runner.x) <= 156)
+  }
+  assert.ok(returned)
+  assert.ok(shots.filter((o) => o.kind === 'bolt').length >= 6)
+  assert.ok(shots.filter((o) => o.kind === 'shell').length >= 3)
+  assert.equal(convoy.canAdvance('freight', 198), false)
+  assert.equal(convoy.canAdvance('freight', 248), false)
+  assert.equal(convoy.canAdvance('freight', 445), false)
+})
+
+for (const [section, next] of [
+  ['freight', 'locks'],
+  ['tunnel', 'exit'],
+]) {
+  test(section + ' waits for a surviving guard and incoming fire, then approaches the next gate', () => {
+    const { rail, run, advance } = station()
+    rail.section = section
+    rail.units = []
+    rail.age = distance[section] - 1
+    rail.convoy.update(section, section === 'freight' ? 581 : 748, 0, [])
+    const guard = rail.convoy.actors[0]
+    rail.x = guard.x
+    advance(300, 's', false)
+    assert.equal(rail.shift, 0)
+    assert.equal(guard.hp, guard.max)
+    assert.equal(guard.age, 301)
+    assert.equal(rail.age, distance[section])
+    assert.ok(rail.travel > 0)
+    // Keep one last shell in flight after the guard is killed.
+    rail.incoming.push({ kind: 'shell', x: 0, z: 310, speed: 2, vx: 0, h: 14, radius: 17 })
+    advance(125, 's')
+    assert.equal(run.kills, 1)
+    assert.equal(rail.convoy.actors.length, 0)
+    assert.equal(rail.shift, 0)
+    assert.equal(rail.incoming.length, 1)
+    advance(30, 's')
+    assert.equal(rail.shift, 1)
+    const preview = rail.approach
+    assert.equal(preview.section, next)
+    const progress = rail.progress
+    advance(crossing - 2, 'd')
+    assert.equal(rail.section, section)
+    assert.ok(rail.progress > progress)
+    assert.equal(rail.incoming.length, 0)
+    advance(1)
+    assert.equal(rail.section, next)
+    assert.equal(rail.units, preview.units)
+    assert.equal(rail.shift, 0)
+    assert.equal(run.player.lives, 3)
+  })
+}
+
+test('a blocked wave waits for a kill without stopping the train or duplicating spawns', () => {
+  const { rail, advance } = station()
+  rail.section = 'freight'
+  rail.units = []
+  rail.age = 197
+  rail.convoy.update('freight', 1, 0, [])
+  const first = rail.convoy.actors[0]
+  advance(230, 's', false)
+  assert.equal(rail.age, 197)
+  assert.equal(first.age, 231)
+  assert.ok(rail.travel > 0)
+  assert.deepEqual(rail.convoy.actors, [first])
+  rail.convoy.hit({ x: first.x, z: first.z, damage: first.hp }, first.z - 4, rail.bursts)
+  advance(2, 's', false)
+  assert.equal(rail.age, 198)
+  assert.equal(rail.convoy.actors.length, 1)
+  assert.equal(rail.convoy.actors[0].age, 1)
+  assert.notEqual(rail.convoy.actors[0], first)
+})
+
+test('a missed ram passes under the camera and cannot deal a second hit', () => {
+  const { rail, run, advance } = station()
+  rail.section = 'freight'
+  rail.units = []
+  rail.age = 131
+  advance(126, '', false)
+  const ram = rail.convoy.actors.find((a) => a.kind === 'ram')
+  assert.ok(ram.z < 0)
+  assert.equal(run.player.lives, 2)
+  assert.equal(rail.convoy.hit({ x: ram.x, z: 10, damage: 10 }, 0, []), false)
+  advance(52, '', false)
+  assert.equal(rail.convoy.actors.includes(ram), false)
+  assert.equal(run.player.lives, 2)
   assert.equal(run.kills, 0)
 })

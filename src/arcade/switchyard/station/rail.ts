@@ -71,6 +71,7 @@ export class Rail {
   branch = 0
   dark = false
   units = formation('arrival', false)
+  approach?: { section: Section; units: Unit[] }
   incoming: Obstacle[] = []
   shots: Shot[] = []
   bursts: Burst[] = []
@@ -84,7 +85,9 @@ export class Rail {
   get progress() {
     const i = stations.indexOf(this.section)
     const span = this.section === 'fork' && this.branch < 0 ? 2 : 1
-    const fraction = this.passage ? this.age / distance[this.passage] : this.shift / crossing
+    const fraction = this.passage
+      ? (this.age + this.shift) / (distance[this.passage] + crossing)
+      : this.shift / crossing
     return (i + span * fraction) / stations.length
   }
   get passage() {
@@ -95,9 +98,12 @@ export class Rail {
   // A centered shot has a window when both noses pull back.
   get screens() {
     if (this.section !== 'exit' || this.shift) return []
+    return this.shunters(this.age, 0)
+  }
+  shunters(age: number, offset: number) {
     return [-1, 1].map((side, i) => ({
-      x: side * (63 + 59 * Math.cos(((this.age + i * 42) * Math.PI) / 97)),
-      z: 208 + i * 48,
+      x: side * (63 + 59 * Math.cos(((age + i * 42) * Math.PI) / 97)),
+      z: 208 + i * 48 + offset,
       width: 45,
     }))
   }
@@ -107,6 +113,10 @@ export class Rail {
       : Math.max(0, ((this.age + u.offset) % u.period) - u.period + 43)
   }
   private schedule() {
+    const moving =
+      !this.passage ||
+      (this.age < distance[this.passage] && this.convoy.canAdvance(this.passage, this.age + 1))
+    if (moving) this.age++
     const t = this.age
     const box = (x: number, speed: number) =>
       this.incoming.push({ kind: 'box', x, z: range - 15, h: 64, radius: 40, vx: 0, speed })
@@ -114,8 +124,8 @@ export class Rail {
       if (t === 1) box(0, 2.25)
       if (t % 245 === 200) box(this.x < 0 ? -100 : 100, 2.6)
     } else if (this.passage) {
-      this.convoy.update(this.passage, t, this.x, this.incoming)
-      if (this.passage === 'tunnel' && [220, 675].includes(t)) {
+      this.convoy.update(this.passage, moving ? t : undefined, this.x, this.incoming)
+      if (moving && this.passage === 'tunnel' && [220, 675].includes(t)) {
         this.incoming.push({ kind: 'cable', x: 0, z: 330, h: 12, radius: 200, vx: 0, speed: 3 })
         this.cue('snap')
       }
@@ -156,21 +166,28 @@ export class Rail {
   private open(u: Unit) {
     if (this.section === 'locks' && this.units.some((v) => v.kind === 'signal' && v.hp)) return
     if (this.section === 'fork') this.branch = Math.sign(u.x)
-    this.shift = 1
+    for (const o of this.incoming)
+      this.bursts.push({ x: o.x, z: o.z, h: o.h, age: 0, size: o.kind === 'box' ? 35 : 12 })
     this.incoming = []
     this.cue(this.section === 'exit' ? 'clear' : 'pickup')
+    this.cross()
+  }
+  private cross() {
+    this.shift = 1
+    if (this.section === 'exit') return
+    const section =
+      this.section === 'fork' && this.branch < 0 ? 'light' : stations[stations.indexOf(this.section) + 1]
+    this.approach = { section, units: formation(section, this.dark) }
   }
   private advance(run: Run) {
-    if (!this.passage && ++this.shift < crossing) return
+    if (++this.shift < crossing) return
     if (this.section === 'exit') {
       run.result = 'won'
       return
     }
-    this.section =
-      this.section === 'fork' && this.branch < 0 ? 'light' : stations[stations.indexOf(this.section) + 1]
-    this.incoming = []
-    this.convoy.actors = []
-    this.units = formation(this.section, this.dark)
+    this.section = this.approach!.section
+    this.units = this.approach!.units
+    this.approach = undefined
     this.shift = 0
     this.age = 0
     this.shots = []
@@ -181,7 +198,11 @@ export class Rail {
     const start = this.height + (p.crouch ? 15 : 34)
     for (const b of volleyFor(p, { x: 0, y: 0 })) {
       const target = this.convoy.actors.find(
-        (a) => a.kind !== 'drop' && Math.abs(a.x - this.x - (a.z * b.vy) / b.vx) < a.radius,
+        (a) =>
+          a.z > 0 &&
+          a.kind !== 'drop' &&
+          !(a.kind === 'drone' && a.age > 150) &&
+          Math.abs(a.x - this.x - (a.z * b.vy) / b.vx) < a.radius,
       )
       this.shots.push({
         aimZ: target?.z ?? range,
@@ -200,7 +221,6 @@ export class Rail {
   }
 
   private resolve(s: Shot) {
-    if (this.shift) return false
     const prev = s.z
     s.z += s.speed
     s.x += s.vx
@@ -211,6 +231,7 @@ export class Rail {
       s.x = s.origin + 11 * Math.sin(arc)
       s.h += 10 * (1 - Math.cos(arc))
     }
+    if (this.shift) return s.z < range
     if (this.passage && this.convoy.hit(s, prev, this.bursts)) return false
     const impact = (size: number) => this.bursts.push({ x: s.x, z: s.z, h: s.h, age: 0, size })
     for (const o of this.incoming) {
@@ -279,9 +300,11 @@ export class Rail {
       this.height = (56 * this.jump * (46 - this.jump)) / 529
       if (!this.shift && input.fire && !p.cooldown) this.fire(p)
     }
-    if (this.shift) this.advance(run)
-    else {
-      this.age++
+    if (this.shift) {
+      // Remaining rounds fly on toward the horizon during the approach.
+      this.shots = this.shots.filter((s) => this.resolve(s))
+      this.advance(run)
+    } else {
       this.schedule()
       const alive = this.units.filter((u) => u.hp).length
       this.shots = this.shots.filter((s) => this.resolve(s))
@@ -311,7 +334,14 @@ export class Rail {
         }
         return o.z > 0
       })
-      if (this.passage && this.age >= distance[this.passage]) this.advance(run)
+      if (
+        this.passage &&
+        this.age === distance[this.passage] &&
+        !this.convoy.actors.length &&
+        !this.incoming.length &&
+        !p.respawn
+      )
+        this.cross()
     }
     // The cabinet reads longitudinal progress from the same field as stage one.
     p.x = 68 + this.progress * 1000

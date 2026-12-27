@@ -1,9 +1,9 @@
 import { Ink, bone, hot, cold, sin, cos, sheet } from '../trial/ink.ts'
 import { tint } from '../bridge/arsenal.ts'
 import type { Run } from '../world.ts'
-import { type Rail, range, crossing, type Unit } from './rail.ts'
+import { type Rail, range, crossing, type Unit, type Section } from './rail.ts'
 import { capsule, pickupArt } from '../bridge/armory-art.ts'
-import { armored, charge, distance, type Actor } from './convoy.ts'
+import { armored, charge, type Actor } from './convoy.ts'
 import { lineside } from './lineside.ts'
 import harbor from './harbor.webp'
 
@@ -192,16 +192,17 @@ function consoleUnit(b: Ink, u: Unit, r: Rail) {
   b.block(-29, -46, (58 * u.hp) / u.max, 4, u.kind === 'signal' ? hot : red)
   b.end()
 }
-function gantry(b: Ink, r: Rail) {
-  if (r.passage) return
-  const t = r.shift / crossing
-  const z = range - 445 * t * t
+function gantry(b: Ink, r: Rail, preview = false, offset = 0) {
+  const { units, section } = preview ? r.approach! : r
+  if (!units.length) return
+  const t = preview ? 0 : r.shift / crossing
+  const z = range + offset - 445 * t * t
   place(b, 0, z)
   for (const s of [-1, 1]) {
     b.block(170 * s - 12, -162, 24, 174, night)
     b.block(170 * s - 8, -154, 16, 136, steel)
     b.block(170 * s - 5, -149, 4, 112, rim)
-    light(b, 170 * s, -124, r.shift ? cold : red, 5)
+    light(b, 170 * s, -124, t ? cold : red, 5)
     b.block(s * 170 - 15, -84, 30, 65, night)
     for (let i = 0; i < 4; i++) b.block(s * 170 - 11, -78 + i * 14, 22, 6, orange)
   }
@@ -213,9 +214,9 @@ function gantry(b: Ink, r: Rail) {
   b.block(-172, -123, 344, 3, rim)
   stripes(b, -156, -112, 26)
   for (const x of [-142, -48, 48, 142]) b.block(x, -98, 4, 91, steel)
-  b.block(-158, -6, 316, 3, r.shift ? cold : oxide)
-  if (r.section === 'locks') {
-    for (const u of r.units) {
+  b.block(-158, -6, 316, 3, t ? cold : oxide)
+  if (section === 'locks') {
+    for (const u of units) {
       if (u.kind !== 'signal') continue
       const side = Math.sign(u.x)
       b.block(u.x - 6, -141, 12, 67, night)
@@ -228,18 +229,18 @@ function gantry(b: Ink, r: Rail) {
     b.block(-18, -151, 36, 33, night)
     stripes(b, -12, -138, 2)
   }
-  for (const u of r.units) consoleUnit(b, u, r)
+  for (const u of units) consoleUnit(b, u, r)
   b.end()
   b.end()
 }
-function actor(b: Ink, a: Actor, r: Rail) {
+function actor(b: Ink, a: Actor) {
   const lock = charge(a)
   const size = scale(a.z)
   const x = px(a.x, a.z),
     y = py(32, a.z)
   const shade = a.flash ? bone : '#c34b31'
   const heavy = a.kind === 'cannon'
-  if (lock || a.kind === 'ram') {
+  if (lock || (a.kind === 'ram' && a.z > 0)) {
     const ram = a.kind === 'ram'
     const target = 240 + (ram ? a.x : a.aim)
     const w = ram ? 33 : heavy ? 27 : 13
@@ -251,7 +252,7 @@ function actor(b: Ink, a: Actor, r: Rail) {
   if (a.code) {
     const color = tint[a.code]
     b.oval(x, py(0, a.z), 24 * size, 4 * size, color + '55')
-    if (a.kind === 'drop') {
+    if (a.kind === 'drop' && a.z > 0) {
       b.bar(x, py(0, a.z), x, py(a.h, a.z), 2, color)
       for (const s of [-1, 1]) b.bar(240 + a.x + s * 16, 209, 240 + a.x + s * 9, 214, 3, color)
     }
@@ -262,13 +263,13 @@ function actor(b: Ink, a: Actor, r: Rail) {
         b.block(s * 28 - 7, -15, 14, 17, night)
         b.block(s * 28 - 5, -13, 10, 6, rim)
         b.block(s * 28 - 3, 1, 6, 5, color)
-        b.block(s * 28 - 1, 5, 2, 5 + (r.age % 4), bone)
-        const span = 8 + 8 * Math.abs(sin(r.age * 0.7))
+        b.block(s * 28 - 1, 5, 2, 5 + (a.age % 4), bone)
+        const span = 8 + 8 * Math.abs(sin(a.age * 0.7))
         b.block(s * 28 - span, -19, span * 2, 2, bone)
       }
     }
     b.c.scale(1.85, 1.85)
-    capsule(b, 0, 0, a.code, r.age)
+    capsule(b, 0, 0, a.code, a.age)
     b.end()
     return
   }
@@ -277,7 +278,7 @@ function actor(b: Ink, a: Actor, r: Rail) {
   if (heavy || a.kind === 'ram') {
     for (const s of [-1, 1]) {
       b.block(s * 23 - 9, -29, 18, 30, night)
-      for (let j = 0; j < 4; j++) b.block(s * 23 - 6, -27 + j * 7 + (r.age % 3), 12, 3, steel)
+      for (let j = 0; j < 4; j++) b.block(s * 23 - 6, -27 + j * 7 + (a.age % 3), 12, 3, steel)
     }
     b.block(-29, -42, 58, 34, night)
     b.block(-26, -39, 52, 25, shade)
@@ -344,13 +345,13 @@ function actor(b: Ink, a: Actor, r: Rail) {
       }
     }
   }
-  if (a.hp < a.max) {
+  if (a.hp < a.max && a.z > 0) {
     b.block(-22, -70, 44, 6, night)
     b.block(-20, -69, (40 * a.hp) / a.max, 3, red)
   }
   b.end()
 }
-function hero(b: Ink, r: Rail, p: Run['player']) {
+function hero(b: Ink, r: Rail, { player: p, tick }: Run) {
   if (p.respawn) return
   b.at(240 + r.x, 225)
   b.oval(0, 0, 21 - r.height * 0.12, 4, '#060a19b0')
@@ -360,7 +361,7 @@ function hero(b: Ink, r: Rail, p: Run['player']) {
   }
   b.at(0, -r.height)
   const tuck = p.crouch ? 15 : 0
-  const step = p.axis ? sin(r.age * 0.36) * 5 : 0
+  const step = p.axis ? sin(tick * 0.36) * 5 : 0
   const lean = p.axis * 3
   for (const s of [-1, 1]) {
     const knee = 11 * s + step,
@@ -412,6 +413,46 @@ function hero(b: Ink, r: Rail, p: Run['player']) {
   b.end()
   b.end()
 }
+const environment = (s: Section) =>
+  s === 'freight' || s === 'locks' ? 'containers' : s === 'tunnel' ? 'tunnel' : 'harbor'
+const fog = (s: Section) => (s === 'siding' ? 0.14 : s === 'light' ? 0.24 : s === 'exit' ? 0.36 : 0)
+
+// The view through a portal grows out from the vanishing point. Both
+// landscapes share the same track, deck and camera for the entire crossing.
+function portal(b: Ink, t: number) {
+  const c = b.c
+  const k = 1.74 * t * t
+  b.at(240, 70)
+  c.scale(k, k)
+  for (const side of [-1, 1]) {
+    b.block(side * 209 - 12, -96, 24, 276, night)
+    b.block(side * 209 - 7, -94, 14, 256, steel)
+    b.block(side * 209 - 4, -86, 3, 235, rim)
+    b.bar(side * 206, -46, side * 146, -98, 16, night)
+    b.bar(side * 206, -46, side * 146, -98, 6, steel)
+    for (const h of [-35, 28, 91]) {
+      b.block(side * 209 - 14, h, 28, 38, night)
+      light(b, side * 209, h + 13, cold, 7)
+    }
+  }
+  b.block(-221, -118, 442, 29, night)
+  b.block(-218, -114, 436, 5, rim)
+  stripes(b, -192, -103, 32)
+  b.block(-77, -111, 154, 17, night)
+  for (const dx of [-42, 0, 42]) b.block(dx - 15, -106, 30, 6, bone)
+  b.end()
+  c.beginPath()
+  for (const s of [-1, 1]) {
+    const pts = [
+      [198, 186],
+      [198, -44],
+      [146, -90],
+    ]
+    for (const [x, y] of s < 0 ? pts : pts.reverse()) c.lineTo(240 + s * k * x, 70 + k * y)
+  }
+  c.closePath()
+  c.clip()
+}
 export async function stationPainter() {
   await ready
   const sky = sheet(480, 270, 1)
@@ -424,49 +465,57 @@ export async function stationPainter() {
   return (b: Ink, r: Rail, run: Run) => {
     const c = b.c
     c.save()
-    b.stamp(sky.canvas, 0, 0)
-    for (let i = 0; i < 82; i++) {
-      const x = (i * 47 + sin(i + run.tick * 0.035) * 6) % 480
-      b.block(x, 115 + ((i * 17) % 75), 1 + (i % 10), 1, i % 3 ? '#57ccd43e' : '#ef9d5244')
-    }
-    // Look into the selected track as the gate lifts. Keep the deck
-    // anchored at the player's feet, and level out before combat resumes.
-    const bend = r.section === 'fork' ? r.branch * sin((Math.PI * r.shift) / crossing) : 0
-    if (r.section === 'siding' || r.section === 'light' || r.section === 'exit') {
-      const density = r.section === 'siding' ? 0.14 : r.section === 'light' ? 0.24 : 0.36
-      c.globalAlpha = density
-      for (let i = 0; i < 4; i++) {
-        const offset = sin(run.tick * 0.009 + i * 3) * 80
-        b.oval(215 + offset, 73 + i * 9, 360, 10 + i * 5, '#83c7cd85')
+    const t = r.shift / crossing
+    const next = r.approach?.section
+    const density = fog(r.section) * (1 - t) + fog(next ?? r.section) * t
+    const backdrop = (s: Section) => {
+      b.stamp(sky.canvas, 0, 0)
+      for (let i = 0; i < 82; i++) {
+        const x = (i * 47 + sin(i + run.tick * 0.035) * 6) % 480
+        b.block(x, 115 + ((i * 17) % 75), 1 + (i % 10), 1, i % 3 ? '#57ccd43e' : '#ef9d5244')
       }
-      c.globalAlpha = 1
+      if (density) {
+        c.globalAlpha = density
+        for (let i = 0; i < 4; i++) {
+          const x = 215 + sin(run.tick * 0.009 + i * 3) * 80
+          b.oval(x, 73 + i * 9, 360, 10 + i * 5, '#83c7cd85')
+        }
+        c.globalAlpha = 1
+      }
+      if (environment(s) !== 'harbor') lineside(b, r.travel, s === 'tunnel')
     }
+    backdrop(r.section)
+    if (next && environment(next) !== environment(r.section)) {
+      c.save()
+      portal(b, t)
+      backdrop(next)
+      c.restore()
+    }
+    const bend = r.section === 'fork' ? r.branch * sin(Math.PI * t) : 0
     c.save()
     c.transform(1, 0, -bend * 0.36, 1, bend * 81, 0)
-    if (r.section === 'freight' || r.section === 'locks') lineside(b, r.travel, false)
-    if (r.section === 'tunnel') lineside(b, r.travel, true)
     tracks(b, r)
-    if (r.passage) {
-      const end = distance[r.passage] - r.age
-      if (end < 160) {
-        const z = range + end * 5
-        place(b, 0, z)
-        for (const s of [-1, 1]) b.block(s * 176 - 8, -130, 16, 130, night)
-        b.block(-184, -140, 368, 18, night)
-        stripes(b, -156, -136, 26)
-        b.end()
-      }
-    }
-    if (r.section === 'fork') {
+    if (r.section === 'fork' || next === 'fork') {
+      c.globalAlpha = r.section === 'fork' ? 1 - t : t
       for (const side of [-1, 1]) {
-        if (r.shift && r.branch !== side) continue
+        if (r.section === 'fork' && r.shift && r.branch !== side) continue
         for (const offset of [-27, 27]) {
           const x = px(offset, 45),
             goal = px(side * 100 + offset, range)
           b.bar(x, py(0, 45), goal, py(0, range), 4, night)
-          b.bar(x, py(1, 45), goal, py(1, range), 2, r.shift ? cold : rim)
+          b.bar(x, py(1, 45), goal, py(1, range), 2, r.section === 'fork' && r.shift ? cold : rim)
         }
       }
+      c.globalAlpha = 1
+    }
+    if (next) {
+      const offset = 1250 * (1 - t) ** 2
+      c.globalAlpha = Math.min(1, t * 3)
+      gantry(b, r, true, offset)
+      if (next === 'exit')
+        for (const screen of r.shunters(r.shift - crossing, offset).reverse())
+          wagon(b, screen.x, screen.z, true)
+      c.globalAlpha = 1
     }
     gantry(b, r)
     c.restore()
@@ -487,7 +536,10 @@ export async function stationPainter() {
       ])
       b.bar(a, y, 240 + u.aim, 209, 1, '#ff7131ab')
     }
-    for (const screen of r.screens.reverse()) wagon(b, screen.x, screen.z, true)
+    if (r.section === 'exit') {
+      for (const screen of r.shunters(r.age, 0).reverse())
+        wagon(b, screen.x + Math.sign(screen.x) * r.shift * 9, screen.z, true)
+    }
     deck(b)
     for (const u of r.units) {
       if (u.kind !== 'signal' || !u.hp || r.shift) continue
@@ -497,7 +549,7 @@ export async function stationPainter() {
         b.bar(240 + u.x + 8 * s, 214, 240 + u.x, 209, 2, aligned ? cold : hot)
       }
     }
-    for (let i = r.convoy.actors.length - 1; i >= 0; i--) actor(b, r.convoy.actors[i], r)
+    for (let i = r.convoy.actors.length - 1; i >= 0; i--) actor(b, r.convoy.actors[i])
     for (const o of [...r.incoming].sort((a, b) => b.z - a.z)) {
       const k = scale(o.z),
         x = px(o.x, o.z),
@@ -545,7 +597,7 @@ export async function stationPainter() {
         )
       }
     }
-    hero(b, r, run.player)
+    hero(b, r, run)
     const gift = r.convoy.pickup
     if (gift) pickupArt(b, 240 + r.x, 195 - r.height, gift.code, gift.age)
     if (run.player.respawn > 36) b.block(0, 0, 480, 270, '#ff452733')

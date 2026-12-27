@@ -40,7 +40,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
     const asset = url.slice(host.length).split(/[?#]/)[0] || 'index.html'
     return route.fulfill({ path: join('offline/rust-sea-bridge', asset) })
   })
-  const clock = () => {
+  const clock = (precise) => {
     // Inspect scheduled sounds in the test page only. The game has no
     // playback or debug API on window.
     const log = (window.mix = { started: [], stopped: [], decoded: [] })
@@ -68,6 +68,8 @@ async function pageFor(width, height, mobile = false, yard = false) {
       queue = []
     window.requestAnimationFrame = (fn) => queue.push(fn)
     window.advance = (n) => {
+      // Avoid losing a simulation step to floating point roundoff at input edges.
+      if (precise && now === 0) now = 0.001
       while (n > 0) {
         const ticks = Math.min(4, n)
         n -= ticks
@@ -96,7 +98,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
       ),
     ).toEqual([])
   } else {
-    await p.addInitScript(clock)
+    await p.addInitScript(clock, yard === 'station')
     await p.goto(url.href)
   }
   await expect(p.locator('#loading')).toHaveCount(0)
@@ -811,24 +813,31 @@ async function stationChecks() {
     held = ''
   const views = new Map([
     [116, 'arrival'],
+    [363, 'enter-yard'],
     [514, 'freight'],
     [587, 'ram'],
-    [1280, 'locks'],
-    [1878, 'fork'],
-    [2174, 'turn'],
+    [1306, 'approach-locks'],
+    [1430, 'locks'],
+    [1860, 'leave-yard'],
+    [1985, 'fork'],
+    [2271, 'turn'],
     [2356, 'light'],
-    [2644, 'tunnel'],
-    [2838, 'cable'],
-    [3633, 'exit'],
-    [3768, 'shunt'],
+    [2589, 'enter-tunnel'],
+    [2740, 'tunnel'],
+    [2929, 'cable'],
+    [3901, 'leave-tunnel'],
+    [3990, 'exit'],
+    [4100, 'shunt'],
   ])
   const commands = new Map(trainRoute(false))
-  for (const t of [...commands.keys(), ...views.keys()].sort((a, b) => a - b)) {
+  for (const t of [...new Set([...commands.keys(), ...views.keys()])].sort((a, b) => a - b)) {
     if (t > prev) await step(p, t - prev)
     if (views.has(t)) {
-      if (![587, 2174, 2838, 3768].includes(t)) await rail(views.get(t))
+      if (['arrival', 'freight', 'locks', 'fork', 'light', 'tunnel', 'exit'].includes(views.get(t)))
+        await rail(views.get(t))
       await shot(p, 'station-' + views.get(t))
-    } else {
+    }
+    if (commands.has(t)) {
       const keys = commands.get(t)
       for (const k of held) if (!keys.includes(k)) await p.keyboard.up(k)
       for (const k of keys) if (!held.includes(k)) await p.keyboard.down(k)
@@ -907,13 +916,13 @@ async function stationChecks() {
           await expect(m.locator('#jump')).toHaveClass(/held/)
           await expect(m.locator('#fire')).toHaveClass(/held/)
         }
-        if ([536, 819, 1134, 3002, 3405].includes(frame)) {
-          const expected = { 536: 'M', 819: 'M', 1134: 'S', 3002: 'F', 3405: 'L' }
+        const expected = { 546: 'M', 799: 'M', 1123: 'S', 3271: 'F', 3652: 'L' }
+        if (frame in expected) {
           await expect(m.locator('#weapon')).toHaveAttribute('data-gun', expected[frame])
-          if (frame >= 819) await expect(m.locator('#weapon')).toHaveAttribute('data-rapid', '')
+          if (frame >= 799) await expect(m.locator('#weapon')).toHaveAttribute('data-rapid', '')
           await shot(m, 'station-supply-' + frame)
         }
-        if (frame === 2124) {
+        if (frame === 2376) {
           await expect(m.locator('main')).toHaveAttribute('data-rail', 'siding')
           await shot(m, 'station-siding')
         }

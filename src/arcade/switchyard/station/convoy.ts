@@ -5,8 +5,8 @@ type Passage = keyof typeof distance
 type Enemy = 'runner' | 'guard' | 'ram' | 'cannon'
 type Kind = Enemy | 'drone' | 'drop'
 type Wave = [number, Enemy, number] | [number, 'drone', number, Supply]
-// Times are local to the moving stretches. Leave a clear lane for each
-// delivery and enough track for even the last disabled drone to land.
+// Distances along each stretch. A blocked lane delays new arrivals,
+// but existing enemies and projectiles keep moving in real time.
 const waves: Record<Passage, Wave[]> = {
   freight: [
     [1, 'runner', -1],
@@ -108,7 +108,7 @@ export function charge(a: Actor) {
   const t = a.age
   switch (a.kind) {
     case 'runner':
-      return t >= 45 && t < 81 ? t - 44 : 0
+      return t % 126 >= 45 && t % 126 < 81 ? (t % 126) - 44 : 0
     case 'guard':
       return t % 126 >= 49 && t % 126 < 85 ? (t % 126) - 48 : 0
     case 'cannon':
@@ -133,7 +133,15 @@ export class Convoy {
   // just like the far signals. Shots cannot travel through closed cover.
   hit(s: Shot, prev: number, bursts: Spark[]) {
     for (const a of this.actors) {
-      if (!a.hp || a.kind === 'drop' || prev >= a.z + 3.2 || s.z < a.z || Math.abs(s.x - a.x) >= a.radius)
+      if (
+        !a.hp ||
+        a.z <= 0 ||
+        (a.kind === 'drone' && a.age > 150) ||
+        a.kind === 'drop' ||
+        prev >= a.z + 3.2 ||
+        s.z < a.z ||
+        Math.abs(s.x - a.x) >= a.radius
+      )
         continue
       if (armored(a)) {
         this.cue('ricochet')
@@ -154,16 +162,30 @@ export class Convoy {
     }
     return false
   }
-  update(section: Passage, t: number, x: number, shots: Obstacle[]) {
-    for (const wave of waves[section]) if (wave[0] === t) this.actors.push(create(wave, x))
+  // Reserve one crossing lane and one emplacement on either side.
+  // An occupied slot is never overwritten by the next wave.
+  canAdvance(section: Passage, t: number) {
+    const pending = waves[section].find((w) => w[0] === t)
+    if (!pending) return true
+    const [, kind, x] = pending
+    if (kind === 'runner') return !this.actors.some((a) => a.kind === 'runner')
+    if (kind === 'guard' || kind === 'cannon')
+      return !this.actors.some((a) => (a.kind === 'guard' || a.kind === 'cannon') && a.side === Math.sign(x))
+    return true
+  }
+  update(section: Passage, t: number | undefined, x: number, shots: Obstacle[]) {
+    if (t !== undefined)
+      for (const wave of waves[section]) if (wave[0] === t) this.actors.push(create(wave, x))
     for (const a of this.actors) {
       const tick = ++a.age
       if (a.flash) a.flash--
       switch (a.kind) {
         case 'runner':
           a.z = Math.max(138, a.z - 3.2)
-          if (tick <= 44 || tick > 81) a.x -= a.side * 2.75
-          if (Math.abs(a.x) > 179) a.hp = 0
+          if (!charge(a)) {
+            a.x -= a.side * 2.75
+            if (a.x * a.side <= -116) a.side *= -1
+          }
           break
         case 'ram':
           a.z -= 2.65
@@ -171,18 +193,14 @@ export class Convoy {
           break
         case 'guard':
           a.z = Math.max(210, a.z - 3)
-          if (tick > 211) a.x += a.side * 6
-          if (tick >= 222) a.hp = 0
           break
         case 'cannon':
           a.z = Math.max(230, a.z - 2.1)
-          if (tick > 234) a.x += a.side * 6
-          if (tick >= 248) a.hp = 0
           break
         case 'drone':
           a.z = Math.max(144, a.z - 3)
-          a.h = 78 + 5 * Math.sin(tick * 0.1)
-          if (tick >= 170) a.hp = 0
+          a.h = 78 + 5 * Math.sin(tick * 0.1) + Math.pow(Math.max(0, tick - 146), 2) * 0.32
+          if (a.h > 335) a.hp = 0
           break
         case 'drop':
           a.h = Math.max(18, a.h - 2.4)
@@ -212,9 +230,9 @@ export class Convoy {
     const p = run.player
     for (const a of this.actors) {
       if (!a.hp) continue
-      if (a.kind === 'ram' && a.z <= 0)
+      if (a.kind === 'ram' && a.z <= 0 && a.z > -2.65)
         shots.push({ kind: 'ram', x: a.x, z: 1, speed: 1, h: 50, radius: a.radius, vx: 0 })
-      if (p.respawn || Math.abs(a.x - x) > a.radius + 9) continue
+      if (a.z < 0 || p.respawn || Math.abs(a.x - x) > a.radius + 9) continue
       if (a.kind === 'drop' && a.z < 38 && height < 38 && a.code) {
         if (a.code === 'R') p.rapid = true
         else p.weapon = a.code
@@ -225,6 +243,8 @@ export class Convoy {
     }
     run.kills += this.kills
     this.kills = 0
-    this.actors = this.actors.filter((a) => a.hp && a.z > 0)
+    // After crossing the player's plane, let the sprite leave below
+    // the camera without allowing a second impact or a late pickup.
+    this.actors = this.actors.filter((a) => a.hp && a.z > -129)
   }
 }
