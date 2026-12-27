@@ -797,12 +797,20 @@ async function stationChecks() {
   await checkMenu(p)
   await p.locator('#primary').click()
   const rail = (section) => expect(p.locator('main')).toHaveAttribute('data-rail', section)
+  await expect.poll(() => p.evaluate(() => window.mix.decoded.length)).toBe(1)
   await step(p, 12)
+  expect(await p.evaluate(() => window.mix.started)).toEqual([[38, true]])
+  await p.locator('#audio').click()
+  await expect.poll(() => p.evaluate(() => window.mix.master.gain.value)).toBeLessThan(0.001)
+  await p.locator('#audio').click()
+  await expect.poll(() => p.evaluate(() => window.mix.master.gain.value)).toBeGreaterThan(0.99)
   await p.keyboard.press('Escape')
   await state(p, 'paused')
+  await expect.poll(() => p.evaluate(() => window.mix.master.context.state)).toBe('suspended')
   await step(p, 240)
   await p.keyboard.press('Escape')
   await step(p, 4)
+  expect(await p.evaluate(() => window.mix.started.length)).toBe(1)
   await expect(p.locator('#lives .empty')).toHaveCount(0)
   await step(p, 800)
   await state(p, 'lost')
@@ -857,13 +865,22 @@ async function stationChecks() {
   await expect(p.locator('#remaining')).toHaveText('3')
   await checkMenu(p)
   await checkResultsFont(p)
+  expect(await p.evaluate(() => window.mix.started)).toEqual([
+    [38, true],
+    [38, true],
+    [20, true],
+    [3, false],
+  ])
+  await expect.poll(() => p.evaluate(() => window.mix.stopped.includes(20))).toBe(true)
   await shot(p, 'station-clear')
   await p.close()
   const direct = await pageFor(960, 540, false, 'interlock')
   await checkMenu(direct)
   await expect(direct.locator('#station')).toContainText('封轨机')
   await direct.locator('#primary').click()
+  await expect.poll(() => direct.evaluate(() => window.mix.decoded.length)).toBe(2)
   await step(direct, 40)
+  expect(await direct.evaluate(() => window.mix.started)).toEqual([[20, true]])
   await expect(direct.locator('main')).toHaveAttribute('data-rail', 'exit')
   await direct.keyboard.press('Escape')
   await direct.locator('#retry').click()
@@ -959,6 +976,11 @@ async function stationChecks() {
       await state(m, 'won')
       await expect(m.locator('#remaining')).toHaveText('3')
       await checkMenu(m)
+      expect(await m.evaluate(() => window.mix.started.slice(-3))).toEqual([
+        [38, true],
+        [20, true],
+        [3, false],
+      ])
       await shot(m, 'station-mobile-clear')
     }
     await m.close()
@@ -1093,6 +1115,11 @@ try {
     await mobile.locator('#variant').tap()
     await step(mobile, 56)
     await expect(mobile.locator('main')).toHaveAttribute('data-rail', 'exit')
+    await expect
+      .poll(() => mobile.evaluate(() => window.mix.decoded.some((t) => Math.round(t) === 20)))
+      .toBe(true)
+    await step(mobile, 3)
+    expect(await mobile.evaluate(() => window.mix.started.at(-1))).toEqual([20, true])
     await shot(mobile, 'offline-interlock')
     await mobile.close()
     console.log('Standalone file, mobile boss, retry and direct station entry OK')

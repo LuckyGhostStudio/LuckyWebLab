@@ -2,14 +2,17 @@ import { type Mode, Effects } from '../effects.ts'
 import { type Run, type Cue, clamp } from '../world.ts'
 import { Channel } from './channel.ts'
 import { valveTime, valves, yardEdge } from './steam.ts'
+import type { Rail } from '../station/rail.ts'
+import trains from './music/trains.mp3'
+import siege from './music/siege.mp3'
 import pier from './music/pier.mp3'
 import winch from './music/winch.mp3'
 import exit from './music/exit.mp3'
 import tide from './music/tide.mp3'
 
-const assets = { pier, winch, exit, tide }
+const assets = { pier, winch, exit, tide, trains, siege }
 type Track = keyof typeof assets
-const levels = { pier: 0.245, winch: 0.26, exit: 0.43, tide: 0.115 }
+const levels = { pier: 0.245, winch: 0.26, exit: 0.43, tide: 0.115, trains: 0.226, siege: 0.25 }
 type Voice = { source: AudioBufferSourceNode; gain: GainNode }
 
 // Separate decoded buffers from live sources. A loading clip cannot start
@@ -22,6 +25,7 @@ export class StageSound extends Effects {
   private session?: Run
   private lastTick = -1
   private lastHit = -4
+  private lastTravel = 0
   private underwater = false
   private filter: BiquadFilterNode
   constructor(audio: AudioContext) {
@@ -85,21 +89,21 @@ export class StageSound extends Effects {
       this.stop(this.shore)
       this.shore = undefined
       this.water(false)
+      this.lastTravel = 0
       this.lastTick = -1
       this.lastHit = -4
       this.session = run
     }
     if (mode === 'paused') return
     if (mode === 'playing' && run instanceof Channel && run.rail) {
-      const final = run.rail.section === 'exit'
-      const track = final ? (run.rail.shift ? 'exit' : 'winch') : 'pier'
+      const rail = run.rail
+      const final = rail.section === 'exit'
+      const track = final ? (rail.shift ? 'exit' : 'siege') : 'trains'
       this.load(track)
+      if (rail.section === 'tunnel') this.load('siege')
       if (final) this.load('exit')
       this.select(track)
-      if (run.tick !== this.lastTick && run.tick % (run.rail.shift ? 8 : 19) === 0) {
-        this.burst(830, 120, 0.085, 0.035)
-        this.sweep('triangle', 135, 61, 0.065, 0.022)
-      }
+      if (run.tick !== this.lastTick) this.train(rail)
       this.lastTick = run.tick
       return
     }
@@ -142,6 +146,40 @@ export class StageSound extends Effects {
     }
   }
 
+  private train(rail: Rail) {
+    const { travel, section, shift, age } = rail
+    const tunnel = section === 'tunnel'
+    // Wheel pairs follow track joints. Crossing a joint during a boost
+    // still triggers one pair even when the simulation skips its exact z.
+    const passed = (spacing: number) => Math.floor(travel / spacing) > Math.floor(this.lastTravel / spacing)
+    if (passed(78)) {
+      this.burst(tunnel ? 1900 : 1150, 145, 0.1, 0.047)
+      this.sweep('triangle', 145, 54, 0.09, 0.034)
+      this.burst(980, 160, 0.086, 0.032, shift ? 0.046 : 0.079)
+      if (tunnel) this.burst(900, 190, 0.2, 0.024, 0.159)
+    }
+    if (tunnel && passed(460)) this.burst(1700, 240, 0.55, 0.067)
+    if (section === 'siding' && passed(340)) this.burst(6200, 750, 0.51, 0.048)
+    if (section === 'fork' && shift === 1) {
+      this.sweep('triangle', 278, 78, 0.13, 0.083)
+      this.burst(2450, 110, 0.19, 0.12, 0.085)
+    }
+    if (section === 'exit') {
+      const boss = rail.interlock
+      if (shift === 1 || (!shift && boss.unlocked === age)) {
+        this.burst(5300, 520, 0.79, 0.12)
+        this.sweep('sawtooth', 69, 124, 0.65, 0.026)
+      }
+      if (!shift && boss.phase === 68) {
+        this.sweep('triangle', 152, 39, 0.47, 0.18)
+        this.burst(1400, 120, 0.48, 0.19)
+      }
+    } else if (shift === 1) {
+      this.sweep('triangle', 79, 199, 0.72, 0.035)
+      this.burst(2700, 450, 0.54, 0.052)
+    }
+    this.lastTravel = travel
+  }
   private machinery(run: Channel) {
     const { phase, age } = run.winch!
     if (phase === 'idle') {

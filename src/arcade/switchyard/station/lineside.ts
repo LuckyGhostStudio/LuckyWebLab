@@ -1,4 +1,4 @@
-import { type Ink, bone, hot } from '../trial/ink.ts'
+import { type Ink, bone, hot, cos, sin } from '../trial/ink.ts'
 const iron = '#0b1323'
 const palettes = [
   ['#4c2231', '#833440', '#b4563c', '#e89050'],
@@ -9,7 +9,7 @@ const palettes = [
 // half, mirroring it for the other bank of containers or tunnel wall.
 export function lineside(b: Ink, travel: number, tunnel: boolean) {
   if (tunnel) {
-    b.block(0, 0, 480, 190, '#0c1528')
+    b.block(0, 0, 480, 270, '#0c1528')
     b.block(0, 0, 480, 128, b.shade(0, 128, '#071020', '#1e3952', '#46868d'))
     b.poly('#091326', [0, 0, 480, 0, 266, 64, 214, 64])
   }
@@ -34,6 +34,27 @@ export function lineside(b: Ink, travel: number, tunnel: boolean) {
         b.bar(18, 18 * k, 244, 244 * k, 5, iron)
         b.bar(18, 18 * k, 244, 244 * k, 1, '#566181')
       }
+      for (const k of [0.24, 0.27, 0.31]) {
+        b.bar(18, 18 * k, 244, 244 * k, 5, iron)
+        b.bar(18, 18 * k, 244, 244 * k, 2, k === 0.27 ? '#a15035' : '#446583')
+      }
+      for (let i = 4; i >= 0; i--) {
+        const z = i * 2 + 1 - (travel % 460) / 230
+        const x = 220 / (1 + z + 0.5)
+        if (x < 43 || x > 316) continue
+        b.at(x, -0.048 * x)
+        b.c.scale(x / 180, x / 180)
+        b.oval(0, 0, 22, 32, iron)
+        b.oval(0, 0, 20, 29, '#476276')
+        b.oval(0, 0, 18, 27, '#091428')
+        for (let n = 0; n < 6; n++) {
+          const a = (n * Math.PI) / 3 + travel * 0.012
+          b.poly('#334560', [0, 0, 16 * cos(a), 24 * sin(a), 16 * cos(a + 0.52), 24 * sin(a + 0.52)])
+        }
+        b.oval(0, 0, 4, 6, '#7e92a0')
+        for (let j = -2; j <= 2; j++) b.block(-17, 8 * j, 34, 2, iron)
+        b.end()
+      }
       for (let i = 0; i < 10; i++) {
         const z = 9 - i - (travel % 230) / 230
         const x = 220 / (1 + z)
@@ -43,6 +64,16 @@ export function lineside(b: Ink, travel: number, tunnel: boolean) {
         b.block(x - w, -x * 0.52, w * 0.2, x * 1.04, '#495174')
         b.bar(x - w, -x * 0.3, x * 0.57, -x * 0.5, Math.max(3, w * 0.75), iron)
         b.bar(x - w, -x * 0.3, x * 0.57, -x * 0.5, 2, '#424d70')
+        b.poly('#58e8f514', [
+          x * 0.43,
+          -x * 0.45,
+          x * 0.64,
+          -x * 0.45,
+          x * 0.84,
+          x * 0.51,
+          x * 0.28,
+          x * 0.21,
+        ])
         b.block(x * 0.42, -x * 0.46, x * 0.23, x * 0.045, '#64ffff47')
         b.block(x * 0.43, -x * 0.46, x * 0.21, x * 0.023, '#8ef4e2')
         b.block(x - w, x * 0.12, w, x * 0.07, iron)

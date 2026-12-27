@@ -4,7 +4,7 @@ import type { Run } from '../world.ts'
 import { type Rail, range, crossing, type Unit, type Section } from './rail.ts'
 import { capsule, pickupArt } from '../bridge/armory-art.ts'
 import { armored, charge, type Actor } from './convoy.ts'
-import { lineside } from './lineside.ts'
+import { coast } from './coast.ts'
 import { interlockArt, pressArt } from './interlock-art.ts'
 import { eyeHeight } from './interlock.ts'
 import harbor from './harbor.webp'
@@ -424,8 +424,7 @@ function hero(b: Ink, r: Rail, { player: p, tick }: Run) {
   b.end()
   b.end()
 }
-const environment = (s: Section) =>
-  s === 'freight' || s === 'locks' ? 'containers' : s === 'tunnel' ? 'tunnel' : 'harbor'
+const environment = (s: Section) => (s === 'freight' || s === 'locks' ? 'containers' : s)
 const fog = (s: Section) => (s === 'siding' ? 0.14 : s === 'light' ? 0.24 : s === 'exit' ? 0.36 : 0)
 
 // The view through a portal grows out from the vanishing point. Both
@@ -472,7 +471,9 @@ export async function stationPainter() {
     sky.c.imageSmoothingEnabled = true
     sky.c.imageSmoothingQuality = 'high'
     sky.c.drawImage(sea, 0, 0, 480, 175)
+    sky.block(0, 136, 480, 134, sky.shade(136, 39, '#0a192c00', '#0a192c'))
   }
+  const shore = coast(sky)
   return (b: Ink, r: Rail, run: Run) => {
     const c = b.c
     c.save()
@@ -480,11 +481,7 @@ export async function stationPainter() {
     const next = r.approach?.section
     const density = fog(r.section) * (1 - t) + fog(next ?? r.section) * t
     const backdrop = (s: Section) => {
-      b.stamp(sky.canvas, 0, 0)
-      for (let i = 0; i < 82; i++) {
-        const x = (i * 47 + sin(i + run.tick * 0.035) * 6) % 480
-        b.block(x, 115 + ((i * 17) % 75), 1 + (i % 10), 1, i % 3 ? '#57ccd43e' : '#ef9d5244')
-      }
+      shore(b, s, run.tick, r.travel, r.dark, r.branch)
       if (density) {
         c.globalAlpha = density
         for (let i = 0; i < 4; i++) {
@@ -493,7 +490,6 @@ export async function stationPainter() {
         }
         c.globalAlpha = 1
       }
-      if (environment(s) !== 'harbor') lineside(b, r.travel, s === 'tunnel')
     }
     backdrop(r.section)
     if (next && environment(next) !== environment(r.section)) {
