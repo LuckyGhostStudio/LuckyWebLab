@@ -7,19 +7,21 @@ import type { Mode } from '../effects.ts'
 import { Rail, type Loadout } from '../station/rail.ts'
 import { room, exit } from './stage.ts'
 
-type Route = 'short' | 'yard' | 'stage' | 'boss' | 'station'
+type Route = 'short' | 'yard' | 'stage' | 'boss' | 'station' | 'interlock'
 const standalone = import.meta.env.VITE_STANDALONE_STAGE
 const route = standalone ? 'stage' : new URLSearchParams(location.search).get('route')
 let inherited: Loadout | undefined
 let selection: Route =
-  route === 'station' || route === 'boss' || route === 'stage' || route === 'yard' ? route : 'short'
+  route === 'interlock' || route === 'station' || route === 'boss' || route === 'stage' || route === 'yard'
+    ? route
+    : 'short'
 export let lockX: number
 let complete: string
 export class Run extends Channel {
   constructor(cue: (c: Cue) => void) {
     super(cue, selection === 'stage' || selection === 'boss' ? 'stage' : selection === 'yard')
-    if (selection === 'station') {
-      this.rail = new Rail(cue)
+    if (selection === 'station' || selection === 'interlock') {
+      this.rail = new Rail(cue, selection === 'interlock')
       if (inherited) Object.assign(this.player, inherited)
       inherited = undefined
     }
@@ -34,6 +36,7 @@ export class Run extends Channel {
 export { makePainter } from './paint.ts'
 const choices = {
   station: '盐雾车站',
+  interlock: '封轨机练习',
   boss: '关底练习',
   short: '断桥短段',
   yard: '货台试战',
@@ -42,15 +45,18 @@ const choices = {
 const primary = document.getElementById('primary')!
 function setLabels() {
   const stage = selection === 'stage' || selection === 'boss'
-  const train = selection === 'station'
+  const train = selection === 'station' || selection === 'interlock'
   lockX = train ? 1100 : stage ? exit : selection === 'yard' ? yardExit : shortExit
-  complete = train
-    ? '盐雾车站突破'
-    : selection === 'boss'
-      ? '碎港机击破'
-      : stage
-        ? '拆船滩突破'
-        : '抵达绞盘室'
+  complete =
+    selection === 'interlock'
+      ? '封轨机击破'
+      : train
+        ? '盐雾车站突破'
+        : selection === 'boss'
+          ? '碎港机击破'
+          : stage
+            ? '拆船滩突破'
+            : '抵达绞盘室'
   document.title = '锈海快线 · ' + (train ? '02 盐雾车站' : '01 拆船滩') + ' | LuckyWebLab'
   document
     .querySelector('canvas')!
@@ -68,7 +74,17 @@ function setLabels() {
   if (standalone && selection === 'stage') {
     selectButton('variant', 'station')
     document.getElementById('variant')!.textContent = '试玩第二关'
-  } else selectButton('variant', train ? 'boss' : selection === 'yard' ? 'short' : 'yard')
+  } else
+    selectButton(
+      'variant',
+      selection === 'station'
+        ? 'interlock'
+        : selection === 'interlock'
+          ? 'station'
+          : selection === 'yard'
+            ? 'short'
+            : 'yard',
+    )
   selectButton('stage', selection === 'stage' ? 'boss' : 'stage')
 }
 function selectButton(id: string, next: Route) {
@@ -98,7 +114,7 @@ export function showMenu(mode: Mode, run?: Run) {
     paused = mode === 'paused',
     won = mode === 'won'
   const name = choices[selection]
-  const train = selection === 'station'
+  const train = selection === 'station' || selection === 'interlock'
   const onward = won && selection === 'stage' && !!run
   el('next').hidden = !onward
   el('station').hidden = onward
@@ -114,18 +130,20 @@ export function showMenu(mode: Mode, run?: Run) {
     : paused
       ? 'PAUSE'
       : won
-        ? selection === 'stage' || train
+        ? selection === 'stage' || selection === 'station'
           ? 'STAGE CLEAR'
           : 'TRAINING CLEAR'
         : 'GAME OVER'
   el('title').textContent = start ? '锈海快线' : paused ? '已暂停' : won ? complete : '行动中断'
   el('station').textContent = train
-    ? '02　盐雾车站'
+    ? selection === 'interlock'
+      ? '02　封轨机练习'
+      : '02　盐雾车站'
     : start || selection === 'stage'
       ? '01　拆船滩'
       : '01　拆船滩　/　' + name
   primary.querySelector('span')!.textContent = start
-    ? selection === 'stage' || train
+    ? selection === 'stage' || selection === 'station'
       ? '开始游戏'
       : name
     : paused

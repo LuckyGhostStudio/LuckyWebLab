@@ -1,4 +1,5 @@
 import { clamp, type Cue, type Input, type Run, type Weapon } from '../world.ts'
+import { Interlock, eyeHeight } from './interlock.ts'
 import { Convoy, distance, type Obstacle } from './convoy.ts'
 import { volleyFor } from '../bridge/arsenal.ts'
 
@@ -42,7 +43,7 @@ function formation(section: Section, dark: boolean): Unit[] {
         ...(dark ? [] : [unit('lamp', 0, 10, 145, 75)]),
       ]
     case 'exit':
-      return [unit('signal', 0, 30), unit('gun', -117, 12, 150, 67), unit('gun', 117, 12, 150, 0)]
+      return [unit('signal', 0, 68), unit('gun', -114, 18, 150, 67), unit('gun', 114, 18, 150, 0)]
   }
 }
 type Shot = {
@@ -75,9 +76,14 @@ export class Rail {
   incoming: Obstacle[] = []
   shots: Shot[] = []
   bursts: Burst[] = []
+  interlock = new Interlock()
   convoy: Convoy
   private cue: (id: Cue) => void
-  constructor(cue: (id: Cue) => void) {
+  constructor(cue: (id: Cue) => void, practice = false) {
+    if (practice) {
+      this.section = 'exit'
+      this.units = formation('exit', false)
+    }
     this.cue = cue
     this.convoy = new Convoy(cue)
   }
@@ -98,14 +104,7 @@ export class Rail {
   // A centered shot has a window when both noses pull back.
   get screens() {
     if (this.section !== 'exit' || this.shift) return []
-    return this.shunters(this.age, 0)
-  }
-  shunters(age: number, offset: number) {
-    return [-1, 1].map((side, i) => ({
-      x: side * (63 + 59 * Math.cos(((age + i * 42) * Math.PI) / 97)),
-      z: 208 + i * 48 + offset,
-      width: 45,
-    }))
+    return this.interlock.shunters(this.age, 0)
   }
   charge(u: Unit) {
     return !u.period || !u.hp || this.shift
@@ -135,6 +134,8 @@ export class Rail {
       if (t % 209 === 38) box(t % 418 < 209 ? -100 : 100, 2.6)
     } else if (this.section === 'siding') {
       if (t % 221 === 50) box(0, 2.8)
+    } else if (this.section === 'exit') {
+      this.interlock.step(t, this.x, this.units[0], this.incoming, this.cue)
     } else if (t % 210 === 55) {
       this.incoming.push({ kind: 'cable', x: 0, z: range - 10, h: 12, radius: 200, vx: 0, speed: 3 })
       this.cue('snap')
@@ -206,7 +207,7 @@ export class Rail {
       )
       this.shots.push({
         aimZ: target?.z ?? range,
-        aimH: target?.h ?? 42,
+        aimH: target?.h ?? (this.section === 'exit' ? eyeHeight : 42),
         origin: this.x,
         x: this.x,
         z: 0,
@@ -236,7 +237,8 @@ export class Rail {
     const impact = (size: number) => this.bursts.push({ x: s.x, z: s.z, h: s.h, age: 0, size })
     for (const o of this.incoming) {
       if (
-        o.kind === 'box' &&
+        (o.kind === 'box' || o.kind === 'press') &&
+        o.z > 0 &&
         prev <= o.z + o.speed &&
         s.z >= o.z &&
         Math.abs(s.x - o.x) < o.radius &&
@@ -256,11 +258,17 @@ export class Rail {
     if (s.z < range) return true
     const hit = this.units.find((u) => u.hp && Math.abs(s.x - u.x) < (u.kind === 'signal' ? 32 : 25))
     if (!hit) return false
+    if (this.section === 'exit' && hit.kind === 'signal' && !this.interlock.open) {
+      impact(6)
+      this.cue('ricochet')
+      return false
+    }
     hit.flash = 5
     hit.hp = Math.max(0, hit.hp - s.damage)
     impact(hit.hp ? 8 : 34)
     this.cue(hit.hp ? 'hit' : 'break')
     if (!hit.hp) {
+      if (this.section === 'exit' && hit.kind === 'gun') this.interlock.destroy(hit.x, this.age)
       if (hit.kind === 'lamp') this.dark = true
       if (hit.kind === 'signal') this.open(hit)
     }
@@ -301,6 +309,11 @@ export class Rail {
       if (!this.shift && input.fire && !p.cooldown) this.fire(p)
     }
     if (this.shift) {
+      if (this.section === 'exit' && this.shift < 61 && this.shift % 8 === 1) {
+        const x = 175 * Math.sin(this.shift * 1.3)
+        this.bursts.push({ x, z: range, h: 50 + this.shift * 2, age: 0, size: 49 })
+        if (this.shift % 24 === 1) this.cue('break')
+      }
       // Remaining rounds fly on toward the horizon during the approach.
       this.shots = this.shots.filter((s) => this.resolve(s))
       this.advance(run)
@@ -332,7 +345,7 @@ export class Rail {
           this.bursts.push({ x: this.x, z: 0, h: 24, age: 0, size: 26 })
           this.cue('hurt')
         }
-        return o.z > 0
+        return o.z > 0 || (o.kind === 'press' && o.z > -133)
       })
       if (
         this.passage &&

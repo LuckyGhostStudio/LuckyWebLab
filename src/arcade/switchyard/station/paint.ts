@@ -5,6 +5,8 @@ import { type Rail, range, crossing, type Unit, type Section } from './rail.ts'
 import { capsule, pickupArt } from '../bridge/armory-art.ts'
 import { armored, charge, type Actor } from './convoy.ts'
 import { lineside } from './lineside.ts'
+import { interlockArt, pressArt } from './interlock-art.ts'
+import { eyeHeight } from './interlock.ts'
 import harbor from './harbor.webp'
 
 const night = '#0a1121',
@@ -126,6 +128,10 @@ function wagon(b: Ink, x: number, z: number, shunter = false) {
   b.block(-45, -17, 90, 10, night)
   stripes(b, -42, -14, 7)
   if (shunter) {
+    b.block(-42, -111, 84, 38, night)
+    b.block(-39, -104, 78, 24, steel)
+    stripes(b, -36, -100, 6)
+    for (let x = -30; x <= 30; x += 12) b.block(x, -91, 7, 9, night)
     b.block(-37, -77, 74, 39, night)
     b.block(-33, -73, 66, 3, hot)
     for (const s of [-1, 1]) {
@@ -198,6 +204,11 @@ function gantry(b: Ink, r: Rail, preview = false, offset = 0) {
   const t = preview ? 0 : r.shift / crossing
   const z = range + offset - 445 * t * t
   place(b, 0, z)
+  if (section === 'exit') {
+    interlockArt(b, r, units, preview, t)
+    b.end()
+    return
+  }
   for (const s of [-1, 1]) {
     b.block(170 * s - 12, -162, 24, 174, night)
     b.block(170 * s - 8, -154, 16, 136, steel)
@@ -513,7 +524,7 @@ export async function stationPainter() {
       c.globalAlpha = Math.min(1, t * 3)
       gantry(b, r, true, offset)
       if (next === 'exit')
-        for (const screen of r.shunters(r.shift - crossing, offset).reverse())
+        for (const screen of r.interlock.shunters(r.shift - crossing, offset).reverse())
           wagon(b, screen.x, screen.z, true)
       c.globalAlpha = 1
     }
@@ -522,7 +533,7 @@ export async function stationPainter() {
     for (const u of r.units) {
       if (!r.charge(u)) continue
       const a = px(u.x, range),
-        y = py(42, range)
+        y = py(r.section === 'exit' ? eyeHeight : 42, range)
       const w = u.kind === 'lamp' ? 54 : 15
       b.poly(u.kind === 'lamp' ? '#ffbf503c' : '#ff3c3d36', [
         a - 3,
@@ -536,14 +547,30 @@ export async function stationPainter() {
       ])
       b.bar(a, y, 240 + u.aim, 209, 1, '#ff7131ab')
     }
-    if (r.section === 'exit') {
-      for (const screen of r.shunters(r.age, 0).reverse())
-        wagon(b, screen.x + Math.sign(screen.x) * r.shift * 9, screen.z, true)
-    }
+    for (const screen of r.screens.reverse()) wagon(b, screen.x, screen.z, true)
     deck(b)
+    if (r.section === 'exit' && !r.shift && r.interlock.locking) {
+      const center = 240 + r.interlock.aim
+      const y = py(0, 324)
+      b.poly('#ff3a304a', [
+        px(r.interlock.aim - 44, 324),
+        y,
+        px(r.interlock.aim + 44, 324),
+        y,
+        center + 44,
+        225,
+        center - 44,
+        225,
+      ])
+      for (const s of [-1, 1]) {
+        b.bar(px(r.interlock.aim + s * 44, 324), y, center + s * 44, 225, 2, red)
+        light(b, center + s * 44, 213, r.age % 12 < 6 ? bone : red, 7)
+      }
+    }
     for (const u of r.units) {
-      if (u.kind !== 'signal' || !u.hp || r.shift) continue
-      const aligned = Math.abs(u.x - r.x) < 32
+      const locked = r.section === 'exit' && !r.interlock.open
+      if ((locked ? u.kind !== 'gun' : u.kind !== 'signal') || !u.hp || r.shift) continue
+      const aligned = Math.abs(u.x - r.x) < (locked ? 25 : 32)
       for (const s of [-1, 1]) {
         b.bar(240 + u.x + 8 * s, 208, 240 + u.x, 203, 2, aligned ? cold : hot)
         b.bar(240 + u.x + 8 * s, 214, 240 + u.x, 209, 2, aligned ? cold : hot)
@@ -553,8 +580,23 @@ export async function stationPainter() {
     for (const o of [...r.incoming].sort((a, b) => b.z - a.z)) {
       const k = scale(o.z),
         x = px(o.x, o.z),
-        y = py(o.h, o.z)
-      if (o.kind === 'box') {
+        y = py(o.kind === 'bolt' && r.section === 'exit' ? o.h + ((eyeHeight - o.h) * o.z) / range : o.h, o.z)
+      if (o.kind === 'press') {
+        if (o.z > 0)
+          b.poly('#fd532655', [
+            x - 44 * k,
+            py(0, o.z),
+            x + 44 * k,
+            py(0, o.z),
+            284 + o.x,
+            225,
+            196 + o.x,
+            225,
+          ])
+        place(b, o.x, o.z)
+        pressArt(b)
+        b.end()
+      } else if (o.kind === 'box') {
         b.poly('#fd532632', [x - 40 * k, py(0, o.z), x + 40 * k, py(0, o.z), 280 + o.x, 225, 200 + o.x, 225])
         wagon(b, o.x, o.z)
       } else if (o.kind === 'cable') {

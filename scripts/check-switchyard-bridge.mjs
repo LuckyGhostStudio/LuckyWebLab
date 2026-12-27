@@ -828,6 +828,12 @@ async function stationChecks() {
     [3901, 'leave-tunnel'],
     [3990, 'exit'],
     [4100, 'shunt'],
+    [4280, 'release'],
+    [4648, 'lock-on'],
+    [4732, 'press'],
+    [4844, 'cable-boss'],
+    [4984, 'carriage'],
+    [5194, 'wreck'],
   ])
   const commands = new Map(trainRoute(false))
   for (const t of [...new Set([...commands.keys(), ...views.keys()])].sort((a, b) => a - b)) {
@@ -853,7 +859,23 @@ async function stationChecks() {
   await checkResultsFont(p)
   await shot(p, 'station-clear')
   await p.close()
-  console.log('Station keyboard, loss, pause, retry, shortcut and clear OK')
+  const direct = await pageFor(960, 540, false, 'interlock')
+  await checkMenu(direct)
+  await expect(direct.locator('#station')).toContainText('封轨机')
+  await direct.locator('#primary').click()
+  await step(direct, 40)
+  await expect(direct.locator('main')).toHaveAttribute('data-rail', 'exit')
+  await direct.keyboard.press('Escape')
+  await direct.locator('#retry').click()
+  await step(direct, 12)
+  await expect(direct.locator('main')).toHaveAttribute('data-rail', 'exit')
+  await direct.keyboard.press('Escape')
+  await direct.locator('#home').click()
+  await direct.locator('#variant').click()
+  await step(direct, 12)
+  await expect(direct.locator('main')).toHaveAttribute('data-rail', 'arrival')
+  await direct.close()
+  console.log('Station keyboard, loss, pause, retry, shortcut, clear and boss practice OK')
   for (const [w, h] of [
     [844, 390],
     [390, 844],
@@ -921,6 +943,10 @@ async function stationChecks() {
           await expect(m.locator('#weapon')).toHaveAttribute('data-gun', expected[frame])
           if (frame >= 799) await expect(m.locator('#weapon')).toHaveAttribute('data-rapid', '')
           await shot(m, 'station-supply-' + frame)
+        }
+        if (frame === 4642) {
+          await expect(m.locator('main')).toHaveAttribute('data-rail', 'exit')
+          await shot(m, 'station-mobile-press')
         }
         if (frame === 2376) {
           await expect(m.locator('main')).toHaveAttribute('data-rail', 'siding')
@@ -1061,6 +1087,13 @@ try {
     await step(mobile, 8)
     await expect(mobile.locator('main')).toHaveAttribute('data-rail', 'arrival')
     await expect(mobile.locator('#weapon')).toHaveText('脉冲枪')
+    await mobile.locator('#pause').tap()
+    await mobile.locator('#home').tap()
+    await expect(mobile.locator('#variant')).toHaveText('封轨机练习')
+    await mobile.locator('#variant').tap()
+    await step(mobile, 56)
+    await expect(mobile.locator('main')).toHaveAttribute('data-rail', 'exit')
+    await shot(mobile, 'offline-interlock')
     await mobile.close()
     console.log('Standalone file, mobile boss, retry and direct station entry OK')
   } else await onlineChecks()

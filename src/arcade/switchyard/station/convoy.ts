@@ -70,7 +70,7 @@ export type Actor = {
   code?: Supply
 }
 export type Obstacle = {
-  kind: 'box' | 'cable' | 'bolt' | 'shell' | 'ram'
+  kind: 'box' | 'press' | 'cable' | 'bolt' | 'shell' | 'ram'
   x: number
   z: number
   vx: number

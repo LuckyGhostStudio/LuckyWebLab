@@ -74,11 +74,7 @@ export function trainRoute(siding, supplies = false) {
         [3898, 's'],
         [3945, 'd'],
         [3980, 's'],
-        [4223, 'sk'],
-        [4224, 's'],
-        [4433, 'sk'],
-        [4434, 's'],
-        [4739, ''],
+        ...interlockRoute(4082, true),
       ],
     ]
   const freightAndLocks = [
@@ -164,13 +160,35 @@ export function trainRoute(siding, supplies = false) {
     [1393, 's'],
     [1486, 'd'],
     [1514, 's'],
-    [1763, 'sk'],
-    [1764, 's'],
-    [1973, 'sk'],
-    [1974, 's'],
-    [2183, 'sk'],
-    [2184, 's'],
-    [2332, ''],
+    ...interlockRoute(1622),
   ]
   return [...arrival, ...freightAndLocks, ...fork, ...onward.map(([frame, key]) => [frame + light, key])]
+}
+
+// From the center line. Break the left pod first, then change lanes
+// with the carriage after each press has committed.
+export function interlockRoute(start = 0, laser = false) {
+  const left = laser ? 145 : 261,
+    right = laser ? 411 : 604
+  const hop = (t) => [
+    [t, 'sk'],
+    [t + 1, 's'],
+  ]
+  return [
+    [0, 'a'],
+    [31, 's'],
+    ...hop(141),
+    [left, 'd'],
+    [left + 62, 's'],
+    ...hop(351),
+    ...(laser ? [] : hop(561)),
+    [right, 'a'],
+    [right + 31, 's'],
+    [right + 149, 'd'],
+    [right + 174, 's'],
+    ...hop(right + 314),
+    [right + 435, 'a'],
+    [right + 485, 's'],
+    [laser ? 1020 : 1330, ''],
+  ].map(([frame, key]) => [start + frame, key])
 }
