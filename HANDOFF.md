@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 55 版**，对应 `studio-paper` 的 `f70dbed`。仅更新[拆船滩开场与离港结算](docs/design/switchyard/bridge/README.md#开场与离港结算)。保持 A、难度、复活与通关时序。下一步复核手机真机，再试第二关《盐雾车站》。授权回读 64 个文件和五个查询入口与构建一致。仅本人可见，公开站未变。保留所有试玩目录，含 `/scale-cut/universe/` 和 `/rust-sea-bridge/looks/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
+**私有开发站已更新至 Sites 第 56 版**，对应 `studio-paper` 的 `85af88e`，私有站源码 `23c9de7`。仅修正[拆船滩结算数字](docs/design/switchyard/bridge/README.md#开场与离港结算)。单文件断网通关，网页和单文件核对失败页，确认三项数据均使用内嵌粗等宽字。76 项逻辑测试通过。授权回读 64 个文件与五个查询入口均与构建一致，匿名访问受限，保留所有试玩目录。正式站未变。
+
+**Sites 第 55 版**，对应 `studio-paper` 的 `f70dbed`。仅更新[拆船滩开场与离港结算](docs/design/switchyard/bridge/README.md#开场与离港结算)。保持 A、难度、复活与通关时序。下一步复核手机真机，再试第二关《盐雾车站》。授权回读 64 个文件和五个查询入口与构建一致。仅本人可见，公开站未变。保留所有试玩目录，含 `/scale-cut/universe/` 和 `/rust-sea-bridge/looks/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 
 **Sites 第 54 版**，对应 `studio-paper` 的 `a177a6a`。仅更新[拆船滩第一关声音](docs/design/switchyard/bridge/README.md#第一关声音)。保持 A、难度、复活与通关时序。下一步打磨开场与结算，做手机验收。授权回读 63 个文件和五个查询入口与构建一致。仅本人可见，公开站未变。保留所有试玩目录，含 `/scale-cut/universe/` 和 `/rust-sea-bridge/looks/`，见[重建命令](docs/studio.md#并行开发与私有试玩)。
 
