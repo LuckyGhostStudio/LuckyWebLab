@@ -3,6 +3,10 @@ import { type Run, type Cue, clamp } from '../world.ts'
 import { Channel } from './channel.ts'
 import { valveTime, valves, yardEdge } from './steam.ts'
 import type { Rail } from '../station/rail.ts'
+import { cabin, nearY, coils, charged, phase, type Fleet } from '../viaduct/fleet.ts'
+import skyway from './music/skyway.mp3'
+import ratchet from './music/ratchet.mp3'
+import wind from './music/wind.mp3'
 import trains from './music/trains.mp3'
 import siege from './music/siege.mp3'
 import pier from './music/pier.mp3'
@@ -10,9 +14,19 @@ import winch from './music/winch.mp3'
 import exit from './music/exit.mp3'
 import tide from './music/tide.mp3'
 
-const assets = { pier, winch, exit, tide, trains, siege }
+const assets = { pier, winch, exit, tide, trains, siege, skyway, ratchet, wind }
 type Track = keyof typeof assets
-const levels = { pier: 0.245, winch: 0.26, exit: 0.43, tide: 0.115, trains: 0.226, siege: 0.25 }
+const levels = {
+  pier: 0.245,
+  winch: 0.26,
+  exit: 0.43,
+  tide: 0.115,
+  trains: 0.226,
+  siege: 0.25,
+  skyway: 0.242,
+  ratchet: 0.247,
+  wind: 0.126,
+}
 type Voice = { source: AudioBufferSourceNode; gain: GainNode }
 
 // Separate decoded buffers from live sources. A loading clip cannot start
@@ -21,6 +35,9 @@ export class StageSound extends Effects {
   private buffers = new Map<Track, AudioBuffer | null>()
   private music?: Voice
   private shore?: Voice
+  private wind?: Voice
+  private echo?: DelayNode
+  private lastSupport = 0
   private current?: Track
   private session?: Run
   private lastTick = -1
@@ -88,6 +105,8 @@ export class StageSound extends Effects {
       this.select()
       this.stop(this.shore)
       this.shore = undefined
+      this.stopWind()
+      this.lastSupport = run.player.support
       this.water(false)
       this.lastTravel = 0
       this.lastTick = -1
@@ -97,29 +116,24 @@ export class StageSound extends Effects {
     if (mode === 'paused') return
     if (mode === 'playing' && run instanceof Channel && run.fleet) {
       const f = run.fleet
-      const track = run.finish ? 'exit' : f.encounter ? 'siege' : 'trains'
+      const track = run.finish ? 'exit' : f.encounter ? 'ratchet' : 'skyway'
       this.load(track)
-      if (run.player.x > run.gateX - 1100) this.load('siege')
+      if (run.player.x > run.gateX - 1100) this.load('ratchet')
       if (f.encounter) this.load('exit')
       this.select(track)
+      if (run.finish) {
+        this.stopWind()
+        return
+      }
+      this.load('wind')
+      this.wind ??= this.play('wind')
       if (this.lastTick !== run.tick) {
-        const a = f.press
-        if (a?.frame === 1) this.sweep('sawtooth', 81, 289, 0.32, 0.033)
-        if (a && a.frame === a.lock) this.burst(2700, 670, 0.075, 0.12)
-        if (a && a.frame === a.impact) {
-          this.sweep('triangle', 114, 35, 0.35, 0.2)
-          this.burst(1840, 62, 0.26, 0.24)
-        }
-        if (run.tick % 21 === 0) {
-          this.burst(1250, 154, 0.13, 0.046)
-          this.sweep('triangle', 158, 67, 0.085, 0.035)
-          this.burst(970, 188, 0.09, 0.034, 0.076)
-        }
-        if (run.tick % 145 === 0) this.burst(1400, 420, 0.9, 0.04)
+        this.viaduct(run, f)
         this.lastTick = run.tick
       }
       return
     }
+    if (this.wind || this.reflection) this.stopWind()
     if (mode === 'playing' && run instanceof Channel && run.rail) {
       const rail = run.rail
       const final = rail.section === 'exit'
@@ -168,6 +182,87 @@ export class StageSound extends Effects {
     if (this.lastTick !== run.tick) {
       this.lastTick = run.tick
       this.machinery(run)
+    }
+  }
+
+  private stopWind() {
+    if (this.wind) this.stop(this.wind)
+    this.wind = undefined
+    this.reflection = undefined
+  }
+
+  // The return carries only rapid effects, never the score or the wind.
+  private cabinEcho() {
+    if (!this.echo) {
+      const tap = (this.echo = this.audio.createDelay(0.1))
+      tap.delayTime.value = 0.054
+      const steel = this.audio.createBiquadFilter()
+      steel.frequency.value = 3100
+      const amount = this.audio.createGain()
+      amount.gain.value = 0.215
+      tap.connect(steel).connect(amount).connect(this.master)
+    }
+    return this.echo
+  }
+
+  private viaduct(run: Channel, f: Fleet) {
+    const p = run.player,
+      t = run.tick
+    const covered = p.x >= cabin.x && p.x < cabin.x + cabin.w
+    const inside = covered && p.y > cabin.y + 24 && p.y <= nearY + 1
+    this.reflection = inside ? this.cabinEcho() : undefined
+    if (this.wind && t % 6 === 0) {
+      const exposure = f.encounter ? 0.36 : inside ? 0.12 : covered ? 0.54 : p.support < 0 ? 1.35 : 1
+      this.wind.gain.gain.setTargetAtTime(levels.wind * exposure, this.audio.currentTime, 0.11)
+    }
+
+    // Each rail joint is 64 px apart. Keep the axle rhythm tied to the
+    // train even while the player runs backwards or changes decks.
+    const speed = 2.7 + (f.lastCar % 2 ? f.velocity : 0)
+    const travel = this.lastTravel + speed
+    if (Math.floor(travel / 64) > Math.floor(this.lastTravel / 64)) {
+      const level = f.encounter ? 0.026 : inside ? 0.065 : 0.044
+      this.burst(inside ? 1950 : 1250, 154, 0.13, level)
+      this.sweep('triangle', 158, 67, 0.085, level * 0.8)
+      this.burst(970, 188, 0.09, level * 0.78, 0.21 / speed)
+    }
+    this.lastTravel = travel
+    if (p.support >= 0 && this.lastSupport < 0 && !p.respawn) {
+      this.burst(1760, 115, 0.16, 0.094)
+      this.sweep('triangle', inside ? 165 : 230, 68, 0.115, 0.061)
+    }
+    this.lastSupport = p.support
+    if (f.encounter) {
+      this.crane(f, t)
+      return
+    }
+    for (const [i, c] of coils.entries()) {
+      const level = clamp(1 - Math.abs(p.x - c.x) / 152, 0, 1) * (inside ? 0.32 : 1)
+      const cycle = phase(t, i)
+      if (level && charged(cycle) && cycle % 7 === 1) {
+        this.burst(7150, 840, 0.095, 0.067 * level)
+        this.sweep('sawtooth', 158, 90, 0.08, 0.018 * level)
+      }
+    }
+  }
+
+  private crane(f: Fleet, t: number) {
+    const a = f.press
+    if (f.roller && t % 7 === 0) this.burst(3900, 650, 0.13, 0.071)
+    if (a?.frame === 1) this.sweep('sawtooth', 81, 289, 0.32, 0.033)
+    if (!a) return
+    if (a.frame === a.lock) {
+      this.burst(2700, 670, 0.075, 0.12)
+      this.sweep('square', 874, 292, 0.09, 0.064, 0.055)
+    }
+    if (a.frame === a.impact - 9) this.burst(7200, 470, 0.19, 0.099)
+    if (a.frame === a.impact) {
+      this.sweep('triangle', 114, 35, 0.35, 0.2)
+      this.burst(1840, 62, 0.26, 0.24)
+    }
+    if (a.frame === a.impact + 12) {
+      this.sweep('triangle', 113, 356, 0.23, 0.055)
+      this.burst(2980, 640, 0.22, 0.058)
     }
   }
 
@@ -264,6 +359,12 @@ export class StageSound extends Effects {
         this.sweep('sawtooth', 343, 65, 0.119, 0.081)
         this.sweep('triangle', 169, 43, 0.178, 0.105)
         return
+      case 'charge':
+        // Rising relay buzz, distinct from the player's falling laser chirp.
+        this.sweep('sawtooth', 106, 397, 0.33, 0.052)
+        this.sweep('triangle', 328, 1170, 0.32, 0.096, 0.19)
+        this.burst(3420, 1250, 0.23, 0.076, 0.22)
+        break
       case 'laser':
         this.sweep('sine', 2540, 352, 0.16, 0.05, 0.01)
         break
@@ -275,7 +376,7 @@ export class StageSound extends Effects {
         this.sweep('sine', 137, 39, 0.36, 0.16)
         break
       case 'clear':
-        this.burst(3800, 96, 0.88, 0.41)
+        this.burst(3800, 96, 0.88, run.fleet ? 0.32 : 0.41)
         this.sweep('sine', 157, 38, 0.72, 0.28)
         return
       case 'pickup':

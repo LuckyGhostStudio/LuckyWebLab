@@ -325,3 +325,26 @@ test('the old crouch-and-fire strategy cannot outlast the press', () => {
   advance(r, 2100, { y: 1, fire: true })
   assert.equal(r.result, 'lost')
 })
+
+test('electrified rails and the wheel have their own rising charge cue, distinct from laser fire', () => {
+  const cues = []
+  const r = new Channel((c) => cues.push([r.tick, c]), 'viaduct')
+  onCar(r, canopy, coils[0].x - r.decks[canopy].x - 84)
+  r.tick = (73 - coils[0].offset + 152) % 152
+  r.player.weapon = 'L'
+  advance(r, 1, { fire: true })
+  assert.deepEqual(
+    cues.map(([, id]) => id),
+    ['laser', 'charge'],
+  )
+  cues.length = 0
+  const practice = new Channel((c) => cues.push([practice.tick, c]), 'viaduct')
+  practice.fleet.startPractice(practice)
+  onCar(practice, service, 60)
+  advance(practice, 101, { y: 1 })
+  assert.deepEqual(
+    cues.filter(([, id]) => id === 'charge' || id === 'laser'),
+    [[65, 'charge']],
+  )
+  assert.ok(practice.fleet.roller)
+})

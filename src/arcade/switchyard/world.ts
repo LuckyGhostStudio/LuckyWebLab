@@ -10,6 +10,7 @@ export type Cue =
   | 'fan'
   | 'machine'
   | 'laser'
+  | 'charge'
   | 'fireball'
   | 'jump'
   | 'hit'

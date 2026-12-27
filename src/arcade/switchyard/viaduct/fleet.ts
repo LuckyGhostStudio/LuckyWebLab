@@ -256,7 +256,7 @@ export class Fleet {
     const p = run.player
     for (const [i, c] of coils.entries()) {
       const cycle = phase(run.tick, i)
-      if (cycle === 74 && Math.abs(c.x - p.x) < 265) this.cue('laser')
+      if (cycle === 74 && Math.abs(c.x - p.x) < 265) this.cue('charge')
       if (charged(cycle) && Math.abs(c.x - p.x) < 27 && p.y > c.y - 18 && p.y <= c.y + 12) return true
     }
     return false
@@ -285,7 +285,7 @@ export class Fleet {
     }
     if (!this.shifting) {
       this.age++
-      if (this.pulse === this.launch - 36) this.cue('laser')
+      if (this.pulse === this.launch - 36) this.cue('charge')
       if (this.pulse === this.launch) {
         this.roller = { x: this.core.x - 15, y: farY - 5 }
         this.cue('snap')

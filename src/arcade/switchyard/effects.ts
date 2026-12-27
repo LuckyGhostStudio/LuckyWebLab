@@ -5,6 +5,7 @@ const fx: Record<Cue, [number, number, number, number, OscillatorType]> = {
   shoot: [725, 140, 0.065, 0.045, 'square'],
   machine: [520, 92, 0.043, 0.037, 'square'],
   laser: [1720, 185, 0.155, 0.058, 'triangle'],
+  charge: [218, 810, 0.28, 0.06, 'triangle'],
   fireball: [285, 52, 0.15, 0.063, 'sawtooth'],
   fan: [460, 75, 0.105, 0.07, 'sawtooth'],
   jump: [270, 730, 0.13, 0.04, 'triangle'],
@@ -26,6 +27,7 @@ export class Effects {
   readonly audio: AudioContext
   readonly master: GainNode
   private noise?: AudioBuffer
+  protected reflection?: AudioNode
   constructor(audio: AudioContext) {
     this.audio = audio
     this.master = audio.createGain()
@@ -62,6 +64,7 @@ export class Effects {
     g.gain.linearRampToValueAtTime(volume, t + 0.002)
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration)
     source.connect(g).connect(this.master)
+    if (this.reflection) g.connect(this.reflection)
   }
   protected burst(start: number, stop: number, duration: number, volume: number, delay = 0) {
     const audio = this.audio,

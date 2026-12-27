@@ -44,10 +44,22 @@ async function pageFor(width, height, mobile = false, yard = false) {
   const clock = (precise) => {
     // Inspect scheduled sounds in the test page only. The game has no
     // playback or debug API on window.
-    const log = (window.mix = { started: [], stopped: [], decoded: [] })
+    const log = (window.mix = { started: [], stopped: [], decoded: [], reflections: 0, air: [] })
+    const automate = AudioParam.prototype.setTargetAtTime
+    AudioParam.prototype.setTargetAtTime = function (value, ...rest) {
+      if (this === log.wind) log.air.push(value)
+      return automate.call(this, value, ...rest)
+    }
     const connect = AudioNode.prototype.connect
     AudioNode.prototype.connect = function (node, ...rest) {
       if (node === this.context.destination) log.master = this
+      if (node instanceof DelayNode) log.reflections++
+      if (
+        this instanceof AudioBufferSourceNode &&
+        Math.round(this.buffer?.duration) === 10 &&
+        node instanceof GainNode
+      )
+        log.wind = node.gain
       return connect.call(this, node, ...rest)
     }
     const decode = BaseAudioContext.prototype.decodeAudioData
@@ -841,11 +853,28 @@ async function touchReplay(m, targets, send, route, inspect) {
   }
   await send('touchEnd', [])
 }
+// Web Audio decoding can finish in either order. Both loops must play
+// exactly once, then give way to the crane and the shared victory sting.
+async function checkViaductMix(p) {
+  const tracks = await p.evaluate(() => window.mix.started)
+  expect(tracks.slice(0, 2).sort()).toEqual([
+    [10, true],
+    [40, true],
+  ])
+  expect(tracks.slice(2)).toEqual([
+    [24, true],
+    [3, false],
+  ])
+  await expect
+    .poll(() => p.evaluate(() => [10, 24, 40].every((n) => window.mix.stopped.includes(n))))
+    .toBe(true)
+}
 async function viaductChecks() {
   const p = await pageFor(1120, 630, false, 'viaduct')
   await checkMenu(p)
   await shot(p, 'viaduct-title')
   await p.locator('#primary').click()
+  await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round).sort())).toEqual([10, 40])
   await p.keyboard.down('j')
   let prev = 0,
     held = ''
@@ -879,6 +908,23 @@ async function viaductChecks() {
   const commands = new Map(viaductRoute)
   for (const t of [...new Set([...commands.keys(), ...views.keys()])].sort((a, b) => a - b)) {
     if (t > prev) await step(p, t - prev)
+    if (t === 74) {
+      await p.keyboard.up('j')
+      for (const k of held) await p.keyboard.up(k)
+      await p.locator('#audio').click()
+      await expect.poll(() => p.evaluate(() => window.mix.master.gain.value)).toBeLessThan(0.001)
+      await p.locator('#audio').click()
+      await expect.poll(() => p.evaluate(() => window.mix.master.gain.value)).toBeGreaterThan(0.99)
+      await p.keyboard.press('Escape')
+      await state(p, 'paused')
+      await expect.poll(() => p.evaluate(() => window.mix.master.context.state)).toBe('suspended')
+      await p.keyboard.press('Escape')
+      // Pausing releases held input.
+      await p.keyboard.down('j')
+      for (const k of held) await p.keyboard.down(k)
+    }
+    if (t === 1390) expect(await p.evaluate(() => window.mix.air.at(-1))).toBeCloseTo(0.068, 3)
+    if (t === 2388) expect(await p.evaluate(() => window.mix.air.at(-1))).toBeCloseTo(0.126, 3)
     if (views.has(t)) await shot(p, 'viaduct-' + views.get(t))
     if (commands.has(t)) {
       const keys = commands.get(t)
@@ -892,6 +938,7 @@ async function viaductChecks() {
   await expect(p.locator('#title')).toHaveText('悬轨桥突破')
   await expect(p.locator('#next')).toBeHidden()
   await expect(p.locator('#remaining')).toHaveText('3')
+  await checkViaductMix(p)
   await shot(p, 'viaduct-clear')
   await p.close()
   const m = await pageFor(844, 390, true, 'viaduct')
@@ -913,20 +960,32 @@ async function viaductChecks() {
     }
     if (frame in landings) {
       await expect(m.locator('main')).toHaveAttribute('data-car', landings[frame])
-      if (frame === 1772) await expect(m.locator('#weapon')).toHaveAttribute('data-gun', 'F')
+      if (frame === 1772) {
+        await expect(m.locator('#weapon')).toHaveAttribute('data-gun', 'F')
+        expect(await m.evaluate(() => window.mix.air.at(-1))).toBeCloseTo(0.015, 3)
+        expect(await m.evaluate(() => window.mix.reflections)).toBeGreaterThan(0)
+      }
       await shot(m, 'viaduct-mobile-' + frame)
     }
   })
   await state(m, 'won')
   await expect(m.locator('#remaining')).toHaveText('3')
   await checkMenu(m)
+  await checkViaductMix(m)
   await m.close()
-  console.log('Viaduct keyboard & touch OK')
+  console.log('Viaduct keyboard, touch, music, wind, cabin reflections and crane transition OK')
   const q = await pageFor(960, 540, false, 'crane')
   await checkMenu(q)
   await expect(q.locator('#station')).toContainText('检修车练习')
   await q.locator('#primary').click()
+  await expect
+    .poll(() => q.evaluate(() => window.mix.decoded.map(Math.round).sort((a, b) => a - b)))
+    .toEqual([3, 10, 24])
   await step(q, 10)
+  expect(await q.evaluate(() => window.mix.started.slice().sort())).toEqual([
+    [10, true],
+    [24, true],
+  ])
   await expect(q.locator('main')).toHaveAttribute('data-car', '10')
   await expect(q.locator('#weapon')).toHaveAttribute('data-gun', 'P')
   await q.keyboard.press('Escape')
@@ -945,6 +1004,11 @@ async function viaductChecks() {
   await expect(q.locator('#remaining')).toHaveText('3')
   await expect(q.locator('#title')).toHaveText('检修车击破')
   await expect(q.locator('#next')).toBeHidden()
+  expect(await q.evaluate(() => window.mix.started.slice(2))).toEqual([
+    [24, true],
+    [10, true],
+    [3, false],
+  ])
   await shot(q, 'crane-clear')
   await q.close()
   console.log('Crane practice retry & clear OK')
@@ -1240,14 +1304,34 @@ try {
     await checkMenu(mobile)
     await shot(mobile, 'offline-title')
     await mobile.locator('#third').tap()
+    await expect
+      .poll(() =>
+        mobile.evaluate(
+          () =>
+            window.mix.decoded.some((d) => Math.round(d) === 40) &&
+            window.mix.decoded.some((d) => Math.round(d) === 10),
+        ),
+      )
+      .toBe(true)
     await step(mobile, 20)
+    expect(await mobile.evaluate(() => window.mix.started.slice(-2).sort())).toEqual([
+      [10, true],
+      [40, true],
+    ])
     await expect(mobile.locator('main')).toHaveAttribute('data-car', '0')
     await mobile.locator('#pause').tap()
     await mobile.locator('#home').tap()
     await expect(mobile.locator('#variant')).toHaveText('检修车练习')
     await checkMenu(mobile)
     await mobile.locator('#variant').tap()
+    await expect
+      .poll(() => mobile.evaluate(() => window.mix.decoded.some((d) => Math.round(d) === 24)))
+      .toBe(true)
     await step(mobile, 10)
+    expect(await mobile.evaluate(() => window.mix.started.slice(-2).sort())).toEqual([
+      [10, true],
+      [24, true],
+    ])
     await expect(mobile.locator('main')).toHaveAttribute('data-car', '10')
     await mobile.locator('#pause').tap()
     await mobile.locator('#home').tap()
