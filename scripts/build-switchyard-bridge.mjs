@@ -39,6 +39,17 @@ const result = await build({
           )
           .replaceAll('关闭音效', '关闭声音')
           .replace(
+            '<section id="touch"',
+            `<div id="layoutBar" hidden>
+              <strong>拖动按键</strong>
+              <button id="defaultLayout">恢复默认</button>
+              <button id="cancelLayout">取消</button>
+              <button id="saveLayout">保存</button>
+            </div>
+            <section id="touch" data-slide-jump`,
+          )
+          .replace('<button id="retry"', '<button id="editLayout">调整按键</button><button id="retry"')
+          .replace(
             '<button id="retry"',
             '<button id="stage">完整第一关</button><button id="variant">货台试战</button><button id="retry"',
           )

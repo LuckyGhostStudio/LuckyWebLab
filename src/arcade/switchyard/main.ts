@@ -39,6 +39,16 @@ let jump = false,
   frame = 0
 const pressed = new Set<string>(),
   fingers = new Map<number, string>()
+const slideJump = el('touch').hasAttribute('data-slide-jump')
+const sliding = new Set<number>()
+const jumpButton = el('jump')
+function showJump() {
+  jumpButton.classList.toggle('held', sliding.size > 0 || [...fingers.values()].includes('jump'))
+}
+function overButton(e: PointerEvent, button: HTMLElement) {
+  const r = button.getBoundingClientRect()
+  return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) <= r.width / 2
+}
 function resetPad() {
   stickX = stickY = 0
   padId = -1
@@ -47,6 +57,7 @@ function resetPad() {
 function release() {
   pressed.clear()
   fingers.clear()
+  sliding.clear()
   jump = false
   resetPad()
   el('jump').classList.remove('held')
@@ -185,10 +196,24 @@ for (const name of ['pad', 'jump', 'fire']) {
   })
   control.addEventListener('pointermove', (e) => {
     if (padId === e.pointerId) aim(e)
+    // Keep fire captured. Require a return to the fire circle before
+    // another jump so jitter at the edge cannot trigger repeated jumps.
+    if (!slideJump || fingers.get(e.pointerId) !== 'fire') return
+    if (sliding.has(e.pointerId)) {
+      if (!overButton(e, control)) return
+      sliding.delete(e.pointerId)
+    } else {
+      if (!overButton(e, jumpButton)) return
+      sliding.add(e.pointerId)
+      jump = true
+    }
+    showJump()
   })
   const lift = (e: PointerEvent) => {
     fingers.delete(e.pointerId)
-    if (![...fingers.values()].includes(name)) control.classList.remove('held')
+    sliding.delete(e.pointerId)
+    if (name !== 'jump' && ![...fingers.values()].includes(name)) control.classList.remove('held')
+    showJump()
     if (e.pointerId === padId) resetPad()
   }
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)

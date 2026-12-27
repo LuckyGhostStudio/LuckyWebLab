@@ -1,5 +1,7 @@
 # 童年游戏厅第二作 · 单人八关交接单
 
+**手机键位试调**　第 58 版按试玩反馈把跳放到右下角，射击放在上方。按住射击下滑到跳可连续开火。暂停页可拖动三个按键，横竖屏分别保存。详见[按键和手势](design/switchyard/bridge/README.md#手机键位)，等待真机反馈。
+
 **在哪里做**　GitHub 仓库 [LuckyGhostStudio/LuckyWebLab](https://github.com/LuckyGhostStudio/LuckyWebLab/tree/studio-paper)，开发分支 `studio-paper`，Node.js 24。
 
 **当前网站**　[工作室主站](https://luckyghoststudio.github.io/LuckyWebLab/)已上线，[童年游戏厅](https://luckyghoststudio.github.io/LuckyWebLab/#/arcade)已有《退潮以后》。最新部署状态见[项目交接](../HANDOFF.md)。

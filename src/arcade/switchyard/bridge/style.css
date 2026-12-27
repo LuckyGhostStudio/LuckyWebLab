@@ -237,12 +237,102 @@
 #touchHelp {
   padding-inline: 8px;
 }
+#menu #editLayout {
+  display: none;
+}
+#layoutBar {
+  position: absolute;
+  z-index: 6;
+  top: max(7px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: clamp(4px, 1.3vw, 12px);
+  font-size: clamp(13px, 2.5vw, 16px);
+  color: #fff2c5;
+  background: #0a1429f5;
+  border: 1px solid #5b7894;
+}
+#layoutBar strong {
+  padding-inline: 1vw;
+}
+#layoutBar button {
+  background: #263e5f;
+  box-shadow: inset 0 -3px #14203b;
+  padding-inline: clamp(9px, 2vw, 22px);
+  height: 40px;
+}
+#layoutBar #saveLayout {
+  background: #ffc653;
+  color: #101f38;
+  box-shadow: inset 0 -3px #e26b2c;
+}
+#cabinet[data-editing] :is(#menu, #tools) {
+  display: none;
+}
+#cabinet[data-editing] #touch {
+  visibility: visible;
+}
+#cabinet[data-editing] #touch > * {
+  outline: 2px dashed #ffda78;
+  outline-offset: 2px;
+  cursor: grab;
+}
+#cabinet[data-editing] #frame {
+  opacity: 0.52;
+}
+#cabinet:is([data-editing], [data-mode='playing']) #touch > [data-moved] {
+  inset: var(--top) auto auto var(--left);
+  translate: calc(-1 * var(--left)) calc(-1 * var(--top));
+}
+/* Align both actions with the right thumb. Reserve the whole stack below
+   the canvas in portrait, including when the browser toolbar is showing. */
+@media (pointer: coarse), (hover: none) {
+  #cabinet[data-mode='paused'] #editLayout {
+    display: flex;
+  }
+  #cabinet[data-mode='paused'] #menu .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 1.5cqw;
+  }
+  #cabinet[data-mode='paused'] #menu #station {
+    display: none;
+  }
+  #cabinet #touch {
+    --action: clamp(52px, calc(var(--size) * 0.7), min(98px, 14dvh));
+    --gap: clamp(8px, 2.5dvh, 14px);
+    height: max(var(--size), calc(2 * var(--action) + var(--gap)));
+  }
+  #touch #jump,
+  #touch #fire {
+    width: var(--action);
+    right: 0;
+    bottom: 0;
+  }
+  #touch #fire {
+    bottom: calc(var(--action) + var(--gap));
+  }
+}
+@media (orientation: landscape) and (pointer: coarse), (orientation: landscape) and (hover: none) {
+  #cabinet #touch {
+    --action: clamp(52px, calc(var(--size) * 0.7), 104px);
+    top: max(64px, 12dvh, calc(58px + env(safe-area-inset-top)));
+    height: auto;
+    bottom: max(3.5dvh, env(safe-area-inset-bottom));
+  }
+}
+@media (min-aspect-ratio: 4/5) and (orientation: portrait) {
+  #cabinet[data-mode='start'] :is(#touch, #touchHelp) {
+    display: none;
+  }
+}
 @media (max-aspect-ratio: 1/1) and (pointer: coarse) {
   #cabinet[data-mode='start'] #tools {
     top: auto;
     bottom: calc(100% + 10px);
   }
-  #cabinet:is([data-mode='paused'], [data-mode='won'], [data-mode='lost']) #touch {
+  #cabinet:not([data-editing]):is([data-mode='paused'], [data-mode='won'], [data-mode='lost']) #touch {
     visibility: hidden;
     position: absolute;
   }

@@ -4,6 +4,20 @@
 
 **[从头玩完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)**　先走高台抢散射枪，再试从断桥落水，用脉冲枪打到登车。可单独进入[关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss)。此前的两处短线练习为[货台试战](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=yard)和[断桥短段](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/)。这两个练习入口在红色闸锁处结束。[A1 / A2 练习场](../trial/README.md)保持独立。
 
+## 手机键位
+
+第 58 版按秦线线和朋友的试玩反馈调整。两关共用左摇杆，右下角为跳，正上方为射击。两颗圆键一样大。以 844 × 390 横屏为例，跳键直径约从 64 增至 82 个 CSS 像素，两键边缘相隔约 10 像素。键盘和关卡判定保持原样。
+
+![双指边跑边跳射](slide-844.png)
+
+- 左手控制移动，右拇指按住射击，滑到跳键时起跳，开火不中断。滑回射击后可再下滑起跳。单按跳和多指分开按仍然有效。松手结束连射。
+- 暂停 → 调整按键。拖动摇杆、射击、跳，在可用范围内摆放。保存后回到暂停页，选择继续游戏。按钮不能叠放。取消会放弃这次编辑，恢复默认后也要保存才会生效。
+- 横竖屏各自保存到当前浏览器，切换方向时退出未保存的编辑。浏览器禁止存储时只在当前页面生效。初版只调位置，实际舒适度待真机回访。
+
+![暂停时调整位置](editor-844.png)
+
+断网 Chromium 检查用 `BRIDGE_TOUCH=1 node scripts/check-switchyard-bridge.mjs` 跑八种尺寸的双指断桥、拖动和复位，另用 `BRIDGE_STATION=1 node scripts/check-switchyard-bridge.mjs` 跑第二关键盘和触控。拖动和存储见[键位编辑](../../../../src/arcade/switchyard/bridge/touch-layout.ts)，射击滑跳见[输入循环](../../../../src/arcade/switchyard/main.ts)。
+
 ## 开场与离港结算
 
 第 56 版修正部分设备的结算数字显示为细衬线字的问题。用时、击破数和剩余生命使用第 55 版截图中的 DejaVu Sans Mono Bold。[内嵌字形](../../../../src/arcade/switchyard/bridge/results.woff)只含 0–9、小数点和 s，保留版权和许可元数据。网页与单文件版共用，均无需安装字体。复测时检查浏览器实际使用的字形来源，避免本机恰好装有同款字体而漏掉回退问题。

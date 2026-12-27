@@ -1,4 +1,5 @@
 import './style.css'
+import './touch-layout.ts'
 import { Channel, lockX as shortExit, yardExit } from './channel.ts'
 import { type Cue, hz } from '../world.ts'
 import type { Mode } from '../effects.ts'

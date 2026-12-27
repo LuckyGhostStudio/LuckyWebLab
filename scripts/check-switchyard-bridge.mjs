@@ -879,7 +879,10 @@ async function stationChecks() {
       for (const [frame, keys] of trainRoute(true)) {
         if (frame > prev) await step(m, frame - prev)
         if (await m.locator('#menu').isVisible()) break
-        if (held.includes('k')) await send('touchEnd', [jump])
+        if (held.includes('k')) {
+          await send('touchMove', [pad, fire])
+          await expect(m.locator('#jump')).not.toHaveClass(/held/)
+        }
         const x = Number(keys.includes('d')) - Number(keys.includes('a'))
         pad.x = box.x + box.width * (0.5 + x * 0.34)
         pad.y = box.y + box.height * (keys.includes('s') ? 0.84 : 0.5)
@@ -894,7 +897,11 @@ async function stationChecks() {
             ),
           )
           .toEqual([x, Number(keys.includes('s'))])
-        if (keys.includes('k')) await send('touchStart', [pad, fire, jump])
+        if (keys.includes('k')) {
+          await send('touchMove', [pad, { ...jump, id: fire.id }])
+          await expect(m.locator('#jump')).toHaveClass(/held/)
+          await expect(m.locator('#fire')).toHaveClass(/held/)
+        }
         if (frame === 719) {
           await expect(m.locator('main')).toHaveAttribute('data-rail', 'siding')
           await shot(m, 'station-siding')
@@ -912,8 +919,103 @@ async function stationChecks() {
     console.log('Station touch OK', w, h)
   }
 }
+async function touchLayoutChecks() {
+  for (const [w, h] of [
+    [844, 390],
+    [390, 844],
+    [568, 320],
+    [320, 568],
+    [740, 360],
+    [640, 320],
+    [932, 430],
+    [375, 375],
+  ]) {
+    const p = await pageFor(w, h, true)
+    await checkMenu(p)
+    const tap = (id) => p.locator('#' + id).tap()
+    const center = async (name, id = 1) => {
+      const r = await p.locator('#' + name).boundingBox()
+      return { id, x: r.x + r.width / 2, y: r.y + r.height / 2 }
+    }
+    await tap('primary')
+    await step(p, 3)
+    await checkMenu(p)
+    const fire = await center('fire'),
+      jump = await center('jump'),
+      pad = await center('pad', 0)
+    const radius = (await p.locator('#jump').boundingBox()).width / 2
+    expect(radius).toBeGreaterThanOrEqual(26)
+    expect(jump.x).toBeGreaterThan(w * 0.7)
+    expect(fire.x).toBeCloseTo(jump.x, 0)
+    expect(jump.y - fire.y).toBeGreaterThan(2 * radius + 6)
+    await shot(p, 'keys-' + w)
+    const client = await p.context().newCDPSession(p)
+    const send = (type, touchPoints) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+    pad.x += (await p.locator('#pad').boundingBox()).width * 0.34
+    await send('touchStart', [pad])
+    await send('touchStart', [pad, fire])
+    await step(p, 201)
+    await send('touchMove', [pad, jump])
+    await expect(p.locator('#jump')).toHaveClass(/held/)
+    await expect(p.locator('#fire')).toHaveClass(/held/)
+    await step(p, 22)
+    await shot(p, 'slide-' + w)
+    await send('touchMove', [pad, fire])
+    await expect(p.locator('#jump')).not.toHaveClass(/held/)
+    await step(p, 460)
+    await send('touchEnd', [])
+    await clear(p, true)
+    await tap('primary')
+    await step(p, 3)
+    const edit = async () => {
+      await tap('pause')
+      await checkMenu(p)
+      await tap('editLayout')
+      await state(p, 'paused')
+      await checkMenu(p)
+    }
+    await edit()
+    await shot(p, 'editor-' + w)
+    const moved = { ...jump, x: jump.x - radius * 0.95 }
+    await send('touchStart', [jump])
+    await send('touchMove', [moved])
+    await expect.poll(async () => (await center('jump')).x).toBeCloseTo(moved.x, 0)
+    await send('touchMove', [fire])
+    await send('touchEnd', [])
+    expect((await center('jump')).x).toBeCloseTo(moved.x, 0)
+    await tap('saveLayout')
+    await tap('primary')
+    expect((await center('jump')).x).toBeCloseTo(moved.x, 0)
+    if (!file && (w === 844 || w === 390)) {
+      await p.reload()
+      await expect(p.locator('#loading')).toHaveCount(0)
+      await tap('primary')
+      await step(p, 3)
+      expect((await center('jump')).x).toBeCloseTo(moved.x, 0)
+      await p.setViewportSize({ width: h, height: w })
+      await expect
+        .poll(async () => Math.abs((await center('jump')).x - (await center('fire')).x))
+        .toBeLessThan(1)
+      await p.setViewportSize({ width: w, height: h })
+      await expect.poll(async () => (await center('jump')).x).toBeCloseTo(moved.x, 0)
+    }
+    await edit()
+    await tap('defaultLayout')
+    await tap('cancelLayout')
+    await tap('primary')
+    expect((await center('jump')).x).toBeCloseTo(moved.x, 0)
+    await edit()
+    await tap('defaultLayout')
+    await tap('saveLayout')
+    await tap('primary')
+    expect((await center('jump')).x).toBeCloseTo(jump.x, 0)
+    await p.close()
+    console.log('Slide, drag, save, reset OK', w, h)
+  }
+}
 try {
-  if (process.env.BRIDGE_STATION) await stationChecks()
+  if (process.env.BRIDGE_TOUCH) await touchLayoutChecks()
+  else if (process.env.BRIDGE_STATION) await stationChecks()
   else if (file) {
     await keyboardStage()
     const mobile = await pageFor(844, 390, true, 'stage')
