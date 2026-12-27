@@ -1,3 +1,4 @@
+import { paintStreet } from '../street/paint.ts'
 import { type Channel, edge, gap, span, pier, jetty, foot, water, warning } from './channel.ts'
 import { Ink, bone, ink, hot, cold, sheet, cos, sin, random } from '../trial/ink.ts'
 import { girder, hook, horizon } from '../trial/harbor.ts'
@@ -244,7 +245,7 @@ function spray(b: Ink, x: number, age: number) {
 function swimmer(b: Ink, r: Channel, t: number) {
   const p = r.player
   if (p.respawn || (p.invincible && (p.invincible >> 2) % 2)) return
-  const deep = p.y > water + 15
+  const deep = p.y > (r.street?.line ?? water) + 15
   const kick = sin(t * 0.24) * 3
   b.at(p.x, p.y - 11 + sin(t * 0.09))
   b.c.scale(p.dir, 1)
@@ -268,7 +269,7 @@ function swimmer(b: Ink, r: Channel, t: number) {
     b.c.rotate(p.dir === 1 ? p.angle : Math.PI - p.angle)
     b.block(2, -1, 14, 4, ink)
     b.block(5, -1, 9, 1, '#9cb3bc')
-    b.block(10, 0, 3, 1, r.freight ? tint[p.weapon] : p.spread ? cold : '#efe7c0')
+    b.block(10, 0, 3, 1, r.freight || r.street ? tint[p.weapon] : p.spread ? cold : '#efe7c0')
     if (p.flash) b.block(16, -1, p.flash * 2, 3, bone)
     b.end()
   }
@@ -302,6 +303,15 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const factoryWater = b.shade(water, 58, '#793f39ae', '#3b2438a6', '#10162778')
   loading.remove()
   return (r: Channel, t: number) => {
+    if (r.street) {
+      const motion = r.player.respawn ? 'respawn' : r.submerged ? 'dive' : r.mode
+      if (cabinet.dataset.motion !== motion) cabinet.dataset.motion = motion
+      if (cabinet.dataset.car) delete cabinet.dataset.car
+      if (cabinet.dataset.rail) delete cabinet.dataset.rail
+      cabinet.toggleAttribute('data-equip', r.pickup > 65)
+      paintStreet(b, r, r.street, swimmer)
+      return
+    }
     if (r.fleet) {
       if (!cabinet.dataset.car) {
         for (const name of ['rail', 'turret', 'bridge']) delete cabinet.dataset[name]

@@ -146,6 +146,21 @@ export class StageSound extends Effects {
       this.lastTick = run.tick
       return
     }
+    if (mode === 'playing' && run instanceof Channel && run.street) {
+      const track = run.finish ? 'exit' : run.player.x > run.gateX - 340 ? 'winch' : 'pier'
+      this.load(track)
+      this.load('tide')
+      this.select(track)
+      this.water(run.submerged)
+      this.shore ??= this.play('tide')
+      if (this.shore && run.tick % 12 === 0)
+        this.shore.gain.gain.setTargetAtTime(
+          run.mode === 'swim' ? 0.23 : levels.tide,
+          this.audio.currentTime,
+          0.13,
+        )
+      return
+    }
     if (mode !== 'playing' || !(run instanceof Channel) || !run.winch) {
       // Let the one-shot finish over the results screen.
       if (mode !== 'won' || this.current !== 'exit') this.select()
@@ -339,7 +354,8 @@ export class StageSound extends Effects {
   }
   override cue(id: Cue) {
     const run = this.session
-    if (!(run instanceof Channel) || (!run.freight && !run.rail && !run.fleet)) return super.cue(id)
+    if (!(run instanceof Channel) || (!run.freight && !run.rail && !run.fleet && !run.street))
+      return super.cue(id)
     switch (id) {
       case 'hit':
         if (run.tick - this.lastHit < 4) return

@@ -435,3 +435,18 @@
     padding-inline: 0.4cqw;
   }
 }
+
+#cabinet[data-mode='start'] .actions:has(#third:not([hidden])):has(#fourth:not([hidden])) {
+  grid-template-columns: repeat(4, 1fr);
+  width: max(49cqw, 224px);
+  margin-left: 0;
+}
+@container (max-width: 480px) {
+  #cabinet[data-mode='start'] .actions:has(#third:not([hidden])):has(#fourth:not([hidden])) {
+    grid-template-columns: repeat(2, 1fr);
+    width: max(40cqw, 128px);
+  }
+  #cabinet[data-mode='start'] .actions:has(#fourth:not([hidden])) button:not(#primary) {
+    min-height: 24px;
+  }
+}

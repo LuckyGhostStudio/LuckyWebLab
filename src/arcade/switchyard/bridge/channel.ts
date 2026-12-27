@@ -1,3 +1,4 @@
+import { Street, valveX } from '../street/tide.ts'
 import { Fleet, finishX, farY, nearY } from '../viaduct/fleet.ts'
 import { Impacts } from './impacts.ts'
 import { reinforce, sight, warningTicks, type Sight } from './defense.ts'
@@ -58,6 +59,7 @@ export const warning = 24,
 export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (surface - pier)
 
 export class Channel extends Run {
+  street?: Street
   fleet?: Fleet
   rail?: import('../station/rail.ts').Rail
   readonly impacts = new Impacts()
@@ -101,9 +103,19 @@ export class Channel extends Run {
   splashTime = 0
   private returnToBank = false
 
-  constructor(cue?: (c: Cue) => void, yard: boolean | 'stage' | 'viaduct' = false) {
+  constructor(cue?: (c: Cue) => void, yard: boolean | 'stage' | 'viaduct' | 'street' = false) {
     super(cue)
     this.yard = !!yard
+    if (yard === 'street') {
+      const street = (this.street = new Street(this.cue))
+      this.exitX = valveX
+      this.floorY = 221
+      this.player.y = street.decks[0].y
+      this.decks = street.decks
+      this.bots = street.bots
+      this.items = []
+      return
+    }
     if (yard === 'viaduct') {
       const fleet = (this.fleet = new Fleet(this.cue))
       this.exitX = finishX + 55
@@ -199,6 +211,7 @@ export class Channel extends Run {
   }
 
   override step(input: Input) {
+    if (this.street && !this.result && !this.finish) this.street.advance(this.tick + 1)
     if (this.rail) return this.rail.step(this, input)
     if (this.fleet && !this.result && !this.finish) this.fleet.advance(this)
     super.step(input)
@@ -208,7 +221,10 @@ export class Channel extends Run {
   }
 
   protected override equip(code: Supply, at: Vector, color: string) {
-    if ((this.freight || this.fleet) && (code === 'R' ? this.player.rapid : this.player.weapon === code)) {
+    if (
+      (this.freight || this.fleet || this.street) &&
+      (code === 'R' ? this.player.rapid : this.player.weapon === code)
+    ) {
       // Picking up the same module never stacks or restarts an upgrade pulse.
       this.burst(at.x, at.y, color, 4)
       return
@@ -217,7 +233,7 @@ export class Channel extends Run {
   }
 
   protected override hitFeedback(b: Bullet, e: Bot) {
-    if (!this.freight && !this.fleet) return super.hitFeedback(b, e)
+    if (!this.freight && !this.fleet && !this.street) return super.hitFeedback(b, e)
     this.impacts.strike(this.tick, b)
     if (this.fleet && e === this.fleet.core) this.fleet.damage(this)
     if (e.hp) return
@@ -232,6 +248,18 @@ export class Channel extends Run {
 
   protected override scan() {
     const p = this.player
+    if (this.street) {
+      for (const e of this.sights.keys()) if (!e.hp) this.sights.delete(e)
+      if (p.respawn) return
+      if (this.street.hazard(this)) this.hurt()
+      for (const box of this.street.boxes) {
+        if (!p.respawn && !box.taken && Math.abs(p.x - box.x) < 14 && Math.abs(p.y - 13 - box.y) < 17) {
+          box.taken = true
+          this.equip(box.code, box, tint[box.code])
+        }
+      }
+      return
+    }
     if (this.fleet) {
       const f = this.fleet
       f.land(this)
@@ -331,6 +359,7 @@ export class Channel extends Run {
   }
 
   protected override canFire() {
+    if (this.street) return this.mode === 'land' || (!this.submerged && this.player.y <= this.street.line + 7)
     if (this.winch?.phase === 'depart') return false
     return this.mode === 'land' || (this.mode === 'swim' && this.player.y <= surface && !this.submerged)
   }
@@ -339,7 +368,7 @@ export class Channel extends Run {
     return labels[this.player.weapon]
   }
   protected override shoot() {
-    if (!this.freight && !this.fleet) return super.shoot()
+    if (!this.freight && !this.fleet && !this.street) return super.shoot()
     const p = this.player
     this.cue(({ P: 'shoot', M: 'machine', S: 'fan', L: 'laser', F: 'fireball' } as const)[p.weapon])
     this.bullets.push(...volleyFor(p, this.gun()))
@@ -348,6 +377,11 @@ export class Channel extends Run {
     return b.weapon ? advanceRound(b, (q) => this.resolveShot(q)) : super.tickShot(b)
   }
   protected override intercept(b: Bullet) {
+    if (this.street) {
+      if (!this.street.blocks(b)) return false
+      this.burst(b.x, b.y, b.y > this.street.line ? '#94edff' : '#ffbf65', 3)
+      return true
+    }
     if (this.fleet) {
       if (this.fleet.blocks(b)) {
         this.burst(b.x, b.y, '#ffbf65', 2)
@@ -397,6 +431,7 @@ export class Channel extends Run {
   }
 
   protected override hits(b: Vector, e: Bot) {
+    if (this.street && e === this.street.valve) return Math.hypot(b.x - e.x, b.y - e.y) <= 14
     const dx = Math.abs(b.x - e.x),
       dy = Math.abs(b.y - e.y)
     if (e.kind === 'turret') return dx <= 9 && dy <= 6
@@ -410,12 +445,24 @@ export class Channel extends Run {
     const shot = super.gun()
     // The muzzle protrudes 15px. Don't spawn a shot beyond an adjacent gun housing.
     const p = this.player
-    if (this.mode === 'swim' && this.turret.hp && p.dir === 1 && p.x <= muzzle && shot.y === this.turret.y)
+    if (
+      !this.street &&
+      this.mode === 'swim' &&
+      this.turret.hp &&
+      p.dir === 1 &&
+      p.x <= muzzle &&
+      shot.y === this.turret.y
+    )
       shot.x = Math.min(shot.x, muzzle - 7)
     return shot
   }
 
   protected override tickBot(e: Bot) {
+    if (this.street) {
+      if (e.kind === 'turret' || e.kind === 'lock') this.street.cannon(this, e)
+      else this.sentry(e)
+      return
+    }
     if (this.fleet) {
       if (this.fleet.enemy(this, e)) this.hurt()
       return
@@ -563,9 +610,10 @@ export class Channel extends Run {
   protected override hurt() {
     const p = this.player
     if (p.invincible || this.finish) return
-    if (this.freight || this.fleet)
+    if (this.freight || this.fleet || this.street)
       this.impacts.add(this.tick, 'hurt', { x: p.x, y: p.y - (p.crouch ? 5 : 13) }, -p.dir)
     super.hurt()
+    if (this.street) return
     if (this.fleet) {
       if (p.lives) this.fleet.restore(this)
       return
@@ -590,6 +638,7 @@ export class Channel extends Run {
   }
 
   protected override travel(input: Input) {
+    if (this.street) return this.street.travel(this, input, (keys) => super.travel(keys))
     if (this.fleet) return this.fleet.travel(this.player, input, (keys) => super.travel(keys))
     const p = this.player
     if (this.splashTime) this.splashTime--

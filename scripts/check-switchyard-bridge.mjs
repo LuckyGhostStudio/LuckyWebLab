@@ -1,3 +1,4 @@
+import { canalRoute, roofRoute } from './switchyard-street-route.mjs'
 import { viaductRoute, cabinRoute, craneRoute } from './switchyard-viaduct-route.mjs'
 import { trainRoute } from './switchyard-station-route.mjs'
 import { bridgeRoute, waterRoute, tourJumps } from './switchyard-routes.mjs'
@@ -99,7 +100,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   if (art) url.searchParams.set('art', art)
   if (file) {
     // Managed Chrome blocks file: navigation. Load the exact export without a base URL.
-    await p.evaluate(clock)
+    await p.evaluate(clock, yard === 'street')
     await p.setContent(await readFile(file, 'utf8'))
     await expect(p.locator('script[src],link[rel=stylesheet]')).toHaveCount(0)
     expect(
@@ -111,7 +112,10 @@ async function pageFor(width, height, mobile = false, yard = false) {
       ),
     ).toEqual([])
   } else {
-    await p.addInitScript(clock, yard === 'station' || yard === 'viaduct' || yard === 'crane')
+    await p.addInitScript(
+      clock,
+      yard === 'street' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
+    )
     await p.goto(url.href)
   }
   await expect(p.locator('#loading')).toHaveCount(0)
@@ -936,10 +940,16 @@ async function viaductChecks() {
   }
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('悬轨桥突破')
-  await expect(p.locator('#next')).toBeHidden()
+  await expect(p.locator('#next')).toHaveText('进入第四关　▶')
   await expect(p.locator('#remaining')).toHaveText('3')
   await checkViaductMix(p)
   await shot(p, 'viaduct-clear')
+  const gun = await p.locator('#weapon').getAttribute('data-gun')
+  await p.locator('#next').click()
+  await step(p, 2)
+  await expect(p).toHaveTitle(/沉箱街/)
+  expect(await p.locator('#weapon').getAttribute('data-gun')).toBe(gun)
+  await expect(p.locator('#cabinet')).not.toHaveAttribute('data-car')
   await p.close()
   const m = await pageFor(844, 390, true, 'viaduct')
   await checkMenu(m)
@@ -1278,8 +1288,60 @@ async function touchLayoutChecks() {
     console.log('Slide, drag, save, reset OK', w, h)
   }
 }
+async function streetChecks() {
+  const p = await pageFor(1056, 594, false, 'street')
+  await checkMenu(p)
+  await p.locator(file ? '#fourth' : '#primary').click()
+  await expect(p).toHaveTitle(/沉箱街/)
+  await p.keyboard.down('j')
+  let prev = 0,
+    held = ''
+  const views = [15, 212, 440, 940, 1515, 1800, 2000, 2150]
+  const commands = new Map(roofRoute)
+  for (const frame of [...new Set([...commands.keys(), ...views, 3800])].sort((a, b) => a - b)) {
+    if (frame > prev) await step(p, frame - prev)
+    if (views.includes(frame)) await shot(p, 'street-' + frame)
+    const keys = commands.get(frame)
+    if (keys !== undefined) {
+      for (const k of held) if (!keys.includes(k)) await p.keyboard.up(k)
+      for (const k of keys) if (!held.includes(k)) await p.keyboard.down(k)
+      held = keys
+    }
+    prev = frame
+  }
+  await shot(p, 'street-end')
+  await state(p, 'won')
+  await expect(p.locator('#title')).toHaveText('沉箱街突破')
+  await expect(p.locator('#remaining')).toHaveText('3')
+  await expect(p.locator('#next')).toBeHidden()
+  await p.close()
+  for (const [w, h] of [
+    [390, 844],
+    [844, 390],
+  ]) {
+    const m = await pageFor(w, h, true, 'street')
+    await checkMenu(m)
+    await shot(m, 'street-title-' + w)
+    await m.locator(file ? '#fourth' : '#primary').tap()
+    await step(m, 4)
+    await m.locator('#pause').tap()
+    await m.locator('#retry').tap()
+    await expect(m).toHaveTitle(/沉箱街/)
+    const { targets, send } = await touchControls(m)
+    const route = [...canalRoute, [3500, '']]
+    await touchReplay(m, targets, send, route, async (frame) => {
+      if ([389, 1067, 2867, 3014].includes(frame)) await shot(m, 'street-' + w + '-' + frame)
+    })
+    await state(m, 'won')
+    await expect(m.locator('#remaining')).toHaveText('3')
+    await checkMenu(m)
+    await m.close()
+  }
+  console.log('Street, rooftop keyboard and both touch canal routes OK')
+}
 try {
-  if (process.env.BRIDGE_TOUCH) await touchLayoutChecks()
+  if (process.env.BRIDGE_STREET) await streetChecks()
+  else if (process.env.BRIDGE_TOUCH) await touchLayoutChecks()
   else if (process.env.BRIDGE_VIADUCT) await viaductChecks()
   else if (process.env.BRIDGE_STATION) await stationChecks()
   else if (file) {
