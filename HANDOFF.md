@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 79 版**，对应 `studio-paper` 的 `a7494b7`，私有站源码 `47fde96`。[《锈海快线》八命试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)已调整第二关节奏、第三关火球命中和第六关屋顶容错。187 项测试通过，网页和 `RustSea-V79.html` 各连跑两次八关，分别剩八命和六命。首次回读有旧页面和新资源 404，复查 82 个文件与 17 个带路线的入口全部一致，匿名访问抽查均为 401。仍仅本人可见。详见[游戏交接单](docs/contra-handoff.md)。
+**私有开发站已更新至 Sites 第 80 版**，对应 `studio-paper` 的 `86efa55`，私有站源码 `5e7d798`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)恢复一排像素心，八命规则保留。187 项测试通过，网页和 `RustSea-V80.html` 均已断网验证八关接续、逐颗扣命和重试。发布初期部分入口仍返回旧版，复查 82 个文件与 17 个带路线的入口全部一致。匿名访问抽查均为 401，仅本人可见。详见[游戏交接单](docs/contra-handoff.md)。
+
+**Sites 第 79 版**，对应 `studio-paper` 的 `a7494b7`，私有站源码 `47fde96`。[《锈海快线》八命试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)已调整第二关节奏、第三关火球命中和第六关屋顶容错。187 项测试通过，网页和 `RustSea-V79.html` 各连跑两次八关，分别剩八命和六命。首次回读有旧页面和新资源 404，复查 82 个文件与 17 个带路线的入口全部一致，匿名访问抽查均为 401。仍仅本人可见。详见[游戏交接单](docs/contra-handoff.md)。
 
 **Sites 第 78 版**，对应 `studio-paper` 的 `cdc3d9e`，私有站源码 `23b2aa2`。《锈海快线》已接通第八关[领航室](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=pilot)、[转向舵轮练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=helm)和外海尾声。185 项测试通过，网页及 `RustSea-V78.html` 已断网验证。首次回读时部分资源仍在同步，复查 82 个文件及 17 个查询入口均与构建一致。匿名访问首页、八关、八个练习、脚本、样式和三首新曲均返回 401。仅本人可见，其他作品和公开站未变。[游戏交接单](docs/contra-handoff.md)
 
