@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 77 版**，对应 `studio-paper` 的 `f406e2f`，私有站源码 `6a24b8f`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=anchor)修复四关横版及第三关上卷时的屏外受击，保留屏内远射与原有还击节奏。177 项测试通过，网页及 `RustSea-V77.html` 已断网验证。首次回读游戏根入口和封轨机练习尚未同步，复查 79 个文件及 15 个查询入口均与构建一致。匿名访问首页、七关、七个练习、脚本、样式和抽查音乐均返回 401。仅本人可见，其他作品与公开站未变。[游戏交接单](docs/contra-handoff.md)
+**私有开发站已更新至 Sites 第 78 版**，对应 `studio-paper` 的 `cdc3d9e`，私有站源码 `23b2aa2`。《锈海快线》已接通第八关[领航室](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=pilot)、[转向舵轮练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=helm)和外海尾声。185 项测试通过，网页及 `RustSea-V78.html` 已断网验证。首次回读时部分资源仍在同步，复查 82 个文件及 17 个查询入口均与构建一致。匿名访问首页、八关、八个练习、脚本、样式和三首新曲均返回 401。仅本人可见，其他作品和公开站未变。[游戏交接单](docs/contra-handoff.md)
+
+**Sites 第 77 版**，对应 `studio-paper` 的 `f406e2f`，私有站源码 `6a24b8f`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=anchor)修复四关横版及第三关上卷时的屏外受击，保留屏内远射与原有还击节奏。177 项测试通过，网页及 `RustSea-V77.html` 已断网验证。首次回读游戏根入口和封轨机练习尚未同步，复查 79 个文件及 15 个查询入口均与构建一致。匿名访问首页、七关、七个练习、脚本、样式和抽查音乐均返回 401。仅本人可见，其他作品与公开站未变。[游戏交接单](docs/contra-handoff.md)
 
 **Sites 第 76 版**，对应 `studio-paper` 的 `7297c0e`，私有站源码 `d04fc8c`。第七关[《走锚甲板》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=anchor)和[双卷扬机练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=drums)已开放。第六关结算接续，支持运锚车、钢缆、悬闸和双卷扬机。170 项模拟测试通过，网页与 `RustSea-V76.html` 已断网验证。授权回读 79 个文件和 15 个查询入口均与构建一致，匿名访问首页、七关、七个练习、脚本、样式和两首新曲均返回 401。仅本人可见，其他作品和公开站未变。[游戏交接单](docs/contra-handoff.md)
 
