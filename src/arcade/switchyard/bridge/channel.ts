@@ -7,6 +7,8 @@ import { reinforce, sight, warningTicks, type Sight } from './defense.ts'
 import { advanceRound, volleyFor, supplies, labels, tint } from './arsenal.ts'
 import {
   Run,
+  width,
+  height,
   type Bullet,
   deck,
   bot,
@@ -423,10 +425,16 @@ export class Channel extends Run {
       return this.anchor.engaged ? 0.84 + this.anchor.progress * 0.16 : 0.84 * (this.camera / anchorRoom)
     return this.mill?.progress ?? this.shaft?.progress
   }
+  // Rendering can keep sprites alive beyond the edge. Combat uses the actual
+  // viewport, including the intermediate camera positions on the climb.
+  private inView(point: Vector) {
+    const x = point.x - this.camera
+    const y = point.y + (this.shaft?.rise ?? 0)
+    return x >= 0 && x < width && y >= 0 && y < height
+  }
   protected override shotVisible(b: Bullet) {
-    if (!this.shaft) return super.shotVisible(b)
-    const y = b.y + this.shaft.rise
-    return b.x > 0 && b.x < 480 && y >= 0 && y < 270
+    if (this.shaft) return b.x > 0 && this.inView(b)
+    return super.shotVisible(b) && (b.hostile || this.inView(b))
   }
   protected override tickShot(b: Bullet) {
     return b.weapon ? advanceRound(b, (q) => this.resolveShot(q)) : super.tickShot(b)
@@ -485,7 +493,7 @@ export class Channel extends Run {
     }
     if (b.hostile) return false
     for (const carrier of this.carriers) {
-      if (!carrier.hit(b)) continue
+      if (!this.inView(carrier) || !carrier.hit(b)) continue
       this.cue('hit')
       this.burst(carrier.x, carrier.y, tint[carrier.code], 12)
       // Supplies never shield an enemy behind them.
@@ -510,6 +518,8 @@ export class Channel extends Run {
   }
 
   protected override hits(b: Vector, e: Bot) {
+    // A hitbox can overlap the screen before its target has entered.
+    if (!this.inView(e)) return false
     if (this.shaft) {
       if (e === this.shaft.pump)
         return (
