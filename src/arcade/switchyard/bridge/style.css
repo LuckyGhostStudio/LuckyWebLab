@@ -28,22 +28,19 @@
 #cabinet[data-mode='playing'] #touchHelp {
   display: none;
 }
-#stock {
-  display: inline-flex;
-  align-items: center;
-  gap: max(3px, 0.44cqw);
-  font: bold clamp(13px, 1.82cqw, 32px) / 1 monospace;
-  color: #fff4cf;
+#cabinet #lives {
+  height: min(3cqw, clamp(11px, 1.6cqw, 30px));
+  width: auto;
 }
-#stock #lives {
-  width: 1.05em;
+#hud .status {
+  flex: none;
+  white-space: nowrap;
 }
-#stock span {
-  font-size: 0.86em;
-  color: #b0bed0;
-}
-#stock[data-last] {
-  color: #ff8169;
+#hud #route {
+  position: relative;
+  left: auto;
+  margin-left: auto;
+  margin-right: 8%;
 }
 #cabinet[data-equip] #weapon {
   text-shadow: 0 0 0.55em currentColor;

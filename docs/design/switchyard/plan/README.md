@@ -43,9 +43,13 @@ V73 及以前的《悬轨桥》《沉箱街》《排水井》《锅炉腹地》�
 
 构建后用 `BRIDGE_ORDER=1 node scripts/check-switchyard-bridge.mjs` 检查网页的八关选关、练习和返回标题。加上 `BRIDGE_FILE=offline/RustSea-01.html` 检查单文件。各关的通关脚本还会核对结算去向。连玩时重点观察带着上一关的武器换视角是否顺手。
 
+## V80 横排生命栏
+
+沿用原来的像素心图形。八关和关底练习固定一排八颗，红色表示剩余生命，掉命从右往左变灰。过关时保持灰心数量，重试恢复全红。断桥短段和货台试战仍只显示三颗。结算保留剩余生命数字。[竖屏剩五命示例](hearts.png)
+
 ## V79 八命试玩
 
-[从第一关开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)时有八条命，含当前这一条。过关带走剩余生命、枪和快速弹。直接选关、单练、重试均从八命脉冲枪开始。断桥短段和货台试战保留三命。红心旁的数字表示剩余生命，最后一条变红。[竖屏模拟触控截图](stock.png)
+[从第一关开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)时有八条命，含当前这一条。过关带走剩余生命、枪和快速弹。直接选关、单练、重试均从八命脉冲枪开始。断桥短段和货台试战保留三命。V79 曾用红心旁的数字表示剩余生命，V80 已恢复横排显示。[竖屏模拟触控截图](stock.png)
 
 网页版和单文件各从标题连玩两次，沿用 [V78 的路线与测量方法](campaign-v78.md)，更新第二关输入。两版均通过七次关间接续，到达「驶向外海」。
 

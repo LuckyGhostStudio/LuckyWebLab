@@ -181,7 +181,7 @@ async function clear(p, upper) {
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('抵达绞盘室')
   await expect(p.locator('#weapon')).toHaveText(upper ? '散射枪' : '脉冲枪')
-  await expect(p.locator('#lifeCount')).toHaveText('3')
+  await expect(p.locator('#lives use:not(.empty)')).toHaveCount(3)
 }
 // Record input edges at 60 Hz. Use in-game controls and the unmodified shipping bundle.
 // Read only visible combat phases. A gun breaking before it fires skips its attack.
@@ -287,7 +287,7 @@ async function fullStage(p, upper, controls, suffix) {
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('拆船滩突破')
   await expect(p.locator('#weapon')).toHaveText(upper ? '散射枪' : '脉冲枪')
-  await expect(p.locator('#lifeCount')).toHaveText('8')
+  await expect(p.locator('#lives use:not(.empty)')).toHaveCount(8)
   await expect(p.locator('#primary')).toContainText('再玩一次')
   await expect(p.locator('#remaining')).toHaveText('8')
   await expect(p.locator('#elapsed')).toHaveText(/^\d+\.\ds$/)
@@ -316,7 +316,7 @@ async function changeWeapons(p, control, suffix) {
     await step(p, at - elapsed)
     elapsed = at
     await expect(p.locator('#weapon')).toHaveText(weapon)
-    await expect(p.locator('#lifeCount')).toHaveText('8')
+    await expect(p.locator('#lives use:not(.empty)')).toHaveCount(8)
     await shot(p, tag + '-' + suffix)
   }
   for (const tick of taps) {
@@ -493,17 +493,17 @@ async function onlineChecks() {
   await boss.keyboard.down('w')
   await step(boss, 48)
   await shot(boss, 'boss-return')
-  await expect(boss.locator('#lifeCount')).toHaveText('8')
+  await expect(boss.locator('#lives use:not(.empty)')).toHaveCount(8)
   await boss.keyboard.up('w')
   await keys(boss, false)
   await boss.keyboard.press('r')
   await step(boss, 108)
   await shot(boss, 'hurt')
   await step(boss, 6)
-  await expect(boss.locator('#lifeCount')).toHaveText('7')
+  await expect(boss.locator('#lives use:not(.empty)')).toHaveCount(7)
   await boss.keyboard.press('r')
   await step(boss, 3)
-  await expect(boss.locator('#lifeCount')).toHaveText('8')
+  await expect(boss.locator('#lives use:not(.empty)')).toHaveCount(8)
   await expect(boss.locator('#cabinet')).toHaveAttribute('data-phase', 'ready')
   await step(boss, 2400)
   await state(boss, 'lost')
@@ -739,7 +739,7 @@ async function onlineChecks() {
       await expect.poll(() => p.locator('#stick').evaluate((el) => el.style.transform)).toContain(', 0%)')
       await step(p, 140)
       await shot(p, 'guard-' + w)
-      await expect(p.locator('#lifeCount')).toHaveText('3')
+      await expect(p.locator('#lives use:not(.empty)')).toHaveCount(3)
       await send('touchEnd', [])
       await p.locator('#pause').tap()
       await p.locator('#retry').tap()
@@ -1051,7 +1051,7 @@ async function stationChecks() {
   await p.keyboard.press('Escape')
   await step(p, 4)
   expect(await p.evaluate(() => window.mix.started.length)).toBe(1)
-  await expect(p.locator('#lifeCount')).toHaveText('8')
+  await expect(p.locator('#lives use:not(.empty)')).toHaveCount(8)
   await step(p, 3000)
   await state(p, 'lost')
   await p.keyboard.press('r')
@@ -1156,7 +1156,7 @@ async function stationChecks() {
     await send('touchStart', targets.slice(1))
     await step(m, 48)
     await send('touchEnd', [])
-    await expect(m.locator('#lifeCount')).toHaveText('8')
+    await expect(m.locator('#lives use:not(.empty)')).toHaveCount(8)
     await m.locator('#pause').tap()
     await checkMenu(m)
     await m.locator('#retry').tap()
@@ -1389,7 +1389,7 @@ async function streetChecks() {
   await expect(p.locator('main')).toHaveAttribute('data-anchor', 'deck')
   expect(await p.locator('#weapon').getAttribute('data-gun')).toBe(weapon)
   expect(await p.locator('#weapon').getAttribute('data-rapid')).toBe(rapid)
-  await expect(p.locator('#lifeCount')).toHaveText('8')
+  await expect(p.locator('#lives use:not(.empty)')).toHaveCount(8)
   await p.locator('#pause').click()
   await p.locator('#retry').click()
   await step(p, 2)
@@ -1502,7 +1502,7 @@ async function missedLocksCheck() {
     prev = t
   }
   await expect(p.locator('main')).toHaveAttribute('data-bay', 'kiln')
-  await expect(p.locator('#lifeCount')).toHaveText('8')
+  await expect(p.locator('#lives use:not(.empty)')).toHaveCount(8)
   await p.close()
   console.log('Missed locks hold the press until the last one breaks')
 }
@@ -1564,7 +1564,7 @@ async function boilerChecks() {
       await expect(p).toHaveTitle(/05 悬轨桥/)
       await expect(p.locator('main')).toHaveAttribute('data-car', '0')
       await expect(p.locator('main')).not.toHaveAttribute('data-bay')
-      await expect(p.locator('#lifeCount')).toHaveText('8')
+      await expect(p.locator('#lives use:not(.empty)')).toHaveCount(8)
       await expect(p.locator('#weapon')).toHaveAttribute('data-gun', 'S')
       await expect(p.locator('#weapon')).toHaveAttribute('data-rapid', '')
       await p.keyboard.press('r')
@@ -1637,7 +1637,7 @@ async function shaftChecks() {
   await expect(p.locator('main')).toHaveAttribute('data-bay','feed')
   await expect(p.locator('#weapon')).toHaveAttribute('data-gun','S')
   await expect(p.locator('#weapon')).toHaveAttribute('data-rapid','')
-  await expect(p.locator('#lifeCount')).toHaveText('8')
+  await expect(p.locator('#lives use:not(.empty)')).toHaveCount(8)
   await p.locator('#pause').click()
   await p.locator('#retry').click()
   await step(p,3)
@@ -1728,7 +1728,7 @@ async function anchorChecks() {
       expect(await p.locator('main').getAttribute('data-anchor')).toBeNull()
       await expect(p.locator('#weapon')).toHaveAttribute('data-gun', 'S')
       expect(await p.locator('#weapon').getAttribute('data-rapid')).toBe(rapid)
-      await expect(p.locator('#lifeCount')).toHaveText('8')
+      await expect(p.locator('#lives use:not(.empty)')).toHaveCount(8)
       await p.locator('#pause').click()
       await p.locator('#retry').click()
       await step(p, 2)
@@ -1832,7 +1832,9 @@ async function pilotChecks() {
 async function stockChecks() {
   const p = await pageFor(390, 844, true, 'stage')
   await p.locator('#primary').tap()
-  const count = p.locator('#lifeCount')
+  const count = p.locator('#lives use:not(.empty)')
+  await expect(p.locator('#lives use')).toHaveCount(8)
+  await expect(p.locator('#hud')).not.toContainText('×')
   let previous = 0
   // Let the first sentry take all eight lives, without firing back.
   for (let lives = 8; lives > 0; lives--) {
@@ -1840,26 +1842,53 @@ async function stockChecks() {
     await step(p, frame - previous)
     previous = frame
     await state(p, 'playing')
-    await expect(count).toHaveText(String(lives))
-    await expect(p.locator('#stock')).toHaveAccessibleName('剩余生命 ' + lives)
-    if (lives === 8 || lives === 1) await shot(p, 'stock-' + lives)
+    await expect(count).toHaveCount(lives)
+    await expect(p.locator('#lives')).toHaveAccessibleName('剩余生命 ' + lives)
+    await expect(p.locator('#lives use.empty')).toHaveCount(8 - lives)
+    if (lives === 8 || lives === 5 || lives === 1) await shot(p, 'stock-' + lives)
   }
   await p.locator('#pause').tap()
   await p.locator('#primary').tap()
   await step(p, 4)
-  await expect(count).toHaveText('1')
+  await expect(count).toHaveCount(1)
   await step(p, 190)
   await state(p, 'lost')
   await expect(p.locator('#remaining')).toHaveText('0')
+  await expect(count).toHaveCount(0)
   await p.locator('#primary').tap()
   await step(p, 4)
-  await expect(count).toHaveText('8')
+  await expect(count).toHaveCount(8)
   await step(p, 200)
-  await expect(count).toHaveText('7')
+  await expect(count).toHaveCount(7)
   await p.locator('#pause').tap()
   await p.locator('#retry').tap()
   await step(p, 4)
-  await expect(count).toHaveText('8')
+  await expect(count).toHaveCount(8)
+  // Exercise the widest weapon label and rapid badge without changing the run.
+  await p.locator('#weapon').evaluate((weapon) => {
+    weapon.textContent = '螺旋火球'
+    weapon.setAttribute('data-rapid', '')
+  })
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 720]]) {
+    await p.setViewportSize({ width, height })
+    const hearts = await p.locator('#lives use').evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().toJSON()),
+    )
+    const tools = await p.locator('#tools').boundingBox()
+    const status = await p.locator('#hud .status').boundingBox()
+    const weapon = await p.locator('#weapon').boundingBox()
+    const route = await p.locator('#route').boundingBox()
+    expect(hearts).toHaveLength(8)
+    for (const [i, heart] of hearts.entries()) {
+      expect(heart.width).toBeGreaterThan(9)
+      expect(heart.top).toBeCloseTo(hearts[0].top)
+      expect(heart.left).toBeGreaterThan(i ? hearts[i - 1].right : status.x)
+    }
+    expect(hearts.at(-1).right).toBeLessThan(weapon.x)
+    expect(status.x + status.width).toBeLessThan(route?.x ?? tools.x)
+    if (route) expect(route.x + route.width).toBeLessThan(tools.x)
+    await shot(p, 'hearts-' + width)
+  }
   await p.close()
   console.log('Eight lives, last life pause, defeat, replay and retry OK')
 }
@@ -1869,7 +1898,7 @@ async function campaignChecks() {
   const p = await pageFor(960, 540, false, 'stage')
   async function inventory() {
     return p.evaluate(() => ({
-      lives: Number(document.querySelector('#lifeCount').textContent),
+      lives: document.querySelectorAll('#lives use:not(.empty)').length,
       weapon: document.querySelector('#weapon').dataset.gun,
       rapid: document.querySelector('#weapon').hasAttribute('data-rapid'),
     }))
@@ -1943,7 +1972,7 @@ async function orderChecks() {
           await p.locator('#' + button).click()
           await step(p, 4)
           await state(p, 'playing')
-          await expect(p.locator('#lifeCount')).toHaveText('8')
+          await expect(p.locator('#lives use:not(.empty)')).toHaveCount(8)
           await expect(p).toHaveTitle('锈海快线 · ' + num + ' ' + text + ' | LuckyWebLab')
           if (!file) expect(new URL(p.url()).searchParams.get('route')).toBe(key)
           await p.locator('#pause').click()
@@ -1961,6 +1990,18 @@ async function orderChecks() {
       }
     }
     await p.close()
+  }
+  if (!file) {
+    const demo = await pageFor(960, 540)
+    for (const [button, slots] of [['primary', 3], ['variant', 3], ['stage', 8]]) {
+      await demo.locator('#' + button).click()
+      await step(demo, 4)
+      await expect(demo.locator('#lives use')).toHaveCount(slots)
+      await expect(demo.locator('#lives use:not(.empty)')).toHaveCount(slots)
+      await demo.locator('#pause').click()
+      await demo.locator('#home').click()
+    }
+    await demo.close()
   }
   console.log('Eight numbered stages, eight practice entries and return to title OK')
 }

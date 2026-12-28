@@ -77,6 +77,19 @@ export class Run extends Channel {
 }
 export { makePainter } from './paint.ts'
 const primary = document.getElementById('primary')!
+// The two early demos keep the original three slots, even after switching routes.
+const lives = document.querySelector<SVGSVGElement>('#lives')!
+const demoSlots = lives.querySelectorAll('use').length
+function setHeartSlots(count: number) {
+  const slots = lives.getElementsByTagName('use')
+  while (slots.length > count) slots[slots.length - 1].remove()
+  while (slots.length < count) {
+    const heart = slots[0].cloneNode() as SVGUseElement
+    heart.setAttribute('x', String(slots.length * 16))
+    lives.append(heart)
+  }
+  lives.viewBox.baseVal.width = count * 16 - 4
+}
 function setLabels() {
   const mill = selection === 'boiler' || selection === 'furnace'
   const stage = selection === 'stage' || selection === 'boss'
@@ -102,6 +115,7 @@ function setLabels() {
                 ? yardExit
                 : shortExit
   const current = stages.find((s) => s.route === selection || s.practice === selection)
+  setHeartSlots(current ? startingLives : demoSlots)
   complete =
     selection === 'pilot'
       ? '驶向外海'

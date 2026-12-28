@@ -25,13 +25,6 @@ const result = await build({
           .replace('落日货场', '锈海快线')
           .replace('开始试玩', '断桥试玩')
           .replace(
-            /<svg id="lives"[^>]*>\s*(<defs>.*?<\/defs>)[\s\S]*?<\/svg>/,
-            `<span id="stock" role="img">
-              <svg id="lives" viewBox="0 0 12 11" fill="currentColor" aria-hidden="true">$1<use href="#heart" /></svg>
-              <span aria-hidden="true">×</span><b id="lifeCount"></b>
-            </span>`,
-          )
-          .replace(
             '<p id="summary" hidden></p>',
             `
             <div id="summary" hidden>

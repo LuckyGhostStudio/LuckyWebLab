@@ -9,7 +9,10 @@ const cabinet = el('cabinet'),
   primary = el('primary'),
   notice = el('notice')
 const paint = makePainter(document.querySelector('canvas')!)
-const hearts = document.querySelectorAll('#lives use')
+const lives = document.querySelector<SVGSVGElement>('#lives')!
+const hearts = lives.getElementsByTagName('use')
+lives.setAttribute('role', 'img')
+let displayedLives = -1
 const pad = el('pad'),
   stick = el('stick')
 const audioButton = el('audio'),
@@ -251,7 +254,11 @@ const route = el('progress'),
 function render() {
   paint(run, frame)
   const p = run.player
-  hearts.forEach((heart, i) => heart.classList.toggle('empty', p.lives <= i))
+  if (displayedLives !== p.lives) {
+    displayedLives = p.lives
+    lives.setAttribute('aria-label', '剩余生命 ' + displayedLives)
+  }
+  for (let i = 0; i < hearts.length; i++) hearts[i].classList.toggle('empty', p.lives <= i)
   const name = run.weaponName
   if (weapon.dataset.gun !== p.weapon) weapon.dataset.gun = p.weapon
   if (weapon.hasAttribute('data-rapid') !== p.rapid) weapon.toggleAttribute('data-rapid', p.rapid)
