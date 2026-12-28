@@ -154,6 +154,28 @@ export class StageSound extends Effects {
       this.lastTick = run.tick
       return
     }
+    if (mode === 'playing' && run instanceof Channel && run.shaft) {
+      const well = run.shaft
+      const track = run.finish ? 'exit' : well.age ? 'sluice' : 'canals'
+      this.load(track)
+      if (well.progress > 0.72) this.load('sluice')
+      if (well.age) this.load('exit')
+      this.select(track)
+      if (run.finish) {
+        this.stop(this.shore)
+        this.shore = undefined
+        return
+      }
+      this.load('wash')
+      this.shore ??= this.play('wash')
+      if (this.lastTick !== run.tick) {
+        this.lastTick = run.tick
+        if (well.blasting && well.phase % 6 === 0) this.burst(3900, 380, 0.24, 0.13)
+        if (run.player.support >= well.steps.length && run.tick % 16 === 0)
+          this.sweep('triangle', 154, 61, 0.15, 0.063)
+      }
+      return
+    }
     if (mode === 'playing' && run instanceof Channel && run.street) {
       this.street(run)
       return
@@ -402,7 +424,7 @@ export class StageSound extends Effects {
   }
   override cue(id: Cue) {
     const run = this.session
-    if (!(run instanceof Channel) || (!run.freight && !run.rail && !run.fleet && !run.street))
+    if (!(run instanceof Channel) || (!run.freight && !run.rail && !run.fleet && !run.street && !run.shaft))
       return super.cue(id)
     switch (id) {
       case 'hit':

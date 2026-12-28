@@ -1,3 +1,4 @@
+import { paintShaft } from '../shaft/paint.ts'
 import { paintStreet } from '../street/paint.ts'
 import { type Channel, edge, gap, span, pier, jetty, foot, water, warning } from './channel.ts'
 import { Ink, bone, ink, hot, cold, sheet, cos, sin, random } from '../trial/ink.ts'
@@ -303,6 +304,19 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const factoryWater = b.shade(water, 58, '#793f39ae', '#3b2438a6', '#10162778')
   loading.remove()
   return (r: Channel, t: number) => {
+    if (r.shaft) {
+      if (!cabinet.dataset.row) {
+        for (const name of ['rail', 'car', 'turret', 'bridge', 'phase']) delete cabinet.dataset[name]
+      }
+      const row = String(Math.floor(r.shaft.highest))
+      if (cabinet.dataset.row !== row) cabinet.dataset.row = row
+      const motion = r.player.respawn ? 'respawn' : r.mode
+      if (cabinet.dataset.motion !== motion) cabinet.dataset.motion = motion
+      cabinet.toggleAttribute('data-equip', r.pickup > 65)
+      paintShaft(b, r, r.shaft, ammunition)
+      return
+    }
+    if (cabinet.dataset.row) delete cabinet.dataset.row
     if (r.street) {
       const motion = r.player.respawn ? 'respawn' : r.submerged ? 'dive' : r.mode
       if (cabinet.dataset.motion !== motion) cabinet.dataset.motion = motion

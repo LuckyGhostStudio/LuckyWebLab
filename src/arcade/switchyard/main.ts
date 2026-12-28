@@ -259,7 +259,7 @@ function render() {
     weapon.textContent = name
     weapon.classList.toggle('fan', p.spread)
   }
-  route.style.width = clamp(((p.x - 68) / (lockX - 100)) * 100, 0, 100) + '%'
+  route.style.width = clamp((run.progress ?? (p.x - 68) / (lockX - 100)) * 100, 0, 100) + '%'
   if (mode === 'playing') {
     const msg = message(run)
     if (notice.textContent !== msg) notice.textContent = msg

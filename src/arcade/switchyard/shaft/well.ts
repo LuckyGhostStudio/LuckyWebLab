@@ -1,0 +1,222 @@
+import { bot, clamp, deck, type Bot, type Cue, type Input, type Supply } from '../world.ts'
+import type { Channel } from '../bridge/channel.ts'
+import { sight, warningTicks } from '../bridge/defense.ts'
+
+// World Y stays fixed as the camera climbs. Only a landing can advance the view.
+export const centers = [
+  68, 140, 190, 135, 189, 135, 195, 285, 348, 288, 350, 290, 305, 195, 132, 190, 130, 186, 186, 285, 347, 289,
+  350, 287, 240,
+]
+export const summit = centers.length - 1
+export const levelY = (i: number) => 220 - 56 * i
+export const lip = levelY(summit)
+export const curtains = [6, 12, 18]
+export const flow = (row: number, t: number) => (t + row * 17) % 180
+export const pumpPeriod = 144
+const rail = (x: number, start: number, phase: number) => ({
+  platform: deck(x - 32, levelY(start), 64),
+  start,
+  phase,
+  previous: levelY(start),
+})
+function supply(i: number, code: Supply) {
+  return { x: centers[i], y: levelY(i) - 14, code, taken: false }
+}
+function unit(x: number, row: number, kind: Bot['kind']) {
+  const e = bot(x, levelY(row) - 11, kind)
+  e.timer = kind === 'saw' ? 44 : 76
+  e.hp = e.max = kind === 'saw' ? 1 : 3
+  return e
+}
+export class Well {
+  readonly lifts = [rail(61, 2, 76), rail(419, 8, 22), rail(61, 14, 114), rail(419, 20, 42)]
+  readonly steps = centers.map((x, i) => {
+    if (!i) return deck(18, levelY(i), 444)
+    if (i === summit) return { ...deck(107, lip, 266), solid: true }
+    const w = i % 6 === 0 || i % 6 === 1 ? 108 : 86
+    return deck(x - w / 2, levelY(i), w)
+  })
+  readonly decks = [...this.steps, ...this.lifts.map((l) => l.platform)]
+  readonly boxes = [supply(2, 'M'), supply(7, 'S'), supply(11, 'R'), supply(15, 'L'), supply(20, 'S')]
+  readonly pump = bot(200, lip - 104, 'lock')
+  readonly bots = [
+    unit(354, 2, 'rover'),
+    unit(315, 5, 'flyer'),
+    unit(137, 6, 'saw'),
+    unit(91, 8, 'rover'),
+    unit(344, 11, 'saw'),
+    unit(145, 11, 'flyer'),
+    unit(384, 14, 'rover'),
+    unit(188, 16, 'saw'),
+    unit(308, 17, 'flyer'),
+    unit(82, 20, 'rover'),
+    unit(341, 23, 'saw'),
+    unit(160, 22, 'flyer'),
+    this.pump,
+  ]
+  rise = 0
+  highest = 0
+  private anchor = 0
+  private target = 0
+  age = 0
+  rings = 3
+  vent = 0
+  private cue: (c: Cue) => void
+  constructor(cue: (c: Cue) => void) {
+    this.cue = cue
+    this.pump.hp = this.pump.max = 27
+    this.lift(0)
+  }
+  get progress() {
+    return (this.highest + (1 - this.pump.hp / this.pump.max) * 3) / (summit + 3)
+  }
+  get jetX() {
+    return this.pump.x === 200 ? 280 : 200
+  }
+  get phase() {
+    return (this.age - 1) % pumpPeriod
+  }
+  get blasting() {
+    return this.age > 0 && !this.vent && this.phase >= 55 && this.phase < 116 && this.pump.hp > 0
+  }
+  damaged() {
+    if (this.pump.hp > (this.rings - 1) * 9) return
+    if (--this.rings) {
+      this.vent = 30
+      this.cue('break')
+    }
+  }
+  private lift(t: number) {
+    for (const l of this.lifts) {
+      l.previous = l.platform.y
+      l.platform.y = levelY(l.start + 1) + 56 * Math.cos(((t - l.phase) * Math.PI) / 96)
+    }
+  }
+  travel(r: Channel, keys: Input, walk: (keys: Input) => void) {
+    const p = r.player
+    const before = p.y,
+      from = p.x
+    this.lift(r.tick)
+    walk(keys)
+    p.x = clamp(p.x, 26, 454)
+    // Swept landing when a basket rises across the player's feet in one tick.
+    for (const [i, l] of this.lifts.entries()) {
+      const d = l.platform
+      if (
+        p.support < 0 &&
+        p.vy >= 0 &&
+        before <= l.previous &&
+        p.y >= d.y &&
+        p.x + 4 > d.x &&
+        p.x - 4 < d.x + d.w
+      ) {
+        p.support = this.steps.length + i
+        p.vy = 0
+        p.y = d.y
+      }
+    }
+    for (const row of curtains) {
+      const y = levelY(row)
+      if (flow(row, r.tick) >= 67 || p.y > y + 8 || p.y < y - 111) continue
+      const near = row === 12 ? -1 : 1
+      if ((from - 240) * near < 0 && (p.x - 240) * near > -14 && (p.x - from) * near > 0) {
+        if (Math.abs(from - 240) > 14) this.cue('splash')
+        p.x = 240 - near * 14
+      }
+    }
+  }
+  scan(r: Channel) {
+    const p = r.player
+    if (this.vent) {
+      if (!--this.vent) this.age += pumpPeriod - this.phase
+    } else if (this.age) this.age++
+    if (p.support >= 0) {
+      const d = this.decks[p.support]
+      const fixed = p.support < this.steps.length
+      const row = fixed ? p.support : (220 - d.y) / 56
+      if (fixed) this.anchor = p.support
+      this.highest = Math.max(this.highest, row)
+      // Keep the previous step visible, even on a descending basket.
+      this.target = Math.max(0, 173 - d.y)
+      if (p.support === summit && !this.age) {
+        this.age = 1
+        r.sights.clear()
+        for (const e of this.bots) if (e !== this.pump) e.hp = 0
+        r.bullets = r.bullets.filter((b) => !b.hostile)
+        this.cue('snap')
+      }
+    }
+    this.rise += clamp(this.target - this.rise, -3, 3)
+    if (p.y + this.rise > 277) {
+      this.cue('splash')
+      this.restore(r)
+    }
+    if (this.age && !this.vent) {
+      this.pump.x = Math.floor((this.age - 1) / pumpPeriod) % 2 ? 280 : 200
+      if (this.phase === 0) this.cue('charge')
+      if (this.phase === 55) this.cue('splash')
+      const hit = this.blasting && Math.abs(p.x - this.jetX) < 16 && p.y >= lip - 84 && p.y <= lip + 14
+      return hit
+    }
+    return false
+  }
+  restore(r: Channel) {
+    const p = r.player
+    const d = this.steps[this.anchor]
+    Object.assign(p, {
+      x: this.anchor ? centers[this.anchor] : 68,
+      y: d.y,
+      support: this.anchor,
+      vy: 0,
+      grace: 5,
+      buffer: 0,
+      spin: 0,
+      axis: 0,
+      angle: 0,
+      dir: 1,
+      crouch: false,
+    })
+    this.target = this.rise = Math.max(0, 173 - d.y)
+    p.invincible = Math.max(72, p.invincible)
+    r.sights.clear()
+    r.bullets.length = 0
+  }
+  enemy(r: Channel, e: Bot) {
+    if (e.flash) e.flash--
+    if (e === this.pump) return false
+    const p = r.player
+    const screen = e.y + this.rise
+    if (this.age || screen < 28 || screen > 258 || p.respawn) {
+      r.sights.delete(e)
+      return false
+    }
+    e.active = true
+    if (e.kind === 'saw') {
+      if (e.timer > 0) {
+        if (--e.timer === 22) this.cue('bolt')
+        return false
+      }
+      e.y += Math.min(4.5, 1.1 + (e.y - e.base) * 0.036)
+      if (e.y + this.rise > 256) e.hp = 0
+      return Math.abs(p.x - e.x) < 13 && Math.abs(p.y - 12 - e.y) < 18
+    }
+    if (!r.sights.has(e)) {
+      e.dir = p.x > e.x ? 1 : -1
+      if (e.kind === 'flyer') {
+        e.x = e.anchor + 22 * Math.sin(r.tick / 39)
+        e.y = e.base + 11 * Math.sin(r.tick / 25)
+      }
+    }
+    if (--e.timer === warningTicks) r.sights.set(e, sight(e, p))
+    if (e.timer === 0) {
+      const aim = r.sights.get(e)
+      if (aim) {
+        r.bullets.push({ ...aim, hostile: true })
+        this.cue('bolt')
+      }
+      r.sights.delete(e)
+      e.timer = 116
+    }
+    return false
+  }
+}

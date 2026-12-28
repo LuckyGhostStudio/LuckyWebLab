@@ -363,9 +363,15 @@ export class Run {
     this.burst(b.x, b.y, '#feac55', 4)
   }
 
+  get progress(): number | undefined {
+    return undefined
+  }
+  protected shotVisible(b: Bullet) {
+    return b.x >= this.camera - 22 && b.x <= this.camera + width + 12 && b.y >= 0 && b.y <= ground + 3
+  }
   protected resolveShot(b: Bullet) {
     const p = this.player
-    if (b.x < this.camera - 22 || b.x > this.camera + width + 12 || b.y < 0 || b.y > ground + 3) return false
+    if (!this.shotVisible(b)) return false
     if (this.intercept(b)) return false
     if (b.hostile) {
       // Descending enemy rounds stop at the pier. The water gun fires horizontally below it.

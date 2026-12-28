@@ -1,3 +1,4 @@
+import { shaftRoute } from './switchyard-shaft-route.mjs'
 import { canalRoute, roofRoute, valveRoute } from './switchyard-street-route.mjs'
 import { viaductRoute, cabinRoute, craneRoute } from './switchyard-viaduct-route.mjs'
 import { trainRoute } from './switchyard-station-route.mjs'
@@ -103,7 +104,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   if (art) url.searchParams.set('art', art)
   if (file) {
     // Managed Chrome blocks file: navigation. Load the exact export without a base URL.
-    await p.evaluate(clock, yard === 'street' || yard === 'valve')
+    await p.evaluate(clock, yard === 'shaft' || yard === 'street' || yard === 'valve')
     await p.setContent(await readFile(file, 'utf8'))
     await expect(p.locator('script[src],link[rel=stylesheet]')).toHaveCount(0)
     expect(
@@ -117,7 +118,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   } else {
     await p.addInitScript(
       clock,
-      yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
+      yard === 'shaft' || yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
     )
     await p.goto(url.href)
   }
@@ -838,7 +839,8 @@ async function touchReplay(m, targets, send, route, inspect) {
     }
     const x = Number(keys.includes('d')) - Number(keys.includes('a'))
     pad.x = box.x + box.width * (0.5 + x * 0.34)
-    pad.y = box.y + box.height * (keys.includes('s') ? 0.84 : 0.5)
+    const y = Number(keys.includes('s')) - Number(keys.includes('w'))
+    pad.y = box.y + box.height * (0.5 + y * 0.34)
     await send('touchMove', [pad, fire])
     // The browser may coalesce pointermove until its next real frame.
     // Wait for the requested direction before advancing the game clock.
@@ -847,7 +849,7 @@ async function touchReplay(m, targets, send, route, inspect) {
       .poll(() =>
         stick.evaluate((el) => el.style.transform.match(/-?[\d.]+/g)?.map((v) => Math.round(Number(v) / 70))),
       )
-      .toEqual([x, Number(keys.includes('s'))])
+      .toEqual([x, y])
     if (keys.includes('k')) {
       await send('touchMove', [pad, { ...jump, id: fire.id }])
       await expect(m.locator('#jump')).toHaveClass(/held/)
@@ -1374,7 +1376,19 @@ async function streetChecks() {
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('沉箱街突破')
   await expect(p.locator('#remaining')).toHaveText('3')
-  await expect(p.locator('#next')).toBeHidden()
+  const gun = await p.locator('#weapon').getAttribute('data-gun')
+  const rapid = await p.locator('#weapon').getAttribute('data-rapid')
+  await p.locator('#next').click()
+  await expect(p).toHaveTitle(/05 排水井/)
+  await step(p, 3)
+  await expect(p.locator('#lives .empty')).toHaveCount(0)
+  expect(await p.locator('#weapon').getAttribute('data-gun')).toBe(gun)
+  expect(await p.locator('#weapon').getAttribute('data-rapid')).toBe(rapid)
+  await p.locator('#pause').click()
+  await p.locator('#retry').click()
+  await step(p, 2)
+  await expect(p.locator('#weapon')).toHaveAttribute('data-gun', 'P')
+  await expect(p.locator('#weapon')).not.toHaveAttribute('data-rapid', '')
   await p.close()
   for (const [w, h] of [
     [390, 844],
@@ -1403,8 +1417,61 @@ async function streetChecks() {
   }
   console.log('Street, music, pause, mute, valve practice, roof and both touch canal routes OK')
 }
+async function shaftChecks() {
+  const p = await pageFor(1056, 594, false, 'shaft')
+  await checkMenu(p)
+  await shot(p, 'shaft-title')
+  await p.locator(file ? '#fifth' : '#primary').click()
+  await expect(p).toHaveTitle(/05 排水井/)
+  await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round).sort())).toEqual([11, 26])
+  await p.keyboard.down('j')
+  const views = [12, 92, 182, 282, 322, 345, 442, 570, 950, 1154, 1180, 1220, 1280, 1350]
+  const commands = new Map(shaftRoute())
+  let prev = 0, held = ''
+  for (const frame of [...new Set([...commands.keys(), ...views, 1600])].sort((a,b) => a-b)) {
+    if (frame > prev) await step(p, frame-prev)
+    if (views.includes(frame)) await shot(p, 'shaft-' + frame)
+    const keys = commands.get(frame)
+    if (keys !== undefined) {
+      for (const k of held) if (!keys.includes(k)) await p.keyboard.up(k)
+      for (const k of keys) if (!held.includes(k)) await p.keyboard.down(k)
+      held = keys
+    }
+    prev = frame
+  }
+  await shot(p, 'shaft-end')
+  await state(p, 'won')
+  await expect(p.locator('#title')).toHaveText('排水井突破')
+  await expect(p.locator('#remaining')).toHaveText('3')
+  await expect(p.locator('#next')).toBeHidden()
+  expect(await p.evaluate(() => window.mix.started.slice(2))).toEqual([[8, true], [3, false]])
+  await p.close()
+  for (const [w, h] of [[390,844], [844,390], [320,568]]) {
+    const m = await pageFor(w, h, true, 'shaft')
+    await shot(m, 'shaft-title-' + w)
+    await checkMenu(m)
+    await m.locator(file ? '#fifth' : '#primary').tap()
+    await step(m, 4)
+    await m.locator('#pause').tap()
+    await m.locator('#retry').tap()
+    await expect(m).toHaveTitle(/排水井/)
+    if (w !== 320) {
+      const { targets, send } = await touchControls(m)
+      await touchReplay(m, targets, send, [...shaftRoute(true), [1600, '']], async frame => {
+        if ([168, 326, 1154, 1265].includes(frame)) await shot(m, 'shaft-' + w + '-' + frame)
+      })
+      await shot(m, 'shaft-end-' + w)
+      await state(m, 'won')
+      await expect(m.locator('#remaining')).toHaveText('3')
+      await checkMenu(m)
+    }
+    await m.close()
+  }
+  console.log('Shaft, pump, retry, stairs, portrait and landscape lift routes OK')
+}
 try {
-  if (process.env.BRIDGE_STREET) await streetChecks()
+  if (process.env.BRIDGE_SHAFT) await shaftChecks()
+  else if (process.env.BRIDGE_STREET) await streetChecks()
   else if (process.env.BRIDGE_TOUCH) await touchLayoutChecks()
   else if (process.env.BRIDGE_VIADUCT) await viaductChecks()
   else if (process.env.BRIDGE_STATION) await stationChecks()
