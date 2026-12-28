@@ -1,8 +1,8 @@
-# 锈海快线 · 第五关《排水井》
+# 锈海快线 · 第三关《排水井》
 
 [私有试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=shaft) · [双泵轮练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=pump) · [八关结构](../plan/README.md) · [关卡逻辑](../../../../src/arcade/switchyard/shaft/well.ts) · [像素画面](../../../../src/arcade/switchyard/shaft/paint.ts)
 
-V70 开放纵向攀登，V71 调整镜头、双泵轮和配乐。第四关《沉箱街》结算后可以带剩余生命、枪和快速弹进入。单独试玩、暂停后重试都从井底三命脉冲枪开始。网页版用上方链接直达，单文件在标题页点「试玩第五关」。
+V70 开放纵向攀登，V71 调整镜头、双泵轮和配乐。第二关《盐雾车站》结算后可以带剩余生命、枪和快速弹进入。单独试玩、暂停后重试都从井底三命脉冲枪开始。网页版用上方链接直达，单文件在标题页点「03 排水井」。
 
 ## 从井底攀到井口
 
@@ -21,7 +21,7 @@ V70 开放纵向攀登，V71 调整镜头、双泵轮和配乐。第四关《沉
 
 ### V71 的三段变化
 
-保留原来的换边打法、27 点耐久、喷水范围和泄压时间。泄压时，两轮中间的箭头指向下一处弱点。每轮 144 帧，以下从第 0 帧计。直接进[双泵轮练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=pump)或在第五关暂停后返回标题，选择「双泵轮练习」。练习从井口三命脉冲枪开始，重试直接回井口。
+保留原来的换边打法、27 点耐久、喷水范围和泄压时间。泄压时，两轮中间的箭头指向下一处弱点。每轮 144 帧，以下从第 0 帧计。直接进[双泵轮练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=pump)或在第三关暂停后返回标题，选择「双泵轮练习」。练习从井口三命脉冲枪开始，重试直接回井口。
 
 1. 第一段沿用持续水柱，预警 55 帧，第 55 至 115 帧喷水。
 2. 第二段分两次短喷，第 55 至 76 帧和第 93 至 115 帧。预警或喷水期间，可以打中喷口外侧的黄色阀轮。水柱立即停止，两个轮芯都能受到伤害，直到换边或破环。
@@ -31,7 +31,7 @@ V70 开放纵向攀登，V71 调整镜头、双泵轮和配乐。第四关《沉
 
 ![向上开火把蓄水球打回轮芯](return.png)
 
-### 第五关声音
+### 第三关声音
 
 攀登曲[《井壁回声》](../../../../src/arcade/switchyard/bridge/music/riser.mp3)和井口曲[《逆转》](../../../../src/arcade/switchyard/bridge/music/impeller.mp3)由 Sound 生成，分别剪成 32 秒和 12 秒的循环，处理低频与接缝后导出单声道 MP3。井口降低原有环境水声，为开阀泄压和水球回击的提示音留出空间。
 
@@ -48,6 +48,5 @@ BRIDGE_PUMP=1 node scripts/check-switchyard-bridge.mjs
 BRIDGE_PUMP=1 BRIDGE_FILE=offline/RustSea-01.html node scripts/check-switchyard-bridge.mjs
 BRIDGE_SHAFT=1 node scripts/check-switchyard-bridge.mjs
 BRIDGE_SHAFT=1 BRIDGE_FILE=offline/RustSea-01.html node scripts/check-switchyard-bridge.mjs
-BRIDGE_STREET=1 node scripts/check-switchyard-bridge.mjs
-BRIDGE_STREET=1 BRIDGE_FILE=offline/RustSea-01.html node scripts/check-switchyard-bridge.mjs
+BRIDGE_STATION=1 node scripts/check-switchyard-bridge.mjs
 ```

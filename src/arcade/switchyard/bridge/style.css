@@ -421,6 +421,17 @@
   }
 }
 
+#menu .stage-number {
+  color: #ffc652;
+  font: 700 0.92em 'Rust Sea Results', monospace;
+}
+@container (max-width: 450px) {
+  #cabinet[data-mode='start'] .actions button:has(.stage-number):not(#primary) {
+    font-size: 11px;
+    gap: 0.4cqw;
+    padding-inline: 0;
+  }
+}
 /* Each earlier stage adds one more shortcut to the title screen. */
 #cabinet[data-mode='start'] .actions:has(#sixth:not([hidden])) {
   grid-template-columns: repeat(3, 1fr);

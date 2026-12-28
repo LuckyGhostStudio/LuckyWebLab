@@ -946,14 +946,14 @@ async function viaductChecks() {
   }
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('悬轨桥突破')
-  await expect(p.locator('#next')).toHaveText('进入第四关　▶')
+  await expect(p.locator('#next')).toHaveText('进入第六关　沉箱街 ▶')
   await expect(p.locator('#remaining')).toHaveText('3')
   await checkViaductMix(p)
   await shot(p, 'viaduct-clear')
   const gun = await p.locator('#weapon').getAttribute('data-gun')
   await p.locator('#next').click()
   await step(p, 2)
-  await expect(p).toHaveTitle(/沉箱街/)
+  await expect(p).toHaveTitle(/06 沉箱街/)
   expect(await p.locator('#weapon').getAttribute('data-gun')).toBe(gun)
   await expect(p.locator('#cabinet')).not.toHaveAttribute('data-car')
   await p.close()
@@ -1100,7 +1100,7 @@ async function stationChecks() {
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('盐雾车站突破')
   await expect(p.locator('#next')).toBeVisible()
-  await expect(p.locator('#next')).toHaveText(/进入第三关/)
+  await expect(p.locator('#next')).toHaveText(/进入第三关　排水井/)
   await expect(p.locator('#remaining')).toHaveText('3')
   await checkMenu(p)
   await checkResultsFont(p)
@@ -1114,7 +1114,7 @@ async function stationChecks() {
   await shot(p, 'station-clear')
   await p.locator('#next').click()
   await step(p, 6)
-  await expect(p.locator('main')).toHaveAttribute('data-car', '0')
+  await expect(p.locator('main')).toHaveAttribute('data-row', '0')
   await expect(p.locator('#weapon')).toHaveAttribute('data-gun', 'P')
   await p.close()
   const direct = await pageFor(960, 540, false, 'interlock')
@@ -1187,7 +1187,7 @@ async function stationChecks() {
       await shot(m, 'station-mobile-clear')
       await m.locator('#next').tap()
       await step(m, 6)
-      await expect(m.locator('main')).toHaveAttribute('data-car', '0')
+      await expect(m.locator('main')).toHaveAttribute('data-row', '0')
       await expect(m.locator('#weapon')).toHaveAttribute('data-gun', 'L')
       await expect(m.locator('#weapon')).toHaveAttribute('data-rapid', '')
       await m.locator('#pause').tap()
@@ -1298,7 +1298,7 @@ async function valveChecks() {
   const p = await pageFor(1056, 594, false, file ? 'street' : 'valve')
   await checkMenu(p)
   if (file) {
-    await p.locator('#fourth').click()
+    await p.locator('#sixth').click()
     await step(p, 5)
     await p.locator('#pause').click()
     await p.locator('#home').click()
@@ -1343,8 +1343,8 @@ async function streetChecks() {
   await valveChecks()
   const p = await pageFor(1056, 594, false, 'street')
   await checkMenu(p)
-  await p.locator(file ? '#fourth' : '#primary').click()
-  await expect(p).toHaveTitle(/沉箱街/)
+  await p.locator(file ? '#sixth' : '#primary').click()
+  await expect(p).toHaveTitle(/06 沉箱街/)
   await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round).sort())).toEqual([11, 26])
   await p.locator('#audio').click()
   await expect.poll(() => p.evaluate(() => window.mix.master.gain.value)).toBeLessThan(0.001)
@@ -1377,14 +1377,12 @@ async function streetChecks() {
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('沉箱街突破')
   await expect(p.locator('#remaining')).toHaveText('3')
-  const gun = await p.locator('#weapon').getAttribute('data-gun')
-  const rapid = await p.locator('#weapon').getAttribute('data-rapid')
-  await p.locator('#next').click()
-  await expect(p).toHaveTitle(/05 排水井/)
+  await expect(p.locator('#next')).toBeHidden()
+  await expect(p.locator('#station')).toHaveText('06　沉箱街')
+  await p.locator('#primary').click()
   await step(p, 3)
+  await expect(p).toHaveTitle(/06 沉箱街/)
   await expect(p.locator('#lives .empty')).toHaveCount(0)
-  expect(await p.locator('#weapon').getAttribute('data-gun')).toBe(gun)
-  expect(await p.locator('#weapon').getAttribute('data-rapid')).toBe(rapid)
   await p.locator('#pause').click()
   await p.locator('#retry').click()
   await step(p, 2)
@@ -1398,11 +1396,11 @@ async function streetChecks() {
     const m = await pageFor(w, h, true, 'street')
     await checkMenu(m)
     await shot(m, 'street-title-' + w)
-    await m.locator(file ? '#fourth' : '#primary').tap()
+    await m.locator(file ? '#sixth' : '#primary').tap()
     await step(m, 4)
     await m.locator('#pause').tap()
     await m.locator('#retry').tap()
-    await expect(m).toHaveTitle(/沉箱街/)
+    await expect(m).toHaveTitle(/06 沉箱街/)
     const { targets, send } = await touchControls(m)
     const route = [...canalRoute, [3700, '']]
     if (output) route.push([1240, 'ds'], [3182, ''])
@@ -1423,7 +1421,7 @@ async function pumpChecks() {
     const p = await pageFor(mobile ? 844 : 1056, mobile ? 390 : 594, mobile, file ? 'shaft' : 'pump')
     await checkMenu(p)
     if (file) {
-      await p.locator('#fifth').click()
+      await p.locator('#third').click()
       await step(p, 4)
       await p.locator('#pause').click()
       await p.locator('#home').click()
@@ -1477,7 +1475,7 @@ async function boilerChecks() {
     const p = await pageFor(1056, 594, false, boss && !file ? 'furnace' : 'boiler')
     await checkMenu(p)
     await shot(p, 'boiler-title')
-    await p.locator(file ? '#sixth' : '#primary').click()
+    await p.locator(file ? '#fourth' : '#primary').click()
     if (boss && file) {
       await step(p, 4)
       await p.locator('#pause').click()
@@ -1485,7 +1483,7 @@ async function boilerChecks() {
       await expect(p.locator('#variant')).toHaveText('炉门练习')
       await p.locator('#variant').click()
     }
-    await expect(p).toHaveTitle(boss ? /炉门练习/ : /锅炉腹地/)
+    await expect(p).toHaveTitle(boss ? /炉门练习/ : /04 锅炉腹地/)
     await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round))).toContain(boss ? 16 : 32)
     await p.keyboard.down('j')
     const views = boss
@@ -1509,7 +1507,8 @@ async function boilerChecks() {
     await state(p, 'won')
     await expect(p.locator('#title')).toHaveText(boss ? '炉门击破' : '锅炉腹地突破')
     await expect(p.locator('#remaining')).toHaveText('3')
-    await expect(p.locator('#next')).toBeHidden()
+    if (boss) await expect(p.locator('#next')).toBeHidden()
+    else await expect(p.locator('#next')).toHaveText('进入第五关　悬轨桥 ▶')
     expect(await p.evaluate(() => window.mix.started)).toEqual(
       boss
         ? [
@@ -1522,6 +1521,20 @@ async function boilerChecks() {
             [3, false],
           ],
     )
+    if (!boss) {
+      await p.locator('#next').click()
+      await step(p, 4)
+      await expect(p).toHaveTitle(/05 悬轨桥/)
+      await expect(p.locator('main')).toHaveAttribute('data-car', '0')
+      await expect(p.locator('main')).not.toHaveAttribute('data-bay')
+      await expect(p.locator('#lives .empty')).toHaveCount(0)
+      await expect(p.locator('#weapon')).toHaveAttribute('data-gun', 'S')
+      await expect(p.locator('#weapon')).toHaveAttribute('data-rapid', '')
+      await p.keyboard.press('r')
+      await step(p, 2)
+      await expect(p.locator('#weapon')).toHaveAttribute('data-gun', 'P')
+      await expect(p.locator('#weapon')).not.toHaveAttribute('data-rapid', '')
+    }
     await p.close()
   }
   for (const [w, h] of [
@@ -1532,11 +1545,11 @@ async function boilerChecks() {
     const m = await pageFor(w, h, true, 'boiler')
     await shot(m, 'boiler-title-' + w)
     await checkMenu(m)
-    await m.locator(file ? '#sixth' : '#primary').tap()
+    await m.locator(file ? '#fourth' : '#primary').tap()
     await step(m, 5)
     await m.locator('#pause').tap()
     await m.locator('#retry').tap()
-    await expect(m).toHaveTitle(/锅炉腹地/)
+    await expect(m).toHaveTitle(/04 锅炉腹地/)
     if (w !== 320) {
       const { targets, send } = await touchControls(m)
       await touchReplay(m, targets, send, [[0, ''], ...directRoute, [2400, '']], async (t) => {
@@ -1556,8 +1569,8 @@ async function shaftChecks() {
   const p = await pageFor(1056, 594, false, 'shaft')
   await checkMenu(p)
   await shot(p, 'shaft-title')
-  await p.locator(file ? '#fifth' : '#primary').click()
-  await expect(p).toHaveTitle(/05 排水井/)
+  await p.locator(file ? '#third' : '#primary').click()
+  await expect(p).toHaveTitle(/03 排水井/)
   await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round).sort())).toEqual([11, 32])
   await p.keyboard.down('j')
   const views = [12, 92, 182, 282, 322, 345, 442, 570, 950, 1154, 1180, 1220, 1280, 1350]
@@ -1578,12 +1591,12 @@ async function shaftChecks() {
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('排水井突破')
   await expect(p.locator('#remaining')).toHaveText('3')
-  await expect(p.locator('#next')).toHaveText('进入第六关　▶')
+  await expect(p.locator('#next')).toHaveText('进入第四关　锅炉腹地 ▶')
   expect(await p.evaluate(() => window.mix.started.slice(0,2).sort())).toEqual([[11,true],[32,true]])
   expect(await p.evaluate(() => window.mix.started.slice(2))).toEqual([[12, true], [3, false]])
   await p.locator('#next').click()
   await step(p,3)
-  await expect(p).toHaveTitle(/锅炉腹地/)
+  await expect(p).toHaveTitle(/04 锅炉腹地/)
   await expect(p.locator('main')).toHaveAttribute('data-bay','feed')
   await expect(p.locator('#weapon')).toHaveAttribute('data-gun','S')
   await expect(p.locator('#weapon')).toHaveAttribute('data-rapid','')
@@ -1598,7 +1611,7 @@ async function shaftChecks() {
     const m = await pageFor(w, h, true, 'shaft')
     await shot(m, 'shaft-title-' + w)
     await checkMenu(m)
-    await m.locator(file ? '#fifth' : '#primary').tap()
+    await m.locator(file ? '#third' : '#primary').tap()
     await step(m, 4)
     await m.locator('#pause').tap()
     await m.locator('#retry').tap()
@@ -1617,8 +1630,57 @@ async function shaftChecks() {
   }
   console.log('Shaft, pump, retry, stairs, portrait and landscape lift routes OK')
 }
+async function orderChecks() {
+  const entries = [
+    ['primary', 'stage', '拆船滩', 'boss', '碎港机'],
+    ['variant', 'station', '盐雾车站', 'interlock', '封轨机'],
+    ['third', 'shaft', '排水井', 'pump', '双泵轮'],
+    ['fourth', 'boiler', '锅炉腹地', 'furnace', '炉门'],
+    ['fifth', 'viaduct', '悬轨桥', 'crane', '检修车'],
+    ['sixth', 'street', '沉箱街', 'valve', '进水阀'],
+  ]
+  for (const [w, h] of [
+    [1056, 594],
+    [320, 568],
+    [390, 844],
+    [844, 390],
+  ]) {
+    const p = await pageFor(w, h, w !== 1056, 'stage')
+    await shot(p, 'order-' + w)
+    await checkMenu(p)
+    for (const [i, [id, , name]] of entries.entries()) {
+      if (i) await expect(p.locator('#' + id)).toHaveText('0' + (i + 1) + ' ' + name)
+    }
+    if (w === 320 || w === 1056) {
+      for (const [i, [id, route, name, practice, boss]] of entries.entries()) {
+        const num = '0' + (i + 1)
+        async function checkEntry(button, key, text) {
+          await p.locator('#' + button).click()
+          await step(p, 4)
+          await state(p, 'playing')
+          await expect(p).toHaveTitle('锈海快线 · ' + num + ' ' + text + ' | LuckyWebLab')
+          if (!file) expect(new URL(p.url()).searchParams.get('route')).toBe(key)
+          await p.locator('#pause').click()
+          await expect(p.locator('#station')).toHaveText(num + '　' + text)
+          await p.locator('#home').click()
+          await checkMenu(p)
+        }
+        await checkEntry(id, route, name)
+        await checkEntry(i ? 'variant' : 'stage', practice, boss + '练习')
+        await p.locator('#stage').click()
+        await step(p, 3)
+        await p.locator('#pause').click()
+        await p.locator('#home').click()
+        await expect(p.locator('#station')).toHaveText('01　拆船滩')
+      }
+    }
+    await p.close()
+  }
+  console.log('Six numbered stages, six practice entries and return to title OK')
+}
 try {
-  if (process.env.BRIDGE_BOILER) await boilerChecks()
+  if (process.env.BRIDGE_ORDER) await orderChecks()
+  else if (process.env.BRIDGE_BOILER) await boilerChecks()
   else if (process.env.BRIDGE_PUMP) await pumpChecks()
   else if (process.env.BRIDGE_SHAFT) await shaftChecks()
   else if (process.env.BRIDGE_STREET) await streetChecks()
@@ -1643,10 +1705,10 @@ try {
     await state(mobile, 'playing')
     await mobile.locator('#pause').tap()
     await mobile.locator('#home').tap()
-    await expect(mobile.locator('#variant')).toHaveText('试玩第二关')
+    await expect(mobile.locator('#variant')).toHaveText('02 盐雾车站')
     await checkMenu(mobile)
     await shot(mobile, 'offline-title')
-    await mobile.locator('#third').tap()
+    await mobile.locator('#fifth').tap()
     await expect
       .poll(() =>
         mobile.evaluate(

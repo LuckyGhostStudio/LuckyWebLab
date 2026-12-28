@@ -1,8 +1,8 @@
-# 第三关 · 悬轨桥
+# 第五关 · 悬轨桥
 
 [私有站直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=viaduct) · [八关设计](../plan/README.md) · [独立交付](../../../standalone.md#锈海快线)
 
-第 63 版的换车手感已认可。第 64 版把中段扩展为双层货车和出桥交火。第 65 版加上两阶段检修车和单练入口。可从第二关的结算页带着剩余生命、武器和速射强化登上车顶。标题页直接开始或重试本关时，恢复三条命和脉冲枪。
+第 63 版的换车手感已认可。第 64 版把中段扩展为双层货车和出桥交火。第 65 版加上两阶段检修车和单练入口。可从第四关《锅炉腹地》的结算页带着剩余生命、武器和速射强化登上车顶。标题页直接开始或重试本关时，恢复三条命和脉冲枪。
 
 ## 车顶交火
 
@@ -26,7 +26,7 @@
 
 ## 登上检修车
 
-[直接练习检修车](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=crane)从最后一段橙色列车开始，使用三条命和脉冲枪。离线版点「试玩第三关」，暂停并返回标题，选「检修车练习」。练习重试只重开这一段，整关重试仍从第一段车顶开始。
+[直接练习检修车](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=crane)从最后一段橙色列车开始，使用三条命和脉冲枪。离线版点「05 悬轨桥」，暂停并返回标题，选「检修车练习」。练习重试只重开这一段，整关重试仍从第一段车顶开始。
 
 ![夹臂锁定后横移](lock.png)
 
@@ -50,7 +50,7 @@
 ## 复核
 
 - Node.js 24 运行 `node --test scripts/test-switchyard*.mjs`，其中十七项覆盖本关。固定输入下车顶路线用时 4100 帧，约 68 秒，车厢路线 4428 帧，约 74 秒，脉冲枪单练含登车 1295 帧，约 22 秒，均保留三条命。
-- 运行 `node scripts/build-switchyard-bridge.mjs` 后用 `BRIDGE_VIADUCT=1 node scripts/check-switchyard-bridge.mjs` 复核键盘、模拟双指、暂停静音、车厢回响、风声变化、关底切曲和单练重试，用 `BRIDGE_STATION=1` 复核两线过关继承和重试。
+- 运行 `node scripts/build-switchyard-bridge.mjs` 后用 `BRIDGE_VIADUCT=1 node scripts/check-switchyard-bridge.mjs` 复核键盘、模拟双指、暂停静音、车厢回响、风声变化、关底切曲和单练重试，用 `BRIDGE_BOILER=1` 复核从炉门带装备上桥和重试。
 - 运行 `npm run offline:rust-sea` 后用 `BRIDGE_FILE=offline/RustSea-01.html node scripts/check-switchyard-bridge.mjs` 断网检查单文件入口。
 
 手机外放和耳机的实际音量平衡待真机复核，尤其留意连续开火时能否听清电轮预警和夹臂锁定。

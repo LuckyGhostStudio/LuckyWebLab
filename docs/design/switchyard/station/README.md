@@ -2,7 +2,7 @@
 
 第 57 版接通两条轨道，第 59 版在道岔前增加集装箱调度区，在探照灯后增加盐雾隧道。两段都可以在行驶中开火、躲避和接补给。第 61 版把出站闸升级为两阶段关底「封轨机」。第 62 版补齐分区远景、动态灯光和独立配乐。沿用 [A1](../trial/README.md) 的 480 × 270 画幅和[八关结构稿](../plan/README.md)。第一关的难度、复活和关底节奏保持原样。
 
-[直接试玩第二关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=station)从三条命和脉冲枪开始。[完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)通关后点击「进入第二关」，可带走剩余生命、当前枪和快速弹。携带状态只用一次，第二关重试或刷新后恢复默认。关底练习没有跳关入口。
+[直接02 盐雾车站](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=station)从三条命和脉冲枪开始。[完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)通关后点击「进入第二关」，可带走剩余生命、当前枪和快速弹。携带状态只用一次，第二关重试或刷新后恢复默认。过关后进入第三关《排水井》。关底练习没有跳关入口。
 
 ![道岔和货车](station-fork.png)
 
@@ -33,11 +33,11 @@
 
 ![隧道第一轮贴地炮击](station-tunnel.png)
 
-单文件 HTML 的标题页点「试玩第二关」可直接进入。点「开始游戏」仍从第一关出发。第二关直达按钮占用原来货台试战的位置，进入关底练习后返回标题仍可选货台。
+单文件 HTML 的标题页点「02 盐雾车站」可直接进入。点「开始游戏」仍从第一关出发。第一关的标题页可直接选择后五关。进入第一关关底练习后返回标题仍可选货台。
 
 ## 封轨机
 
-[单练封轨机](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=interlock)从三条命、脉冲枪开始。离线版点「试玩第二关」，暂停后返回标题，再点「封轨机练习」。练习中重试只重打关底，完整第二关仍从进站开始重试。
+[单练封轨机](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=interlock)从三条命、脉冲枪开始。离线版点「02 盐雾车站」，暂停后返回标题，再点「封轨机练习」。练习中重试只重打关底，完整第二关仍从进站开始重试。
 
 ![左右炮组和交错遮挡的调车机](station-exit.png)
 
