@@ -51,7 +51,7 @@ const result = await build({
           .replace('<button id="retry"', '<button id="editLayout">调整按键</button><button id="retry"')
           .replace(
             '<button id="retry"',
-            '<button id="stage">完整第一关</button><button id="variant">货台试战</button><button id="third" hidden>试玩第三关</button><button id="fourth" hidden>试玩第四关</button><button id="fifth" hidden>试玩第五关</button><button id="sixth" hidden>试玩第六关</button><button id="seventh" hidden>试玩第七关</button><button id="retry"',
+            '<button id="stage">完整第一关</button><button id="variant">货台试战</button><button id="third" hidden>试玩第三关</button><button id="fourth" hidden>试玩第四关</button><button id="fifth" hidden>试玩第五关</button><button id="sixth" hidden>试玩第六关</button><button id="seventh" hidden>试玩第七关</button><button id="eighth" hidden>试玩第八关</button><button id="retry"',
           )
           .replace('重新开始</button>', '重新开始</button><button id="home">返回标题</button>')
           .replace('<span><kbd>下</kbd> 趴下</span>', '<span><kbd>下</kbd> 趴下 / 潜水</span>')

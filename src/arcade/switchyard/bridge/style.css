@@ -433,37 +433,37 @@
   }
 }
 /* Keep the title's shortcuts within two rows, including narrow portrait screens. */
-#cabinet[data-mode='start'] .actions:has(#seventh:not([hidden])) {
+#cabinet[data-mode='start'] .actions:has(#eighth:not([hidden])) {
   grid-template-columns: repeat(3, 1fr);
   width: max(44cqw, 210px);
   margin-left: max(0px, 220px - 58cqw);
 }
-#cabinet[data-mode='start'] .actions:has(#sixth:not([hidden])):not(:has(#fifth:not([hidden]))) {
+#cabinet[data-mode='start'] .actions:has(#seventh:not([hidden])):not(:has(#sixth:not([hidden]))) {
   grid-template-columns: repeat(2, 1fr);
   width: max(35cqw, 156px);
   margin-left: 0;
 }
-#cabinet[data-mode='start'] .actions:has(#third:not([hidden])) {
+#cabinet[data-mode='start'] .actions:has(#fourth:not([hidden])) {
   grid-template-columns: repeat(4, 1fr);
   width: max(52cqw, 268px);
   margin-left: max(0px, 276px - 58cqw);
 }
-#cabinet[data-mode='start'] .actions:has(#third:not([hidden])) #stage:not(#primary),
-#cabinet[data-mode='start'] .actions:has(#fifth:not([hidden])):not(:has(#fourth:not([hidden]))) #stage:not(#primary) {
+#cabinet[data-mode='start'] .actions:has(#fourth:not([hidden])):not(:has(#third:not([hidden]))) #stage:not(#primary),
+#cabinet[data-mode='start'] .actions:has(#sixth:not([hidden])):not(:has(#fifth:not([hidden]))) #stage:not(#primary) {
   grid-column: span 2;
 }
 @container (max-width: 670px) {
-  #cabinet[data-mode='start'] .actions:has(#seventh:not([hidden])) button:not(#primary) {
+  #cabinet[data-mode='start'] .actions:has(#eighth:not([hidden])) button:not(#primary) {
     min-height: 24px;
     padding-inline: 0;
   }
 }
 @container (max-width: 370px) {
-  #cabinet[data-mode='start'] #menu .panel:has(#seventh:not([hidden])) {
+  #cabinet[data-mode='start'] #menu .panel:has(#eighth:not([hidden])) {
     width: 68%;
     padding-top: 1cqw;
   }
-  #cabinet[data-mode='start'] #menu .panel:has(#seventh:not([hidden])) #station {
+  #cabinet[data-mode='start'] #menu .panel:has(#eighth:not([hidden])) #station {
     margin-top: 1cqw;
   }
 }

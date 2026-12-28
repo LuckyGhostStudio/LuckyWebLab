@@ -1,3 +1,4 @@
+import { paintPilot } from '../pilot/paint.ts'
 import { paintAnchor } from '../anchor/paint.ts'
 import { paintBoiler } from '../boiler/paint.ts'
 import { paintShaft } from '../shaft/paint.ts'
@@ -306,6 +307,18 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const factoryWater = b.shade(water, 58, '#793f39ae', '#3b2438a6', '#10162778')
   loading.remove()
   return (r: Channel, t: number) => {
+    if (r.pilot) {
+      if (!cabinet.dataset.pilot)
+        for (const name of ['anchor', 'bay', 'row', 'car', 'rail', 'turret', 'bridge', 'phase'])
+          delete cabinet.dataset[name]
+      const phase = r.pilot.broken === 3 ? 'horizon' : r.pilot.engaged ? 'helm' : 'gallery'
+      if (cabinet.dataset.pilot !== phase) cabinet.dataset.pilot = phase
+      cabinet.dataset.motion = r.player.respawn ? 'respawn' : 'land'
+      cabinet.toggleAttribute('data-equip', r.pickup > 65)
+      paintPilot(b, r, r.pilot, ammunition)
+      return
+    }
+    if (cabinet.dataset.pilot) delete cabinet.dataset.pilot
     if (r.mill) {
       if (!cabinet.dataset.bay) {
         for (const name of ['rail', 'car', 'turret', 'bridge', 'row', 'motion', 'equip', 'phase'])

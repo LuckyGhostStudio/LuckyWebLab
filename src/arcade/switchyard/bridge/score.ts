@@ -7,6 +7,9 @@ import { cabin, nearY, coils, charged, phase, type Fleet } from '../viaduct/flee
 import { heat, releaseAt, vents } from '../street/tide.ts'
 import { warningTicks } from './defense.ts'
 import { warning as steamWarning } from '../boiler/mill.ts'
+import compass from './music/compass.mp3'
+import helm from './music/helm.mp3'
+import horizon from './music/horizon.mp3'
 import hawser from './music/hawser.mp3'
 import capstan from './music/capstan.mp3'
 import stoker from './music/stoker.mp3'
@@ -28,6 +31,9 @@ import exit from './music/exit.mp3'
 import tide from './music/tide.mp3'
 
 const assets = {
+  compass,
+  helm,
+  horizon,
   hawser,
   capstan,
   pier,
@@ -49,6 +55,9 @@ const assets = {
 }
 type Track = keyof typeof assets
 const levels = {
+  compass: 0.25,
+  helm: 0.25,
+  horizon: 0.34,
   hawser: 0.24,
   capstan: 0.25,
   pier: 0.245,
@@ -114,7 +123,7 @@ export class StageSound extends Effects {
       source = this.audio.createBufferSource(),
       gain = this.audio.createGain()
     source.buffer = buffer
-    source.loop = key !== 'exit'
+    source.loop = key !== 'exit' && key !== 'horizon'
     gain.gain.setValueAtTime(0, t)
     gain.gain.linearRampToValueAtTime(levels[key], t + (source.loop ? 0.09 : 0.008))
     source.connect(gain).connect(this.filter)
@@ -177,6 +186,16 @@ export class StageSound extends Effects {
       return
     }
     if (this.wind || this.reflection) this.stopWind()
+    if (mode === 'playing' && run instanceof Channel && run.pilot) {
+      const h = run.pilot
+      const finale = h.practice ? 'exit' : 'horizon'
+      const track = h.clearing ? finale : h.engaged ? 'helm' : 'compass'
+      this.load(track)
+      if (run.player.x > run.gateX - 1050 && !h.clearing) this.load('helm')
+      if (h.engaged) this.load(finale)
+      this.select(track)
+      return
+    }
     if (mode === 'playing' && run instanceof Channel && run.anchor) {
       const a = run.anchor
       const track = run.finish ? 'exit' : a.engaged ? 'capstan' : 'hawser'
@@ -258,7 +277,7 @@ export class StageSound extends Effects {
     }
     if (mode !== 'playing' || !(run instanceof Channel) || !run.winch) {
       // Let the one-shot finish over the results screen.
-      if (mode !== 'won' || this.current !== 'exit') this.select()
+      if (mode !== 'won' || (this.current !== 'exit' && this.current !== 'horizon')) this.select()
       if (this.shore) {
         this.stop(this.shore)
         this.shore = undefined
@@ -502,7 +521,14 @@ export class StageSound extends Effects {
     const run = this.session
     if (
       !(run instanceof Channel) ||
-      (!run.freight && !run.mill && !run.rail && !run.fleet && !run.street && !run.shaft && !run.anchor)
+      (!run.freight &&
+        !run.mill &&
+        !run.rail &&
+        !run.fleet &&
+        !run.street &&
+        !run.shaft &&
+        !run.anchor &&
+        !run.pilot)
     )
       return super.cue(id)
     switch (id) {

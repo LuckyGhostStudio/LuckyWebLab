@@ -1,3 +1,4 @@
+import { hub } from '../pilot/helm.ts'
 import { bow } from '../anchor/deck.ts'
 import { Mill } from '../boiler/mill.ts'
 import { valveX } from '../street/tide.ts'
@@ -20,6 +21,7 @@ const stages = [
   { route: 'viaduct', practice: 'crane', name: '悬轨桥', boss: '检修车' },
   { route: 'street', practice: 'valve', name: '沉箱街', boss: '进水阀' },
   { route: 'anchor', practice: 'drums', name: '走锚甲板', boss: '双卷扬机' },
+  { route: 'pilot', practice: 'helm', name: '领航室', boss: '转向舵轮' },
 ] as const
 type Stage = (typeof stages)[number]
 type Route = Stage['route' | 'practice'] | 'short' | 'yard'
@@ -50,28 +52,17 @@ export let lockX: number
 let complete: string
 export class Run extends Channel {
   constructor(cue: (c: Cue) => void) {
-    super(
-      cue,
-      selection === 'anchor' || selection === 'drums'
-        ? 'anchor'
-        : selection === 'shaft' || selection === 'pump'
-          ? 'shaft'
-          : selection === 'street' || selection === 'valve'
-            ? 'street'
-            : selection === 'crane' || selection === 'viaduct'
-              ? 'viaduct'
-              : selection === 'stage' || selection === 'boss'
-                ? 'stage'
-                : selection === 'yard',
-    )
+    const scene = stages.find((s) => s.route === selection || s.practice === selection)?.route
+    super(cue, scene && scene !== 'station' && scene !== 'boiler' ? scene : selection === 'yard')
     if (selection === 'station' || selection === 'interlock') {
       this.rail = new Rail(cue, selection === 'interlock')
     }
     if (selection === 'boiler' || selection === 'furnace') this.mill = new Mill(cue, selection === 'furnace')
-    if (this.mill || this.rail || this.fleet || this.street || this.shaft || this.anchor) {
+    if (this.mill || this.rail || this.fleet || this.street || this.shaft || this.anchor || this.pilot) {
       if (inherited) Object.assign(this.player, inherited)
       inherited = undefined
     }
+    if (selection === 'helm') this.pilot!.startPractice(this)
     if (selection === 'drums') this.anchor!.startPractice(this)
     if (selection === 'pump') this.shaft!.startPractice(this)
     if (selection === 'crane') this.fleet!.startPractice(this)
@@ -94,43 +85,51 @@ function setLabels() {
   const street = selection === 'street' || selection === 'valve'
   const shaft = selection === 'shaft' || selection === 'pump'
   const anchor = selection === 'anchor' || selection === 'drums'
-  lockX = anchor
-    ? bow
-    : street
-      ? valveX
-      : viaduct
-        ? finishX
-        : train
-          ? 1100
-          : stage
-            ? exit
-            : selection === 'yard'
-              ? yardExit
-              : shortExit
+  const pilot = selection === 'pilot' || selection === 'helm'
+  lockX = pilot
+    ? hub
+    : anchor
+      ? bow
+      : street
+        ? valveX
+        : viaduct
+          ? finishX
+          : train
+            ? 1100
+            : stage
+              ? exit
+              : selection === 'yard'
+                ? yardExit
+                : shortExit
   const current = stages.find((s) => s.route === selection || s.practice === selection)
-  complete = !current
-    ? '抵达绞盘室'
-    : current.route === selection
-      ? current.name + '突破'
-      : current.boss + '击破'
+  complete =
+    selection === 'pilot'
+      ? '驶向外海'
+      : !current
+        ? '抵达绞盘室'
+        : current.route === selection
+          ? current.name + '突破'
+          : current.boss + '击破'
   document.title = '锈海快线 · ' + heading().replaceAll('　', ' ') + ' | LuckyWebLab'
   document
     .querySelector('canvas')!
     .setAttribute(
       'aria-label',
-      anchor
-        ? '走锚甲板，搭乘运锚车、越过绷紧的钢缆，击破双卷扬机'
-        : mill
-          ? '锅炉腹地，沿输煤带横移跳射，利用煤斗避开蒸汽'
-          : shaft
-            ? '排水井，沿水幕向上跳跃，击破井口泵轮'
-            : street
-              ? '沉箱街，涨潮潜水或沿屋顶突破岸炮'
-              : viaduct
-                ? '悬轨桥，双列车横向射击'
-                : train
-                  ? '盐雾车站，列车纵深射击'
-                  : '拆船滩，' + label(selection),
+      pilot
+        ? '领航室，突破三扇舱门，躲开扫臂，击破舵轮锁销'
+        : anchor
+          ? '走锚甲板，搭乘运锚车、越过绷紧的钢缆，击破双卷扬机'
+          : mill
+            ? '锅炉腹地，沿输煤带横移跳射，利用煤斗避开蒸汽'
+            : shaft
+              ? '排水井，沿水幕向上跳跃，击破井口泵轮'
+              : street
+                ? '沉箱街，涨潮潜水或沿屋顶突破岸炮'
+                : viaduct
+                  ? '悬轨桥，双列车横向射击'
+                  : train
+                    ? '盐雾车站，列车纵深射击'
+                    : '拆船滩，' + label(selection),
     )
   document.getElementById('cabinet')!.toggleAttribute('data-train', train)
   document.querySelector('#keys span')!.innerHTML =
@@ -144,7 +143,7 @@ function setLabels() {
   if (shaft) {
     document.querySelector('#keys span:nth-child(4)')!.innerHTML = '<kbd>上</kbd> 向上瞄准'
     document.getElementById('touchHelp')!.textContent = '滑动摇杆移动和瞄准，向上推可向上射击'
-  } else if (viaduct || anchor) {
+  } else if (viaduct || anchor || pilot) {
     document.querySelector('#keys span:nth-child(4)')!.innerHTML = '<kbd>下</kbd> 趴下'
     document.getElementById('touchHelp')!.textContent = '滑动摇杆移动和瞄准，向下趴下'
   }
@@ -166,7 +165,7 @@ function shortcut(id: string, stage: Stage) {
   number.textContent = stageNumber(stage)
   document.getElementById(id)!.prepend(number, ' ')
 }
-const shortcuts = ['third', 'fourth', 'fifth', 'sixth', 'seventh']
+const shortcuts = ['third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth']
 for (const [i, id] of shortcuts.entries()) shortcut(id, stages[i + 2])
 function begin(next: Route) {
   selection = next
@@ -196,7 +195,7 @@ export function showMenu(mode: Mode, run?: Run) {
     el(id).hidden = !start || current < 0 || current >= i + 2
   }
   const onward = won && current >= 0 && !!next && !!run
-  if (onward) el('next').textContent = '进入第' + '一二三四五六七'[current + 1] + '关　' + next.name + ' ▶'
+  if (onward) el('next').textContent = '进入第' + '一二三四五六七八'[current + 1] + '关　' + next.name + ' ▶'
   el('next').hidden = !onward
   el('station').hidden = onward
   el('next').onclick = !onward
@@ -211,12 +210,14 @@ export function showMenu(mode: Mode, run?: Run) {
     : paused
       ? 'PAUSE'
       : won
-        ? current >= 0
-          ? 'STAGE CLEAR'
-          : 'TRAINING CLEAR'
+        ? selection === 'pilot'
+          ? 'MISSION COMPLETE'
+          : current >= 0
+            ? 'STAGE CLEAR'
+            : 'TRAINING CLEAR'
         : 'GAME OVER'
   el('title').textContent = start ? '锈海快线' : paused ? '已暂停' : won ? complete : '行动中断'
-  el('station').textContent = heading()
+  el('station').textContent = won && selection === 'pilot' ? '08　领航室突破' : heading()
   primary.querySelector('span')!.textContent = start
     ? current >= 0
       ? '开始游戏'

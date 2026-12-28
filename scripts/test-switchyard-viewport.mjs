@@ -7,7 +7,7 @@ import { anchorRoute } from './switchyard-anchor-route.mjs'
 const fire = { x: 0, y: 0, jump: false, fire: true }
 const pulse = (x, y) => ({ x, y, vx: 6.8, vy: 0, hostile: false, weapon: 'P' })
 
-for (const scene of ['stage', 'viaduct', 'street', 'anchor']) {
+for (const scene of ['stage', 'viaduct', 'street', 'anchor', 'pilot']) {
   test(scene + ': stop at both camera edges even when the hitbox reaches into view', () => {
     const r = new Channel(undefined, scene)
     r.camera = 180
