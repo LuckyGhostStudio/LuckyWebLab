@@ -6,18 +6,22 @@
 
 | 用途 | 版本 | 内容 |
 | --- | --- | --- |
-| 当前开发与[私有试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) | V75 · `380a0e6` · `RustSea-V75.html` | 01 拆船滩 → 02 盐雾车站 → 03 排水井 → 04 锅炉腹地 → 05 悬轨桥 → 06 沉箱街 |
+| 当前开发与[私有试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) | V76 · `7297c0e` · `RustSea-V76.html` | 01 拆船滩 → 02 盐雾车站 → 03 排水井 → 04 锅炉腹地 → 05 悬轨桥 → 06 沉箱街 → 07 走锚甲板 |
 | 单独发给朋友 | V66 · `c069c5a` · `RustSea-V66.html` | 沿用 V66 旧关序，截止当时的第三关《悬轨桥》，已交付。需要重建时在单独工作区检出该提交，运行 `npm run offline:rust-sea`，保留当前开发进度 |
 
 **关序决定**　秦线线希望找回初代家用机版的视角切换节奏。V74 把排水井和锅炉腹地提前至第三、四关，悬轨桥和沉箱街顺延至第五、六关。沿用原有六关的地图、角色、机关、美术、音乐和关底。原直达链接按场景标识定位，历史版本号和当时的关序不回改。
 
-**下一步**　先复核第四关漏打锁扣和拆掉单侧炮口时的反馈，再确认连续游玩时上攀、纵深射击、横向换车的衔接和装备继承。按[八关结构稿](design/switchyard/plan/README.md)做第七关《走锚甲板》横向试段，重点是机械陷阱与移动载具。关底优先增加打法变化，控制难度。先做单人八关，双人留到之后。保留 A1 像素风和经典跑跳射击手感，沿用场景内预警，不加战斗教学提示。
+**下一步**　先看第七关两段搭车、黄销和双卷扬机交替拉缆是否容易读懂。根据试玩反馈微调，再按[八关结构稿](design/switchyard/plan/README.md)推进第八关《领航室》。关底优先增加打法变化，控制难度。先做单人八关，双人留到之后。保留 A1 像素风和经典跑跳射击手感，沿用场景内预警，不加战斗教学提示。
 
-**验证依据**　V75 通过 TypeScript 和 161 项模拟测试。网页及同版单文件在断网 Chromium 中通过 `BRIDGE_BOILER=1` 和 `BRIDGE_ORDER=1`。覆盖跳过三杆后逐个补射、整关和炉门练习、重试、横竖屏模拟触控、第四关到第五关的装备继承、六关及六个练习入口。V74 通过 TypeScript 和 156 项模拟测试。断网 Chromium 的 `BRIDGE_ORDER=1` 在网页及单文件内检查六个主关和六个关底练习、暂停和返回标题。离线第一关和网页第二至六关分别回放，覆盖五次接续、第六关结束、装备继承与重试。未做六关一命连打，手机真机体验仍待反馈。[关卡入口](../src/arcade/switchyard/bridge/scene.ts) · [浏览器测试](../scripts/check-switchyard-bridge.mjs) · [触控布局](../src/arcade/switchyard/bridge/touch-layout.ts)
+**验证依据**　V76 通过 TypeScript 和 170 项模拟测试。网页和同版离线文件在断网 Chromium 通过 `BRIDGE_ANCHOR=1`、`BRIDGE_ORDER=1`、`BRIDGE_STREET=1` 和 `BRIDGE_BOILER=1`，覆盖七关入口和单练、第四关锁扣、第六关接续、装备继承、双卷扬机、音频切换、重试与横竖屏模拟触控。未做七关全程连打和手机真机测试。
+
+V75 通过 TypeScript 和 161 项模拟测试。网页及同版单文件在断网 Chromium 中通过 `BRIDGE_BOILER=1` 和 `BRIDGE_ORDER=1`。覆盖跳过三杆后逐个补射、整关和炉门练习、重试、横竖屏模拟触控、第四关到第五关的装备继承、六关及六个练习入口。V74 通过 TypeScript 和 156 项模拟测试。断网 Chromium 的 `BRIDGE_ORDER=1` 在网页及单文件内检查六个主关和六个关底练习、暂停和返回标题。离线第一关和网页第二至六关分别回放，覆盖五次接续、第六关结束、装备继承与重试。未做六关一命连打，手机真机体验仍待反馈。[关卡入口](../src/arcade/switchyard/bridge/scene.ts) · [浏览器测试](../scripts/check-switchyard-bridge.mjs) · [触控布局](../src/arcade/switchyard/bridge/touch-layout.ts)
 
 **固定交付**　每次更新《锈海快线》私有试玩版，都同时提供同版[单文件静态网页](standalone.md#锈海快线)下载链接。用同一份源码构建并断网验证，文件名带版本号，方便转发给朋友。功能验证后只更新已有的[私有开发站](https://luckyweblab-dev.peachybaron512.chatgpt.site/)，保持仅本人可访问，提供首页、关卡直达链接和 HTML。保留其他作品目录，公开站更新另需授权。
 
 ## 各关进度与操作
+
+**第七关进度**　V76 [走锚甲板](design/switchyard/anchor/README.md)已接入[整关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=anchor)和[双卷扬机练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=drums)。从沉箱街结算带入剩余生命、武器和快速弹。两段运锚车、跳缆、低闸、断口和双层火力。卷扬机交替露芯，可以斜射上轮黄销中断本轮拉缆。击毁一侧后只剩另一侧升降拉缆。两台都打掉才结算。整关和脉冲枪单练已验证三命通关，手感待评审。
 
 **第六关进度**　从第五关《悬轨桥》继续。第 67 版开放[沉箱街](design/switchyard/street/README.md)，[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street)。屋顶跳射、定时喷火、水下绕炮、跳过拦网和浮箱岸炮已可从头打到结算。第 68 版错开开场和第二道网附近的交火，在第二、三道网之间加了一枚水下 R。涨潮时红芯随浮箱升到高位，跳射能打中，虚线预警后发射高位横弹。退潮后恢复三发或五发齐射。第 69 版加入[定点喷泉、贴地浪和专属配乐](design/switchyard/street/README.md)，保持红芯 34 点耐久。蓄压锁定后有 1.2 秒可以击中黄色泄压阀，打断本次水攻。也可以跳过或走位躲开。[进水阀练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=valve)已验证脉冲枪两种无伤打法。
 
@@ -41,7 +45,7 @@
 
 **已选 A1 像素风**　秦线线试玩 [V1《落日货场》](design/switchyard/README.md)后反馈“有那种感觉，操作也比较顺手”，保留操作手感。[第一轮选稿](design/switchyard/worlds/README.md)倾向 A《锈海快线》，停止 B、C。经过[第二轮概念与模型验证](design/switchyard/rust-sea/README.md)和[同场试玩](design/switchyard/trial/README.md)，秦线线认为 A2 有点 AI 味道，选定 A1。第 50 版比较三种像素密度与纵深方案后，秦线线确认继续用 A，即 480 × 270 的 A1。细像素与纵深稿保留在[三版同帧对照](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/looks/)，后续沿用 A 制作。
 
-**结构评审**　秦线线特别提到第一关会断的桥。现有[八关结构稿](design/switchyard/plan/README.md)采用原创布局，第一关已按[断桥与水路设计](design/switchyard/first-stage.md)接成完整试玩，原吊机方案搁置。第二关纵深射击、第三关水幕上攀、第四关输煤带、第五关双列车和第六关潮汐街区已接入。第七、八关仍在规划，分别考虑机械陷阱与移动载具、清理追兵并攻击核心。按 V74 确定的关序继续。[玩法调研](contra-research.md)留档。
+**结构评审**　秦线线特别提到第一关会断的桥。现有[八关结构稿](design/switchyard/plan/README.md)采用原创布局，第一关已按[断桥与水路设计](design/switchyard/first-stage.md)接成完整试玩，原吊机方案搁置。第二关纵深射击、第三关水幕上攀、第四关输煤带、第五关双列车、第六关潮汐街区和第七关机械甲板已接入。第八关规划清理追兵并攻击核心。按 V74 确定的关序继续。[玩法调研](contra-research.md)留档。
 
 **早期试玩与第一关记录**　[第二关《盐雾车站》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=station) · [碎港机关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss) · [完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) · [画面、打法和计时](design/switchyard/bridge/README.md)。完整关支持脉冲枪、M 机枪、五发 S、F 螺旋火球、L 激光及 R 快速弹。第 47 版加强沿途守卫后，秦线线感觉压力合适，也提醒一次操作失误不足以判断整体难度。第 48 版的碎港机有两门可拆炮和始终可攻击的红芯。试玩发现双炮威胁较小，尤其拆下炮后可贴线斜射上炮。第 49 版改为先趴过钢缆，再避炮击，最后跳缆头。下炮被拆后，上炮最多一次预判黄黑线的站位，红区消失后仍可回来斜射。室内复活保留三处伤害和近身炮击使用记录。沿途配置与武器不变。R 键重开当前路线。秦线线认可第 49 版 Boss 难度，沿途也没有明显不合理死亡。冻结难度和复活规则。取消战斗文字、撤退箭头与常驻操作说明，保留生命、武器、进度和场内攻击预警。第 51 版补齐换枪、拾取 R、命中装甲、受损与击破反馈。第 52 版按 A 接入[货轮、吊架和风机厂房](design/switchyard/bridge/README.md#拆船滩分区美术)，支持单文件导出。第 53 版补上[吊装、风机与机房运转](design/switchyard/bridge/README.md#环境动画与机房)，核心击破后停机、泄压、升门，运料车驶向海边。第 54 版接入[沿途、碎港机、通关三段原创音乐和环境声](design/switchyard/bridge/README.md#第一关声音)。第 55 版加入[独立开场和离港结算](design/switchyard/bridge/README.md#开场与离港结算)，从暂停或结算可回标题。第 56 版内嵌结算数字字体。第 57 版接通第二关，打亮着的菱形信号盘选线，出站有两台调车机交替挡枪。真机触控、帧率和音频待验收。练习不计入八关。[开发路线](contra-roadmap.md)
 
