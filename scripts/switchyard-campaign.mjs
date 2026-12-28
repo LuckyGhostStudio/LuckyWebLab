@@ -1,7 +1,7 @@
 // Build a keyboard recording against the game logic. The browser replays only
 // key events and clicks the real next button, without access to this state.
 import assert from 'node:assert/strict'
-import { Channel } from '../src/arcade/switchyard/bridge/channel.ts'
+import { Channel, startingLives } from '../src/arcade/switchyard/bridge/channel.ts'
 import { Rail } from '../src/arcade/switchyard/station/rail.ts'
 import { Mill } from '../src/arcade/switchyard/boiler/mill.ts'
 import { waterRoute, bridgeRoute, fight } from './switchyard-routes.mjs'
@@ -19,55 +19,51 @@ const station = trainRoute(false)
 const section = (start, end, offset) =>
   station.filter(([t]) => t >= start && t < end).map(([t, k]) => [t + offset, k])
 const spreadStation = [
-  ...section(0, 404, 0),
-  ...section(404, 1345, -76),
-  ...[
-    [1269, 'a'],
-    [1296, 's'],
-    [1383, 'd'],
-    [1410, 's'],
-    [1448, 'a'],
-    [1475, 's'],
-    [1526, 'd'],
-    [1580, 's'],
-    [1626, 'a'],
-    [1653, 's'],
-    [1727, 'a'],
-    [1753, 's'],
-    [1826, 'd'],
-    [1852, 's'],
-    [1889, 'a'],
-    [1915, 's'],
-    [1974, 'd'],
-    [2026, 's'],
-    [2075, 'a'],
-    [2077, 's'],
-    [2217, 'sk'],
-    [2218, 's'],
-    [2307, 'd'],
-    [2331, 's'],
-  ],
-  ...section(2627, 3943, -161),
-  ...[
-    [3782, 'a'],
-    [3812, 's'],
-    [3924, 'sk'],
-    [3925, 's'],
-    [4050, 'd'],
-    [4110, 's'],
-    [4134, 'sk'],
-    [4135, 's'],
-    [4344, 'sk'],
-    [4345, 's'],
-    [4393, 'a'],
-    [4423, 's'],
-    [4521, 'd'],
-    [4546, 's'],
-    [4708, 'sk'],
-    [4709, 's'],
-    [4821, 'a'],
-    [4871, 's'],
-  ],
+  ...section(0, 374, 0),
+  ...section(374, 1285, -76),
+  [1209, 'a'],
+  [1236, 's'],
+  [1323, 'd'],
+  [1350, 's'],
+  [1388, 'a'],
+  [1415, 's'],
+  [1466, 'd'],
+  [1520, 's'],
+  [1566, 'a'],
+  [1593, 's'],
+  [1637, 'a'],
+  [1663, 's'],
+  [1736, 'd'],
+  [1762, 's'],
+  [1799, 'a'],
+  [1825, 's'],
+  [1884, 'd'],
+  [1936, 's'],
+  [1955, 'a'],
+  [1957, 's'],
+  [2097, 'sk'],
+  [2098, 's'],
+  [2187, 'd'],
+  [2211, 's'],
+  ...section(2477, 3587, -161),
+  [3426, 'a'],
+  [3456, 's'],
+  [3568, 'sk'],
+  [3569, 's'],
+  [3694, 'd'],
+  [3754, 's'],
+  [3778, 'sk'],
+  [3779, 's'],
+  [3988, 'sk'],
+  [3989, 's'],
+  [4037, 'a'],
+  [4067, 's'],
+  [4165, 'd'],
+  [4190, 's'],
+  [4352, 'sk'],
+  [4353, 's'],
+  [4465, 'a'],
+  [4515, 's'],
 ]
 
 // Let the first cable hit, then clear both drums with the pulse gun.
@@ -126,7 +122,7 @@ export function controls(k) {
 }
 const equipment = (p) => ({ weapon: p.weapon, rapid: p.rapid, lives: p.lives })
 export function campaign(alternate = false) {
-  let kit = { weapon: 'P', rapid: false, lives: 3 }
+  let kit = { weapon: 'P', rapid: false, lives: startingLives }
   return stages(alternate).map(([route, name, keys], index) => {
     const r = createStage(route)
     const before = kit
@@ -164,7 +160,7 @@ export function campaign(alternate = false) {
     }
     assert.equal(r.result, 'won', name)
     kit = equipment(r.player)
-    assert.equal(kit.lives, alternate ? [3, 2, 2, 2, 2, 2, 1, 1][index] : 3, name)
+    assert.equal(kit.lives, startingLives - (alternate ? [0, 1, 1, 1, 1, 1, 2, 2][index] : 0), name)
     edges.push([r.tick, ''])
     return { route, name, before, after: kit, edges, boss, frames: r.tick, kills: r.kills }
   })

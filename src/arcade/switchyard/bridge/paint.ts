@@ -304,9 +304,17 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const fixed: HTMLCanvasElement[] = []
   const shallows = b.shade(water, 58, '#087985c8', '#114369eb', '#0a1e38', '#061122')
   const cabinet = document.getElementById('cabinet')!
+  const stock = document.getElementById('stock')!
+  const lifeCount = document.getElementById('lifeCount')!
   const factoryWater = b.shade(water, 58, '#793f39ae', '#3b2438a6', '#10162778')
   loading.remove()
   return (r: Channel, t: number) => {
+    const lives = String(r.player.lives)
+    if (lifeCount.textContent !== lives) {
+      lifeCount.textContent = lives
+      stock.setAttribute('aria-label', '剩余生命 ' + lives)
+      stock.toggleAttribute('data-last', r.player.lives === 1)
+    }
     if (r.pilot) {
       if (!cabinet.dataset.pilot)
         for (const name of ['anchor', 'bay', 'row', 'car', 'rail', 'turret', 'bridge', 'phase'])

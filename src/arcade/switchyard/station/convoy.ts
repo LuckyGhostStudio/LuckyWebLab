@@ -1,6 +1,6 @@
 import { type Supply, type Cue, type Run, clamp } from '../world.ts'
 
-export const distance = { freight: 840, tunnel: 960 }
+export const distance = { freight: 840, tunnel: 770 }
 type Passage = keyof typeof distance
 type Enemy = 'runner' | 'guard' | 'ram' | 'cannon'
 type Kind = Enemy | 'drone' | 'drop'
@@ -42,8 +42,6 @@ const waves: Record<Passage, Wave[]> = {
     [570, 'ram', 0],
     [640, 'cannon', 90],
     [702, 'runner', 1],
-    [748, 'guard', -108],
-    [785, 'ram', 0],
   ],
 }
 const stats = {

@@ -7,7 +7,7 @@ import { volleyFor } from '../bridge/arsenal.ts'
 // Lateral distance on the deck and forward distance down the track are
 // independent of the perspective projection. The player is always at z=0.
 export { range } from './depth.ts'
-export const crossing = 102
+export const crossing = 72
 const stations = ['arrival', 'freight', 'locks', 'fork', 'siding', 'light', 'tunnel', 'exit'] as const
 export type Section = (typeof stations)[number]
 type Kind = 'signal' | 'lamp' | 'gun'

@@ -234,3 +234,25 @@ test('Street: a wave reaches a stationary player, a fresh practice starts withou
   assert.equal(retry.street.valve.hp, 34)
   assert.deepEqual(retry.bots, [retry.street.valve])
 })
+
+test('Street: rooftop crossings tolerate a jump 0.1 s early or late with the campaign laser', () => {
+  const commands = new Map(roofRoute)
+  for (const at of [894, 942, 978, 1512]) {
+    assert.ok(commands.get(at).includes('k'))
+    for (const delta of [-6, 6]) {
+      const run = new Channel(undefined, 'street')
+      Object.assign(run.player, { weapon: 'L', rapid: true })
+      let held = ''
+      for (let t = 0; t < at + 180; t++) {
+        held = commands.get(t) ?? held
+        run.step({
+          x: Number(held.includes('d')),
+          y: Number(held.includes('s')),
+          jump: t === at + delta || (t !== at && held.includes('k')),
+          fire: true,
+        })
+      }
+      assert.equal(run.player.lives, 3, 'jump at ' + (at + delta))
+    }
+  }
+})

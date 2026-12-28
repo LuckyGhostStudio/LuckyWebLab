@@ -108,7 +108,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   if (file) {
     // Managed Chrome blocks file: navigation. Load the exact export without a base URL.
     await p.evaluate(clock, !!process.env.BRIDGE_CAMPAIGN || yard === 'pilot' || yard === 'helm' || yard === 'anchor' || yard === 'drums' || yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve')
-    await p.setContent(await readFile(file, 'utf8'))
+    await p.setContent(await readFile(file, 'utf8'), { timeout: 30000 })
     await expect(p.locator('script[src],link[rel=stylesheet]')).toHaveCount(0)
     expect(
       await p.evaluate(() =>
@@ -181,7 +181,7 @@ async function clear(p, upper) {
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('抵达绞盘室')
   await expect(p.locator('#weapon')).toHaveText(upper ? '散射枪' : '脉冲枪')
-  await expect(p.locator('#lives .empty')).toHaveCount(0)
+  await expect(p.locator('#lifeCount')).toHaveText('3')
 }
 // Record input edges at 60 Hz. Use in-game controls and the unmodified shipping bundle.
 // Read only visible combat phases. A gun breaking before it fires skips its attack.
@@ -287,9 +287,9 @@ async function fullStage(p, upper, controls, suffix) {
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('拆船滩突破')
   await expect(p.locator('#weapon')).toHaveText(upper ? '散射枪' : '脉冲枪')
-  await expect(p.locator('#lives .empty')).toHaveCount(0)
+  await expect(p.locator('#lifeCount')).toHaveText('8')
   await expect(p.locator('#primary')).toContainText('再玩一次')
-  await expect(p.locator('#remaining')).toHaveText('3')
+  await expect(p.locator('#remaining')).toHaveText('8')
   await expect(p.locator('#elapsed')).toHaveText(/^\d+\.\ds$/)
   await expect(p.locator('#hud')).toBeHidden()
   await expect(p.locator('#stage')).toBeHidden()
@@ -316,7 +316,7 @@ async function changeWeapons(p, control, suffix) {
     await step(p, at - elapsed)
     elapsed = at
     await expect(p.locator('#weapon')).toHaveText(weapon)
-    await expect(p.locator('#lives .empty')).toHaveCount(0)
+    await expect(p.locator('#lifeCount')).toHaveText('8')
     await shot(p, tag + '-' + suffix)
   }
   for (const tick of taps) {
@@ -493,19 +493,19 @@ async function onlineChecks() {
   await boss.keyboard.down('w')
   await step(boss, 48)
   await shot(boss, 'boss-return')
-  await expect(boss.locator('#lives .empty')).toHaveCount(0)
+  await expect(boss.locator('#lifeCount')).toHaveText('8')
   await boss.keyboard.up('w')
   await keys(boss, false)
   await boss.keyboard.press('r')
   await step(boss, 108)
   await shot(boss, 'hurt')
   await step(boss, 6)
-  await expect(boss.locator('#lives .empty')).toHaveCount(1)
+  await expect(boss.locator('#lifeCount')).toHaveText('7')
   await boss.keyboard.press('r')
   await step(boss, 3)
-  await expect(boss.locator('#lives .empty')).toHaveCount(0)
+  await expect(boss.locator('#lifeCount')).toHaveText('8')
   await expect(boss.locator('#cabinet')).toHaveAttribute('data-phase', 'ready')
-  await step(boss, 710)
+  await step(boss, 2400)
   await state(boss, 'lost')
   await expect
     .poll(() => boss.evaluate(() => window.mix.stopped.length === window.mix.started.length))
@@ -739,7 +739,7 @@ async function onlineChecks() {
       await expect.poll(() => p.locator('#stick').evaluate((el) => el.style.transform)).toContain(', 0%)')
       await step(p, 140)
       await shot(p, 'guard-' + w)
-      await expect(p.locator('#lives .empty')).toHaveCount(0)
+      await expect(p.locator('#lifeCount')).toHaveText('3')
       await send('touchEnd', [])
       await p.locator('#pause').tap()
       await p.locator('#retry').tap()
@@ -949,7 +949,7 @@ async function viaductChecks() {
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('悬轨桥突破')
   await expect(p.locator('#next')).toHaveText('进入第六关　沉箱街 ▶')
-  await expect(p.locator('#remaining')).toHaveText('3')
+  await expect(p.locator('#remaining')).toHaveText('8')
   await checkViaductMix(p)
   await shot(p, 'viaduct-clear')
   const gun = await p.locator('#weapon').getAttribute('data-gun')
@@ -987,7 +987,7 @@ async function viaductChecks() {
     }
   })
   await state(m, 'won')
-  await expect(m.locator('#remaining')).toHaveText('3')
+  await expect(m.locator('#remaining')).toHaveText('8')
   await checkMenu(m)
   await checkViaductMix(m)
   await m.close()
@@ -1019,7 +1019,7 @@ async function viaductChecks() {
     prev = frame
   }
   await state(q, 'won')
-  await expect(q.locator('#remaining')).toHaveText('3')
+  await expect(q.locator('#remaining')).toHaveText('8')
   await expect(q.locator('#title')).toHaveText('检修车击破')
   await expect(q.locator('#next')).toBeHidden()
   expect(await q.evaluate(() => window.mix.started.slice(2))).toEqual([
@@ -1051,8 +1051,8 @@ async function stationChecks() {
   await p.keyboard.press('Escape')
   await step(p, 4)
   expect(await p.evaluate(() => window.mix.started.length)).toBe(1)
-  await expect(p.locator('#lives .empty')).toHaveCount(0)
-  await step(p, 800)
+  await expect(p.locator('#lifeCount')).toHaveText('8')
+  await step(p, 3000)
   await state(p, 'lost')
   await p.keyboard.press('r')
   await state(p, 'playing')
@@ -1061,27 +1061,27 @@ async function stationChecks() {
     held = ''
   const views = new Map([
     [116, 'arrival'],
-    [363, 'enter-yard'],
-    [514, 'freight'],
-    [587, 'ram'],
-    [1306, 'approach-locks'],
-    [1430, 'locks'],
-    [1860, 'leave-yard'],
-    [1985, 'fork'],
-    [2271, 'turn'],
-    [2356, 'light'],
-    [2589, 'enter-tunnel'],
-    [2740, 'tunnel'],
-    [2929, 'cable'],
-    [3901, 'leave-tunnel'],
-    [3990, 'exit'],
-    [4100, 'shunt'],
-    [4280, 'release'],
-    [4648, 'lock-on'],
-    [4732, 'press'],
-    [4844, 'cable-boss'],
-    [4984, 'carriage'],
-    [5194, 'wreck'],
+    [348, 'enter-yard'],
+    [484, 'freight'],
+    [557, 'ram'],
+    [1256, 'approach-locks'],
+    [1370, 'locks'],
+    [1785, 'leave-yard'],
+    [1895, 'fork'],
+    [2166, 'turn'],
+    [2236, 'light'],
+    [2454, 'enter-tunnel'],
+    [2590, 'tunnel'],
+    [2779, 'cable'],
+    [3560, 'leave-tunnel'],
+    [3634, 'exit'],
+    [3744, 'shunt'],
+    [3924, 'release'],
+    [4292, 'lock-on'],
+    [4376, 'press'],
+    [4488, 'cable-boss'],
+    [4628, 'carriage'],
+    [4838, 'wreck'],
   ])
   const commands = new Map(trainRoute(false))
   for (const t of [...new Set([...commands.keys(), ...views.keys()])].sort((a, b) => a - b)) {
@@ -1103,7 +1103,7 @@ async function stationChecks() {
   await expect(p.locator('#title')).toHaveText('盐雾车站突破')
   await expect(p.locator('#next')).toBeVisible()
   await expect(p.locator('#next')).toHaveText(/进入第三关　排水井/)
-  await expect(p.locator('#remaining')).toHaveText('3')
+  await expect(p.locator('#remaining')).toHaveText('8')
   await checkMenu(p)
   await checkResultsFont(p)
   expect(await p.evaluate(() => window.mix.started)).toEqual([
@@ -1156,30 +1156,30 @@ async function stationChecks() {
     await send('touchStart', targets.slice(1))
     await step(m, 48)
     await send('touchEnd', [])
-    await expect(m.locator('#lives .empty')).toHaveCount(0)
+    await expect(m.locator('#lifeCount')).toHaveText('8')
     await m.locator('#pause').tap()
     await checkMenu(m)
     await m.locator('#retry').tap()
     await state(m, 'playing')
     if (w > h) {
       await touchReplay(m, targets, send, trainRoute(true, true), async (frame) => {
-        const expected = { 546: 'M', 799: 'M', 1123: 'S', 3271: 'F', 3652: 'L' }
+        const expected = { 516: 'M', 769: 'M', 1093: 'S', 3091: 'F', 3472: 'L' }
         if (frame in expected) {
           await expect(m.locator('#weapon')).toHaveAttribute('data-gun', expected[frame])
-          if (frame >= 799) await expect(m.locator('#weapon')).toHaveAttribute('data-rapid', '')
+          if (frame >= 769) await expect(m.locator('#weapon')).toHaveAttribute('data-rapid', '')
           await shot(m, 'station-supply-' + frame)
         }
-        if (frame === 4642) {
+        if (frame === 4329) {
           await expect(m.locator('main')).toHaveAttribute('data-rail', 'exit')
           await shot(m, 'station-mobile-press')
         }
-        if (frame === 2376) {
+        if (frame === 2256) {
           await expect(m.locator('main')).toHaveAttribute('data-rail', 'siding')
           await shot(m, 'station-siding')
         }
       })
       await state(m, 'won')
-      await expect(m.locator('#remaining')).toHaveText('3')
+      await expect(m.locator('#remaining')).toHaveText('8')
       await checkMenu(m)
       expect(await m.evaluate(() => window.mix.started.slice(-3))).toEqual([
         [38, true],
@@ -1335,7 +1335,7 @@ async function valveChecks() {
   }
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('进水阀击破')
-  await expect(p.locator('#remaining')).toHaveText('3')
+  await expect(p.locator('#remaining')).toHaveText('8')
   await expect(p.locator('#next')).toBeHidden()
   await expect(p.locator('#variant')).toHaveText('沉箱街')
   expect(await p.evaluate(() => window.mix.started.filter(([s]) => s === 8).length)).toBe(2)
@@ -1378,7 +1378,7 @@ async function streetChecks() {
   await shot(p, 'street-end')
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('沉箱街突破')
-  await expect(p.locator('#remaining')).toHaveText('3')
+  await expect(p.locator('#remaining')).toHaveText('8')
   await expect(p.locator('#next')).toHaveText('进入第七关　走锚甲板 ▶')
   await expect(p.locator('#station')).toHaveText('06　沉箱街')
   const weapon = await p.locator('#weapon').getAttribute('data-gun')
@@ -1389,7 +1389,7 @@ async function streetChecks() {
   await expect(p.locator('main')).toHaveAttribute('data-anchor', 'deck')
   expect(await p.locator('#weapon').getAttribute('data-gun')).toBe(weapon)
   expect(await p.locator('#weapon').getAttribute('data-rapid')).toBe(rapid)
-  await expect(p.locator('#lives .empty')).toHaveCount(0)
+  await expect(p.locator('#lifeCount')).toHaveText('8')
   await p.locator('#pause').click()
   await p.locator('#retry').click()
   await step(p, 2)
@@ -1416,7 +1416,7 @@ async function streetChecks() {
       if ([389, 1067, 1240, 2867, 2952, 3158, 3182].includes(frame)) await shot(m, 'street-' + w + '-' + frame)
     })
     await state(m, 'won')
-    await expect(m.locator('#remaining')).toHaveText('3')
+    await expect(m.locator('#remaining')).toHaveText('8')
     expect(await m.evaluate(() => window.mix.levels.includes(0.29))).toBe(true)
     await checkMenu(m)
     await m.close()
@@ -1470,7 +1470,7 @@ async function pumpChecks() {
     await shot(p,'pump-clear-'+mobile)
     await state(p,'won')
     await expect(p.locator('#title')).toHaveText('双泵轮击破')
-    await expect(p.locator('#remaining')).toHaveText('3')
+    await expect(p.locator('#remaining')).toHaveText('8')
     await expect(p.locator('#next')).toBeHidden()
     await expect(p.locator('#english')).toHaveText('TRAINING CLEAR')
     await p.close()
@@ -1502,7 +1502,7 @@ async function missedLocksCheck() {
     prev = t
   }
   await expect(p.locator('main')).toHaveAttribute('data-bay', 'kiln')
-  await expect(p.locator('#lives .empty')).toHaveCount(0)
+  await expect(p.locator('#lifeCount')).toHaveText('8')
   await p.close()
   console.log('Missed locks hold the press until the last one breaks')
 }
@@ -1543,7 +1543,7 @@ async function boilerChecks() {
     await shot(p, 'boiler-clear-' + boss)
     await state(p, 'won')
     await expect(p.locator('#title')).toHaveText(boss ? '炉门击破' : '锅炉腹地突破')
-    await expect(p.locator('#remaining')).toHaveText('3')
+    await expect(p.locator('#remaining')).toHaveText('8')
     if (boss) await expect(p.locator('#next')).toBeHidden()
     else await expect(p.locator('#next')).toHaveText('进入第五关　悬轨桥 ▶')
     expect(await p.evaluate(() => window.mix.started)).toEqual(
@@ -1564,7 +1564,7 @@ async function boilerChecks() {
       await expect(p).toHaveTitle(/05 悬轨桥/)
       await expect(p.locator('main')).toHaveAttribute('data-car', '0')
       await expect(p.locator('main')).not.toHaveAttribute('data-bay')
-      await expect(p.locator('#lives .empty')).toHaveCount(0)
+      await expect(p.locator('#lifeCount')).toHaveText('8')
       await expect(p.locator('#weapon')).toHaveAttribute('data-gun', 'S')
       await expect(p.locator('#weapon')).toHaveAttribute('data-rapid', '')
       await p.keyboard.press('r')
@@ -1594,7 +1594,7 @@ async function boilerChecks() {
       })
       await shot(m, 'boiler-end-' + w)
       await state(m, 'won')
-      await expect(m.locator('#remaining')).toHaveText('3')
+      await expect(m.locator('#remaining')).toHaveText('8')
       await checkMenu(m)
     }
     await m.close()
@@ -1627,7 +1627,7 @@ async function shaftChecks() {
   await shot(p, 'shaft-end')
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('排水井突破')
-  await expect(p.locator('#remaining')).toHaveText('3')
+  await expect(p.locator('#remaining')).toHaveText('8')
   await expect(p.locator('#next')).toHaveText('进入第四关　锅炉腹地 ▶')
   expect(await p.evaluate(() => window.mix.started.slice(0,2).sort())).toEqual([[11,true],[32,true]])
   expect(await p.evaluate(() => window.mix.started.slice(2))).toEqual([[12, true], [3, false]])
@@ -1637,7 +1637,7 @@ async function shaftChecks() {
   await expect(p.locator('main')).toHaveAttribute('data-bay','feed')
   await expect(p.locator('#weapon')).toHaveAttribute('data-gun','S')
   await expect(p.locator('#weapon')).toHaveAttribute('data-rapid','')
-  await expect(p.locator('#lives .empty')).toHaveCount(0)
+  await expect(p.locator('#lifeCount')).toHaveText('8')
   await p.locator('#pause').click()
   await p.locator('#retry').click()
   await step(p,3)
@@ -1660,7 +1660,7 @@ async function shaftChecks() {
       })
       await shot(m, 'shaft-end-' + w)
       await state(m, 'won')
-      await expect(m.locator('#remaining')).toHaveText('3')
+      await expect(m.locator('#remaining')).toHaveText('8')
       await checkMenu(m)
     }
     await m.close()
@@ -1702,7 +1702,7 @@ async function anchorChecks() {
     }
     await state(p, 'won')
     await checkMenu(p)
-    await expect(p.locator('#remaining')).toHaveText('3')
+    await expect(p.locator('#remaining')).toHaveText('8')
     if (boss) await expect(p.locator('#next')).toBeHidden()
     await expect(p.locator('#title')).toHaveText(boss ? '双卷扬机击破' : '走锚甲板突破')
     const tracks = await p.evaluate(() => window.mix.started)
@@ -1728,7 +1728,7 @@ async function anchorChecks() {
       expect(await p.locator('main').getAttribute('data-anchor')).toBeNull()
       await expect(p.locator('#weapon')).toHaveAttribute('data-gun', 'S')
       expect(await p.locator('#weapon').getAttribute('data-rapid')).toBe(rapid)
-      await expect(p.locator('#lives .empty')).toHaveCount(0)
+      await expect(p.locator('#lifeCount')).toHaveText('8')
       await p.locator('#pause').click()
       await p.locator('#retry').click()
       await step(p, 2)
@@ -1750,7 +1750,7 @@ async function anchorChecks() {
       if ([241, 547, 1204, 1734, 1977].includes(t)) await shot(p, 'anchor-' + w + '-' + t)
     })
     await state(p, 'won')
-    await expect(p.locator('#remaining')).toHaveText('3')
+    await expect(p.locator('#remaining')).toHaveText('8')
     await checkMenu(p)
     await p.close()
   }
@@ -1791,7 +1791,7 @@ async function pilotChecks() {
     }
     await state(p, 'won')
     await checkMenu(p)
-    await expect(p.locator('#remaining')).toHaveText('3')
+    await expect(p.locator('#remaining')).toHaveText('8')
     await expect(p.locator('#next')).toBeHidden()
     await expect(p.locator('#title')).toHaveText(boss ? '转向舵轮击破' : '驶向外海')
     const tracks = await p.evaluate(() => window.mix.started)
@@ -1823,11 +1823,45 @@ async function pilotChecks() {
       if ([221, 594, 1577, 1684, 2090].includes(t)) await shot(p, 'pilot-' + w + '-' + t)
     })
     await state(p, 'won')
-    await expect(p.locator('#remaining')).toHaveText('3')
+    await expect(p.locator('#remaining')).toHaveText('8')
     await checkMenu(p)
     await p.close()
   }
   console.log('Pilot, finale, helm practice, music, retry, keyboard and two touch routes OK')
+}
+async function stockChecks() {
+  const p = await pageFor(390, 844, true, 'stage')
+  await p.locator('#primary').tap()
+  const count = p.locator('#lifeCount')
+  let previous = 0
+  // Let the first sentry take all eight lives, without firing back.
+  for (let lives = 8; lives > 0; lives--) {
+    const frame = 40 + (8 - lives) * 168
+    await step(p, frame - previous)
+    previous = frame
+    await state(p, 'playing')
+    await expect(count).toHaveText(String(lives))
+    await expect(p.locator('#stock')).toHaveAccessibleName('剩余生命 ' + lives)
+    if (lives === 8 || lives === 1) await shot(p, 'stock-' + lives)
+  }
+  await p.locator('#pause').tap()
+  await p.locator('#primary').tap()
+  await step(p, 4)
+  await expect(count).toHaveText('1')
+  await step(p, 190)
+  await state(p, 'lost')
+  await expect(p.locator('#remaining')).toHaveText('0')
+  await p.locator('#primary').tap()
+  await step(p, 4)
+  await expect(count).toHaveText('8')
+  await step(p, 200)
+  await expect(count).toHaveText('7')
+  await p.locator('#pause').tap()
+  await p.locator('#retry').tap()
+  await step(p, 4)
+  await expect(count).toHaveText('8')
+  await p.close()
+  console.log('Eight lives, last life pause, defeat, replay and retry OK')
 }
 async function campaignChecks() {
   const { campaign } = await import('./switchyard-campaign.mjs')
@@ -1835,7 +1869,7 @@ async function campaignChecks() {
   const p = await pageFor(960, 540, false, 'stage')
   async function inventory() {
     return p.evaluate(() => ({
-      lives: document.querySelectorAll('#lives use:not(.empty)').length,
+      lives: Number(document.querySelector('#lifeCount').textContent),
       weapon: document.querySelector('#weapon').dataset.gun,
       rapid: document.querySelector('#weapon').hasAttribute('data-rapid'),
     }))
@@ -1909,6 +1943,7 @@ async function orderChecks() {
           await p.locator('#' + button).click()
           await step(p, 4)
           await state(p, 'playing')
+          await expect(p.locator('#lifeCount')).toHaveText('8')
           await expect(p).toHaveTitle('锈海快线 · ' + num + ' ' + text + ' | LuckyWebLab')
           if (!file) expect(new URL(p.url()).searchParams.get('route')).toBe(key)
           await p.locator('#pause').click()
@@ -1930,7 +1965,8 @@ async function orderChecks() {
   console.log('Eight numbered stages, eight practice entries and return to title OK')
 }
 try {
-  if (process.env.BRIDGE_CAMPAIGN) await campaignChecks()
+  if (process.env.BRIDGE_STOCK) await stockChecks()
+  else if (process.env.BRIDGE_CAMPAIGN) await campaignChecks()
   else if (process.env.BRIDGE_PILOT) await pilotChecks()
   else if (process.env.BRIDGE_ANCHOR) await anchorChecks()
   else if (process.env.BRIDGE_ORDER) await orderChecks()

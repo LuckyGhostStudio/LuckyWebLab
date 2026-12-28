@@ -2,7 +2,7 @@
 
 [私有试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boiler) · [炉门练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=furnace) · [八关结构稿](../plan/README.md)
 
-V72 首版，V73 调整四次过闸和中段轧机，V75 修复轧机提前放行和侧炮被毁后继续开火。第三关《排水井》通关后点「进入第四关　锅炉腹地」，带入剩余生命、武器和快速弹。也可以在单文件标题点「04 锅炉腹地」，进入后暂停回标题可选「炉门练习」。直接进入和重试都从三命脉冲枪开始。
+V72 首版，V73 调整四次过闸和中段轧机，V75 修复轧机提前放行和侧炮被毁后继续开火。第三关《排水井》通关后点「进入第四关　锅炉腹地」，带入剩余生命、武器和快速弹。也可以在单文件标题点「04 锅炉腹地」，进入后暂停回标题可选「炉门练习」。直接进入和重试都从八命脉冲枪开始。
 
 ## 输煤带
 
@@ -63,4 +63,4 @@ BRIDGE_STATION=1 node scripts/check-switchyard-bridge.mjs
 BRIDGE_FILE=offline/RustSea-01.html node scripts/check-switchyard-bridge.mjs
 ```
 
-[固定输入](../../../../scripts/switchyard-boiler-route.mjs)按每秒 60 帧回放。整关两种走位分别为 2285 和 2135 帧，炉门单练直打 749 帧、先拆左喷口 721 帧，均保留三命。仅供回归，真机触控、手感与音量待评审。
+[固定输入](../../../../scripts/switchyard-boiler-route.mjs)按每秒 60 帧回放。整关两种走位分别为 2285 和 2135 帧，炉门单练直打 749 帧、先拆左喷口 721 帧，均无伤。仅供回归，真机触控、手感与音量待评审。

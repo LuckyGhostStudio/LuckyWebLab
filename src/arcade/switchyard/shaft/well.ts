@@ -122,7 +122,9 @@ export class Well {
   intercept(b: Bullet) {
     if (b.hostile) return false
     const part = this.attachment
-    if (!part || Math.hypot(b.x - part.x, b.y - part.y) > 11) return false
+    // The spiral's centre can pass beside the valve while its solid flame touches it.
+    const radius = b.weapon === 'F' ? 4 : 0
+    if (!part || Math.hypot(b.x - part.x, b.y - part.y) > 11 + radius) return false
     this.diverted = true
     if (part.kind === 'cell') this.rebound = { x: part.x, y: part.y, ticks: returnTime }
     this.cue('ricochet')

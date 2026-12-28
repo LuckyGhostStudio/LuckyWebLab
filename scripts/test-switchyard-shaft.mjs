@@ -262,3 +262,20 @@ test('Pump: the cell is single-use and a returned shot can score the last hit', 
     assert.equal(r.kills, hp === 5 ? 1 : 0)
   }
 })
+
+test('Shaft: centred spiral fire touches the lit valve with and without rapid fire', () => {
+  for (const rapid of [false, true]) {
+    const r = new Channel(undefined, 'shaft')
+    const s = r.shaft
+    s.startPractice(r)
+    s.rings = 2
+    s.pump.hp = 18
+    Object.assign(r.player, { weapon: 'F', rapid, x: s.valveX })
+    const part = s.attachment
+    assert.equal(s.intercept({ ...part, x: part.x + 16, hostile: false, weapon: 'F' }), false)
+    assert.equal(s.intercept({ ...part, x: part.x + 12, hostile: false, weapon: 'P' }), false)
+    assert.equal(s.intercept({ ...part, hostile: true, weapon: 'F' }), false)
+    for (let t = 0; t < 22 && !s.diverted; t++) r.step({ ...idle, y: -1, fire: t === 0 })
+    assert.equal(s.twin, true)
+  }
+})

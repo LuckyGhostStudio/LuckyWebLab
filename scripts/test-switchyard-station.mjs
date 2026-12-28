@@ -116,7 +116,7 @@ test('supply run collects all five drops, keeps rapid fire through swaps and adv
   assert.equal(run.player.rapid, true)
   assert.equal(run.player.lives, 3)
   assert.equal(run.result, 'won')
-  assert.ok(run.tick >= 5000 && run.tick <= 5400)
+  assert.equal(run.tick, 4745)
 })
 test('crane locks require both plates and do not choose a branch', () => {
   const { rail, run, advance } = station()
@@ -226,7 +226,7 @@ for (const [section, next] of [
     rail.section = section
     rail.units = []
     rail.age = distance[section] - 1
-    rail.convoy.update(section, section === 'freight' ? 581 : 748, 0, [])
+    rail.convoy.update(section, section === 'freight' ? 581 : 458, 0, [])
     const guard = rail.convoy.actors[0]
     rail.x = guard.x
     advance(300, 's', false)

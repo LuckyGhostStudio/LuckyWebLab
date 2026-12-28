@@ -28,6 +28,23 @@
 #cabinet[data-mode='playing'] #touchHelp {
   display: none;
 }
+#stock {
+  display: inline-flex;
+  align-items: center;
+  gap: max(3px, 0.44cqw);
+  font: bold clamp(13px, 1.82cqw, 32px) / 1 monospace;
+  color: #fff4cf;
+}
+#stock #lives {
+  width: 1.05em;
+}
+#stock span {
+  font-size: 0.86em;
+  color: #b0bed0;
+}
+#stock[data-last] {
+  color: #ff8169;
+}
 #cabinet[data-equip] #weapon {
   text-shadow: 0 0 0.55em currentColor;
 }

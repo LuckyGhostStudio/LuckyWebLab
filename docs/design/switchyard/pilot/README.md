@@ -2,7 +2,7 @@
 
 [整关试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=pilot) · [转向舵轮练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=helm) · [八关结构稿](../plan/README.md)
 
-V78 首版。从《走锚甲板》结算进入，带入剩余生命、枪械和快速弹。离线版标题点「08 领航室」，进入后暂停、返回标题可以单练转向舵轮。直接选关、单练和重试从三命脉冲枪开始。
+V78 首版。从《走锚甲板》结算进入，带入剩余生命、枪械和快速弹。离线版标题点「08 领航室」，进入后暂停、返回标题可以单练转向舵轮。直接选关、单练和重试从八命脉冲枪开始。
 
 ## 沿驾驶窗突入
 

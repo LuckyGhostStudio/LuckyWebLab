@@ -4,7 +4,7 @@ import { Mill } from '../boiler/mill.ts'
 import { valveX } from '../street/tide.ts'
 import './style.css'
 import './touch-layout.ts'
-import { Channel, lockX as shortExit, yardExit } from './channel.ts'
+import { Channel, startingLives, lockX as shortExit, yardExit } from './channel.ts'
 import { type Cue, hz } from '../world.ts'
 import type { Mode } from '../effects.ts'
 
@@ -58,10 +58,10 @@ export class Run extends Channel {
       this.rail = new Rail(cue, selection === 'interlock')
     }
     if (selection === 'boiler' || selection === 'furnace') this.mill = new Mill(cue, selection === 'furnace')
-    if (this.mill || this.rail || this.fleet || this.street || this.shaft || this.anchor || this.pilot) {
-      if (inherited) Object.assign(this.player, inherited)
-      inherited = undefined
-    }
+    // All eight stages and their practice rooms start fresh unless we just advanced.
+    if (scene) this.player.lives = startingLives
+    if (inherited) Object.assign(this.player, inherited)
+    inherited = undefined
     if (selection === 'helm') this.pilot!.startPractice(this)
     if (selection === 'drums') this.anchor!.startPractice(this)
     if (selection === 'pump') this.shaft!.startPractice(this)

@@ -2,7 +2,7 @@
 
 [整关试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=anchor) · [双卷扬机练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=drums) · [八关结构稿](../plan/README.md)
 
-V76 首版。从《沉箱街》结算进入，带入剩余生命、枪械和快速弹。单文件标题点「07 走锚甲板」，进入后暂停、返回标题可选「双卷扬机练习」。直达、单练和重试从三命脉冲枪开始。
+V76 首版。从《沉箱街》结算进入，带入剩余生命、枪械和快速弹。单文件标题点「07 走锚甲板」，进入后暂停、返回标题可选「双卷扬机练习」。直达、单练和重试从八命脉冲枪开始。
 
 ## 从沉箱街登船
 
@@ -37,4 +37,4 @@ for test in ANCHOR STREET ORDER BOILER; do
 done
 ```
 
-[固定输入](../../../../scripts/switchyard-anchor-route.mjs)以每秒 60 帧回放，整关 2225 帧、脉冲枪单练 460 帧，均保留三命。另有[机关和复活测试](../../../../scripts/test-switchyard-anchor.mjs)。真机触控、初见难度和音量仍待评审。
+[固定输入](../../../../scripts/switchyard-anchor-route.mjs)以每秒 60 帧回放，整关 2225 帧、脉冲枪单练 460 帧，均无伤。另有[机关和复活测试](../../../../scripts/test-switchyard-anchor.mjs)。真机触控、初见难度和音量仍待评审。

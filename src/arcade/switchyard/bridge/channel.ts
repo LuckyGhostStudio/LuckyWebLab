@@ -63,6 +63,8 @@ export const warning = 24,
   volley = 58
 export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (surface - pier)
 
+export const startingLives = 8
+
 export class Channel extends Run {
   pilot?: Pilot
   anchor?: Anchor
