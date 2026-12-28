@@ -432,61 +432,38 @@
     padding-inline: 0;
   }
 }
-/* Each earlier stage adds one more shortcut to the title screen. */
-#cabinet[data-mode='start'] .actions:has(#sixth:not([hidden])) {
+/* Keep the title's shortcuts within two rows, including narrow portrait screens. */
+#cabinet[data-mode='start'] .actions:has(#seventh:not([hidden])) {
   grid-template-columns: repeat(3, 1fr);
-  width: max(42cqw, 190px);
+  width: max(44cqw, 210px);
+  margin-left: max(0px, 220px - 58cqw);
+}
+#cabinet[data-mode='start'] .actions:has(#sixth:not([hidden])):not(:has(#fifth:not([hidden]))) {
+  grid-template-columns: repeat(2, 1fr);
+  width: max(35cqw, 156px);
   margin-left: 0;
 }
-#cabinet[data-mode='start'] .actions:has(#fifth:not([hidden])) {
-  grid-template-columns: repeat(4, 1fr);
-  width: max(48cqw, 230px);
-}
-#cabinet[data-mode='start'] .actions:has(#fourth:not([hidden])) {
-  grid-template-columns: repeat(5, 1fr);
-  width: 55cqw;
-}
-#cabinet[data-mode='start'] .actions:has(#fourth:not([hidden])) button:not(#primary) {
-  padding-inline: 0.25cqw;
-}
 #cabinet[data-mode='start'] .actions:has(#third:not([hidden])) {
-  grid-template-columns: repeat(3, 1fr);
-  width: max(43cqw, 206px);
-  margin-left: -5cqw;
+  grid-template-columns: repeat(4, 1fr);
+  width: max(52cqw, 268px);
+  margin-left: max(0px, 276px - 58cqw);
+}
+#cabinet[data-mode='start'] .actions:has(#third:not([hidden])) #stage:not(#primary),
+#cabinet[data-mode='start'] .actions:has(#fifth:not([hidden])):not(:has(#fourth:not([hidden]))) #stage:not(#primary) {
+  grid-column: span 2;
 }
 @container (max-width: 670px) {
-  #cabinet[data-mode='start'] .actions:has(#fifth:not([hidden])) {
-    grid-template-columns: repeat(2, 1fr);
-    width: max(42cqw, 135px);
-  }
-  #cabinet[data-mode='start'] .actions:has(#fourth:not([hidden])) {
-    grid-template-columns: repeat(6, 1fr);
-    width: max(54cqw, 206px);
-  }
-  #cabinet[data-mode='start'] .actions:has(#fifth:not([hidden])) button:not(#primary) {
+  #cabinet[data-mode='start'] .actions:has(#seventh:not([hidden])) button:not(#primary) {
     min-height: 24px;
-  }
-  #cabinet[data-mode='start'] .actions:has(#fourth:not([hidden])) button:not(#primary) {
-    grid-column: span 2;
-  }
-  #cabinet[data-mode='start'] .actions:has(#third:not([hidden])) {
-    grid-template-columns: repeat(3, 1fr);
-    margin-left: 0;
-    width: max(54cqw, 206px);
-  }
-  #cabinet[data-mode='start'] .actions:has(#third:not([hidden])) button:not(#primary) {
-    grid-column: auto;
-  }
-  #cabinet[data-mode='start'] .actions:has(#fourth:not([hidden])):not(:has(#third:not([hidden]))) :is(#fifth, #sixth):not(#primary) {
-    grid-column: span 3;
+    padding-inline: 0;
   }
 }
 @container (max-width: 370px) {
-  #cabinet[data-mode='start'] #menu .panel:has(#sixth:not([hidden])) {
+  #cabinet[data-mode='start'] #menu .panel:has(#seventh:not([hidden])) {
     width: 68%;
     padding-top: 1cqw;
   }
-  #cabinet[data-mode='start'] #menu .panel:has(#sixth:not([hidden])) #station {
+  #cabinet[data-mode='start'] #menu .panel:has(#seventh:not([hidden])) #station {
     margin-top: 1cqw;
   }
 }

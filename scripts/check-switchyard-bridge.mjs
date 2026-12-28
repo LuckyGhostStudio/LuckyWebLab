@@ -1,3 +1,4 @@
+import { anchorRoute, drumsRoute } from './switchyard-anchor-route.mjs'
 import {boilerRoute,directRoute,furnaceRoute} from './switchyard-boiler-route.mjs'
 import { shaftRoute, pumpRoute } from './switchyard-shaft-route.mjs'
 import { canalRoute, roofRoute, valveRoute } from './switchyard-street-route.mjs'
@@ -105,7 +106,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   if (art) url.searchParams.set('art', art)
   if (file) {
     // Managed Chrome blocks file: navigation. Load the exact export without a base URL.
-    await p.evaluate(clock, yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve')
+    await p.evaluate(clock, yard === 'anchor' || yard === 'drums' || yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve')
     await p.setContent(await readFile(file, 'utf8'))
     await expect(p.locator('script[src],link[rel=stylesheet]')).toHaveCount(0)
     expect(
@@ -119,7 +120,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   } else {
     await p.addInitScript(
       clock,
-      yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
+      yard === 'anchor' || yard === 'drums' || yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
     )
     await p.goto(url.href)
   }
@@ -1377,11 +1378,16 @@ async function streetChecks() {
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('沉箱街突破')
   await expect(p.locator('#remaining')).toHaveText('3')
-  await expect(p.locator('#next')).toBeHidden()
+  await expect(p.locator('#next')).toHaveText('进入第七关　走锚甲板 ▶')
   await expect(p.locator('#station')).toHaveText('06　沉箱街')
-  await p.locator('#primary').click()
+  const weapon = await p.locator('#weapon').getAttribute('data-gun')
+  const rapid = await p.locator('#weapon').getAttribute('data-rapid')
+  await p.locator('#next').click()
   await step(p, 3)
-  await expect(p).toHaveTitle(/06 沉箱街/)
+  await expect(p).toHaveTitle(/07 走锚甲板/)
+  await expect(p.locator('main')).toHaveAttribute('data-anchor', 'deck')
+  expect(await p.locator('#weapon').getAttribute('data-gun')).toBe(weapon)
+  expect(await p.locator('#weapon').getAttribute('data-rapid')).toBe(rapid)
   await expect(p.locator('#lives .empty')).toHaveCount(0)
   await p.locator('#pause').click()
   await p.locator('#retry').click()
@@ -1660,6 +1666,79 @@ async function shaftChecks() {
   }
   console.log('Shaft, pump, retry, stairs, portrait and landscape lift routes OK')
 }
+async function anchorChecks() {
+  for (const boss of [false, true]) {
+    const p = await pageFor(1056, 594, false, boss ? 'drums' : 'anchor')
+    await checkMenu(p)
+    await p.locator(file ? '#seventh' : '#primary').click()
+    if (boss && file) {
+      await step(p, 3)
+      await p.locator('#pause').click()
+      await p.locator('#home').click()
+      await p.locator('#variant').click()
+    }
+    await expect(p).toHaveTitle(boss ? /07 双卷扬机练习/ : /07 走锚甲板/)
+    await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round))).toContain(boss ? 16 : 32)
+    const commands = new Map(boss ? drumsRoute : anchorRoute)
+    const views = boss
+      ? [35, 70, 149, 303, 376, 413]
+      : [12, 96, 136, 263, 388, 572, 1000, 1080, 1320, 1766, 1803, 1889, 2122]
+    let prev = 0,
+      held = ''
+    await p.keyboard.down('j')
+    for (const t of [...new Set([...commands.keys(), ...views, boss ? 510 : 2330])].sort((a, b) => a - b)) {
+      if (t > prev) await step(p, t - prev)
+      if (views.includes(t)) await shot(p, (boss ? 'drums-' : 'anchor-') + t)
+      if (!boss && [388, 1080].includes(t))
+        await expect(p.locator('main')).toHaveAttribute('data-anchor', 'cart')
+      const keys = commands.get(t)
+      if (keys !== undefined) {
+        for (const k of held) if (!keys.includes(k)) await p.keyboard.up(k)
+        for (const k of keys) if (!held.includes(k)) await p.keyboard.down(k)
+        held = keys
+      }
+      prev = t
+    }
+    await state(p, 'won')
+    await checkMenu(p)
+    await expect(p.locator('#remaining')).toHaveText('3')
+    await expect(p.locator('#next')).toBeHidden()
+    await expect(p.locator('#title')).toHaveText(boss ? '双卷扬机击破' : '走锚甲板突破')
+    const tracks = await p.evaluate(() => window.mix.started)
+    expect(boss && file ? tracks.slice(-2) : tracks).toEqual(
+      boss
+        ? [
+            [16, true],
+            [3, false],
+          ]
+        : [
+            [32, true],
+            [16, true],
+            [3, false],
+          ],
+    )
+    await p.close()
+  }
+  for (const [w, h] of [
+    [390, 844],
+    [844, 390],
+  ]) {
+    const p = await pageFor(w, h, true, 'anchor')
+    await p.locator(file ? '#seventh' : '#primary').tap()
+    await step(p, 3)
+    await p.locator('#pause').tap()
+    await p.locator('#retry').tap()
+    const { targets, send } = await touchControls(p)
+    await touchReplay(p, targets, send, [...anchorRoute, [2300, '']], async (t) => {
+      if ([241, 547, 1204, 1734, 1977].includes(t)) await shot(p, 'anchor-' + w + '-' + t)
+    })
+    await state(p, 'won')
+    await expect(p.locator('#remaining')).toHaveText('3')
+    await checkMenu(p)
+    await p.close()
+  }
+  console.log('Anchor, both carts, drum practice, music, retry, keyboard and two touch routes OK')
+}
 async function orderChecks() {
   const entries = [
     ['primary', 'stage', '拆船滩', 'boss', '碎港机'],
@@ -1668,6 +1747,7 @@ async function orderChecks() {
     ['fourth', 'boiler', '锅炉腹地', 'furnace', '炉门'],
     ['fifth', 'viaduct', '悬轨桥', 'crane', '检修车'],
     ['sixth', 'street', '沉箱街', 'valve', '进水阀'],
+    ['seventh', 'anchor', '走锚甲板', 'drums', '双卷扬机'],
   ]
   for (const [w, h] of [
     [1056, 594],
@@ -1706,10 +1786,11 @@ async function orderChecks() {
     }
     await p.close()
   }
-  console.log('Six numbered stages, six practice entries and return to title OK')
+  console.log('Seven numbered stages, seven practice entries and return to title OK')
 }
 try {
-  if (process.env.BRIDGE_ORDER) await orderChecks()
+  if (process.env.BRIDGE_ANCHOR) await anchorChecks()
+  else if (process.env.BRIDGE_ORDER) await orderChecks()
   else if (process.env.BRIDGE_BOILER) await boilerChecks()
   else if (process.env.BRIDGE_PUMP) await pumpChecks()
   else if (process.env.BRIDGE_SHAFT) await shaftChecks()

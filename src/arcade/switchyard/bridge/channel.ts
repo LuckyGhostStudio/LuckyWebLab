@@ -1,3 +1,4 @@
+import { Anchor, bow, floor, room as anchorRoom } from '../anchor/deck.ts'
 import { Well } from '../shaft/well.ts'
 import { Street, valveX } from '../street/tide.ts'
 import { Fleet, finishX, farY, nearY } from '../viaduct/fleet.ts'
@@ -60,6 +61,7 @@ export const warning = 24,
 export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (surface - pier)
 
 export class Channel extends Run {
+  anchor?: Anchor
   shaft?: Well
   street?: Street
   fleet?: Fleet
@@ -106,9 +108,21 @@ export class Channel extends Run {
   splashTime = 0
   private returnToBank = false
 
-  constructor(cue?: (c: Cue) => void, yard: boolean | 'stage' | 'viaduct' | 'street' | 'shaft' = false) {
+  constructor(
+    cue?: (c: Cue) => void,
+    yard: boolean | 'stage' | 'viaduct' | 'street' | 'shaft' | 'anchor' = false,
+  ) {
     super(cue)
     this.yard = !!yard
+    if (yard === 'anchor') {
+      const anchor = (this.anchor = new Anchor(this.cue))
+      this.exitX = bow
+      this.floorY = this.player.y = floor
+      this.decks = anchor.decks
+      this.bots = anchor.bots
+      this.items = []
+      return
+    }
     if (yard === 'shaft') {
       const shaft = (this.shaft = new Well(this.cue))
       this.exitX = 500
@@ -230,13 +244,13 @@ export class Channel extends Run {
     if (this.fleet && !this.result && !this.finish) this.fleet.advance(this)
     super.step(input)
     // A fatal hit can occur inside the shared bullet filter.
-    if ((this.fleet || this.shaft) && this.player.respawn) this.bullets.length = 0
+    if ((this.fleet || this.shaft || this.anchor) && this.player.respawn) this.bullets.length = 0
     this.impacts.expire(this.tick)
   }
 
   protected override equip(code: Supply, at: Vector, color: string) {
     if (
-      (this.freight || this.fleet || this.street || this.shaft) &&
+      (this.freight || this.fleet || this.street || this.shaft || this.anchor) &&
       (code === 'R' ? this.player.rapid : this.player.weapon === code)
     ) {
       // Picking up the same module never stacks or restarts an upgrade pulse.
@@ -247,8 +261,13 @@ export class Channel extends Run {
   }
 
   protected override hitFeedback(b: Bullet, e: Bot) {
-    if (!this.freight && !this.fleet && !this.street && !this.shaft) return super.hitFeedback(b, e)
+    if (!this.freight && !this.fleet && !this.street && !this.shaft && !this.anchor)
+      return super.hitFeedback(b, e)
     this.impacts.strike(this.tick, b)
+    if (this.anchor?.drums.includes(e)) {
+      this.anchor.damaged(this, e)
+      if (this.finish) this.exitX = e.x
+    }
     if (this.fleet && e === this.fleet.core) this.fleet.damage(this)
     if (this.street && e === this.street.valve) this.street.damaged(this)
     if (this.shaft && e === this.shaft.pump) this.shaft.damaged()
@@ -273,12 +292,12 @@ export class Channel extends Run {
       if (p.respawn) return
       if (this.shaft.scan(this)) this.hurt()
     }
-    if (this.street || this.shaft) {
+    if (this.street || this.shaft || this.anchor) {
       this.street?.updatePressure(this)
       for (const e of this.sights.keys()) if (!e.hp) this.sights.delete(e)
       if (p.respawn) return
-      if (this.street?.hazard(this)) this.hurt()
-      for (const box of (this.shaft ?? this.street!).boxes) {
+      if (this.street?.hazard(this) || this.anchor?.scan(this)) this.hurt()
+      for (const box of (this.shaft ?? this.anchor ?? this.street!).boxes) {
         if (!p.respawn && !box.taken && Math.abs(p.x - box.x) < 14 && Math.abs(p.y - 13 - box.y) < 17) {
           box.taken = true
           this.equip(box.code, box, tint[box.code])
@@ -394,12 +413,14 @@ export class Channel extends Run {
     return labels[this.player.weapon]
   }
   protected override shoot() {
-    if (!this.freight && !this.fleet && !this.street && !this.shaft) return super.shoot()
+    if (!this.freight && !this.fleet && !this.street && !this.shaft && !this.anchor) return super.shoot()
     const p = this.player
     this.cue(({ P: 'shoot', M: 'machine', S: 'fan', L: 'laser', F: 'fireball' } as const)[p.weapon])
     this.bullets.push(...volleyFor(p, this.gun()))
   }
   override get progress() {
+    if (this.anchor)
+      return this.anchor.engaged ? 0.84 + this.anchor.progress * 0.16 : 0.84 * (this.camera / anchorRoom)
     return this.mill?.progress ?? this.shaft?.progress
   }
   protected override shotVisible(b: Bullet) {
@@ -411,6 +432,25 @@ export class Channel extends Run {
     return b.weapon ? advanceRound(b, (q) => this.resolveShot(q)) : super.tickShot(b)
   }
   protected override intercept(b: Bullet) {
+    if (this.anchor && !b.hostile) {
+      if (this.anchor.release(b)) {
+        this.burst(b.x, b.y, '#52ffe5', 16)
+        return true
+      }
+      if (
+        this.anchor.engaged &&
+        this.anchor.drums.some(
+          (e, i) => e.hp && !this.anchor!.open(i) && Math.hypot(b.x - e.x, b.y - e.y) < 19,
+        )
+      ) {
+        this.impacts.strike(this.tick, b, true)
+        if (this.tick - this.lastRicochet > 12) {
+          this.cue('ricochet')
+          this.lastRicochet = this.tick
+        }
+        return true
+      }
+    }
     if (this.shaft) {
       if (!this.shaft.intercept(b)) return false
       this.burst(b.x, b.y, '#ffdd60', 14)
@@ -479,6 +519,7 @@ export class Channel extends Run {
         )
       if (e.kind === 'saw') return Math.hypot(b.x - e.x, b.y - e.y) < 12
     }
+    if (this.anchor?.drums.includes(e)) return this.anchor.hit(b, e)
     if (this.street && e === this.street.valve) return Math.hypot(b.x - e.x, b.y - e.y) <= 14
     const dx = Math.abs(b.x - e.x),
       dy = Math.abs(b.y - e.y)
@@ -506,6 +547,12 @@ export class Channel extends Run {
   }
 
   protected override tickBot(e: Bot) {
+    if (this.anchor) {
+      if (this.anchor.drums.includes(e) || e === this.anchor.barrier) {
+        if (e.flash) e.flash--
+      } else this.sentry(e)
+      return
+    }
     if (this.shaft) {
       if (this.shaft.enemy(this, e)) this.hurt()
       return
@@ -662,11 +709,15 @@ export class Channel extends Run {
   protected override hurt() {
     const p = this.player
     if (p.invincible || this.finish) return
-    if (this.freight || this.fleet || this.street || this.shaft)
+    if (this.freight || this.fleet || this.street || this.shaft || this.anchor)
       this.impacts.add(this.tick, 'hurt', { x: p.x, y: p.y - (p.crouch ? 5 : 13) }, -p.dir)
     super.hurt()
     if (this.shaft) {
       if (p.lives) this.shaft.restore(this)
+      return
+    }
+    if (this.anchor) {
+      if (p.lives) this.anchor.restore(this)
       return
     }
     if (this.street) return
@@ -694,6 +745,7 @@ export class Channel extends Run {
   }
 
   protected override travel(input: Input) {
+    if (this.anchor) return this.anchor.travel(this, input, (keys) => super.travel(keys))
     if (this.shaft) return this.shaft.travel(this, input, (keys) => super.travel(keys))
     if (this.street) return this.street.travel(this, input, (keys) => super.travel(keys))
     if (this.fleet) return this.fleet.travel(this.player, input, (keys) => super.travel(keys))

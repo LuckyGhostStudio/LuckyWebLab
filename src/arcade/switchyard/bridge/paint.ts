@@ -1,3 +1,4 @@
+import { paintAnchor } from '../anchor/paint.ts'
 import { paintBoiler } from '../boiler/paint.ts'
 import { paintShaft } from '../shaft/paint.ts'
 import { paintStreet } from '../street/paint.ts'
@@ -329,6 +330,17 @@ export function makePainter(canvas: HTMLCanvasElement) {
       return
     }
     if (cabinet.dataset.row) delete cabinet.dataset.row
+    if (r.anchor) {
+      if (!cabinet.dataset.anchor)
+        for (const name of ['car', 'rail', 'turret', 'bridge', 'phase']) delete cabinet.dataset[name]
+      const phase = r.anchor.engaged ? 'drums' : r.anchor.riding ? 'cart' : 'deck'
+      if (cabinet.dataset.anchor !== phase) cabinet.dataset.anchor = phase
+      cabinet.dataset.motion = r.player.respawn ? 'respawn' : 'land'
+      cabinet.toggleAttribute('data-equip', r.pickup > 65)
+      paintAnchor(b, r, r.anchor, ammunition)
+      return
+    }
+    if (cabinet.dataset.anchor) delete cabinet.dataset.anchor
     if (r.street) {
       const motion = r.player.respawn ? 'respawn' : r.submerged ? 'dive' : r.mode
       if (cabinet.dataset.motion !== motion) cabinet.dataset.motion = motion

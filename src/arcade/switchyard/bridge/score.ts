@@ -7,6 +7,8 @@ import { cabin, nearY, coils, charged, phase, type Fleet } from '../viaduct/flee
 import { heat, releaseAt, vents } from '../street/tide.ts'
 import { warningTicks } from './defense.ts'
 import { warning as steamWarning } from '../boiler/mill.ts'
+import hawser from './music/hawser.mp3'
+import capstan from './music/capstan.mp3'
 import stoker from './music/stoker.mp3'
 import piston from './music/piston.mp3'
 import riser from './music/riser.mp3'
@@ -26,6 +28,8 @@ import exit from './music/exit.mp3'
 import tide from './music/tide.mp3'
 
 const assets = {
+  hawser,
+  capstan,
   pier,
   winch,
   exit,
@@ -45,6 +49,8 @@ const assets = {
 }
 type Track = keyof typeof assets
 const levels = {
+  hawser: 0.24,
+  capstan: 0.25,
   pier: 0.245,
   winch: 0.26,
   exit: 0.43,
@@ -171,6 +177,20 @@ export class StageSound extends Effects {
       return
     }
     if (this.wind || this.reflection) this.stopWind()
+    if (mode === 'playing' && run instanceof Channel && run.anchor) {
+      const a = run.anchor
+      const track = run.finish ? 'exit' : a.engaged ? 'capstan' : 'hawser'
+      this.load(track)
+      if (run.player.x > run.gateX - 1050) this.load('capstan')
+      if (a.engaged) this.load('exit')
+      this.select(track)
+      if (this.lastTick !== run.tick && a.riding && run.tick % 14 === 0) {
+        this.burst(950, 120, 0.08, 0.047)
+        this.sweep('triangle', 160, 54, 0.09, 0.068)
+      }
+      this.lastTick = run.tick
+      return
+    }
     if (mode === 'playing' && run instanceof Channel && run.mill) {
       const m = run.mill.room
       const track = m.boss ? (m.shift ? 'exit' : 'piston') : 'stoker'
@@ -482,7 +502,7 @@ export class StageSound extends Effects {
     const run = this.session
     if (
       !(run instanceof Channel) ||
-      (!run.freight && !run.mill && !run.rail && !run.fleet && !run.street && !run.shaft)
+      (!run.freight && !run.mill && !run.rail && !run.fleet && !run.street && !run.shaft && !run.anchor)
     )
       return super.cue(id)
     switch (id) {

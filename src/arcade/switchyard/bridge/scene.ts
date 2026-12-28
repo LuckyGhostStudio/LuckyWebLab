@@ -1,3 +1,4 @@
+import { bow } from '../anchor/deck.ts'
 import { Mill } from '../boiler/mill.ts'
 import { valveX } from '../street/tide.ts'
 import './style.css'
@@ -18,6 +19,7 @@ const stages = [
   { route: 'boiler', practice: 'furnace', name: '锅炉腹地', boss: '炉门' },
   { route: 'viaduct', practice: 'crane', name: '悬轨桥', boss: '检修车' },
   { route: 'street', practice: 'valve', name: '沉箱街', boss: '进水阀' },
+  { route: 'anchor', practice: 'drums', name: '走锚甲板', boss: '双卷扬机' },
 ] as const
 type Stage = (typeof stages)[number]
 type Route = Stage['route' | 'practice'] | 'short' | 'yard'
@@ -50,24 +52,27 @@ export class Run extends Channel {
   constructor(cue: (c: Cue) => void) {
     super(
       cue,
-      selection === 'shaft' || selection === 'pump'
-        ? 'shaft'
-        : selection === 'street' || selection === 'valve'
-          ? 'street'
-          : selection === 'crane' || selection === 'viaduct'
-            ? 'viaduct'
-            : selection === 'stage' || selection === 'boss'
-              ? 'stage'
-              : selection === 'yard',
+      selection === 'anchor' || selection === 'drums'
+        ? 'anchor'
+        : selection === 'shaft' || selection === 'pump'
+          ? 'shaft'
+          : selection === 'street' || selection === 'valve'
+            ? 'street'
+            : selection === 'crane' || selection === 'viaduct'
+              ? 'viaduct'
+              : selection === 'stage' || selection === 'boss'
+                ? 'stage'
+                : selection === 'yard',
     )
     if (selection === 'station' || selection === 'interlock') {
       this.rail = new Rail(cue, selection === 'interlock')
     }
     if (selection === 'boiler' || selection === 'furnace') this.mill = new Mill(cue, selection === 'furnace')
-    if (this.mill || this.rail || this.fleet || this.street || this.shaft) {
+    if (this.mill || this.rail || this.fleet || this.street || this.shaft || this.anchor) {
       if (inherited) Object.assign(this.player, inherited)
       inherited = undefined
     }
+    if (selection === 'drums') this.anchor!.startPractice(this)
     if (selection === 'pump') this.shaft!.startPractice(this)
     if (selection === 'crane') this.fleet!.startPractice(this)
     if (selection === 'valve') this.street!.startPractice(this)
@@ -88,17 +93,20 @@ function setLabels() {
   const viaduct = selection === 'viaduct' || selection === 'crane'
   const street = selection === 'street' || selection === 'valve'
   const shaft = selection === 'shaft' || selection === 'pump'
-  lockX = street
-    ? valveX
-    : viaduct
-      ? finishX
-      : train
-        ? 1100
-        : stage
-          ? exit
-          : selection === 'yard'
-            ? yardExit
-            : shortExit
+  const anchor = selection === 'anchor' || selection === 'drums'
+  lockX = anchor
+    ? bow
+    : street
+      ? valveX
+      : viaduct
+        ? finishX
+        : train
+          ? 1100
+          : stage
+            ? exit
+            : selection === 'yard'
+              ? yardExit
+              : shortExit
   const current = stages.find((s) => s.route === selection || s.practice === selection)
   complete = !current
     ? '抵达绞盘室'
@@ -110,17 +118,19 @@ function setLabels() {
     .querySelector('canvas')!
     .setAttribute(
       'aria-label',
-      mill
-        ? '锅炉腹地，沿输煤带横移跳射，利用煤斗避开蒸汽'
-        : shaft
-          ? '排水井，沿水幕向上跳跃，击破井口泵轮'
-          : street
-            ? '沉箱街，涨潮潜水或沿屋顶突破岸炮'
-            : viaduct
-              ? '悬轨桥，双列车横向射击'
-              : train
-                ? '盐雾车站，列车纵深射击'
-                : '拆船滩，' + label(selection),
+      anchor
+        ? '走锚甲板，搭乘运锚车、越过绷紧的钢缆，击破双卷扬机'
+        : mill
+          ? '锅炉腹地，沿输煤带横移跳射，利用煤斗避开蒸汽'
+          : shaft
+            ? '排水井，沿水幕向上跳跃，击破井口泵轮'
+            : street
+              ? '沉箱街，涨潮潜水或沿屋顶突破岸炮'
+              : viaduct
+                ? '悬轨桥，双列车横向射击'
+                : train
+                  ? '盐雾车站，列车纵深射击'
+                  : '拆船滩，' + label(selection),
     )
   document.getElementById('cabinet')!.toggleAttribute('data-train', train)
   document.querySelector('#keys span')!.innerHTML =
@@ -134,7 +144,7 @@ function setLabels() {
   if (shaft) {
     document.querySelector('#keys span:nth-child(4)')!.innerHTML = '<kbd>上</kbd> 向上瞄准'
     document.getElementById('touchHelp')!.textContent = '滑动摇杆移动和瞄准，向上推可向上射击'
-  } else if (viaduct) {
+  } else if (viaduct || anchor) {
     document.querySelector('#keys span:nth-child(4)')!.innerHTML = '<kbd>下</kbd> 趴下'
     document.getElementById('touchHelp')!.textContent = '滑动摇杆移动和瞄准，向下趴下'
   }
@@ -156,7 +166,7 @@ function shortcut(id: string, stage: Stage) {
   number.textContent = stageNumber(stage)
   document.getElementById(id)!.prepend(number, ' ')
 }
-const shortcuts = ['third', 'fourth', 'fifth', 'sixth']
+const shortcuts = ['third', 'fourth', 'fifth', 'sixth', 'seventh']
 for (const [i, id] of shortcuts.entries()) shortcut(id, stages[i + 2])
 function begin(next: Route) {
   selection = next
@@ -186,7 +196,7 @@ export function showMenu(mode: Mode, run?: Run) {
     el(id).hidden = !start || current < 0 || current >= i + 2
   }
   const onward = won && current >= 0 && !!next && !!run
-  if (onward) el('next').textContent = '进入第' + '一二三四五六'[current + 1] + '关　' + next.name + ' ▶'
+  if (onward) el('next').textContent = '进入第' + '一二三四五六七'[current + 1] + '关　' + next.name + ' ▶'
   el('next').hidden = !onward
   el('station').hidden = onward
   el('next').onclick = !onward
