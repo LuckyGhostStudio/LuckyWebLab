@@ -3,8 +3,16 @@ import type { Channel } from '../bridge/channel.ts'
 import { warningTicks } from '../bridge/defense.ts'
 
 export const valveX = 5030
+const upperStop = 67,
+  lowerStop = 137,
+  floatHeight = 54
 export const tidePeriod = 426
 export const waterline = (tick: number) => 192 + 22 * Math.cos((tick * 2 * Math.PI) / tidePeriod)
+function hubHeight(shieldTop: number) {
+  // The float lifts the core out of cover, into the horizontal jump-shot lane.
+  const lift = clamp((lowerStop - shieldTop) / 9, 0, 1)
+  return lowerStop - (lowerStop - upperStop) * lift
+}
 export const vents = [
   [582, 150, 0],
   [1030, 188, 77],
@@ -31,16 +39,16 @@ const floats = [375, 931, 1525, 2142, 2682, 3110, 3565, 4000, 4345, 4678]
 function cache(x: number, y: number, code: Supply) {
   return { x, y, code, taken: false }
 }
-function gun(x: number, y: number, kind: Bot['kind'] = 'rover') {
+function gun(x: number, y: number, kind: Bot['kind'] = 'rover', delay = 0) {
   const e = bot(x, y, kind)
   e.max = e.hp = kind === 'flyer' ? 3 : kind === 'turret' ? 5 : 6
-  e.timer = kind === 'flyer' ? 52 : 43
+  e.timer = (kind === 'flyer' ? 52 : 43) + delay
   return e
 }
 
 export class Street {
   line = waterline(0)
-  readonly valve = bot(valveX, 137, 'lock')
+  readonly valve = bot(valveX, lowerStop, 'lock')
   readonly pontoons = floats.map((x) => deck(x, this.line - 9, 66))
   readonly decks = [
     deck(-10, 150, 316),
@@ -66,7 +74,9 @@ export class Street {
     deck(4750, 150, 305),
     ...this.pontoons,
   ]
+  readonly divingCache = cache(2340, 0, 'R')
   readonly boxes = [
+    this.divingCache,
     cache(219, 91, 'M'),
     cache(869, 69, 'S'),
     cache(1170, 135, 'R'),
@@ -78,19 +88,19 @@ export class Street {
   ]
   readonly bots = [
     gun(286, 139),
-    gun(527, 139),
-    gun(664, 68, 'flyer'),
-    gun(768, 111),
-    gun(805, 0, 'turret'),
+    gun(640, 139, 'rover', 32),
+    gun(702, 68, 'flyer', 20),
+    gun(768, 111, 'rover', 27),
+    gun(690, 0, 'turret'),
     gun(1120, 139),
     gun(1230, 139),
     gun(1294, 70, 'flyer'),
     gun(1450, 108),
     gun(1610, 0, 'turret'),
     gun(1662, 139),
-    gun(1850, 76, 'flyer'),
-    gun(2000, 94),
-    gun(2110, 0, 'turret'),
+    gun(1745, 67, 'flyer'),
+    gun(2018, 94, 'rover', 35),
+    gun(2220, 0, 'turret', 38),
     gun(2310, 139),
     gun(2432, 139),
     gun(2560, 85),
@@ -109,7 +119,6 @@ export class Street {
     gun(4528, 139),
     gun(4580, 87),
     gun(4730, 68, 'flyer'),
-    gun(4960, 82, 'flyer'),
     this.valve,
   ]
   private cue: (c: Cue) => void
@@ -121,10 +130,18 @@ export class Street {
   }
 
   get shieldTop() {
-    return this.line - 54
+    return this.line - floatHeight
+  }
+  get raised() {
+    return this.valve.y === upperStop
+  }
+  get moving() {
+    return !this.raised && this.valve.y !== this.valve.base
   }
   advance(tick: number) {
     this.line = waterline(tick)
+    this.divingCache.y = this.line + 19
+    this.valve.y = hubHeight(this.shieldTop)
     for (const d of this.pontoons) d.y = this.line - 9
     for (const e of this.bots) if (e.kind === 'turret') e.y = this.line - 6
   }
@@ -186,13 +203,24 @@ export class Street {
     if (e.flash) e.flash--
     const p = r.player,
       dx = e.x - p.x
-    if (dx < 30 || dx > 303 || p.respawn) {
+    const final = e === this.valve
+    // Don't begin a warning that would be cut short by a change of height.
+    const shifting =
+      final &&
+      (this.moving ||
+        (e.timer === warningTicks + 1 &&
+          hubHeight(waterline(r.tick + warningTicks) - floatHeight) !== e.y))
+    if (dx < 30 || dx > 303 || p.respawn || shifting) {
       e.timer = Math.max(e.timer, warningTicks + 1)
       return
     }
     if (--e.timer > 0) return
-    const final = e === this.valve
-    const shots = final ? (e.hp > 17 ? [-0.35, 0, 0.35] : [-0.51, -0.22, 0, 0.29, 0.58]) : [0]
+    const shots =
+      !final || this.raised
+        ? [0]
+        : e.hp > 17
+          ? [-0.35, 0, 0.35]
+          : [-0.51, -0.22, 0, 0.29, 0.58]
     for (const slope of shots) {
       r.bullets.push({ x: e.x - 12, y: e.y, vx: -2.7, vy: 2.7 * slope, hostile: true })
     }

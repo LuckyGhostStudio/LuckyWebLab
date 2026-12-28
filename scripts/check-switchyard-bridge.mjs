@@ -1296,7 +1296,7 @@ async function streetChecks() {
   await p.keyboard.down('j')
   let prev = 0,
     held = ''
-  const views = [15, 212, 440, 940, 1515, 1800, 2000, 2150]
+  const views = [15, 212, 440, 940, 1515, 1800, 1932, 1993, 2078, 2150]
   const commands = new Map(roofRoute)
   for (const frame of [...new Set([...commands.keys(), ...views, 3800])].sort((a, b) => a - b)) {
     if (frame > prev) await step(p, frame - prev)
@@ -1329,8 +1329,10 @@ async function streetChecks() {
     await expect(m).toHaveTitle(/沉箱街/)
     const { targets, send } = await touchControls(m)
     const route = [...canalRoute, [3500, '']]
+    if (output) route.push([1240, 'ds'], [3182, ''])
+    route.sort(([a], [b]) => a - b)
     await touchReplay(m, targets, send, route, async (frame) => {
-      if ([389, 1067, 2867, 3014].includes(frame)) await shot(m, 'street-' + w + '-' + frame)
+      if ([389, 1067, 1240, 2867, 2952, 3158, 3182].includes(frame)) await shot(m, 'street-' + w + '-' + frame)
     })
     await state(m, 'won')
     await expect(m.locator('#remaining')).toHaveText('3')

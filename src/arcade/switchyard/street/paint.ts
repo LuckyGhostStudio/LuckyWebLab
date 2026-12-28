@@ -156,20 +156,47 @@ function pump(b: Ink, s: Street, t: number) {
     b.block(j - 3, 54, 4, 163, steel)
     b.block(j - 4, 54, 1, 163, bone)
   }
-  b.block(-25, 93, 50, 8, dark)
-  if (e.hp) b.block(-23, 95, (46 * e.hp) / e.max, 4, '#ff5931')
-  b.oval(0, 137, 25, 25, ink)
-  b.oval(0, 137, 22, 22, steel)
-  b.oval(0, 137, 19, 19, dark)
+  // The side gauge stays below the mobile menu and clear of the sliding hub.
+  b.block(29, 55, 21, 94, dark)
+  b.block(31, 57, 17, 90, steel)
+  b.block(33, 59, 13, 86, ink)
+  b.block(35, 61, 9, 82, '#582c40')
   if (e.hp) {
-    b.oval(0, 137, 14, 14, e.flash ? bone : '#c32b24')
+    const h = Math.ceil((82 * e.hp) / e.max)
+    b.block(35, 143 - h, 9, h, '#ff5931')
+    b.block(35, 143 - h, 2, h, hot)
+    b.block(35, 143 - h, 9, 1, bone)
+  }
+  for (let i = 1; i < 8; i++) b.block(35, 61 + i * 10.25, i === 4 ? 9 : 3, 1, ink)
+  for (let i = 0; i < 7; i++) b.block(-9, 68 + i * 11, 18, 3, steel)
+  b.at(0, e.y)
+  for (const x of [-14, 14]) {
+    b.block(x - 7, -18, 14, 36, ink)
+    b.block(x - 5, -17, 10, 34, steel)
+    for (const y of [-16, 13]) b.block(x - 4, y, 8, 3, s.moving ? foam : hot)
+  }
+  b.oval(0, 0, 25, 25, ink)
+  b.oval(0, 0, 22, 22, steel)
+  b.oval(0, 0, 19, 19, dark)
+  if (e.hp) {
+    b.oval(0, 0, 14, 14, e.flash ? bone : '#c32b24')
     for (let i = 0; i < 8; i++) {
       const angle = (i * Math.PI) / 4 + t / 43
-      b.bar(6 * cos(angle), 137 + 6 * sin(angle), 13 * cos(angle), 137 + 13 * sin(angle), 3, hot)
+      b.bar(6 * cos(angle), 6 * sin(angle), 13 * cos(angle), 13 * sin(angle), 3, hot)
     }
-    b.oval(0, 137, 6, 6, bone)
-    if (e.timer <= warningTicks) b.oval(-12, 137, 5 + sin(t), 5, hot)
+    b.oval(0, 0, 6, 6, bone)
+    if (e.timer <= warningTicks) {
+      b.oval(-18, 0, 6, 6, '#ff421b')
+      b.oval(-18, 0, 4 + sin(t), 4, bone)
+      if (s.raised) {
+        for (let i = 30; i < 302; i += 12) {
+          b.block(-i, -1, 7, 3, '#591c37')
+          b.block(-i, 0, 6, 1, hot)
+        }
+      }
+    }
   }
+  b.end()
   b.at(-46, s.shieldTop)
   b.block(-1, 0, 24, 72, ink)
   b.block(1, 2, 20, 66, steel)
@@ -240,6 +267,16 @@ export function paintStreet(b: Ink, r: Channel, s: Street, swimmer: (b: Ink, r: 
   burners(b, x, t)
   if (x > valveX - 540) pump(b, s, t)
   sea(b, x, s.line, t)
+  const gift = s.divingCache
+  if (!gift.taken && gift.x > x - 26 && gift.x < x + 506) {
+    b.block(gift.x - 1, s.line, 2, 14, foam)
+    b.block(gift.x - 8, s.line - 4, 16, 6, ink)
+    b.block(gift.x - 6, s.line - 3, 12, 3, tint.R)
+    for (let i = 0; i < 5; i++) {
+      const age = (t + i * 11) % 55
+      b.block(gift.x + (i % 2 ? 15 : -15) + sin(age / 6) * 3, gift.y + 15 - age * 0.6, 2, 2, foam)
+    }
+  }
   for (const box of s.boxes)
     if (!box.taken && box.x > x - 20 && box.x < x + 500)
       capsule(b, box.x, box.y + sin(t / 16) * 2, box.code, t)
