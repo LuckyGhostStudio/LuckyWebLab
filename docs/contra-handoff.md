@@ -1,6 +1,21 @@
-# 童年游戏厅第二作 · 单人八关交接单
+# 锈海快线 · 童年游戏厅第二作 · 单人八关交接单
 
-**固定交付**　每次更新《锈海快线》私有试玩版，都同时提供同版[单文件静态网页](standalone.md#锈海快线)下载链接。用同一份源码构建并断网验证，文件名带版本号，方便转发给朋友。
+## 新会话从这里开始
+
+在 [LuckyGhostStudio/LuckyWebLab](https://github.com/LuckyGhostStudio/LuckyWebLab/tree/studio-paper) 的 `studio-paper` 最新提交接手。先读 [AGENTS.md](../AGENTS.md) 和[项目交接](../HANDOFF.md)。同一分支和私有站还有其他作品，开始、推送和部署前分别核对最新状态。
+
+| 用途 | 版本 | 内容 |
+| --- | --- | --- |
+| 当前开发与[私有试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street) | V67 · `42e5580` · `RustSea-V67.html` | 前三关已认可，第四关《沉箱街》首版可通关，待玩家反馈 |
+| 单独发给朋友 | V66 · `c069c5a` · `RustSea-V66.html` | 截止第三关《悬轨桥》，已交付。需要重建时在单独工作区检出该提交，运行 `npm run offline:rust-sea`，保留当前开发进度 |
+
+**下一步**　继续第四关。若收到试玩反馈，优先复现。若只说“下一步”，建议先检查屋顶与水路的取舍、沿途敌人及关底浮箱挡炮的节奏，再处理专属配乐和环境声。第四关尚未确认定稿。前三关保持原样，先做单人八关，双人留到之后。保留 A1 像素风和跑跳射击手感，沿用场景内预警，不加战斗教学提示。
+
+**验证依据**　V67 通过 TypeScript 检查和 120 项模拟测试。固定输入屋顶线约 42 秒、水路约 57 秒，均为无伤回放，不能当作普通玩家通关均值。网页和单文件版均通过断网 Chromium 键盘及横竖屏模拟触控测试，真机手感、帧率和外放仍待反馈。[第四关说明和验证命令](design/switchyard/street/README.md#验证) · [逻辑](../src/arcade/switchyard/street/tide.ts) · [画面](../src/arcade/switchyard/street/paint.ts) · [关卡入口](../src/arcade/switchyard/bridge/scene.ts) · [触控布局](../src/arcade/switchyard/bridge/touch-layout.ts)
+
+**固定交付**　每次更新《锈海快线》私有试玩版，都同时提供同版[单文件静态网页](standalone.md#锈海快线)下载链接。用同一份源码构建并断网验证，文件名带版本号，方便转发给朋友。功能验证后只更新已有的[私有开发站](https://luckyweblab-dev.peachybaron512.chatgpt.site/)，保持仅本人可访问，提供首页、关卡直达链接和 HTML。保留其他作品目录，公开站更新另需授权。
+
+## 各关进度与操作
 
 **第四关进度**　顺序可调整，尽量保留经典玩法，前三关内容保持原样。第 67 版开放[沉箱街](design/switchyard/street/README.md)，[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street)。屋顶跳射、定时喷火、水下绕炮、跳过拦网和浮箱岸炮已可从头打到结算。暂沿用第一关的音乐。下一步根据试玩调整两条路线和阀门战，后续保留排水井向上攀登、第二次纵深射击和机械陷阱。
 
@@ -8,7 +23,9 @@
 
 **第二关进度**　第 59 版加入[集装箱区、双锁货闸、盐雾隧道和五种补给](design/switchyard/station/README.md#追车战与补给)。离线版标题可直接试玩第二关。第 60 版修复跑兵凭空消失和追车战到时硬切。守卫、跑兵和重炮留场至击破，冲车可躲过，来弹结算完再驶入下一区。脉冲枪两线固定输入约 77～80 秒。第 60 版衔接已认可。第 61 版接入两阶段[封轨机](design/switchyard/station/README.md#封轨机)，[单练关底](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=interlock)与整关重试分开。普通枪两线固定输入约 88～90 秒。第 61 版关底节奏已认可。第 62 版补齐[沿线景色和声音](design/switchyard/station/README.md#沿线景色和声音)。第 62 版试玩已认可。第一关战斗和手机按键保持原样。
 
-**手机键位试调**　第 58 版按试玩反馈把跳放到右下角，射击放在上方。按住射击下滑到跳可连续开火。暂停页可拖动三个按键，横竖屏分别保存。详见[按键和手势](design/switchyard/bridge/README.md#手机键位)，等待真机反馈。
+**手机键位试调**　第 58 版按试玩反馈把跳放到右下角，射击放在上方。按住射击下滑到跳可连续开火。暂停页可拖动三个按键，横竖屏分别保存。详见[按键和手势](design/switchyard/bridge/README.md#手机键位)，等待真机反馈。V67 已复核暂停 → 调整按键 → 拖动 → 保存 → 继续游戏。离线浏览器禁用本地存储时，布局仅在当前会话保留。按键大小和透明度仅讨论过，尚未要求开发。
+
+## 项目背景与历史记录
 
 **在哪里做**　GitHub 仓库 [LuckyGhostStudio/LuckyWebLab](https://github.com/LuckyGhostStudio/LuckyWebLab/tree/studio-paper)，开发分支 `studio-paper`，Node.js 24。
 
@@ -18,9 +35,9 @@
 
 **已选 A1 像素风**　秦线线试玩 [V1《落日货场》](design/switchyard/README.md)后反馈“有那种感觉，操作也比较顺手”，保留操作手感。[第一轮选稿](design/switchyard/worlds/README.md)倾向 A《锈海快线》，停止 B、C。经过[第二轮概念与模型验证](design/switchyard/rust-sea/README.md)和[同场试玩](design/switchyard/trial/README.md)，秦线线认为 A2 有点 AI 味道，选定 A1。第 50 版比较三种像素密度与纵深方案后，秦线线确认继续用 A，即 480 × 270 的 A1。细像素与纵深稿保留在[三版同帧对照](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/looks/)，后续沿用 A 制作。
 
-**结构评审**　秦线线特别提到第一关会断的桥。现有[八关结构稿](design/switchyard/plan/README.md)采用原创布局，第一关已按[断桥与水路设计](design/switchyard/first-stage.md)接成完整试玩，原吊机方案搁置。第二关已有[纵深射击首版](design/switchyard/station/README.md)，后六关暂留在规划。[玩法调研](contra-research.md)留档。
+**结构评审**　秦线线特别提到第一关会断的桥。现有[八关结构稿](design/switchyard/plan/README.md)采用原创布局，第一关已按[断桥与水路设计](design/switchyard/first-stage.md)接成完整试玩，原吊机方案搁置。第二关纵深射击、第三关双列车和第四关潮汐街区已接入。第五至八关仍在规划，分别考虑水幕上攀、第二次纵深射击、机械陷阱与移动载具、清理追兵并攻击核心。关序可以调整，尽量保留经典玩法。[玩法调研](contra-research.md)留档。
 
-**本轮先玩**　[第二关《盐雾车站》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=station) · [碎港机关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss) · [完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) · [画面、打法和计时](design/switchyard/bridge/README.md)。完整关支持脉冲枪、M 机枪、五发 S、F 螺旋火球、L 激光及 R 快速弹。第 47 版加强沿途守卫后，秦线线感觉压力合适，也提醒一次操作失误不足以判断整体难度。第 48 版的碎港机有两门可拆炮和始终可攻击的红芯。试玩发现双炮威胁较小，尤其拆下炮后可贴线斜射上炮。第 49 版改为先趴过钢缆，再避炮击，最后跳缆头。下炮被拆后，上炮最多一次预判黄黑线的站位，红区消失后仍可回来斜射。室内复活保留三处伤害和近身炮击使用记录。沿途配置与武器不变。R 键重开当前路线。秦线线认可第 49 版 Boss 难度，沿途也没有明显不合理死亡。冻结难度和复活规则。取消战斗文字、撤退箭头与常驻操作说明，保留生命、武器、进度和场内攻击预警。第 51 版补齐换枪、拾取 R、命中装甲、受损与击破反馈。第 52 版按 A 接入[货轮、吊架和风机厂房](design/switchyard/bridge/README.md#拆船滩分区美术)，支持单文件导出。第 53 版补上[吊装、风机与机房运转](design/switchyard/bridge/README.md#环境动画与机房)，核心击破后停机、泄压、升门，运料车驶向海边。第 54 版接入[沿途、碎港机、通关三段原创音乐和环境声](design/switchyard/bridge/README.md#第一关声音)。第 55 版加入[独立开场和离港结算](design/switchyard/bridge/README.md#开场与离港结算)，从暂停或结算可回标题。第 56 版内嵌结算数字字体。第 57 版接通第二关，打亮着的菱形信号盘选线，出站有两台调车机交替挡枪。先评估横移、距离和跳缆时机，再调流程长度。真机触控、帧率和音频待验收。练习不计入八关。[开发路线](contra-roadmap.md)
+**早期试玩与第一关记录**　[第二关《盐雾车站》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=station) · [碎港机关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss) · [完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) · [画面、打法和计时](design/switchyard/bridge/README.md)。完整关支持脉冲枪、M 机枪、五发 S、F 螺旋火球、L 激光及 R 快速弹。第 47 版加强沿途守卫后，秦线线感觉压力合适，也提醒一次操作失误不足以判断整体难度。第 48 版的碎港机有两门可拆炮和始终可攻击的红芯。试玩发现双炮威胁较小，尤其拆下炮后可贴线斜射上炮。第 49 版改为先趴过钢缆，再避炮击，最后跳缆头。下炮被拆后，上炮最多一次预判黄黑线的站位，红区消失后仍可回来斜射。室内复活保留三处伤害和近身炮击使用记录。沿途配置与武器不变。R 键重开当前路线。秦线线认可第 49 版 Boss 难度，沿途也没有明显不合理死亡。冻结难度和复活规则。取消战斗文字、撤退箭头与常驻操作说明，保留生命、武器、进度和场内攻击预警。第 51 版补齐换枪、拾取 R、命中装甲、受损与击破反馈。第 52 版按 A 接入[货轮、吊架和风机厂房](design/switchyard/bridge/README.md#拆船滩分区美术)，支持单文件导出。第 53 版补上[吊装、风机与机房运转](design/switchyard/bridge/README.md#环境动画与机房)，核心击破后停机、泄压、升门，运料车驶向海边。第 54 版接入[沿途、碎港机、通关三段原创音乐和环境声](design/switchyard/bridge/README.md#第一关声音)。第 55 版加入[独立开场和离港结算](design/switchyard/bridge/README.md#开场与离港结算)，从暂停或结算可回标题。第 56 版内嵌结算数字字体。第 57 版接通第二关，打亮着的菱形信号盘选线，出站有两台调车机交替挡枪。真机触控、帧率和音频待验收。练习不计入八关。[开发路线](contra-roadmap.md)
 
 **独立入口**　私有站 `/rust-sea-bridge/?route=stage` 为完整第一关，`/rust-sea-bridge/?route=boss` 单练关底，`/rust-sea-bridge/?route=yard` 为货台试战，`/rust-sea-bridge/` 保留修复后的断桥短段，`/rust-sea/` 练习场默认 A1。`/rust-sea/#A2` 保留对照稿，右上角或 Q 可原地切换。`/switchyard-art/` 保留第一轮三稿，`/switchyard/` 保留 V1。更新私有站时同时保留工作室和整个 `/scale-cut/`，包括 `/scale-cut/universe/`。见[重建命令](studio.md#并行开发与私有试玩)。
 
