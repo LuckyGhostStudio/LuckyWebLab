@@ -6,6 +6,9 @@ import type { Rail } from '../station/rail.ts'
 import { cabin, nearY, coils, charged, phase, type Fleet } from '../viaduct/fleet.ts'
 import { heat, releaseAt, vents } from '../street/tide.ts'
 import { warningTicks } from './defense.ts'
+import { warning as steamWarning } from '../boiler/mill.ts'
+import stoker from './music/stoker.mp3'
+import piston from './music/piston.mp3'
 import riser from './music/riser.mp3'
 import impeller from './music/impeller.mp3'
 import { returnTime } from '../shaft/well.ts'
@@ -22,7 +25,24 @@ import winch from './music/winch.mp3'
 import exit from './music/exit.mp3'
 import tide from './music/tide.mp3'
 
-const assets = { pier, winch, exit, tide, trains, siege, skyway, ratchet, wind, canals, sluice, wash, riser, impeller }
+const assets = {
+  pier,
+  winch,
+  exit,
+  tide,
+  trains,
+  siege,
+  skyway,
+  ratchet,
+  wind,
+  canals,
+  sluice,
+  wash,
+  riser,
+  impeller,
+  stoker,
+  piston,
+}
 type Track = keyof typeof assets
 const levels = {
   pier: 0.245,
@@ -39,6 +59,8 @@ const levels = {
   wash: 0.155,
   riser: 0.245,
   impeller: 0.255,
+  stoker: 0.248,
+  piston: 0.24,
 }
 type Voice = { source: AudioBufferSourceNode; gain: GainNode }
 
@@ -149,6 +171,24 @@ export class StageSound extends Effects {
       return
     }
     if (this.wind || this.reflection) this.stopWind()
+    if (mode === 'playing' && run instanceof Channel && run.mill) {
+      const m = run.mill
+      const track = m.boss ? (m.shift ? 'exit' : 'piston') : 'stoker'
+      this.load(track)
+      if (m.bay === 'kiln') this.load('piston')
+      if (m.boss) this.load('exit')
+      this.select(track)
+      if (this.lastTick !== run.tick && track !== 'exit') {
+        this.lastTick = run.tick
+        if (m.travel - this.lastTravel >= 52) {
+          this.lastTravel = m.travel
+          this.sweep('triangle', 126, 59, 0.092, 0.048)
+          this.burst(940, 350, 0.064, 0.052)
+        }
+        for (const v of m.vents) if (m.pressure(v) === steamWarning) this.burst(5200, 630, 0.46, 0.18)
+      }
+      return
+    }
     if (mode === 'playing' && run instanceof Channel && run.rail) {
       const rail = run.rail
       const final = rail.section === 'exit'
@@ -440,7 +480,10 @@ export class StageSound extends Effects {
   }
   override cue(id: Cue) {
     const run = this.session
-    if (!(run instanceof Channel) || (!run.freight && !run.rail && !run.fleet && !run.street && !run.shaft))
+    if (
+      !(run instanceof Channel) ||
+      (!run.freight && !run.mill && !run.rail && !run.fleet && !run.street && !run.shaft)
+    )
       return super.cue(id)
     switch (id) {
       case 'hit':

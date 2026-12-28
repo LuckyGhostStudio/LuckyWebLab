@@ -63,6 +63,7 @@ export class Channel extends Run {
   shaft?: Well
   street?: Street
   fleet?: Fleet
+  mill?: import('../boiler/mill.ts').Mill
   rail?: import('../station/rail.ts').Rail
   readonly impacts = new Impacts()
   private lastRicochet = -10
@@ -224,6 +225,7 @@ export class Channel extends Run {
 
   override step(input: Input) {
     if (this.street && !this.result && !this.finish) this.street.advance(this.tick + 1)
+    if (this.mill) return this.mill.step(this, input)
     if (this.rail) return this.rail.step(this, input)
     if (this.fleet && !this.result && !this.finish) this.fleet.advance(this)
     super.step(input)
@@ -398,7 +400,7 @@ export class Channel extends Run {
     this.bullets.push(...volleyFor(p, this.gun()))
   }
   override get progress() {
-    return this.shaft?.progress
+    return this.mill?.progress ?? this.shaft?.progress
   }
   protected override shotVisible(b: Bullet) {
     if (!this.shaft) return super.shotVisible(b)
@@ -470,8 +472,11 @@ export class Channel extends Run {
   protected override hits(b: Vector, e: Bot) {
     if (this.shaft) {
       if (e === this.shaft.pump)
-        return this.shaft.running && (Math.hypot(b.x - e.x, b.y - e.y) <= 13 ||
-          (this.shaft.twin && Math.hypot(b.x - this.shaft.jetX, b.y - e.y) <= 13))
+        return (
+          this.shaft.running &&
+          (Math.hypot(b.x - e.x, b.y - e.y) <= 13 ||
+            (this.shaft.twin && Math.hypot(b.x - this.shaft.jetX, b.y - e.y) <= 13))
+        )
       if (e.kind === 'saw') return Math.hypot(b.x - e.x, b.y - e.y) < 12
     }
     if (this.street && e === this.street.valve) return Math.hypot(b.x - e.x, b.y - e.y) <= 14

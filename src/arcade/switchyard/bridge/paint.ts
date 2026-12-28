@@ -1,3 +1,4 @@
+import { paintBoiler } from '../boiler/paint.ts'
 import { paintShaft } from '../shaft/paint.ts'
 import { paintStreet } from '../street/paint.ts'
 import { type Channel, edge, gap, span, pier, jetty, foot, water, warning } from './channel.ts'
@@ -304,6 +305,17 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const factoryWater = b.shade(water, 58, '#793f39ae', '#3b2438a6', '#10162778')
   loading.remove()
   return (r: Channel, t: number) => {
+    if (r.mill) {
+      if (!cabinet.dataset.bay) {
+        for (const name of ['rail', 'car', 'turret', 'bridge', 'row', 'motion', 'equip', 'phase'])
+          delete cabinet.dataset[name]
+      }
+      const bay = r.mill.shift ? 'crossing' : r.mill.bay
+      if (cabinet.dataset.bay !== bay) cabinet.dataset.bay = bay
+      paintBoiler(b, r.mill, r)
+      return
+    }
+    if (cabinet.dataset.bay) delete cabinet.dataset.bay
     if (r.shaft) {
       if (!cabinet.dataset.row) {
         for (const name of ['rail', 'car', 'turret', 'bridge', 'phase']) delete cabinet.dataset[name]

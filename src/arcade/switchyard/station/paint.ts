@@ -1,3 +1,4 @@
+import type { Pose, Shot, Burst } from './depth.ts'
 import { Ink, bone, hot, cold, sin, cos, sheet } from '../trial/ink.ts'
 import { tint } from '../bridge/arsenal.ts'
 import type { Run } from '../world.ts'
@@ -18,13 +19,13 @@ const night = '#0a1121',
 const sea = new Image()
 sea.src = harbor
 const ready = sea.decode().catch(() => null)
-const scale = (z: number) => 230 / (230 + z)
-const px = (x: number, z: number) => 240 + x * scale(z)
-const py = (h: number, z: number) => 70 + (155 - h) * scale(z)
+export const scale = (z: number) => 230 / (230 + z)
+export const px = (x: number, z: number) => 240 + x * scale(z)
+export const py = (h: number, z: number) => 70 + (155 - h) * scale(z)
 
 // Sprites are drawn at deck scale, then stamped with nearest-neighbour
 // sampling. World-space hazards and their shadows share the same projection.
-function place(b: Ink, x: number, z: number, h = 0) {
+export function place(b: Ink, x: number, z: number, h = 0) {
   b.at(px(x, z), py(h, z))
   b.c.scale(scale(z), scale(z))
 }
@@ -362,7 +363,7 @@ function actor(b: Ink, a: Actor) {
   }
   b.end()
 }
-function hero(b: Ink, r: Rail, { player: p, tick }: Run) {
+export function hero(b: Ink, r: Pose, { player: p, tick }: Run) {
   if (p.respawn) return
   b.at(240 + r.x, 225)
   b.oval(0, 0, 21 - r.height * 0.12, 4, '#060a19b0')
@@ -613,32 +614,36 @@ export async function stationPainter() {
         b.oval(x, y, 4 * k, 4 * k, bone)
       }
     }
-    for (const s of r.shots) {
-      const x = px(s.x, s.z),
-        y = py(s.h, s.z)
-      const tail = Math.max(0, s.z - (s.gun === 'L' ? 88 : 22))
-      const tx = px(s.x - ((s.z - tail) * s.vx) / s.speed, tail)
-      const ty = py(s.start + ((s.h - s.start) * tail) / s.z, tail)
-      b.bar(tx, ty, x, y, 4, tint[s.gun])
-      b.bar(tx, ty, x, y, 1, bone)
-    }
-    for (const spark of r.bursts) {
-      const v = spark.age / 18
-      for (let i = 0; i < 9; i++) {
-        const d = spark.size * scale(spark.z) * v * 1.7
-        b.block(
-          px(spark.x, spark.z) + cos(i * 2.4) * d,
-          py(spark.h, spark.z) + sin(i * 2.4) * d + v * v * 4,
-          (1 - v) * 5,
-          (1 - v) * 4,
-          i % 2 ? hot : bone,
-        )
-      }
-    }
+    projectiles(b, r)
     hero(b, r, run)
     const gift = r.convoy.pickup
     if (gift) pickupArt(b, 240 + r.x, 195 - r.height, gift.code, gift.age)
     if (run.player.respawn > 36) b.block(0, 0, 480, 270, '#ff452733')
     c.restore()
+  }
+}
+
+export function projectiles(b: Ink, r: { shots: Shot[]; bursts: Burst[] }) {
+  for (const s of r.shots) {
+    const x = px(s.x, s.z),
+      y = py(s.h, s.z)
+    const tail = Math.max(0, s.z - (s.gun === 'L' ? 88 : 22))
+    const tx = px(s.x - ((s.z - tail) * s.vx) / s.speed, tail)
+    const ty = py(s.start + ((s.h - s.start) * tail) / s.z, tail)
+    b.bar(tx, ty, x, y, 4, tint[s.gun])
+    b.bar(tx, ty, x, y, 1, bone)
+  }
+  for (const spark of r.bursts) {
+    const v = spark.age / 18
+    for (let i = 0; i < 9; i++) {
+      const d = spark.size * scale(spark.z) * v * 1.7
+      b.block(
+        px(spark.x, spark.z) + cos(i * 2.4) * d,
+        py(spark.h, spark.z) + sin(i * 2.4) * d + v * v * 4,
+        (1 - v) * 5,
+        (1 - v) * 4,
+        i % 2 ? hot : bone,
+      )
+    }
   }
 }

@@ -1,3 +1,4 @@
+import {boilerRoute,directRoute,furnaceRoute} from './switchyard-boiler-route.mjs'
 import { shaftRoute, pumpRoute } from './switchyard-shaft-route.mjs'
 import { canalRoute, roofRoute, valveRoute } from './switchyard-street-route.mjs'
 import { viaductRoute, cabinRoute, craneRoute } from './switchyard-viaduct-route.mjs'
@@ -104,7 +105,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   if (art) url.searchParams.set('art', art)
   if (file) {
     // Managed Chrome blocks file: navigation. Load the exact export without a base URL.
-    await p.evaluate(clock, yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve')
+    await p.evaluate(clock, yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve')
     await p.setContent(await readFile(file, 'utf8'))
     await expect(p.locator('script[src],link[rel=stylesheet]')).toHaveCount(0)
     expect(
@@ -118,7 +119,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   } else {
     await p.addInitScript(
       clock,
-      yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
+      yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
     )
     await p.goto(url.href)
   }
@@ -1471,6 +1472,85 @@ async function pumpChecks() {
   }
   console.log('Pump practice, valve, rebound, keyboard and touch OK')
 }
+async function boilerChecks() {
+  for (const boss of [false, true]) {
+    const p = await pageFor(1056, 594, false, boss && !file ? 'furnace' : 'boiler')
+    await checkMenu(p)
+    await shot(p, 'boiler-title')
+    await p.locator(file ? '#sixth' : '#primary').click()
+    if (boss && file) {
+      await step(p, 4)
+      await p.locator('#pause').click()
+      await p.locator('#home').click()
+      await expect(p.locator('#variant')).toHaveText('炉门练习')
+      await p.locator('#variant').click()
+    }
+    await expect(p).toHaveTitle(boss ? /炉门练习/ : /锅炉腹地/)
+    await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round))).toContain(boss ? 16 : 32)
+    await p.keyboard.down('j')
+    const views = boss
+      ? [35, 85, 197, 321, 415, 550]
+      : [10, 60, 99, 193, 273, 329, 468, 690, 787, 866, 1030, 1218, 1302, 1589, 1699, 1861, 1975, 2110, 2270]
+    const commands = new Map(boss ? furnaceRoute : boilerRoute)
+    let prev = 0,
+      held = ''
+    for (const t of [...new Set([...commands.keys(), ...views, boss ? 860 : 2500])].sort((a, b) => a - b)) {
+      if (t > prev) await step(p, t - prev)
+      if (views.includes(t)) await shot(p, (boss ? 'furnace-' : 'boiler-') + t)
+      const keys = commands.get(t)
+      if (keys !== undefined) {
+        for (const k of held) if (!keys.includes(k)) await p.keyboard.up(k)
+        for (const k of keys) if (!held.includes(k)) await p.keyboard.down(k)
+        held = keys
+      }
+      prev = t
+    }
+    await shot(p, 'boiler-clear-' + boss)
+    await state(p, 'won')
+    await expect(p.locator('#title')).toHaveText(boss ? '炉门击破' : '锅炉腹地突破')
+    await expect(p.locator('#remaining')).toHaveText('3')
+    await expect(p.locator('#next')).toBeHidden()
+    expect(await p.evaluate(() => window.mix.started)).toEqual(
+      boss
+        ? [
+            [16, true],
+            [3, false],
+          ]
+        : [
+            [32, true],
+            [16, true],
+            [3, false],
+          ],
+    )
+    await p.close()
+  }
+  for (const [w, h] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+  ]) {
+    const m = await pageFor(w, h, true, 'boiler')
+    await shot(m, 'boiler-title-' + w)
+    await checkMenu(m)
+    await m.locator(file ? '#sixth' : '#primary').tap()
+    await step(m, 5)
+    await m.locator('#pause').tap()
+    await m.locator('#retry').tap()
+    await expect(m).toHaveTitle(/锅炉腹地/)
+    if (w !== 320) {
+      const { targets, send } = await touchControls(m)
+      await touchReplay(m, targets, send, [[0, ''], ...directRoute, [2400, '']], async (t) => {
+        if ([81, 312, 685, 1261, 1543, 1741, 1939].includes(t)) await shot(m, 'boiler-' + w + '-' + t)
+      })
+      await shot(m, 'boiler-end-' + w)
+      await state(m, 'won')
+      await expect(m.locator('#remaining')).toHaveText('3')
+      await checkMenu(m)
+    }
+    await m.close()
+  }
+  console.log('Boiler, furnace practice, music, retry, keyboard and both touch routes OK')
+}
 async function shaftChecks() {
 
   const p = await pageFor(1056, 594, false, 'shaft')
@@ -1498,9 +1578,21 @@ async function shaftChecks() {
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('排水井突破')
   await expect(p.locator('#remaining')).toHaveText('3')
-  await expect(p.locator('#next')).toBeHidden()
+  await expect(p.locator('#next')).toHaveText('进入第六关　▶')
   expect(await p.evaluate(() => window.mix.started.slice(0,2).sort())).toEqual([[11,true],[32,true]])
   expect(await p.evaluate(() => window.mix.started.slice(2))).toEqual([[12, true], [3, false]])
+  await p.locator('#next').click()
+  await step(p,3)
+  await expect(p).toHaveTitle(/锅炉腹地/)
+  await expect(p.locator('main')).toHaveAttribute('data-bay','feed')
+  await expect(p.locator('#weapon')).toHaveAttribute('data-gun','S')
+  await expect(p.locator('#weapon')).toHaveAttribute('data-rapid','')
+  await expect(p.locator('#lives .empty')).toHaveCount(0)
+  await p.locator('#pause').click()
+  await p.locator('#retry').click()
+  await step(p,3)
+  await expect(p.locator('#weapon')).toHaveAttribute('data-gun','P')
+  await expect(p.locator('#weapon')).not.toHaveAttribute('data-rapid','')
   await p.close()
   for (const [w, h] of [[390,844], [844,390], [320,568]]) {
     const m = await pageFor(w, h, true, 'shaft')
@@ -1526,7 +1618,8 @@ async function shaftChecks() {
   console.log('Shaft, pump, retry, stairs, portrait and landscape lift routes OK')
 }
 try {
-  if (process.env.BRIDGE_PUMP) await pumpChecks()
+  if (process.env.BRIDGE_BOILER) await boilerChecks()
+  else if (process.env.BRIDGE_PUMP) await pumpChecks()
   else if (process.env.BRIDGE_SHAFT) await shaftChecks()
   else if (process.env.BRIDGE_STREET) await streetChecks()
   else if (process.env.BRIDGE_TOUCH) await touchLayoutChecks()

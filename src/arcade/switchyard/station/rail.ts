@@ -1,11 +1,12 @@
-import { clamp, type Cue, type Input, type Run, type Weapon } from '../world.ts'
+import { fly, lateral, range, type Shot, type Burst } from './depth.ts'
+import type { Cue, Input, Run } from '../world.ts'
 import { Interlock, eyeHeight } from './interlock.ts'
 import { Convoy, distance, type Obstacle } from './convoy.ts'
 import { volleyFor } from '../bridge/arsenal.ts'
 
 // Lateral distance on the deck and forward distance down the track are
 // independent of the perspective projection. The player is always at z=0.
-export const range = 340
+export { range } from './depth.ts'
 export const crossing = 102
 const stations = ['arrival', 'freight', 'locks', 'fork', 'siding', 'light', 'tunnel', 'exit'] as const
 export type Section = (typeof stations)[number]
@@ -46,20 +47,6 @@ function formation(section: Section, dark: boolean): Unit[] {
       return [unit('signal', 0, 68), unit('gun', -114, 18, 150, 67), unit('gun', 114, 18, 150, 0)]
   }
 }
-type Shot = {
-  origin: number
-  x: number
-  z: number
-  h: number
-  vx: number
-  speed: number
-  damage: number
-  gun: Weapon
-  start: number
-  aimZ: number
-  aimH: number
-}
-type Burst = { x: number; z: number; h: number; age: number; size: number }
 export type Loadout = Pick<Run['player'], 'weapon' | 'lives' | 'rapid'>
 export class Rail {
   section: Section = 'arrival'
@@ -223,15 +210,7 @@ export class Rail {
 
   private resolve(s: Shot) {
     const prev = s.z
-    s.z += s.speed
-    s.x += s.vx
-    const fraction = Math.min(1, s.z / range)
-    s.h = s.start + (s.aimH - s.start) * Math.min(1, s.z / Math.max(1, s.aimZ))
-    if (s.gun === 'F') {
-      const arc = fraction * Math.PI * 6
-      s.x = s.origin + 11 * Math.sin(arc)
-      s.h += 10 * (1 - Math.cos(arc))
-    }
+    fly(s)
     if (this.shift) return s.z < range
     if (this.passage && this.convoy.hit(s, prev, this.bursts)) return false
     const impact = (size: number) => this.bursts.push({ x: s.x, z: s.z, h: s.h, age: 0, size })
@@ -296,16 +275,7 @@ export class Rail {
         this.x = 0
       }
     } else {
-      p.axis = input.x
-      p.crouch = input.y > 0 && !this.jump
-      this.x = clamp(this.x + input.x * (p.crouch ? 2.1 : 3.8), -134, 134)
-      if (input.jump && !this.jump) {
-        this.jump = 46
-        p.crouch = false
-        this.cue('jump')
-      }
-      if (this.jump) this.jump--
-      this.height = (56 * this.jump * (46 - this.jump)) / 529
+      lateral(this, p, input, this.cue)
       if (!this.shift && input.fire && !p.cooldown) this.fire(p)
     }
     if (this.shift) {
