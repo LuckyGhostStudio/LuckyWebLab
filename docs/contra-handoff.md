@@ -6,18 +6,18 @@
 
 | 用途 | 版本 | 内容 |
 | --- | --- | --- |
-| 当前开发与[私有试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street) | V67 · `42e5580` · `RustSea-V67.html` | 前三关已认可，第四关《沉箱街》首版可通关，待玩家反馈 |
+| 当前开发与[私有试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street) | V68 · `059214a` · `RustSea-V68.html` | 前三关已认可，第四关《沉箱街》调整屋顶、水路及升降阀门战，待玩家反馈 |
 | 单独发给朋友 | V66 · `c069c5a` · `RustSea-V66.html` | 截止第三关《悬轨桥》，已交付。需要重建时在单独工作区检出该提交，运行 `npm run offline:rust-sea`，保留当前开发进度 |
 
-**下一步**　继续第四关。若收到试玩反馈，优先复现。若只说“下一步”，建议先检查屋顶与水路的取舍、沿途敌人及关底浮箱挡炮的节奏，再处理专属配乐和环境声。第四关尚未确认定稿。前三关保持原样，先做单人八关，双人留到之后。保留 A1 像素风和跑跳射击手感，沿用场景内预警，不加战斗教学提示。
+**下一步**　继续第四关。若收到试玩反馈，优先复现。重点复核第二道电网的起跳时机和红芯升起时的跳射。如果没有战斗调整意见，建议接下来做第四关专属配乐和环境声。第四关尚未确认定稿。前三关保持原样，先做单人八关，双人留到之后。保留 A1 像素风和跑跳射击手感，沿用场景内预警，不加战斗教学提示。
 
-**验证依据**　V67 通过 TypeScript 检查和 120 项模拟测试。固定输入屋顶线约 42 秒、水路约 57 秒，均为无伤回放，不能当作普通玩家通关均值。网页和单文件版均通过断网 Chromium 键盘及横竖屏模拟触控测试，真机手感、帧率和外放仍待反馈。[第四关说明和验证命令](design/switchyard/street/README.md#验证) · [逻辑](../src/arcade/switchyard/street/tide.ts) · [画面](../src/arcade/switchyard/street/paint.ts) · [关卡入口](../src/arcade/switchyard/bridge/scene.ts) · [触控布局](../src/arcade/switchyard/bridge/touch-layout.ts)
+**验证依据**　V68 通过 TypeScript 检查和 125 项模拟测试。固定输入屋顶线约 38 秒、水路约 56 秒，均为无伤回放，不能当作普通玩家通关均值。网页和单文件版均通过断网 Chromium 键盘及横竖屏模拟触控测试，真机手感、帧率和外放仍待反馈。[第四关说明和验证命令](design/switchyard/street/README.md#验证) · [逻辑](../src/arcade/switchyard/street/tide.ts) · [画面](../src/arcade/switchyard/street/paint.ts) · [关卡入口](../src/arcade/switchyard/bridge/scene.ts) · [触控布局](../src/arcade/switchyard/bridge/touch-layout.ts)
 
 **固定交付**　每次更新《锈海快线》私有试玩版，都同时提供同版[单文件静态网页](standalone.md#锈海快线)下载链接。用同一份源码构建并断网验证，文件名带版本号，方便转发给朋友。功能验证后只更新已有的[私有开发站](https://luckyweblab-dev.peachybaron512.chatgpt.site/)，保持仅本人可访问，提供首页、关卡直达链接和 HTML。保留其他作品目录，公开站更新另需授权。
 
 ## 各关进度与操作
 
-**第四关进度**　顺序可调整，尽量保留经典玩法，前三关内容保持原样。第 67 版开放[沉箱街](design/switchyard/street/README.md)，[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street)。屋顶跳射、定时喷火、水下绕炮、跳过拦网和浮箱岸炮已可从头打到结算。暂沿用第一关的音乐。下一步根据试玩调整两条路线和阀门战，后续保留排水井向上攀登、第二次纵深射击和机械陷阱。
+**第四关进度**　顺序可调整，尽量保留经典玩法，前三关内容保持原样。第 67 版开放[沉箱街](design/switchyard/street/README.md)，[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street)。屋顶跳射、定时喷火、水下绕炮、跳过拦网和浮箱岸炮已可从头打到结算。第 68 版错开开场和第二道网附近的交火，在第二、三道网之间加了一枚水下 R。涨潮时红芯随浮箱升到高位，跳射能打中，虚线预警后发射高位横弹。退潮后恢复三发或五发齐射。暂沿用第一关的音乐。后续保留排水井向上攀登、第二次纵深射击和机械陷阱。
 
 **第三关进度**　第 63 版开放[悬轨桥双列车试跳](design/switchyard/viaduct/README.md)，可[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=viaduct)或从第二关带装备继续。第 63 版手感已认可。第 64 版把七次换车增加至十一次，新增[双层货车](design/switchyard/viaduct/README.md#双层货车)、三处低梁、通电导轨和出桥交火。车顶和车内固定输入分别约 58、63 秒。第 65 版加入[两阶段检修车](design/switchyard/viaduct/README.md#登上检修车)与[单练入口](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=crane)，双线固定输入约 68、74 秒。第 65 版关底已认可。第 66 版完成[第三关配乐和环境声](design/switchyard/viaduct/README.md#悬轨桥的声音)，战斗配置保持不变。手机外放和操控待真机反馈。第三关已认可。
 

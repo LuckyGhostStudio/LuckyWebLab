@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 67 版**，对应 `studio-paper` 的 `42e5580`，私有站源码 `57dc8e3`。第四关[《沉箱街》首版](docs/design/switchyard/street/README.md)可从第三关继续或[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street)。120 项逻辑测试通过，网页与离线版均验证键盘屋顶线和模拟横竖屏触控水路。仅本人可访问，正式站未变。单独给朋友试玩的前三关版是 V66，开发继续用 V67 及后续提交。详见[游戏交接单](docs/contra-handoff.md)。
+**私有开发站已更新至 Sites 第 68 版**，对应 `studio-paper` 的 `059214a`，私有站源码 `ddb1acf`。[第四关《沉箱街》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street)调整开场和电网附近的交火，加入潜水快速弹、涨潮跳射和高位炮预警。前三关未改。125 项逻辑测试通过，网页与离线单文件均已断网验证。授权回读 70 个文件及八个查询入口均与部署包一致，匿名访问首页、第四关和新脚本均返回 401。仅本人可访问，正式站未变。详见[游戏交接单](docs/contra-handoff.md)。
+
+**Sites 第 67 版**，对应 `studio-paper` 的 `42e5580`，私有站源码 `57dc8e3`。第四关[《沉箱街》首版](docs/design/switchyard/street/README.md)可从第三关继续或[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street)。120 项逻辑测试通过，网页与离线版均验证键盘屋顶线和模拟横竖屏触控水路。仅本人可访问，正式站未变。单独给朋友试玩的前三关版是 V66，开发从 V67 继续迭代。详见[游戏交接单](docs/contra-handoff.md)。
 
 **Sites 第 66 版**，对应 `studio-paper` 的 `c069c5a`，私有站源码 `4b2fb14`。第三关新增[原创沿途曲、关底曲、风声与机械声](docs/design/switchyard/viaduct/README.md#悬轨桥的声音)，保留第 65 版战斗配置。114 项逻辑测试通过。断网 Chromium 验证车顶与车厢通关、回响、风声、静音、暂停、切曲和练习重试，单文件已验。发布后连续两次授权回读 70 个文件和九个查询入口与构建一致，整关与练习匿名访问均返回 401。正式站未变。手机外放待真机复核。
 
