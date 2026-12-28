@@ -1,7 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Channel } from '../src/arcade/switchyard/bridge/channel.ts'
-import { Mill, Bay, bays, crossing, hopperZ, warning, spray } from '../src/arcade/switchyard/boiler/mill.ts'
+import {
+  Mill,
+  Bay,
+  bays,
+  crossing,
+  rushTime,
+  hopperZ,
+  warning,
+  spray,
+} from '../src/arcade/switchyard/boiler/mill.ts'
 import { boilerRoute, directRoute, furnaceRoute, bleedRoute } from './switchyard-boiler-route.mjs'
 
 const idle = { x: 0, y: 0, jump: false, fire: false }
@@ -189,13 +198,110 @@ test('Boiler: pre-cut the second bar before release and walk through it', () => 
   advance(r, 84)
   assert.equal(r.player.lives, 3)
 })
-test('Boiler: all three bars can still be jumped without firing', () => {
+test('Boiler: jumping all three bars leaves three locks to finish without another wave', () => {
   const r = atPress(),
     m = r.mill
-  for (let i = 0; i < 510; i++) {
+  for (let i = 0; i < rushTime; i++) {
     r.step({ ...idle, jump: [90, 275, 451].includes(i), y: Number([176, 177, 360, 361].includes(i)) })
   }
-  assert.equal(m.room.shift, 1)
+  assert.ok(m.room.waitingForLocks)
   assert.equal(r.player.lives, 3)
   assert.equal(r.kills, 0)
+  advance(r, 600)
+  assert.equal(m.room.bay, 'run')
+  assert.equal(m.room.shift, 0)
+  assert.equal(m.next, undefined)
+  assert.equal(m.incoming.length, 0)
+  const progress = r.progress
+  r.player.weapon = 'P' // Test each lane separately. A full spread can clear all three at once.
+  advance(r, 40, { ...idle, fire: true })
+  assert.equal(r.kills, 1)
+  assert.ok(r.progress > progress)
+  advance(r, 27, { ...idle, x: 1 })
+  advance(r, 40, { ...idle, fire: true })
+  assert.equal(r.kills, 2)
+  assert.equal(m.room.shift, 0)
+  advance(r, 54, { ...idle, x: -1 })
+  advance(r, 40, { ...idle, fire: true })
+  assert.equal(r.kills, 3)
+  assert.equal(m.next.bay, 'kiln')
+  advance(r, crossing)
+  assert.equal(m.room.bay, 'kiln')
+})
+
+test('Boiler: a missed lock keeps its damage, including after respawn', () => {
+  const r = atPress(),
+    m = r.mill
+  m.x = -102
+  m.room.age = m.room.bars[0].at - 1
+  r.step({ ...idle, fire: true })
+  advance(r, 40)
+  assert.equal(m.room.bars[0].lock.hp, 2)
+  // Take the first hit, then dodge the remaining bars and the second shot.
+  while (m.room.age < rushTime) {
+    const i = m.room.age
+    r.step({
+      ...idle,
+      x: i >= 380 && i < 407 ? -1 : 0,
+      jump: [275, 451].includes(i),
+      y: Number([360, 361].includes(i)),
+    })
+  }
+  assert.equal(r.player.lives, 2)
+  assert.equal(r.player.respawn, 0)
+  assert.ok(m.room.waitingForLocks)
+  assert.equal(m.room.bay, 'run')
+  assert.equal(m.room.shift, 0)
+  assert.equal(m.room.bars[0].lock.hp, 2)
+  assert.equal(r.player.weapon, 'P')
+  advance(r, 31, { ...idle, fire: true })
+  assert.equal(m.room.bars[0].lock.hp, 0)
+  assert.equal(r.kills, 1)
+})
+
+for (const [bay, frame] of [
+  ['split', 314],
+  ['run', 282],
+  ['heart', 290],
+]) {
+  test('Boiler: ' + bay + ' guns require an intact mount on the firing side', () => {
+    for (const side of [-1, 1]) {
+      const r = create(),
+        m = r.mill
+      m.room = new Bay(bays.indexOf(bay))
+      const mount = m.room.rush
+        ? m.room.bars.find((b) => side * b.lock.x > 0).lock
+        : m.room.rods.find((u) => side * u.x > 0)
+      m.room.age = frame - 1
+      m.x = -side * 100
+      mount.hp = 0
+      r.step(idle)
+      assert.equal(m.incoming.length, 0)
+      m.room.age = frame - 1
+      m.x = side * 100
+      r.step(idle)
+      assert.equal(m.incoming.length, 1)
+      assert.equal(m.incoming[0].source.x, -side * 120)
+      advance(r, 45)
+      m.incoming[0].source.mount.hp = 0
+      r.step(idle)
+      assert.equal(m.incoming.length, 0)
+    }
+  })
+}
+
+test('Boiler: a destroyed furnace nozzle disables the corresponding gun', () => {
+  for (const side of [-1, 1]) {
+    const r = create(true),
+      m = r.mill
+    if (side > 0) m.room.age = 202 // Wait for the hopper to clear the right lane.
+    m.x = side * 134
+    advance(r, 80, { ...idle, fire: true })
+    const vent = m.room.vents.find((v) => v.x * side > 0)
+    assert.equal(vent.hp, 0)
+    m.x = -side * 100
+    advance(r, 8)
+    assert.equal(m.incoming.length, 0)
+    assert.equal(m.room.pressure(vent), -1)
+  }
 })

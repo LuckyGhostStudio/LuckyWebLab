@@ -1470,7 +1470,37 @@ async function pumpChecks() {
   }
   console.log('Pump practice, valve, rebound, keyboard and touch OK')
 }
+// Dodge all three bars without firing, wait well beyond the original timeout,
+// then clear the locks right to left without restarting the room.
+async function missedLocksCheck() {
+  const p = await pageFor(1056, 594, false, 'boiler')
+  await p.locator(file ? '#fourth' : '#primary').click()
+  let held = 'j', prev = 0
+  const commands = [
+    ...boilerRoute.filter(([t]) => t < 520).map(([t, keys]) => [t, keys + 'j']),
+    [520, ''], [595, ''], [685, 'k'], [686, ''], [771, 's'], [774, ''],
+    [870, 'k'], [871, ''], [955, 's'], [959, ''], [1046, 'k'], [1047, ''],
+    [1225, 'j'], [1275, 'ja'], [1302, 'j'], [1340, 'ja'], [1367, 'j'], [1490, ''],
+  ]
+  await p.keyboard.down('j')
+  for (const [t, keys] of commands) {
+    await step(p, t - prev)
+    if ([595, 1225, 1275, 1340].includes(t)) {
+      await expect(p.locator('main')).toHaveAttribute('data-bay', 'run')
+      await shot(p, 'press-' + t)
+    }
+    for (const k of held) if (!keys.includes(k)) await p.keyboard.up(k)
+    for (const k of keys) if (!held.includes(k)) await p.keyboard.down(k)
+    held = keys
+    prev = t
+  }
+  await expect(p.locator('main')).toHaveAttribute('data-bay', 'kiln')
+  await expect(p.locator('#lives .empty')).toHaveCount(0)
+  await p.close()
+  console.log('Missed locks hold the press until the last one breaks')
+}
 async function boilerChecks() {
+  await missedLocksCheck()
   for (const boss of [false, true]) {
     const p = await pageFor(1056, 594, false, boss && !file ? 'furnace' : 'boiler')
     await checkMenu(p)

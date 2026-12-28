@@ -3,7 +3,18 @@ import type { Run } from '../world.ts'
 import { range } from '../station/depth.ts'
 import { hero, projectiles, place, px, py, scale } from '../station/paint.ts'
 import { capsule, pickupArt } from '../bridge/armory-art.ts'
-import { type Mill, type Bay, crossing, gapHalf, ventZ, rodH, hopperZ, warning, spray } from './mill.ts'
+import {
+  type Mill,
+  type Bay,
+  powered,
+  crossing,
+  gapHalf,
+  ventZ,
+  rodH,
+  hopperZ,
+  warning,
+  spray,
+} from './mill.ts'
 
 const dark = '#100f21',
   iron = '#372d44',
@@ -154,6 +165,16 @@ function clasp(b: Ink, lock: { hp: number; flash: number }) {
   b.oval(0, 0, 11, 11, rust)
   for (let j = 0; j < lock.hp; j++) b.block(6 * j - 7, -6, 3, 12, bone)
 }
+function launchers(b: Ink, m: Bay) {
+  for (const gun of m.launchers) {
+    b.block(gun.x - 12, -44, 24, 20, dark)
+    if (!m.shift && powered(gun)) lamp(b, gun.x, -34, red, 8)
+    else {
+      b.block(gun.x - 9, -40, 18, 12, iron)
+      b.bar(gun.x - 7, -30, gun.x + 7, -38, 3, edge)
+    }
+  }
+}
 // The rollers feed the bars through the slot. A brass clamp marks the lane
 // where the next bar can be cut, even before it leaves the press.
 function press(b: Ink, m: Bay, t: number) {
@@ -199,7 +220,14 @@ function press(b: Ink, m: Bay, t: number) {
   for (let i = -6; i <= 6; i++)
     b.block(i * 22 - 7, y + 10, 14, 9, i === 0 || Math.abs(i) < drop * 7 ? hot : edge)
   b.block(-152, y + 31, 304, 5, flare)
-  if (next && !stroke) {
+  if (m.waitingForLocks) {
+    for (const { lock } of m.bars) {
+      b.at(lock.x, y + 17)
+      if (lock.hp) clasp(b, lock)
+      else lamp(b, 0, 0, cold, 9)
+      b.end()
+    }
+  } else if (next && !stroke) {
     b.at(next.lock.x, y + 17)
     if (next.lock.hp) clasp(b, next.lock)
     else lamp(b, 0, 0, cold, 10)
@@ -208,7 +236,6 @@ function press(b: Ink, m: Bay, t: number) {
   b.block(-165, -27, 330, 23, dark)
   b.block(-160, -21, 320, 11, stamped ? bone : flare)
   for (const d of [-1, 1]) {
-    lamp(b, d * 121, -34, red, 8)
     for (let i = 0; i < 12; i++) {
       const age = (i * 13 + t) % 29
       b.block(d * (152 - age * 1.6), -17 - age * (2 + (i % 3)) + age * age * 0.12, 3, 4, i % 3 ? hot : bone)
@@ -221,6 +248,7 @@ function furnace(b: Ink, m: Bay, t: number, offset = 0) {
   if (m.rush) {
     place(b, 0, z, lift)
     press(b, m, t)
+    launchers(b, m)
     b.end()
     return
   }
@@ -310,6 +338,7 @@ function furnace(b: Ink, m: Bay, t: number, offset = 0) {
     }
     b.end()
   }
+  launchers(b, m)
   b.end()
   b.end()
   if (boss && m.open && !m.shift)
@@ -434,9 +463,10 @@ export function paintBoiler(b: Ink, m: Mill, r: Run) {
     b.block(i * 40 + 4, 242, 29, 4, edge)
     for (let j = 0; j < 4; j++) b.block(i * 40 + 6 + j * 7, 249, 5, 15, dark)
   }
-  for (const u of room.rods) {
+  const targets = room.waitingForLocks ? room.bars.map((b) => b.lock) : room.rods
+  for (const u of targets) {
     if (!u.hp || room.shift || (room.boss && u !== room.active)) continue
-    const color = Math.abs(u.x - m.x) < 30 ? cold : hot
+    const color = Math.abs(u.x - m.x) < (room.rush ? 24 : 30) ? cold : hot
     for (const d of [-1, 1])
       for (let j = 0; j < 2; j++) b.bar(240 + u.x + 9 * d, 214 - j * 7, 240 + u.x, 209 - j * 7, 2, color)
   }

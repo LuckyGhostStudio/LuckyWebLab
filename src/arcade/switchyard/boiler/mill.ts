@@ -20,8 +20,14 @@ const castings = [
   { at: 213, x: 0 },
   { at: 389, x: 102 },
 ]
+// A launcher loses power with its own side of the machine. Keep that
+// association even after the projectile has crossed the centre line.
+type Launcher = { x: number; mount: Unit; vent?: Nozzle }
+export function powered(gun: Launcher) {
+  return gun.mount.hp > 0 && (!gun.vent || gun.vent.hp > 0)
+}
 type Incoming = { x: number; z: number; vx: number; speed: number } & (
-  | { kind: 'bolt' }
+  | { kind: 'bolt'; source: Launcher }
   | { kind: 'bar'; lock: Unit }
 )
 type Gift = { x: number; z: number; code: Supply }
@@ -38,6 +44,7 @@ export class Bay {
   rods: Unit[]
   vents: Nozzle[]
   bars: { at: number; lock: Unit }[]
+  launchers: Launcher[] = []
   constructor(index: number) {
     this.index = index
     this.bars = this.rush ? castings.map(({ at, x }) => ({ at, lock: unit(x, 3) })) : []
@@ -48,6 +55,15 @@ export class Bay {
       aim: 0,
       stopped: false,
     }))
+    if (this.bay === 'split' || this.rush || this.boss) {
+      const mounts = this.rush ? this.bars.map((b) => b.lock) : this.rods
+      for (const mount of mounts) {
+        if (!mount.x) continue
+        const side = Math.sign(mount.x)
+        const vent = this.boss ? this.vents.find((v) => Math.sign(v.x) === side) : undefined
+        this.launchers.push({ x: 120 * side, mount, vent })
+      }
+    }
   }
   get bay() {
     return bays[this.index]
@@ -60,6 +76,11 @@ export class Bay {
   }
   get loaded() {
     return this.bars.find((c) => this.age >= c.at - 85 && this.age <= c.at)
+  }
+  // After the last bar passes, missed locks return to the press in their
+  // original lanes, with the same remaining health. No further bars spawn.
+  get waitingForLocks() {
+    return this.rush && this.age >= rushTime && this.bars.some((b) => b.lock.hp)
   }
   get hopper() {
     return this.cartAt(this.age)
@@ -114,10 +135,9 @@ export class Mill {
     this.room = new Bay(practice ? 4 : 0)
   }
   get progress() {
-    const sum = this.room.rods.reduce((v, r) => v + r.max, 0)
-    const done = this.room.rush
-      ? Math.min(1, this.room.age / rushTime)
-      : 1 - this.room.rods.reduce((v, r) => v + r.hp, 0) / sum
+    const targets = this.room.rush ? this.room.bars.map((b) => b.lock) : this.room.rods
+    const damage = 1 - targets.reduce((sum, u) => sum + u.hp, 0) / targets.reduce((sum, u) => sum + u.max, 0)
+    const done = this.room.rush ? (2 * Math.min(1, this.room.age / rushTime) + damage) / 3 : damage
     return (this.room.index + 0.85 * done + (0.15 * this.room.shift) / crossing) / bays.length
   }
   private burst(x: number, z: number, h: number, size: number) {
@@ -181,9 +201,12 @@ export class Mill {
         const x = s.x - s.vx * (1 - fraction)
         if (s.h <= 70 && this.strikeLock(r, o.lock, x, o.z - o.speed * fraction, s.damage)) return false
       }
-      const loaded = this.room.loaded
-      if (s.z >= range && loaded) this.strikeLock(r, loaded.lock, s.x, range, s.damage)
-      return s.z < range
+      if (s.z < range) return true
+      const target = this.room.waitingForLocks
+        ? this.room.bars.find((b) => Math.abs(b.lock.x - s.x) <= 24)
+        : this.room.loaded
+      if (target) this.strikeLock(r, target.lock, s.x, range, s.damage)
+      return false
     }
     if (old < hopperZ && s.z >= hopperZ && this.room.covered(s.x) && s.h < 52) {
       this.burst(s.x, hopperZ, s.h, 6)
@@ -266,11 +289,19 @@ export class Mill {
       (this.room.bay === 'split' && a % 220 === 94) ||
       (this.room.boss && this.room.cycle === 88)
     ) {
-      const x = this.x > 0 ? -120 : 120
-      this.incoming.push({ kind: 'bolt', x, z: range, vx: (this.x - x) / 80, speed: range / 80 })
-      this.cue('bolt')
+      const side = this.x > 0 ? -1 : 1
+      const source = this.room.launchers.find((gun) => Math.sign(gun.x) === side)
+      if (source && powered(source)) {
+        const x = source.x
+        this.incoming.push({ kind: 'bolt', source, x, z: range, vx: (this.x - x) / 80, speed: range / 80 })
+        this.cue('bolt')
+      }
     }
     this.incoming = this.incoming.filter((o) => {
+      if (o.kind === 'bolt' && !powered(o.source)) {
+        this.burst(o.x, o.z, 34, 10)
+        return false
+      }
       const old = o.z
       o.z -= o.speed
       o.x += o.vx
@@ -338,6 +369,10 @@ export class Mill {
     if (this.room.shift) return
     if (this.room.boss && this.room.open && !wasOpen) this.cue('snap')
     this.hazards(r)
-    if (this.room.rush && this.room.age >= rushTime && !p.respawn) this.advance()
+    if (this.room.rush && this.room.age >= rushTime) {
+      if (this.room.waitingForLocks) {
+        if (this.room.age === rushTime) this.cue('snap')
+      } else if (!p.respawn) this.advance()
+    }
   }
 }
