@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 70 版**，对应 `studio-paper` 的 `12470ae`，私有站源码 `7303a63`。第四关已获认可。第五关[《排水井》首版](docs/design/switchyard/shaft/README.md)可从第四关结算进入或[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=shaft)。138 项模拟测试通过，网页和 `RustSea-V70.html` 已在断网 Chromium 中验证。授权回读 73 个文件和十个查询入口与构建一致。匿名访问首页、第四关、进水阀练习、第五关和新脚本均返回 401。仅本人可见，正式站未变。详见[游戏交接单](docs/contra-handoff.md)。
+**私有开发站已更新至 Sites 第 71 版**，对应 `studio-paper` 的 `352ca84`，私有站源码 `9ce8e67`。[《排水井》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=shaft)调整镜头起停，加入专属音乐和[双泵轮练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=pump)，可以打黄阀停喷或回击蓄水球。143 项模拟测试通过，网页与 `RustSea-V71.html` 已断网验证。发布后最初部分入口和音频未同步，随后连续两轮授权回读 75 个文件及 11 个查询入口均与构建一致。匿名访问首页、第四第五关及其练习、新脚本和井口曲均返回 401。仅本人可见，公开站未变。[游戏交接单](docs/contra-handoff.md)
+
+**Sites 第 70 版**，对应 `studio-paper` 的 `12470ae`，私有站源码 `7303a63`。第四关已获认可。第五关[《排水井》首版](docs/design/switchyard/shaft/README.md)可从第四关结算进入或[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=shaft)。138 项模拟测试通过，网页和 `RustSea-V70.html` 已在断网 Chromium 中验证。授权回读 73 个文件和十个查询入口与构建一致。匿名访问首页、第四关、进水阀练习、第五关和新脚本均返回 401。仅本人可见，正式站未变。详见[游戏交接单](docs/contra-handoff.md)。
 
 **Sites 第 69 版**，对应 `studio-paper` 的 `5668f98`，私有站源码 `b462682`。第四关[沉箱街](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street)新增两次可打断水攻、[进水阀练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=valve)、专属音乐和水声。前三关玩法保持原样。130 项逻辑测试通过，网页和单文件均已断网复核。授权回读 73 个文件和九个查询入口与构建一致，匿名访问首页、整关、练习和新脚本均返回 401。仅本人可见，正式站未变。详见[游戏交接单](docs/contra-handoff.md)。
 

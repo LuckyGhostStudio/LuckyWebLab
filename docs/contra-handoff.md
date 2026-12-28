@@ -6,18 +6,18 @@
 
 | 用途 | 版本 | 内容 |
 | --- | --- | --- |
-| 当前开发与[私有试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=shaft) | V70 · `12470ae` · `RustSea-V70.html` | 前四关已认可，第五关《排水井》攀登和井口泵轮首版可通关，待试玩 |
+| 当前开发与[私有试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=shaft) | V71 · `352ca84` · `RustSea-V71.html` | 前四关已认可，第五关加入[双泵轮练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=pump)、三段变化及两首专属音乐，待试玩 |
 | 单独发给朋友 | V66 · `c069c5a` · `RustSea-V66.html` | 截止第三关《悬轨桥》，已交付。需要重建时在单独工作区检出该提交，运行 `npm run offline:rust-sea`，保留当前开发进度 |
 
-**下一步**　继续第五关，先复现试玩反馈。关注连续跳跃时的镜头、升降篮是否值得等、水幕换边与泵轮泄压是否好判断。秦线线希望关底增加复杂度，保持难度。可考虑让射击影响喷水节奏，再配独立声音。前四关玩法保持原样，先做单人八关，关序可调整，双人留到之后。保留 A1 像素风和经典跑跳射击手感，沿用场景内预警，不加战斗教学提示。
+**下一步**　秦线线认为 V70 双泵轮难度合适，希望增加复杂度。先复核 V71 黄阀和蓄水球是否好认、两种打法是否都值得用、连续攀登镜头和手机音量是否舒服。若认可，下一步按[八关结构稿](design/switchyard/plan/README.md)做第六关《锅炉腹地》的输煤带纵深射击试段。前四关玩法保持原样，先做单人八关，关序可调整，双人留到之后。保留 A1 像素风和经典跑跳射击手感，沿用场景内预警，不加战斗教学提示。
 
-**验证依据**　V70 通过 TypeScript 检查和 138 项模拟测试。固定输入全台阶与搭首个升降篮分别用 1446 和 1444 帧无伤通关，约 24 秒，仅供回归。网页和单文件均通过断网 Chromium 键盘、横竖屏模拟触控、第四关接续及重试测试，真机手感、帧率与外放仍待反馈。[第五关说明和验证命令](design/switchyard/shaft/README.md#验证) · [逻辑](../src/arcade/switchyard/shaft/well.ts) · [画面](../src/arcade/switchyard/shaft/paint.ts) · [关卡入口](../src/arcade/switchyard/bridge/scene.ts) · [触控布局](../src/arcade/switchyard/bridge/touch-layout.ts)
+**验证依据**　V71 通过 TypeScript 检查和 143 项模拟测试。固定输入全台阶与搭首个升降篮分别用 1446 和 1444 帧无伤通关，和 V70 相同。初始枪练习用黄阀和反击 422 帧无伤通关。固定输入用时仅供回归。网页和单文件均通过断网 Chromium 键盘、横竖屏模拟触控、第四关接续及重试测试，真机手感、帧率与外放仍待反馈。[第五关说明和验证命令](design/switchyard/shaft/README.md#验证) · [逻辑](../src/arcade/switchyard/shaft/well.ts) · [画面](../src/arcade/switchyard/shaft/paint.ts) · [关卡入口](../src/arcade/switchyard/bridge/scene.ts) · [触控布局](../src/arcade/switchyard/bridge/touch-layout.ts)
 
 **固定交付**　每次更新《锈海快线》私有试玩版，都同时提供同版[单文件静态网页](standalone.md#锈海快线)下载链接。用同一份源码构建并断网验证，文件名带版本号，方便转发给朋友。功能验证后只更新已有的[私有开发站](https://luckyweblab-dev.peachybaron512.chatgpt.site/)，保持仅本人可访问，提供首页、关卡直达链接和 HTML。保留其他作品目录，公开站更新另需授权。
 
 ## 各关进度与操作
 
-**第五关进度**　秦线线认可 V69《沉箱街》后，V70 开放[排水井](design/switchyard/shaft/README.md)。第四关结算保留剩余生命、武器与快速弹，直达和重试从井底三命脉冲枪开始。24 层固定落脚点、四个外侧升降篮、三次水幕换边，能提前打掉落雷。踩稳再卷屏，跳空可以落回下层。井口双泵轮交替喷水，朝停水一侧向上开火，每打破一段护环会泄压半秒再换边。暂用第四关的配乐与水声。
+**第五关进度**　秦线线认可 V69《沉箱街》后，V70 开放[排水井](design/switchyard/shaft/README.md)。第四关结算保留剩余生命、武器与快速弹，直达和重试从井底三命脉冲枪开始。24 层固定落脚点、四个外侧升降篮、三次水幕换边，能提前打掉落雷。踩稳再卷屏，跳空可以落回下层。井口双泵轮交替喷水，朝停水一侧向上开火，每打破一段护环会泄压半秒再换边。V71 保留 27 点总耐久和原换边打法。第二段分两次短喷，打黄阀会停水并打开双芯。最后一段可以把蓄水球打回去，造成 5 点伤害。第五关暂停返回标题可单练。落脚后镜头平滑起停，升降篮标有方向。配乐换成《井壁回声》和《逆转》，沿用第四关的水声。
 
 **第四关进度**　顺序可调整，尽量保留经典玩法，前三关内容保持原样。第 67 版开放[沉箱街](design/switchyard/street/README.md)，[直接试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=street)。屋顶跳射、定时喷火、水下绕炮、跳过拦网和浮箱岸炮已可从头打到结算。第 68 版错开开场和第二道网附近的交火，在第二、三道网之间加了一枚水下 R。涨潮时红芯随浮箱升到高位，跳射能打中，虚线预警后发射高位横弹。退潮后恢复三发或五发齐射。第 69 版加入[定点喷泉、贴地浪和专属配乐](design/switchyard/street/README.md)，保持红芯 34 点耐久。蓄压锁定后有 1.2 秒可以击中黄色泄压阀，打断本次水攻。也可以跳过或走位躲开。[进水阀练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=valve)已验证脉冲枪两种无伤打法。后续规划第二次纵深射击和机械陷阱。
 
