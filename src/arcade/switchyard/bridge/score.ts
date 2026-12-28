@@ -172,7 +172,7 @@ export class StageSound extends Effects {
     }
     if (this.wind || this.reflection) this.stopWind()
     if (mode === 'playing' && run instanceof Channel && run.mill) {
-      const m = run.mill
+      const m = run.mill.room
       const track = m.boss ? (m.shift ? 'exit' : 'piston') : 'stoker'
       this.load(track)
       if (m.bay === 'kiln') this.load('piston')
@@ -180,8 +180,8 @@ export class StageSound extends Effects {
       this.select(track)
       if (this.lastTick !== run.tick && track !== 'exit') {
         this.lastTick = run.tick
-        if (m.travel - this.lastTravel >= 52) {
-          this.lastTravel = m.travel
+        if (run.mill.travel - this.lastTravel >= 52) {
+          this.lastTravel = run.mill.travel
           this.sweep('triangle', 126, 59, 0.092, 0.048)
           this.burst(940, 350, 0.064, 0.052)
         }

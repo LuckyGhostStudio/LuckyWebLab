@@ -1490,7 +1490,7 @@ async function boilerChecks() {
     await p.keyboard.down('j')
     const views = boss
       ? [35, 85, 197, 321, 415, 550]
-      : [10, 60, 99, 193, 273, 329, 468, 690, 787, 866, 1030, 1218, 1302, 1589, 1699, 1861, 1975, 2110, 2270]
+      : [99,156,176,195,215,230,231,329,520,545,567,594,595,615,623,644,663,690,731,743,787,845,866,903,976,1030,1089,1105,1128,1153,1179,1180,1302,1550,1574,1604,1605,1665,1975,2110,2270]
     const commands = new Map(boss ? furnaceRoute : boilerRoute)
     let prev = 0,
       held = ''
@@ -1540,7 +1540,7 @@ async function boilerChecks() {
     if (w !== 320) {
       const { targets, send } = await touchControls(m)
       await touchReplay(m, targets, send, [[0, ''], ...directRoute, [2400, '']], async (t) => {
-        if ([81, 312, 685, 1261, 1543, 1741, 1939].includes(t)) await shot(m, 'boiler-' + w + '-' + t)
+        if ([81, 312, 566, 685, 787, 866, 1128, 1261, 1543, 1741, 1939].includes(t)) await shot(m, 'boiler-' + w + '-' + t)
       })
       await shot(m, 'boiler-end-' + w)
       await state(m, 'won')

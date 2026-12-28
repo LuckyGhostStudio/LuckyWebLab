@@ -3,7 +3,7 @@ import type { Run } from '../world.ts'
 import { range } from '../station/depth.ts'
 import { hero, projectiles, place, px, py, scale } from '../station/paint.ts'
 import { capsule, pickupArt } from '../bridge/armory-art.ts'
-import { type Mill, ventZ, rodH, hopperZ, warning, spray } from './mill.ts'
+import { type Mill, type Bay, crossing, gapHalf, ventZ, rodH, hopperZ, warning, spray } from './mill.ts'
 
 const dark = '#100f21',
   iron = '#372d44',
@@ -148,9 +148,82 @@ function belts(b: Ink, m: Mill, t: number) {
     }
   }
 }
-function furnace(b: Ink, m: Mill, t: number) {
-  if (m.rush && !m.shift) return
-  const z = range - (m.boss ? 0 : m.shift * 6)
+function clasp(b: Ink, lock: { hp: number; flash: number }) {
+  b.poly(dark, [-22, -11, -11, -22, 11, -22, 22, -11, 22, 11, 11, 22, -11, 22, -22, 11])
+  b.oval(0, 0, 17, 17, lock.flash ? bone : hot)
+  b.oval(0, 0, 11, 11, rust)
+  for (let j = 0; j < lock.hp; j++) b.block(6 * j - 7, -6, 3, 12, bone)
+}
+// The rollers feed the bars through the slot. A brass clamp marks the lane
+// where the next bar can be cut, even before it leaves the press.
+function press(b: Ink, m: Bay, t: number) {
+  const next = m.loaded
+  const stroke = m.bars.find((c) => m.age >= c.at && m.age < c.at + 18)
+  const stamped = !!stroke
+  b.block(-193, -177, 386, 177, dark)
+  b.block(-174, -152, 348, 142, rust)
+  b.block(-150, -140, 300, 111, '#431629')
+  for (let j = -6; j <= 6; j++) {
+    b.block(j * 22 - 8, -130, 16, 90, dark)
+    const h = 34 + 22 * sin(j * 39 + t * 0.13)
+    b.block(j * 22 - 5, -45 - h, 10, h, stamped ? bone : flare)
+  }
+  for (const d of [-1, 1]) {
+    pipe(b, 179 * d - 16, -165, 32, 166)
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6 + d * t * 0.058
+      b.oval(117 * d + cos(a) * 39, -114 + sin(a) * 39, 9, 9, dark)
+    }
+    for (const [r, c] of [
+      [38, edge],
+      [32, dark],
+      [24, rust],
+      [14, hot],
+      [9, dark],
+    ] as const)
+      b.oval(117 * d, -114, r, r, c)
+    for (let j = 0; j < 4; j++) {
+      const a = (j * Math.PI) / 2 + d * t * 0.058
+      b.oval(117 * d + cos(a) * 19, -114 + sin(a) * 19, 4, 4, hot)
+    }
+  }
+  b.block(-186, -182, 372, 24, dark)
+  stripes(b, -180, -174, 36)
+  b.block(-44, -158, 88, 94, dark)
+  b.block(-32, -156, 64, 95, edge)
+  b.block(-20, -156, 13, 95, bone)
+  const drop = next ? Math.max(0, 1 - (next.at - m.age) / 34) : 0
+  const y = -81 + 19 * (stroke ? 1 - (m.age - stroke.at) / 18 : drop)
+  b.block(-154, y, 308, 37, dark)
+  b.block(-147, y + 5, 294, 21, iron)
+  for (let i = -6; i <= 6; i++)
+    b.block(i * 22 - 7, y + 10, 14, 9, i === 0 || Math.abs(i) < drop * 7 ? hot : edge)
+  b.block(-152, y + 31, 304, 5, flare)
+  if (next && !stroke) {
+    b.at(next.lock.x, y + 17)
+    if (next.lock.hp) clasp(b, next.lock)
+    else lamp(b, 0, 0, cold, 10)
+    b.end()
+  }
+  b.block(-165, -27, 330, 23, dark)
+  b.block(-160, -21, 320, 11, stamped ? bone : flare)
+  for (const d of [-1, 1]) {
+    lamp(b, d * 121, -34, red, 8)
+    for (let i = 0; i < 12; i++) {
+      const age = (i * 13 + t) % 29
+      b.block(d * (152 - age * 1.6), -17 - age * (2 + (i % 3)) + age * age * 0.12, 3, 4, i % 3 ? hot : bone)
+    }
+  }
+}
+function furnace(b: Ink, m: Bay, t: number, offset = 0) {
+  const z = range + offset
+  const lift = m.boss ? 0 : Math.min(304, m.shift * 5)
+  if (m.rush) {
+    place(b, 0, z, lift)
+    press(b, m, t)
+    b.end()
+    return
+  }
   const boss = m.boss
   place(b, 0, z)
   if (boss) {
@@ -174,7 +247,6 @@ function furnace(b: Ink, m: Mill, t: number) {
       if (rod.hp) b.block(rod.x - 32, -266, (64 * rod.hp) / rod.max, 6, rod === m.active ? hot : edge)
     }
   }
-  const lift = m.shift && !boss ? Math.min(220, m.shift * 4) : 0
   b.at(0, -lift)
   b.block(-189, -157, 378, 157, dark)
   b.block(-177, -147, 354, 137, iron)
@@ -247,8 +319,8 @@ function furnace(b: Ink, m: Mill, t: number) {
         b.oval(240 + d * (69 + v * 0.67), 77 - v * 0.9 + sin(i * 9) * 6, 3 + v / 7, 3 + v / 9, '#fff3c76f')
       }
 }
-function hopper(b: Ink, x: number) {
-  place(b, x, hopperZ)
+function hopper(b: Ink, x: number, z: number) {
+  place(b, x, z)
   b.oval(0, 0, 58, 6, '#09061699')
   for (const d of [-1, 1]) {
     b.oval(29 * d, -6, 8, 8, dark)
@@ -273,17 +345,25 @@ function hopper(b: Ink, x: number) {
   b.poly(cold, [-9, -36, 9, -36, 7, -26, 0, -21, -7, -26])
   b.end()
 }
-function machinery(b: Ink, m: Mill, t: number) {
-  const cart = m.hopper
+function machinery(b: Ink, m: Bay, t: number, offset = 0) {
+  // Withdraw the nozzles and roll the hopper off its track as the gate rises.
+  const retreat = Math.min(1, m.shift / 30)
+  if (retreat === 1) return
+  b.at(0, 0)
+  b.c.globalAlpha *= Math.min(1, (1 - retreat) * 3)
+  const cart = m.hopper === undefined ? undefined : m.hopper + retreat * (m.hopper < 0 ? -290 : 290)
+  const railZ = hopperZ + offset
   if (cart !== undefined) {
-    const y = py(0, hopperZ)
-    b.block(119, y - 1, 242, 4, dark)
-    b.block(119, y, 242, 1, edge)
+    const y = py(0, railZ)
+    const w = 176 * scale(railZ)
+    b.block(240 - w, y - 1, 2 * w, 4, dark)
+    b.block(240 - w, y, 2 * w, 1, edge)
   }
   for (const v of m.vents) {
     const phase = m.pressure(v),
       marked = phase >= 0 && phase < warning + spray
-    place(b, v.x, ventZ)
+    place(b, v.x, ventZ + offset)
+    b.c.scale(1, 1 - retreat)
     if (v.hp) {
       b.block(-15, -41, 30, 43, dark)
       b.block(-9, -38, 18, 39, rust)
@@ -327,12 +407,26 @@ function machinery(b: Ink, m: Mill, t: number) {
         b.oval(px(m.beam(v, hopperZ), hopperZ) + sin(j * 5) * 10, 149 - a, 4 + a / 7, 5 + a / 8, '#c8fff982')
       }
   }
-  if (cart !== undefined) hopper(b, cart)
+  if (cart !== undefined) hopper(b, cart, railZ)
+  b.end()
 }
 export function paintBoiler(b: Ink, m: Mill, r: Run) {
   const t = r.tick
   belts(b, m, t)
-  furnace(b, m, t)
+  const room = m.room
+  const progress = room.shift / crossing
+  // Ease both sides of the same crossing. The distant machine is the one
+  // that goes live on arrival, so its pose matches the first playable frame.
+  const eased = progress * progress * (3 - 2 * progress)
+  if (m.next) {
+    const offset = 520 * (1 - eased)
+    b.at(0, 0)
+    b.c.globalAlpha = Math.min(1, progress * 4)
+    furnace(b, m.next, t, offset)
+    machinery(b, m.next, t, offset)
+    b.end()
+  }
+  furnace(b, room, t, m.next ? -420 * eased : 0)
   b.block(0, 226, 480, 44, b.shade(226, 44, '#231c31', '#100f20'))
   stripes(b, 0, 231, 48)
   for (let i = 0; i < 12; i++) {
@@ -340,13 +434,13 @@ export function paintBoiler(b: Ink, m: Mill, r: Run) {
     b.block(i * 40 + 4, 242, 29, 4, edge)
     for (let j = 0; j < 4; j++) b.block(i * 40 + 6 + j * 7, 249, 5, 15, dark)
   }
-  for (const u of m.rods) {
-    if (!u.hp || m.shift || (m.boss && u !== m.active)) continue
+  for (const u of room.rods) {
+    if (!u.hp || room.shift || (room.boss && u !== room.active)) continue
     const color = Math.abs(u.x - m.x) < 30 ? cold : hot
     for (const d of [-1, 1])
       for (let j = 0; j < 2; j++) b.bar(240 + u.x + 9 * d, 214 - j * 7, 240 + u.x, 209 - j * 7, 2, color)
   }
-  machinery(b, m, t)
+  machinery(b, room, t)
   for (const g of m.gifts) {
     place(b, g.x, g.z, 24 + sin(t / 10) * 4)
     capsule(b, 0, 0, g.code, t)
@@ -357,10 +451,31 @@ export function paintBoiler(b: Ink, m: Mill, r: Run) {
       x = px(o.x, o.z),
       y = py(o.kind === 'bolt' ? 34 : 11, o.z)
     if (o.kind === 'bar') {
-      b.block(x - 170 * k, y - 6 * k, 340 * k, 13 * k, dark)
-      b.block(x - 170 * k, y - 4 * k, 340 * k, 9 * k, flare)
-      b.block(x - 170 * k, y - 2 * k, 340 * k, 3 * k, bone)
-      for (const d of [-1, 1]) lamp(b, x + d * 166 * k, y, red, 8 * k)
+      const lock = o.lock
+      place(b, 0, o.z, 11)
+      const beam = (left: number, right: number) => {
+        b.block(left, -7, right - left, 14, dark)
+        b.block(left, -4, right - left, 9, flare)
+        b.block(left, -2, right - left, 3, bone)
+      }
+      if (lock.hp) {
+        beam(-170, 170)
+        b.block(lock.x - 11, -32, 22, 33, dark)
+        b.block(lock.x - 5, -32, 10, 33, hot)
+        b.at(lock.x, -33)
+        clasp(b, lock)
+        b.end()
+      } else {
+        beam(-170, lock.x - gapHalf)
+        beam(lock.x + gapHalf, 170)
+        for (const d of [-1, 1]) {
+          const edge = lock.x + d * gapHalf
+          lamp(b, edge, 0, cold, 7)
+          b.bar(edge, -6, edge + d * 9, -19, 4, cold)
+        }
+      }
+      for (const d of [-1, 1]) lamp(b, 166 * d, 0, red, 8)
+      b.end()
     } else {
       b.oval(x, py(0, o.z), 12 * k, 4 * k, '#ff251a80')
       lamp(b, x, y, red, 11 * k)

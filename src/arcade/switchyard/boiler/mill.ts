@@ -14,32 +14,40 @@ export const period = 198,
 const furnaceCycle = 202
 type Unit = { x: number; hp: number; max: number; flash: number }
 type Nozzle = Unit & { offset: number; aim: number; stopped: boolean }
-type Incoming = { kind: 'bar' | 'bolt'; x: number; z: number; vx: number; speed: number }
+export const gapHalf = 44
+const castings = [
+  { at: 28, x: -102 },
+  { at: 213, x: 0 },
+  { at: 389, x: 102 },
+]
+type Incoming = { x: number; z: number; vx: number; speed: number } & (
+  | { kind: 'bolt' }
+  | { kind: 'bar'; lock: Unit }
+)
 type Gift = { x: number; z: number; code: Supply }
 const unit = (x: number, hp: number): Unit => ({ x, hp, max: hp, flash: 0 })
 const rodLayouts = [[0], [-102, 102], [], [-102, 0], [0, -92, 92]]
 const nozzleLayouts = [[102], [0], [], [108, -110], [-136, 136]]
 
-export class Mill {
-  index = 0
+// The next machine is visible on approach, but its timers only run after arrival.
+export class Bay {
+  index: number
   age = 0
   shift = 0
-  travel = 0
-  x = 0
-  height = 0
-  jump = 0
-  rods: Unit[] = []
-  vents: Nozzle[] = []
-  shots: Shot[] = []
-  bursts: Burst[] = []
-  incoming: Incoming[] = []
-  gifts: Gift[] = []
-  pickup?: { code: Supply; age: number }
   seal = 0
-  private cue: (c: Cue) => void
-  constructor(cue: (c: Cue) => void, practice = false) {
-    this.cue = cue
-    this.enter(practice ? 4 : 0)
+  rods: Unit[]
+  vents: Nozzle[]
+  bars: { at: number; lock: Unit }[]
+  constructor(index: number) {
+    this.index = index
+    this.bars = this.rush ? castings.map(({ at, x }) => ({ at, lock: unit(x, 3) })) : []
+    this.rods = rodLayouts[index].map((x) => unit(x, [16, 13, 0, 16, 11][index]))
+    this.vents = nozzleLayouts[index].map((x, i) => ({
+      ...unit(x, this.boss ? 7 : 5),
+      offset: 36 + 99 * i,
+      aim: 0,
+      stopped: false,
+    }))
   }
   get bay() {
     return bays[this.index]
@@ -50,18 +58,14 @@ export class Mill {
   get rush() {
     return this.bay === 'run'
   }
-  get progress() {
-    const sum = this.rods.reduce((v, r) => v + r.max, 0)
-    const done = this.rush
-      ? Math.min(1, this.age / rushTime)
-      : 1 - this.rods.reduce((v, r) => v + r.hp, 0) / sum
-    return (this.index + 0.85 * done + (0.15 * this.shift) / crossing) / bays.length
+  get loaded() {
+    return this.bars.find((c) => this.age >= c.at - 85 && this.age <= c.at)
   }
   get hopper() {
     return this.cartAt(this.age)
   }
   private cartAt(age: number) {
-    if (this.rush || this.shift) return undefined
+    if (this.rush) return undefined
     // First pass meets the first jet. Later passes drift out of sync.
     return 146 * Math.sin((age - 74 + this.index * 23) / 55)
   }
@@ -90,28 +94,41 @@ export class Mill {
   get open() {
     return !this.boss || (!this.seal && this.cycle >= 54 - this.relief && this.cycle < 158 + this.relief)
   }
-  private enter(index: number) {
-    this.index = index
-    this.shift = this.age = this.seal = 0
-    this.rods = rodLayouts[index].map((x) => unit(x, [16, 13, 0, 16, 11][index]))
-    this.vents = nozzleLayouts[index].map((x, i) => ({
-      ...unit(x, this.boss ? 7 : 5),
-      offset: 36 + 99 * i,
-      aim: 0,
-      stopped: false,
-    }))
-    this.shots = []
-    this.incoming = []
-    this.gifts = []
+}
+
+export class Mill {
+  room: Bay
+  next?: Bay
+  travel = 0
+  x = 0
+  height = 0
+  jump = 0
+  shots: Shot[] = []
+  bursts: Burst[] = []
+  incoming: Incoming[] = []
+  gifts: Gift[] = []
+  pickup?: { code: Supply; age: number }
+  private cue: (c: Cue) => void
+  constructor(cue: (c: Cue) => void, practice = false) {
+    this.cue = cue
+    this.room = new Bay(practice ? 4 : 0)
+  }
+  get progress() {
+    const sum = this.room.rods.reduce((v, r) => v + r.max, 0)
+    const done = this.room.rush
+      ? Math.min(1, this.room.age / rushTime)
+      : 1 - this.room.rods.reduce((v, r) => v + r.hp, 0) / sum
+    return (this.room.index + 0.85 * done + (0.15 * this.room.shift) / crossing) / bays.length
   }
   private burst(x: number, z: number, h: number, size: number) {
     this.bursts.push({ x, z, h, size, age: 0 })
   }
   private advance() {
-    this.shift = 1
+    if (!this.room.boss) this.next = new Bay(this.room.index + 1)
+    this.room.shift = 1
     this.incoming = []
     this.gifts = []
-    this.cue(this.boss ? 'clear' : 'pickup')
+    this.cue(this.room.boss ? 'clear' : 'pickup')
   }
   private fire(p: Run['player']) {
     this.cue(({ P: 'shoot', S: 'fan', M: 'machine', L: 'laser', F: 'fireball' } as const)[p.weapon])
@@ -139,29 +156,51 @@ export class Mill {
     if (u.hp) return
     r.kills++
     if (!isRod) return
-    if (!this.active) this.advance()
-    else if (this.boss) this.seal = 30
+    if (!this.room.active) this.advance()
+    else if (this.room.boss) this.room.seal = 30
+  }
+  private strikeLock(r: Run, lock: Unit, x: number, z: number, damage: number) {
+    if (!lock.hp || Math.abs(x - lock.x) > 24) return false
+    lock.hp = Math.max(0, lock.hp - damage)
+    lock.flash = 6
+    this.burst(lock.x, z, z === range ? rodH : 44, lock.hp ? 9 : 28)
+    this.cue(lock.hp ? 'hit' : 'break')
+    if (!lock.hp) r.kills++
+    return true
   }
   private resolve(r: Run, s: Shot) {
     const old = s.z
     fly(s)
-    if (this.shift) return s.z < range
-    if (old < hopperZ && s.z >= hopperZ && this.covered(s.x) && s.h < 52) {
+    if (this.room.shift) return s.z < range
+    if (this.room.rush) {
+      // Sweep the projectile against the travelling bar. A lock can also
+      // be broken at the press before it reaches the belt.
+      for (const o of this.incoming) {
+        if (o.kind !== 'bar' || old >= o.z || s.z < o.z - o.speed) continue
+        const fraction = (o.z - old) / (s.speed + o.speed)
+        const x = s.x - s.vx * (1 - fraction)
+        if (s.h <= 70 && this.strikeLock(r, o.lock, x, o.z - o.speed * fraction, s.damage)) return false
+      }
+      const loaded = this.room.loaded
+      if (s.z >= range && loaded) this.strikeLock(r, loaded.lock, s.x, range, s.damage)
+      return s.z < range
+    }
+    if (old < hopperZ && s.z >= hopperZ && this.room.covered(s.x) && s.h < 52) {
       this.burst(s.x, hopperZ, s.h, 6)
-      if (this.age % 3 === 0) this.cue('ricochet')
+      if (this.room.age % 3 === 0) this.cue('ricochet')
       return false
     }
     if (old < ventZ && s.z >= ventZ && s.h < 68) {
-      const vent = this.vents.find((v) => v.hp && Math.abs(s.x - v.x) < 24)
+      const vent = this.room.vents.find((v) => v.hp && Math.abs(s.x - v.x) < 24)
       if (vent) {
         this.hit(r, vent, s, false)
         return false
       }
     }
     if (s.z < range) return true
-    const rod = this.rods.find((u) => u.hp && Math.abs(s.x - u.x) < 30)
+    const rod = this.room.rods.find((u) => u.hp && Math.abs(s.x - u.x) < 30)
     if (rod) {
-      if (this.boss && (this.active !== rod || !this.open)) {
+      if (this.room.boss && (this.room.active !== rod || !this.room.open)) {
         this.burst(s.x, range, rodH, 6)
         this.cue('ricochet')
       } else this.hit(r, rod, s, true)
@@ -170,7 +209,7 @@ export class Mill {
   }
   private hurt(r: Run) {
     const p = r.player
-    if (p.respawn || p.invincible || this.shift) return
+    if (p.respawn || p.invincible || this.room.shift) return
     p.lives--
     p.rapid = false
     p.weapon = 'P'
@@ -182,7 +221,7 @@ export class Mill {
     this.cue('hurt')
   }
   private steam(r: Run, v: Nozzle) {
-    const t = this.pressure(v)
+    const t = this.room.pressure(v)
     if (t < 0 || t >= warning + spray) return
     if (t === 0) {
       v.aim = this.x
@@ -192,18 +231,19 @@ export class Mill {
     if (t < warning) return
     if (t === warning) this.cue('splash')
     // A bucket intercepting the stream vents the remainder of this pulse upwards.
-    if (!v.stopped && this.covered(this.beam(v, hopperZ))) {
+    if (!v.stopped && this.room.covered(this.room.beam(v, hopperZ))) {
       v.stopped = true
-      this.burst(this.beam(v, hopperZ), hopperZ, 40, 18)
+      this.burst(this.room.beam(v, hopperZ), hopperZ, 40, 18)
       this.cue('snap')
     }
     if (!v.stopped && Math.abs(v.aim - this.x) < 24 && this.height < 27) this.hurt(r)
   }
   private hazards(r: Run) {
-    const a = this.age
-    if (this.rush) {
-      if ([28, 213, 389].includes(a)) {
-        this.incoming.push({ kind: 'bar', x: 0, z: range, vx: 0, speed: 4 })
+    const a = this.room.age
+    if (this.room.rush) {
+      const casting = this.room.loaded
+      if (casting?.at === a) {
+        this.incoming.push({ kind: 'bar', lock: casting.lock, x: 0, z: range, vx: 0, speed: 4 })
         this.cue('snap')
       }
       if (a === 8) this.gifts.push({ x: -100, z: range, code: 'M' })
@@ -222,9 +262,9 @@ export class Mill {
       })
     }
     if (
-      (this.rush && [98, 282].includes(a)) ||
-      (this.bay === 'split' && a % 220 === 94) ||
-      (this.boss && this.cycle === 88)
+      (this.room.rush && [98, 282].includes(a)) ||
+      (this.room.bay === 'split' && a % 220 === 94) ||
+      (this.room.boss && this.room.cycle === 88)
     ) {
       const x = this.x > 0 ? -120 : 120
       this.incoming.push({ kind: 'bolt', x, z: range, vx: (this.x - x) / 80, speed: range / 80 })
@@ -234,23 +274,28 @@ export class Mill {
       const old = o.z
       o.z -= o.speed
       o.x += o.vx
+
       const bolt = o.kind === 'bolt'
-      if (bolt && old > hopperZ && o.z <= hopperZ && this.covered(o.x)) {
+      if (bolt && old > hopperZ && o.z <= hopperZ && this.room.covered(o.x)) {
         this.burst(o.x, hopperZ, 34, 16)
         return false
       }
       if (o.z > 0) return true
+      if (o.kind === 'bar' && !o.lock.hp && Math.abs(o.lock.x - this.x) < gapHalf) return false
       if (bolt ? Math.abs(o.x - this.x) < 18 && !r.player.crouch && this.height < 36 : this.height < 19)
         this.hurt(r)
       return false
     })
-    for (const v of this.vents) this.steam(r, v)
+    for (const v of this.room.vents) this.steam(r, v)
   }
   step(r: Run, input: Input) {
     if (r.result) return
     const p = r.player
     r.tick++
-    this.travel += this.shift ? 7 : this.rush ? 4 : 1.5
+    const pace = this.room.rush ? 4 : 1.5
+    const t = this.room.shift / crossing
+    const arrival = this.next?.rush ? 4 : 1.5
+    this.travel += pace + (arrival - pace) * t + 5 * Math.sin(t * Math.PI)
     this.bursts = this.bursts.filter((b) => ++b.age < 18)
     if (this.pickup && ++this.pickup.age > 20) this.pickup = undefined
     if (p.invincible) p.invincible--
@@ -267,28 +312,32 @@ export class Mill {
       }
     } else {
       lateral(this, p, input, this.cue)
-      if (!this.shift && input.fire && !p.cooldown) this.fire(p)
+      if (!(this.room.boss && this.room.shift) && input.fire && !p.cooldown) this.fire(p)
     }
-    if (this.shift) {
-      if (this.boss && this.shift % 7 === 1) {
-        this.burst(125 * Math.sin(this.shift), range, 40 + this.shift, 61)
-        if (this.shift % 21 === 1) this.cue('break')
+    if (this.room.shift) {
+      if (this.room.boss && this.room.shift % 7 === 1) {
+        this.burst(125 * Math.sin(this.room.shift), range, 40 + this.room.shift, 61)
+        if (this.room.shift % 21 === 1) this.cue('break')
       }
       this.shots = this.shots.filter((s) => this.resolve(r, s))
-      if (++this.shift >= crossing) {
-        if (this.boss) r.result = 'won'
-        else this.enter(this.index + 1)
+      if (++this.room.shift >= crossing) {
+        if (this.room.boss) r.result = 'won'
+        else if (this.next) {
+          this.room = this.next
+          this.next = undefined
+        }
       }
       return
     }
-    const wasOpen = this.open
-    this.age++
-    if (this.seal) this.seal--
-    for (const u of [...this.rods, ...this.vents]) if (u.flash) u.flash--
+    const wasOpen = this.room.open
+    this.room.age++
+    if (this.room.seal) this.room.seal--
+    for (const bar of this.room.bars) if (bar.lock.flash) bar.lock.flash--
+    for (const u of [...this.room.rods, ...this.room.vents]) if (u.flash) u.flash--
     this.shots = this.shots.filter((s) => this.resolve(r, s))
-    if (this.shift) return
-    if (this.boss && this.open && !wasOpen) this.cue('snap')
+    if (this.room.shift) return
+    if (this.room.boss && this.room.open && !wasOpen) this.cue('snap')
     this.hazards(r)
-    if (this.rush && this.age >= rushTime && !p.respawn) this.advance()
+    if (this.room.rush && this.room.age >= rushTime && !p.respawn) this.advance()
   }
 }

@@ -310,7 +310,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
         for (const name of ['rail', 'car', 'turret', 'bridge', 'row', 'motion', 'equip', 'phase'])
           delete cabinet.dataset[name]
       }
-      const bay = r.mill.shift ? 'crossing' : r.mill.bay
+      const bay = r.mill.room.shift ? 'crossing' : r.mill.room.bay
       if (cabinet.dataset.bay !== bay) cabinet.dataset.bay = bay
       paintBoiler(b, r.mill, r)
       return
