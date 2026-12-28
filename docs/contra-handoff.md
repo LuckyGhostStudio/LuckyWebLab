@@ -6,14 +6,18 @@
 
 | 用途 | 版本 | 内容 |
 | --- | --- | --- |
-| 当前开发与[私有试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) | V76 · `7297c0e` · `RustSea-V76.html` | 01 拆船滩 → 02 盐雾车站 → 03 排水井 → 04 锅炉腹地 → 05 悬轨桥 → 06 沉箱街 → 07 走锚甲板 |
+| 当前开发与[私有试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) | V77 · `f406e2f` · `RustSea-V77.html` | 01 拆船滩 → 02 盐雾车站 → 03 排水井 → 04 锅炉腹地 → 05 悬轨桥 → 06 沉箱街 → 07 走锚甲板 |
 | 单独发给朋友 | V66 · `c069c5a` · `RustSea-V66.html` | 沿用 V66 旧关序，截止当时的第三关《悬轨桥》，已交付。需要重建时在单独工作区检出该提交，运行 `npm run offline:rust-sea`，保留当前开发进度 |
 
 **关序决定**　秦线线希望找回初代家用机版的视角切换节奏。V74 把排水井和锅炉腹地提前至第三、四关，悬轨桥和沉箱街顺延至第五、六关。沿用原有六关的地图、角色、机关、美术、音乐和关底。原直达链接按场景标识定位，历史版本号和当时的关序不回改。
 
 **下一步**　先看第七关两段搭车、黄销和双卷扬机交替拉缆是否容易读懂。根据试玩反馈微调，再按[八关结构稿](design/switchyard/plan/README.md)推进第八关《领航室》。关底优先增加打法变化，控制难度。先做单人八关，双人留到之后。保留 A1 像素风和经典跑跳射击手感，沿用场景内预警，不加战斗教学提示。
 
-**验证依据**　V76 通过 TypeScript 和 170 项模拟测试。网页和同版离线文件在断网 Chromium 通过 `BRIDGE_ANCHOR=1`、`BRIDGE_ORDER=1`、`BRIDGE_STREET=1` 和 `BRIDGE_BOILER=1`，覆盖七关入口和单练、第四关锁扣、第六关接续、装备继承、双卷扬机、音频切换、重试与横竖屏模拟触控。未做七关全程连打和手机真机测试。
+**射击边界**　秦线线发现第七关边跑边射时，右侧敌人经常在靠近前被清掉。V77 修复了第一、五、六、七关横向屏外受击和第三关上卷时提前受击。以命中时的镜头和目标中心判断，保留屏内远射及预射。第二、四关的纵深射击和所有敌人的还击节奏维持原样。[判定与回放说明](design/switchyard/plan/README.md#射击边界)
+
+**验证依据**　V77 通过 TypeScript 和 177 项测试。新增七项边界测试在 V76 均复现问题。第一、三、五、六、七关共九条路线模拟未再出现屏外扣血。断网 Chromium 在网页和同版离线文件回放第一关水路、第六关屋顶和水路、第七关整关与双卷扬机，手机使用模拟触控。
+
+V76 通过 TypeScript 和 170 项模拟测试。网页和同版离线文件在断网 Chromium 通过 `BRIDGE_ANCHOR=1`、`BRIDGE_ORDER=1`、`BRIDGE_STREET=1` 和 `BRIDGE_BOILER=1`，覆盖七关入口和单练、第四关锁扣、第六关接续、装备继承、双卷扬机、音频切换、重试与横竖屏模拟触控。未做七关全程连打和手机真机测试。
 
 V75 通过 TypeScript 和 161 项模拟测试。网页及同版单文件在断网 Chromium 中通过 `BRIDGE_BOILER=1` 和 `BRIDGE_ORDER=1`。覆盖跳过三杆后逐个补射、整关和炉门练习、重试、横竖屏模拟触控、第四关到第五关的装备继承、六关及六个练习入口。V74 通过 TypeScript 和 156 项模拟测试。断网 Chromium 的 `BRIDGE_ORDER=1` 在网页及单文件内检查六个主关和六个关底练习、暂停和返回标题。离线第一关和网页第二至六关分别回放，覆盖五次接续、第六关结束、装备继承与重试。未做六关一命连打，手机真机体验仍待反馈。[关卡入口](../src/arcade/switchyard/bridge/scene.ts) · [浏览器测试](../scripts/check-switchyard-bridge.mjs) · [触控布局](../src/arcade/switchyard/bridge/touch-layout.ts)
 
