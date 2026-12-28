@@ -1,4 +1,4 @@
-import { bot, clamp, deck, type Bot, type Cue, type Input, type Supply } from '../world.ts'
+import { bot, clamp, deck, type Bot, type Bullet, type Cue, type Input, type Supply } from '../world.ts'
 import type { Channel } from '../bridge/channel.ts'
 import { sight, warningTicks } from '../bridge/defense.ts'
 
@@ -13,6 +13,8 @@ export const lip = levelY(summit)
 export const curtains = [6, 12, 18]
 export const flow = (row: number, t: number) => (t + row * 17) % 180
 export const pumpPeriod = 144
+const secondPulse = 93
+export const returnTime = 16
 const rail = (x: number, start: number, phase: number) => ({
   platform: deck(x - 32, levelY(start), 64),
   start,
@@ -58,9 +60,12 @@ export class Well {
   highest = 0
   private anchor = 0
   private target = 0
+  private scroll = 0
   age = 0
   rings = 3
   vent = 0
+  diverted = false
+  rebound?: { x: number; y: number; ticks: number }
   private cue: (c: Cue) => void
   constructor(cue: (c: Cue) => void) {
     this.cue = cue
@@ -76,11 +81,78 @@ export class Well {
   get phase() {
     return (this.age - 1) % pumpPeriod
   }
+  startPractice(r: Channel) {
+    this.anchor = this.highest = summit
+    this.restore(r)
+    r.player.invincible = 0
+    this.scan(r)
+  }
+  get running() {
+    return this.age > 0 && !this.vent && this.pump.hp > 0
+  }
+  get valveX() {
+    return this.jetX < 240 ? 162 : 318
+  }
+  get jetStart() {
+    return this.rings === 1 ? 80 : 55
+  }
+  get warning() {
+    return (
+      this.running &&
+      !this.diverted &&
+      (this.phase < this.jetStart || (this.rings === 2 && this.phase >= 77 && this.phase < secondPulse))
+    )
+  }
   get blasting() {
-    return this.age > 0 && !this.vent && this.phase >= 55 && this.phase < 116 && this.pump.hp > 0
+    return this.running && !this.diverted && !this.warning && this.phase < 116
+  }
+  // Only the lit attachment is shootable. The normal orange hub stays open throughout.
+  get attachment() {
+    if (!this.running || this.diverted) return
+    if (this.rings === 2 && this.phase < 116) return { kind: 'valve', x: this.valveX, y: lip - 53 }
+    if (this.rings === 1 && this.phase < this.jetStart) {
+      const travel = Math.min(1, this.phase / 24, (this.jetStart - this.phase) / 20)
+      return {
+        kind: 'cell',
+        x: this.jetX + (240 - this.jetX) * travel,
+        y: lip - 55 + 4 * Math.sin(this.phase / 8),
+      }
+    }
+  }
+  intercept(b: Bullet) {
+    if (b.hostile) return false
+    const part = this.attachment
+    if (!part || Math.hypot(b.x - part.x, b.y - part.y) > 11) return false
+    this.diverted = true
+    if (part.kind === 'cell') this.rebound = { x: part.x, y: part.y, ticks: returnTime }
+    this.cue('ricochet')
+    return true
+  }
+  get twin() {
+    return this.running && this.rings === 2 && this.diverted
+  }
+  private advancePump(r: Channel) {
+    if (!this.running) return false
+    if (this.phase === 0) {
+      this.diverted = false
+      this.pump.x = Math.floor((this.age - 1) / pumpPeriod) % 2 ? 280 : 200
+      this.cue('charge')
+    }
+    if (this.rebound && !--this.rebound.ticks) {
+      // Use normal shot resolution so the returned cell can finish the fight exactly once.
+      this.rebound = undefined
+      r.bullets.push({ x: this.pump.x, y: this.pump.y, vx: 0, vy: 0, hostile: false, damage: 5 })
+      this.cue('break')
+    }
+    if (this.blasting && (this.phase === this.jetStart || (this.rings === 2 && this.phase === secondPulse)))
+      this.cue('splash')
+    const p = r.player
+    return this.blasting && Math.abs(p.x - this.jetX) < 16 && p.y >= lip - 84 && p.y <= lip + 14
   }
   damaged() {
     if (this.pump.hp > (this.rings - 1) * 9) return
+    this.diverted = false
+    this.rebound = undefined
     if (--this.rings) {
       this.vent = 30
       this.cue('break')
@@ -146,19 +218,19 @@ export class Well {
         this.cue('snap')
       }
     }
-    this.rise += clamp(this.target - this.rise, -3, 3)
+    // Ease into and out of each landing without tracking the jump arc.
+    const gap = this.target - this.rise
+    const speed = clamp(gap * 0.22, -3, 3)
+    this.scroll += clamp(speed - this.scroll, -0.75, 0.75)
+    if (Math.abs(gap) <= Math.max(0.5, Math.abs(this.scroll))) {
+      this.rise = this.target
+      this.scroll = 0
+    } else this.rise += this.scroll
     if (p.y + this.rise > 277) {
       this.cue('splash')
       this.restore(r)
     }
-    if (this.age && !this.vent) {
-      this.pump.x = Math.floor((this.age - 1) / pumpPeriod) % 2 ? 280 : 200
-      if (this.phase === 0) this.cue('charge')
-      if (this.phase === 55) this.cue('splash')
-      const hit = this.blasting && Math.abs(p.x - this.jetX) < 16 && p.y >= lip - 84 && p.y <= lip + 14
-      return hit
-    }
-    return false
+    return this.advancePump(r)
   }
   restore(r: Channel) {
     const p = r.player
@@ -176,6 +248,7 @@ export class Well {
       dir: 1,
       crouch: false,
     })
+    this.scroll = 0
     this.target = this.rise = Math.max(0, 173 - d.y)
     p.invincible = Math.max(72, p.invincible)
     r.sights.clear()

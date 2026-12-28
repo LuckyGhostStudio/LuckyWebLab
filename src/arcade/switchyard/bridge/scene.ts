@@ -21,10 +21,12 @@ type Route =
   | 'street'
   | 'valve'
   | 'shaft'
+  | 'pump'
 const standalone = import.meta.env.VITE_STANDALONE_STAGE
 const route = standalone ? 'stage' : new URLSearchParams(location.search).get('route')
 let inherited: Loadout | undefined
 let selection: Route =
+  route === 'pump' ||
   route === 'shaft' ||
   route === 'valve' ||
   route === 'street' ||
@@ -43,7 +45,7 @@ export class Run extends Channel {
   constructor(cue: (c: Cue) => void) {
     super(
       cue,
-      selection === 'shaft'
+      selection === 'shaft' || selection === 'pump'
         ? 'shaft'
         : selection === 'street' || selection === 'valve'
           ? 'street'
@@ -60,6 +62,7 @@ export class Run extends Channel {
       if (inherited) Object.assign(this.player, inherited)
       inherited = undefined
     }
+    if (selection === 'pump') this.shaft!.startPractice(this)
     if (selection === 'crane') this.fleet!.startPractice(this)
     if (selection === 'valve') this.street!.startPractice(this)
     if (selection === 'boss') {
@@ -74,6 +77,7 @@ export { makePainter } from './paint.ts'
 const choices = {
   street: '沉箱街',
   shaft: '排水井',
+  pump: '双泵轮练习',
   valve: '进水阀练习',
   viaduct: '悬轨桥',
   crane: '检修车练习',
@@ -90,7 +94,7 @@ function setLabels() {
   const train = selection === 'station' || selection === 'interlock'
   const viaduct = selection === 'viaduct' || selection === 'crane'
   const street = selection === 'street' || selection === 'valve'
-  const shaft = selection === 'shaft'
+  const shaft = selection === 'shaft' || selection === 'pump'
   lockX = street
     ? valveX
     : viaduct
@@ -103,7 +107,9 @@ function setLabels() {
             ? yardExit
             : shortExit
   complete = shaft
-    ? '排水井突破'
+    ? selection === 'pump'
+      ? '双泵轮击破'
+      : '排水井突破'
     : street
       ? selection === 'valve'
         ? '进水阀击破'
@@ -124,7 +130,7 @@ function setLabels() {
   document.title =
     '锈海快线 · ' +
     (shaft
-      ? '05 排水井'
+      ? '05 ' + choices[selection]
       : street
         ? '04 ' + choices[selection]
         : viaduct
@@ -158,7 +164,7 @@ function setLabels() {
     ? '左右横移，向下趴下，按住射击向前开火'
     : '滑动摇杆移动和瞄准，向下趴下或潜水，斜下可潜行'
   if (shaft) {
-    selectButton('variant', 'street')
+    selectButton('variant', selection === 'shaft' ? 'pump' : 'shaft')
     document.querySelector('#keys span:nth-child(4)')!.innerHTML = '<kbd>上</kbd> 向上瞄准'
     document.getElementById('touchHelp')!.textContent = '滑动摇杆移动和瞄准，向上推可向上射击'
   } else if (street) selectButton('variant', selection === 'street' ? 'valve' : 'street')
@@ -247,21 +253,22 @@ export function showMenu(mode: Mode, run?: Run) {
           : 'TRAINING CLEAR'
         : 'GAME OVER'
   el('title').textContent = start ? '锈海快线' : paused ? '已暂停' : won ? complete : '行动中断'
-  el('station').textContent = fifth
-    ? '05　排水井'
-    : fourth || selection === 'valve'
-      ? '04　' + name
-      : selection === 'crane'
-        ? '03　检修车练习'
-        : third
-          ? '03　悬轨桥'
-          : train
-            ? selection === 'interlock'
-              ? '02　封轨机练习'
-              : '02　盐雾车站'
-            : start || selection === 'stage'
-              ? '01　拆船滩'
-              : '01　拆船滩　/　' + name
+  el('station').textContent =
+    fifth || selection === 'pump'
+      ? '05　' + name
+      : fourth || selection === 'valve'
+        ? '04　' + name
+        : selection === 'crane'
+          ? '03　检修车练习'
+          : third
+            ? '03　悬轨桥'
+            : train
+              ? selection === 'interlock'
+                ? '02　封轨机练习'
+                : '02　盐雾车站'
+              : start || selection === 'stage'
+                ? '01　拆船滩'
+                : '01　拆船滩　/　' + name
   primary.querySelector('span')!.textContent = start
     ? selection === 'stage' || selection === 'station' || third || fourth || fifth
       ? '开始游戏'

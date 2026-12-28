@@ -51,3 +51,17 @@ export function shaftRoute(lift = false) {
     [swap + 122, 'w'],
   ]
 }
+
+// Pulse gun only. Stay on the left for the valve, shoot the cell from mid-deck.
+export const pumpRoute = [
+  [0, 'a'],
+  [16, 'w'],
+  [128, 'a'],
+  [143, 'w'],
+  [159, 'd'],
+  [174, 'w'],
+  [258, 'd'],
+  [274, 'w'],
+  [313, 'a'],
+  [329, 'w'],
+]

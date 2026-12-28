@@ -1,8 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Channel } from '../src/arcade/switchyard/bridge/channel.ts'
-import { centers, curtains, levelY, summit, pumpPeriod } from '../src/arcade/switchyard/shaft/well.ts'
-import { shaftRoute } from './switchyard-shaft-route.mjs'
+import {
+  centers,
+  curtains,
+  levelY,
+  summit,
+  pumpPeriod,
+  returnTime,
+} from '../src/arcade/switchyard/shaft/well.ts'
+import { shaftRoute, pumpRoute } from './switchyard-shaft-route.mjs'
 
 const idle = { x: 0, y: 0, jump: false, fire: false }
 function startAt(row) {
@@ -47,7 +54,7 @@ for (const lift of [false, true]) {
     assert.equal(landings.has(3), !lift)
     assert.equal(s.boxes[0].taken, !lift)
     assert.equal(landings.size, s.steps.length - (lift ? 2 : 0))
-    console.log(lift ? 'basket' : 'stairs', r.tick)
+    assert.equal(r.tick, lift ? 1444 : 1446)
   })
 }
 
@@ -131,4 +138,127 @@ test('Shaft: breaking a ring vents both sides, then exposes the other hub', () =
   r.step(idle)
   assert.equal(s.pump.x, 280)
   assert.equal(s.phase, 0)
+})
+
+test('Shaft: camera eases into the new landing and settles before the next jump', () => {
+  const r = startAt(3),
+    s = r.shaft
+  const start = s.rise
+  Object.assign(r.player, { x: centers[4], y: levelY(4), support: 4 })
+  const steps = []
+  for (let i = 0; i < 35; i++) {
+    const old = s.rise
+    r.step(idle)
+    const dy = s.rise - old
+    assert.ok(dy >= 0 && dy <= 3)
+    steps.push(dy)
+  }
+  assert.equal(s.rise, start + 56)
+  assert.ok(steps[0] < steps[4])
+  assert.ok(steps[20] < steps[4])
+})
+
+test('Pump: practice can use both counterplays with the starting gun and no damage', () => {
+  const r = new Channel(undefined, 'shaft')
+  const s = r.shaft
+  s.startPractice(r)
+  const commands = new Map(pumpRoute)
+  let held = '',
+    twin = false,
+    counter = false
+  for (let i = 0; i < 480 && !r.result; i++) {
+    held = commands.get(i) ?? held
+    r.step({
+      x: Number(held === 'd') - Number(held === 'a'),
+      y: -Number(held === 'w'),
+      jump: false,
+      fire: true,
+    })
+    twin ||= s.twin
+    counter ||= !!s.rebound
+    assert.equal(r.player.support, summit)
+  }
+  assert.ok(twin && counter)
+  assert.equal(r.result, 'won')
+  assert.equal(r.player.lives, 3)
+  assert.equal(r.player.weapon, 'P')
+  assert.equal(r.kills, 1)
+  assert.equal(r.tick, 422)
+})
+
+function ring(n) {
+  const r = startAt(summit)
+  r.shaft.pump.hp = n * 9
+  r.shaft.rings = n
+  return r
+}
+test('Pump: all three jet patterns remain inside the previous danger window', () => {
+  for (const [n, frames] of [
+    [3, 61],
+    [2, 45],
+    [1, 36],
+  ]) {
+    const r = ring(n),
+      s = r.shaft
+    let count = 0
+    for (let i = 0; i < pumpPeriod; i++) {
+      if (s.blasting) {
+        assert.ok(i >= 55 && i < 116)
+        assert.ok(!s.warning)
+        count++
+      }
+      assert.equal(s.jetX, 280)
+      assert.ok(r.hits(s.pump, s.pump))
+      assert.equal(r.hits({ x: 280, y: s.pump.y }, s.pump), false)
+      r.step(idle)
+    }
+    assert.equal(count, frames)
+    assert.equal(s.jetX, 200)
+    assert.equal(r.player.lives, 3)
+  }
+})
+test('Pump: a valve hit cancels both pulses and opens the opposite hub for this cycle only', () => {
+  const r = ring(2),
+    s = r.shaft
+  for (let i = 0; i < 57; i++) r.step(idle)
+  assert.ok(s.blasting)
+  const part = s.attachment
+  assert.equal(part.kind, 'valve')
+  assert.equal(r.intercept({ ...part, hostile: true }), false)
+  assert.equal(r.intercept({ ...part, hostile: false }), true)
+  assert.equal(r.intercept({ ...part, hostile: false }), false)
+  assert.ok(s.twin)
+  r.player.x = s.jetX
+  for (let i = 57; i < pumpPeriod; i++) {
+    assert.ok(!s.warning && !s.blasting)
+    assert.ok(r.hits({ x: s.jetX, y: s.pump.y }, s.pump))
+    r.step(idle)
+  }
+  assert.ok(!s.twin && s.warning)
+  assert.equal(r.player.lives, 3)
+  assert.equal(s.attachment.x, 162)
+})
+test('Pump: the cell is single-use and a returned shot can score the last hit', () => {
+  for (const hp of [9, 5]) {
+    const r = ring(1),
+      s = r.shaft
+    s.pump.hp = hp
+    for (let i = 0; i < 36; i++) r.step(idle)
+    const c = s.attachment
+    assert.equal(c.kind, 'cell')
+    assert.equal(c.x, 240)
+    assert.ok(s.intercept({ ...c, hostile: false }))
+    assert.ok(!s.intercept({ ...c, hostile: false }))
+    for (let i = 1; i < returnTime; i++) r.step(idle)
+    assert.equal(s.pump.hp, hp)
+    r.step(idle)
+    assert.equal(s.pump.hp, hp - 5)
+    assert.equal(s.rebound, undefined)
+    for (let i = 0; i < 64; i++) {
+      r.step(idle)
+      assert.ok(!s.blasting)
+    }
+    assert.equal(r.result, hp === 5 ? 'won' : null)
+    assert.equal(r.kills, hp === 5 ? 1 : 0)
+  }
 })

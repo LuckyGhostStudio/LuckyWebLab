@@ -5,7 +5,7 @@ import { defenseArt } from '../bridge/enemies.ts'
 import { impactArt } from '../bridge/feedback.ts'
 import { type Ink, ink, bone, sin, cos, hot, sheet, random } from '../trial/ink.ts'
 import { machine, operator, ordnance } from '../trial/actors.ts'
-import { curtains, flow, levelY, lip, type Well } from './well.ts'
+import { curtains, flow, levelY, lip, returnTime, type Well } from './well.ts'
 
 const deep = '#0c1424',
   copper = '#bc5938',
@@ -182,6 +182,88 @@ function torrent(b: Ink, x: number, y: number, h: number, t: number, strong: boo
   b.end()
 }
 
+function regulator(b: Ink, s: Well, t: number) {
+  const part = s.attachment
+  if (s.running && s.rings === 2) {
+    const x = s.valveX
+    b.at(x, lip - 53)
+    b.block(-6, -51, 12, 53, ink)
+    b.block(-4, -50, 8, 49, copper)
+    b.block(-3, -49, 2, 49, hot)
+    for (const y of [-39, -23]) {
+      b.block(-8, y, 16, 7, ink)
+      b.block(-7, y + 1, 14, 3, '#9c8490')
+    }
+    if (s.twin) {
+      for (let i = 0; i < 14; i++) {
+        const a = (i * 7 + t) % 32
+        b.oval(((x - 240) * a) / 47, -a + 4 * sin(i), a / 5 + 1, 2 + a / 7, '#affff680')
+      }
+    }
+    b.oval(0, 0, 14, 14, ink)
+    b.oval(0, 0, 12, 12, part ? '#ffd332' : '#736477')
+    b.oval(0, 0, 9, 9, deep)
+    b.c.rotate(part ? t * 0.035 : 0)
+    for (let i = 0; i < 4; i++) {
+      b.c.rotate(Math.PI / 2)
+      b.block(-1, -11, 3, 9, part ? '#ffd332' : '#736477')
+      if (part) b.block(-2, -12, 5, 3, bone)
+    }
+    b.oval(0, 0, 4, 4, s.twin ? aqua : part ? bone : ink)
+    b.end()
+  }
+  if (s.vent) {
+    // A pressure wave travels towards the wheel that opens next.
+    const d = (s.jetX - 240) / 40
+    b.at(240, s.pump.y - 5)
+    b.c.scale(d, 1)
+    for (let i = -1; i < 2; i++) {
+      const x = i * 5
+      const color = (30 - s.vent) % 15 >= 5 * (i + 1) ? bone : hot
+      b.bar(x - 2, -3, x + 1, 0, 2, color)
+      b.bar(x - 2, 3, x + 1, 0, 2, color)
+    }
+    b.end()
+  }
+  if (part?.kind === 'cell' || s.rebound) {
+    let x = part?.x ?? 0,
+      y = part?.y ?? 0
+    if (s.rebound) {
+      const f = s.rebound
+      const k = 1 - f.ticks / returnTime
+      for (let i = 5; i >= 0; i--) {
+        const u = Math.max(0, k - i / 14)
+        x = f.x + (s.pump.x - f.x) * u
+        y = f.y + (s.pump.y - f.y) * u - 12 * sin(u * Math.PI)
+        b.oval(x, y, 10 - i, 10 - i, i % 2 ? '#ff9c3799' : '#fff98d99')
+      }
+    } else {
+      // Charging hose from the closed wheel. It disappears when the player fires back.
+      const dx = x - s.jetX,
+        dy = y - (s.pump.y + 20)
+      for (let j = 0; j < 11; j++) {
+        const u = j / 10
+        b.oval(s.jetX + dx * u, y - dy * (1 - u), 3, 3, deep)
+        b.oval(s.jetX + dx * u, y - dy * (1 - u), 2, 2, (t - j * 2) % 12 < 5 ? mist : '#1595d3')
+      }
+    }
+    b.at(x, y)
+    const color = s.rebound ? hot : aqua
+    b.oval(0, 0, 15, 15, '#fffda72a')
+    b.oval(0, 0, 12, 12, deep)
+    b.oval(0, 0, 10, 10, color)
+    b.oval(0, 0, 8, 8, '#235082')
+    b.oval(0, 0, 5 + sin(t / 5), 5 + sin(t / 5), bone)
+    b.c.rotate(t * 0.06)
+    for (let i = 0; i < 4; i++) {
+      b.c.rotate(Math.PI / 2)
+      b.block(-3, -12, 7, 4, ink)
+      b.block(-2, -11, 5, 2, hot)
+    }
+    b.end()
+  }
+}
+
 function headworks(b: Ink, s: Well, t: number) {
   const e = s.pump,
     y = e.y
@@ -192,14 +274,14 @@ function headworks(b: Ink, s: Well, t: number) {
     b.block(x - 17, y - 84, 34, 85, ink)
     b.block(x - 12, y - 84, 24, 85, copper)
     b.block(x - 8, y - 84, 6, 85, hot)
-    const live = !!s.age && !!e.hp && !s.vent
-    const jet = live && x === s.jetX
-    if (jet && s.phase < 55) {
+    const jet = s.running && !s.diverted && x === s.jetX
+    if (jet && s.warning) {
       for (let i = 0; i < 9; i++) b.block(x - 1, y + 25 + i * 9, 2, 4, '#ff613b')
       b.block(x - 15, lip - 3, 30, 3, t % 10 < 5 ? '#ff4226' : bone)
     }
-    if (jet) torrent(b, x, y + 22, 82, t, s.blasting, s.phase < 55)
-    const target = x === e.x && live
+    if (jet) torrent(b, x, y + 22, 82, t, s.blasting, s.warning)
+    const target = s.running && (x === e.x || s.twin)
+    if (target && s.twin) b.oval(x, y, 35, 35, '#ffeb702b')
     b.at(x, y)
     for (let i = 0; i < 12; i++) {
       b.at(0, 0)
@@ -237,6 +319,7 @@ function headworks(b: Ink, s: Well, t: number) {
       }
     b.end()
   }
+  regulator(b, s, t)
   if (e.hp)
     for (let i = 0; i < 3; i++) {
       const x = 182 + 40 * i
@@ -265,7 +348,12 @@ export function paintShaft(b: Ink, r: Channel, s: Well, ammo: Parameters<typeof 
     }
     b.block(x, y, w, 12, deep)
     b.block(x, y, w, 3, aqua)
-    for (let j = 4; j < w - 2; j += 8) b.bar(x + j, y + 8, x + j + 3, y + 5, 3, '#2799a7')
+    const d = y < l.previous ? 1 : -1
+    for (const u of [x + 9, x + w - 9]) {
+      b.bar(u - 3, y + 6 + d * 2, u, y + 6 - d * 2, 2, mist)
+      b.bar(u + 3, y + 6 + d * 2, u, y + 6 - d * 2, 2, mist)
+    }
+    for (let j = 17; j < w - 15; j += 8) b.bar(x + j, y + 8, x + j + 3, y + 5, 3, '#2799a7')
   }
   for (const { x, y, w } of s.steps) {
     if (!visible(y)) continue

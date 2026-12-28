@@ -6,6 +6,9 @@ import type { Rail } from '../station/rail.ts'
 import { cabin, nearY, coils, charged, phase, type Fleet } from '../viaduct/fleet.ts'
 import { heat, releaseAt, vents } from '../street/tide.ts'
 import { warningTicks } from './defense.ts'
+import riser from './music/riser.mp3'
+import impeller from './music/impeller.mp3'
+import { returnTime } from '../shaft/well.ts'
 import canals from './music/canals.mp3'
 import sluice from './music/sluice.mp3'
 import wash from './music/wash.mp3'
@@ -19,7 +22,7 @@ import winch from './music/winch.mp3'
 import exit from './music/exit.mp3'
 import tide from './music/tide.mp3'
 
-const assets = { pier, winch, exit, tide, trains, siege, skyway, ratchet, wind, canals, sluice, wash }
+const assets = { pier, winch, exit, tide, trains, siege, skyway, ratchet, wind, canals, sluice, wash, riser, impeller }
 type Track = keyof typeof assets
 const levels = {
   pier: 0.245,
@@ -34,6 +37,8 @@ const levels = {
   canals: 0.24,
   sluice: 0.242,
   wash: 0.155,
+  riser: 0.245,
+  impeller: 0.255,
 }
 type Voice = { source: AudioBufferSourceNode; gain: GainNode }
 
@@ -52,6 +57,7 @@ export class StageSound extends Effects {
   private lastHit = -4
   private lastTravel = 0
   private underwater = false
+  private wasTwin = false
   private filter: BiquadFilterNode
   constructor(audio: AudioContext) {
     super(audio)
@@ -118,6 +124,7 @@ export class StageSound extends Effects {
       this.water(false)
       this.lastTravel = 0
       this.lastTick = -1
+      this.wasTwin = false
       this.lastHit = -4
       this.session = run
     }
@@ -156,9 +163,9 @@ export class StageSound extends Effects {
     }
     if (mode === 'playing' && run instanceof Channel && run.shaft) {
       const well = run.shaft
-      const track = run.finish ? 'exit' : well.age ? 'sluice' : 'canals'
+      const track = run.finish ? 'exit' : well.age ? 'impeller' : 'riser'
       this.load(track)
-      if (well.progress > 0.72) this.load('sluice')
+      if (well.progress > 0.72) this.load('impeller')
       if (well.age) this.load('exit')
       this.select(track)
       if (run.finish) {
@@ -170,6 +177,15 @@ export class StageSound extends Effects {
       this.shore ??= this.play('wash')
       if (this.lastTick !== run.tick) {
         this.lastTick = run.tick
+        if (run.player.respawn) return
+        if (well.rebound?.ticks === returnTime) this.sweep('triangle', 304, 1370, 0.25, 0.14)
+        if (well.twin && !this.wasTwin) {
+          this.burst(4300, 530, 0.36, 0.16)
+          this.sweep('sine', 980, 239, 0.2, 0.11)
+        }
+        this.wasTwin = well.twin
+        if (this.shore && run.tick % 8 === 0)
+          this.shore.gain.gain.setTargetAtTime(well.age ? 0.075 : 0.125, this.audio.currentTime, 0.09)
         if (well.blasting && well.phase % 6 === 0) this.burst(3900, 380, 0.24, 0.13)
         if (run.player.support >= well.steps.length && run.tick % 16 === 0)
           this.sweep('triangle', 154, 61, 0.15, 0.063)

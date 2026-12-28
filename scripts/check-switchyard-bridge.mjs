@@ -1,4 +1,4 @@
-import { shaftRoute } from './switchyard-shaft-route.mjs'
+import { shaftRoute, pumpRoute } from './switchyard-shaft-route.mjs'
 import { canalRoute, roofRoute, valveRoute } from './switchyard-street-route.mjs'
 import { viaductRoute, cabinRoute, craneRoute } from './switchyard-viaduct-route.mjs'
 import { trainRoute } from './switchyard-station-route.mjs'
@@ -104,7 +104,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   if (art) url.searchParams.set('art', art)
   if (file) {
     // Managed Chrome blocks file: navigation. Load the exact export without a base URL.
-    await p.evaluate(clock, yard === 'shaft' || yard === 'street' || yard === 'valve')
+    await p.evaluate(clock, yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve')
     await p.setContent(await readFile(file, 'utf8'))
     await expect(p.locator('script[src],link[rel=stylesheet]')).toHaveCount(0)
     expect(
@@ -118,7 +118,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   } else {
     await p.addInitScript(
       clock,
-      yard === 'shaft' || yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
+      yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
     )
     await p.goto(url.href)
   }
@@ -1417,13 +1417,68 @@ async function streetChecks() {
   }
   console.log('Street, music, pause, mute, valve practice, roof and both touch canal routes OK')
 }
+async function pumpChecks() {
+  for (const mobile of [false, true]) {
+    const p = await pageFor(mobile ? 844 : 1056, mobile ? 390 : 594, mobile, file ? 'shaft' : 'pump')
+    await checkMenu(p)
+    if (file) {
+      await p.locator('#fifth').click()
+      await step(p, 4)
+      await p.locator('#pause').click()
+      await p.locator('#home').click()
+      await expect(p.locator('#variant')).toHaveText('双泵轮练习')
+      await checkMenu(p)
+      await p.locator('#variant').click()
+    } else {
+      await expect(p.locator('#station')).toContainText('双泵轮练习')
+      await p.locator('#primary').click()
+    }
+    await expect(p).toHaveTitle(/双泵轮练习/)
+    await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round))).toContain(12)
+    await step(p, 57)
+    await p.locator('#pause').click()
+    await p.locator('#retry').click()
+    await expect(p.locator('#weapon')).toHaveText('脉冲枪')
+    if (mobile) {
+      const {targets, send} = await touchControls(p)
+      await touchReplay(p,targets,send,[...pumpRoute,[480,'']], async frame=>{
+        if([128,174,274].includes(frame)) await shot(p,'pump-touch-'+frame)
+      })
+    } else {
+      const commands = new Map(pumpRoute)
+      const views=[63,100,128,145,174,192,285,298,309]
+      let prev=0, held=''
+      await p.keyboard.down('j')
+      for (const t of [...new Set([...commands.keys(),...views,480])].sort((a,b)=>a-b)) {
+        if (t>prev) await step(p,t-prev)
+        if (views.includes(t)) await shot(p,'pump-'+t)
+        const key=commands.get(t)
+        if(key) {
+          if(held) await p.keyboard.up(held)
+          await p.keyboard.down(key)
+          held=key
+        }
+        prev=t
+      }
+    }
+    await shot(p,'pump-clear-'+mobile)
+    await state(p,'won')
+    await expect(p.locator('#title')).toHaveText('双泵轮击破')
+    await expect(p.locator('#remaining')).toHaveText('3')
+    await expect(p.locator('#next')).toBeHidden()
+    await expect(p.locator('#english')).toHaveText('TRAINING CLEAR')
+    await p.close()
+  }
+  console.log('Pump practice, valve, rebound, keyboard and touch OK')
+}
 async function shaftChecks() {
+
   const p = await pageFor(1056, 594, false, 'shaft')
   await checkMenu(p)
   await shot(p, 'shaft-title')
   await p.locator(file ? '#fifth' : '#primary').click()
   await expect(p).toHaveTitle(/05 排水井/)
-  await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round).sort())).toEqual([11, 26])
+  await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round).sort())).toEqual([11, 32])
   await p.keyboard.down('j')
   const views = [12, 92, 182, 282, 322, 345, 442, 570, 950, 1154, 1180, 1220, 1280, 1350]
   const commands = new Map(shaftRoute())
@@ -1444,7 +1499,8 @@ async function shaftChecks() {
   await expect(p.locator('#title')).toHaveText('排水井突破')
   await expect(p.locator('#remaining')).toHaveText('3')
   await expect(p.locator('#next')).toBeHidden()
-  expect(await p.evaluate(() => window.mix.started.slice(2))).toEqual([[8, true], [3, false]])
+  expect(await p.evaluate(() => window.mix.started.slice(0,2).sort())).toEqual([[11,true],[32,true]])
+  expect(await p.evaluate(() => window.mix.started.slice(2))).toEqual([[12, true], [3, false]])
   await p.close()
   for (const [w, h] of [[390,844], [844,390], [320,568]]) {
     const m = await pageFor(w, h, true, 'shaft')
@@ -1470,7 +1526,8 @@ async function shaftChecks() {
   console.log('Shaft, pump, retry, stairs, portrait and landscape lift routes OK')
 }
 try {
-  if (process.env.BRIDGE_SHAFT) await shaftChecks()
+  if (process.env.BRIDGE_PUMP) await pumpChecks()
+  else if (process.env.BRIDGE_SHAFT) await shaftChecks()
   else if (process.env.BRIDGE_STREET) await streetChecks()
   else if (process.env.BRIDGE_TOUCH) await touchLayoutChecks()
   else if (process.env.BRIDGE_VIADUCT) await viaductChecks()

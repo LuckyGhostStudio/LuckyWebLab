@@ -409,6 +409,11 @@ export class Channel extends Run {
     return b.weapon ? advanceRound(b, (q) => this.resolveShot(q)) : super.tickShot(b)
   }
   protected override intercept(b: Bullet) {
+    if (this.shaft) {
+      if (!this.shaft.intercept(b)) return false
+      this.burst(b.x, b.y, '#ffdd60', 14)
+      return true
+    }
     if (this.street) {
       if (!this.street.blocks(b)) return false
       this.burst(b.x, b.y, b.y > this.street.line ? '#94edff' : '#ffbf65', 3)
@@ -464,7 +469,9 @@ export class Channel extends Run {
 
   protected override hits(b: Vector, e: Bot) {
     if (this.shaft) {
-      if (e === this.shaft.pump) return this.shaft.age > 0 && !this.shaft.vent && Math.hypot(b.x - e.x, b.y - e.y) <= 13
+      if (e === this.shaft.pump)
+        return this.shaft.running && (Math.hypot(b.x - e.x, b.y - e.y) <= 13 ||
+          (this.shaft.twin && Math.hypot(b.x - this.shaft.jetX, b.y - e.y) <= 13))
       if (e.kind === 'saw') return Math.hypot(b.x - e.x, b.y - e.y) < 12
     }
     if (this.street && e === this.street.valve) return Math.hypot(b.x - e.x, b.y - e.y) <= 14
