@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 73 版**，对应 `studio-paper` 的 `a508d04`，私有站源码 `eee47ea`。[《锅炉腹地》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boiler)调整四次过闸，保持连续开火，中段可以打断轧机锁扣开路。前五关与炉门战斗配置未变。156 项模拟测试通过，网页与 `RustSea-V73.html` 已断网验证。授权回读 77 个文件及 13 个查询入口均与构建一致。匿名访问首页、第四至六关及其练习与新脚本均返回 401。仅本人可见，其他作品和公开站未变。[游戏交接单](docs/contra-handoff.md)
+**私有开发站已更新至 Sites 第 74 版**，对应 `studio-paper` 的 `29915c7`，私有站源码 `43c73b3`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)的关序改为拆船滩、盐雾车站、排水井、锅炉腹地、悬轨桥、沉箱街。选关和结算显示关名，关内内容不变。156 项模拟测试通过，网页与 `RustSea-V74.html` 已断网验证。初次回读双泵轮入口仍为旧版，复查 77 个文件及 13 个查询入口均与构建一致。匿名访问首页、六关、六个练习和新脚本样式均返回 401。仅本人可见，其他作品和公开站未变。[游戏交接单](docs/contra-handoff.md)
+
+**Sites 第 73 版**，对应 `studio-paper` 的 `a508d04`，私有站源码 `eee47ea`。[《锅炉腹地》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boiler)调整四次过闸，保持连续开火，中段可以打断轧机锁扣开路。前五关与炉门战斗配置未变。156 项模拟测试通过，网页与 `RustSea-V73.html` 已断网验证。授权回读 77 个文件及 13 个查询入口均与构建一致。匿名访问首页、第四至六关及其练习与新脚本均返回 401。仅本人可见，其他作品和公开站未变。[游戏交接单](docs/contra-handoff.md)
 
 **Sites 第 72 版**，对应 `studio-paper` 的 `9dbcb61`，私有站源码 `791993a`。第五关已认可。第六关[《锅炉腹地》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boiler)首版加入移动煤斗、输煤带跳射和[炉门练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=furnace)。152 项模拟测试通过，网页与 `RustSea-V72.html` 已断网验证。刚发布时部分入口和资源尚未同步，随后连续两轮授权回读 77 个文件及 13 个查询入口均与构建一致。匿名访问首页、第四至六关及其练习、新脚本和两首新曲均返回 401。仅本人可见，其他作品和公开站未变。[游戏交接单](docs/contra-handoff.md)
 
