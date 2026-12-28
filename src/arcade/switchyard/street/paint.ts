@@ -6,7 +6,7 @@ import { impactArt } from '../bridge/feedback.ts'
 import { warningTicks } from '../bridge/defense.ts'
 import { type Ink, ink, bone, sin, cos, hot, sheet, random } from '../trial/ink.ts'
 import { machine, operator, ordnance } from '../trial/actors.ts'
-import { heat, nets, vents, valveX, type Street } from './tide.ts'
+import { heat, jetHeight, nets, releaseAt, relief, seals, vents, valveX, waveHeight, type Street } from './tide.ts'
 
 const dark = '#10162a',
   steel = '#5c7088',
@@ -140,6 +140,99 @@ function burners(b: Ink, x: number, t: number) {
     b.end()
   }
 }
+function pressureArt(b: Ink, s: Street, t: number) {
+  const a = s.pressure
+  if (s.vented) {
+    const age = 26 - s.vented
+    for (let i = 0; i < 14; i++) {
+      const dx = sin(i * 23) * (age + 6)
+      b.block(relief.x + dx, relief.y - age * (1 + (i % 3) / 2), 3, 3, i % 2 ? foam : hot)
+    }
+  }
+  if (!a) return
+  const jet = a.kind === 'jet'
+  if (s.covered) {
+    const locked = s.exposed
+    const glow = locked ? '#ff632e' : hot
+    // The brass valve turns at the end of a separate pipe, above the float.
+    b.at(relief.x, relief.y)
+    b.block(-5, 1, 10, s.shieldTop - relief.y, ink)
+    b.block(-2, 2, 4, s.shieldTop - relief.y, steel)
+    if (!locked) {
+      b.oval(0, 0, 14, 14, ink)
+      b.oval(0, 0, 11, 11, steel)
+      b.oval(0, 0, 8, 8, dark)
+      b.bar(-6, 0, 6, 0, 3, hot)
+    } else {
+      b.oval(0, 0, 18, 18, '#ffd52944')
+      b.oval(0, 0, 15, 15, ink)
+      b.oval(0, 0, relief.radius, relief.radius, hot)
+      b.oval(0, 0, 9, 9, '#8c3822')
+      for (let i = 0; i < 4; i++) {
+        const angle = t * 0.09 + i * Math.PI / 2
+        b.bar(0, 0, 10 * cos(angle), 10 * sin(angle), 3, hot)
+      }
+      b.oval(0, 0, 5, 5, t % 10 < 5 ? bone : '#ffdc46')
+    }
+    for (let i = 0; i < 6; i++) {
+      b.block(-17 + i * 6, -22, 6, 6, ink)
+      b.block(-16 + i * 6, -21, 4, 4, a.age * 6 >= i * releaseAt ? glow : steel)
+    }
+    b.end()
+    b.at(a.x, 150)
+    if (jet) {
+      b.block(-17, -3, 34, 6, ink)
+      b.block(-16, -2, 32, 3, glow)
+      for (const x of [-16, 16]) {
+        for (let y = -jetHeight; y < -4; y += 8) b.block(x, y, 2, 5, glow)
+      }
+      for (let i = 0; i < 11; i++) {
+        const y = (i * 11 + t) % (locked ? 37 : 14)
+        b.block(sin(i * 17) * 13, -y - 4, 2, 3, foam)
+      }
+    } else {
+      for (let i = 0; i < 8; i++) {
+        const x = -((i * 30 + t * 2) % 222)
+        b.bar(x, -14, x - 6, -9, 3, glow)
+        b.bar(x, -4, x - 6, -9, 3, glow)
+      }
+      const h = 5 + (a.age * 17) / releaseAt
+      b.block(-9, -h, 12, h, '#13749f')
+      for (let i = 0; i < 8; i++) {
+        const dx = sin(i * 23 + t * 0.1) * 6
+        b.block(dx - 4, -((i * 7 + t) % h), 3, 3, '#4ed9ed')
+        b.block(dx - 4, -h + sin(t + i) * 2, 3, 3, foam)
+      }
+    }
+    b.end()
+    return
+  }
+  // The white edge and the hit test share the same height and moving origin.
+  b.at(a.x, 150)
+  const height = jet ? jetHeight : waveHeight
+  for (let i = 0; i < height; i += 2) {
+    const u = i / height
+    const left = jet ? -14 + sin(i * 0.4 + t) * 2 : -12 + 8 * sin(u * 4)
+    const right = jet ? 14 + cos(i * 0.31 - t) * 2 : 26 - 22 * u
+    b.block(left, -i - 2, right - left, 2, '#096391')
+    b.block(left, -i - 2, (right - left) * 0.73, 2, '#1daacf')
+    b.block(left, -i - 2, 3, 2, foam)
+  }
+  for (let i = 0; i < 9; i++) {
+    const h = (i * 11 + t * 3) % (height - 4)
+    const x = jet ? sin(i * 13) * 9 : 18 - h
+    b.bar(x, -h, x - (jet ? 0 : 4), -h - 4, 2, i % 2 ? '#59d7e8' : foam)
+  }
+  for (let i = 0; i < 20; i++) {
+    const u = sin(i * 13 + t * 0.2)
+    b.block((jet ? 16 : 10) * u - (jet ? 0 : 6), -height - (i * 7 + t) % 5, 4, 3, i % 2 ? bone : foam)
+    const age = (t + i * 7) % 15
+    const dx = jet ? (i % 2 ? -1 : 1) * (9 + age) : -7 - age
+    b.block(dx, -height + 0.19 * age * (age - 13), 2, 2, foam)
+  }
+  b.end()
+}
+
 function pump(b: Ink, s: Street, t: number) {
   const e = s.valve
   b.at(valveX, 0)
@@ -168,6 +261,11 @@ function pump(b: Ink, s: Street, t: number) {
     b.block(35, 143 - h, 9, 1, bone)
   }
   for (let i = 1; i < 8; i++) b.block(35, 61 + i * 10.25, i === 4 ? 9 : 3, 1, ink)
+  for (const hp of seals) {
+    const y = 143 - (82 * hp) / e.max
+    b.block(32, y - 1, 15, 3, ink)
+    b.block(32, y, 15, 1, e.hp > hp ? hot : steel)
+  }
   for (let i = 0; i < 7; i++) b.block(-9, 68 + i * 11, 18, 3, steel)
   b.at(0, e.y)
   for (const x of [-14, 14]) {
@@ -178,7 +276,15 @@ function pump(b: Ink, s: Street, t: number) {
   b.oval(0, 0, 25, 25, ink)
   b.oval(0, 0, 22, 22, steel)
   b.oval(0, 0, 19, 19, dark)
-  if (e.hp) {
+  if (s.covered) {
+    for (let i = -2; i <= 2; i++) {
+      const w = 16 - Math.abs(i) * 3
+      b.block(-w, i * 6 - 2, w * 2, 5, steel)
+      b.block(-w, i * 6 - 2, w * 2, 1, '#acb6bb')
+      b.block(-4, i * 6 - 2, 8, 5, ink)
+      b.bar(-3, i * 6 + 1, 1, i * 6 - 1, 2, hot)
+    }
+  } else if (e.hp) {
     b.oval(0, 0, 14, 14, e.flash ? bone : '#c32b24')
     for (let i = 0; i < 8; i++) {
       const angle = (i * Math.PI) / 4 + t / 43
@@ -288,6 +394,7 @@ export function paintStreet(b: Ink, r: Channel, s: Street, swimmer: (b: Ink, r: 
       defenseArt(b, e, r.sights.get(e), t, [])
     }
   }
+  pressureArt(b, s, t)
   impactArt(b, r.impacts, t)
   if (r.mode === 'swim') swimmer(b, r, t)
   else operator(b, p, t, tint[p.weapon])

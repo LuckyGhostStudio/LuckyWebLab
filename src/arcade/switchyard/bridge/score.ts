@@ -4,6 +4,11 @@ import { Channel } from './channel.ts'
 import { valveTime, valves, yardEdge } from './steam.ts'
 import type { Rail } from '../station/rail.ts'
 import { cabin, nearY, coils, charged, phase, type Fleet } from '../viaduct/fleet.ts'
+import { heat, releaseAt, vents } from '../street/tide.ts'
+import { warningTicks } from './defense.ts'
+import canals from './music/canals.mp3'
+import sluice from './music/sluice.mp3'
+import wash from './music/wash.mp3'
 import skyway from './music/skyway.mp3'
 import ratchet from './music/ratchet.mp3'
 import wind from './music/wind.mp3'
@@ -14,7 +19,7 @@ import winch from './music/winch.mp3'
 import exit from './music/exit.mp3'
 import tide from './music/tide.mp3'
 
-const assets = { pier, winch, exit, tide, trains, siege, skyway, ratchet, wind }
+const assets = { pier, winch, exit, tide, trains, siege, skyway, ratchet, wind, canals, sluice, wash }
 type Track = keyof typeof assets
 const levels = {
   pier: 0.245,
@@ -26,6 +31,9 @@ const levels = {
   skyway: 0.242,
   ratchet: 0.247,
   wind: 0.126,
+  canals: 0.24,
+  sluice: 0.242,
+  wash: 0.155,
 }
 type Voice = { source: AudioBufferSourceNode; gain: GainNode }
 
@@ -147,18 +155,7 @@ export class StageSound extends Effects {
       return
     }
     if (mode === 'playing' && run instanceof Channel && run.street) {
-      const track = run.finish ? 'exit' : run.player.x > run.gateX - 340 ? 'winch' : 'pier'
-      this.load(track)
-      this.load('tide')
-      this.select(track)
-      this.water(run.submerged)
-      this.shore ??= this.play('tide')
-      if (this.shore && run.tick % 12 === 0)
-        this.shore.gain.gain.setTargetAtTime(
-          run.mode === 'swim' ? 0.23 : levels.tide,
-          this.audio.currentTime,
-          0.13,
-        )
+      this.street(run)
       return
     }
     if (mode !== 'playing' || !(run instanceof Channel) || !run.winch) {
@@ -198,6 +195,57 @@ export class StageSound extends Effects {
       this.lastTick = run.tick
       this.machinery(run)
     }
+  }
+
+  private street(run: Channel) {
+    const s = run.street!
+    const t = run.tick
+    const near = run.player.x > run.gateX - 340 || s.stage > 0
+    const track = run.finish ? 'exit' : near ? 'sluice' : 'canals'
+    this.load(track)
+    if (run.player.x > run.gateX - 1150) this.load('sluice')
+    if (near) this.load('exit')
+    this.select(track)
+    this.water(run.submerged && !run.finish)
+    if (run.finish) {
+      this.stop(this.shore)
+      this.shore = undefined
+      return
+    }
+    this.load('wash')
+    this.shore ??= this.play('wash')
+    if (this.lastTick === t) return
+    this.lastTick = t
+    if (this.shore && t % 6 === 0) {
+      const level = run.mode === 'swim' ? 0.29 : near ? 0.09 : 0.115 + (214 - s.line) * 0.0019
+      this.shore.gain.gain.setTargetAtTime(level, this.audio.currentTime, 0.09)
+    }
+    for (const [x, y, offset] of vents) {
+      const gain = clamp(1 - Math.abs(x - run.player.x) / 250, 0, 1)
+      if (!gain) continue
+      const phase = (t + offset) % 154
+      if ((phase === 0 || phase === 16) && heat(y, offset, t) === 'spark') {
+        this.burst(7400, 3500, 0.065, gain * 0.11)
+        this.sweep('triangle', 1520, 610, 0.06, gain * 0.035)
+      }
+      if (phase === 36 && heat(y, offset, t) === 'fire') {
+        this.burst(3400, 210, 0.66, gain * 0.21)
+        this.sweep('triangle', 181, 49, 0.38, gain * 0.105)
+      }
+    }
+    if (!near) return
+    if (s.moving && t % 7 === 0) {
+      this.burst(2000, 330, 0.09, 0.09)
+      this.sweep('triangle', 99, 52, 0.11, 0.065)
+    }
+    if (s.valve.timer === warningTicks) this.sweep('square', 310, 622, 0.21, 0.036)
+    if (s.vented === 26) {
+      this.burst(5700, 750, 0.42, 0.19)
+      this.sweep('triangle', 1300, 240, 0.27, 0.08)
+    }
+    const a = s.pressure
+    if (a && a.age >= releaseAt && a.age % 6 === 0)
+      this.burst(a.kind === 'jet' ? 5500 : 1900, 370, 0.28, 0.122)
   }
 
   private stopWind() {

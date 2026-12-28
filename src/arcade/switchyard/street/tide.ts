@@ -6,6 +6,12 @@ export const valveX = 5030
 const upperStop = 67,
   lowerStop = 137,
   floatHeight = 54
+export const relief = { x: valveX - 42, y: 67, radius: 12 }
+export const lockAt = 24,
+  releaseAt = 96,
+  jetHeight = 42,
+  waveHeight = 24
+export const seals = [23, 11]
 export const tidePeriod = 426
 export const waterline = (tick: number) => 192 + 22 * Math.cos((tick * 2 * Math.PI) / tidePeriod)
 function hubHeight(shieldTop: number) {
@@ -129,6 +135,77 @@ export class Street {
     this.advance(0)
   }
 
+  practice = false
+  startPractice(run: Channel) {
+    this.practice = true
+    this.bots.splice(0, this.bots.length - 1)
+    const support = this.decks.findIndex((d) => d.x === 4750)
+    Object.assign(run.player, { x: valveX - 200, y: this.decks[support].y, support })
+    run.camera = valveX + 67 - 480
+  }
+
+  stage = 0
+  pressure?: { kind: 'jet' | 'wave'; age: number; x: number }
+  vented = 0
+  get exposed() {
+    return !!this.pressure && this.pressure.age >= lockAt && this.covered
+  }
+  get covered() {
+    return !!this.pressure && this.pressure.age < releaseAt
+  }
+  // A crossing hit keeps all its damage. The two diversions replace regular volleys.
+  damaged(run: Channel) {
+    if (!this.valve.hp) {
+      this.pressure = undefined
+      return
+    }
+    if (this.stage >= seals.length || this.valve.hp > seals[this.stage]) return
+    const kind = this.stage++ === 0 ? 'jet' : 'wave'
+    this.pressure = { kind, age: 0, x: kind === 'jet' ? this.drain(run) : valveX - 48 }
+    this.valve.timer = 62
+    this.cue('charge')
+  }
+  private drain(run: Channel) {
+    return clamp(run.player.x, 4768, valveX - 64)
+  }
+  updatePressure(run: Channel) {
+    if (this.vented) this.vented--
+    const a = this.pressure
+    if (!a) return
+    a.age++
+    if (a.kind === 'jet' && a.age <= lockAt) a.x = this.drain(run)
+    if (a.age === lockAt) this.cue('snap')
+    if (a.age === releaseAt) {
+      run.shake = 3
+      this.cue('splash')
+    }
+    if (a.age < releaseAt) return
+    if (a.kind === 'wave') a.x -= 2.65
+    if (a.kind === 'jet' ? a.age >= releaseAt + 16 : a.x < 4750) this.pressure = undefined
+  }
+  private pressureHit(r: Channel) {
+    const a = this.pressure
+    if (!a || a.age < releaseAt) return false
+    const p = r.player
+    const jet = a.kind === 'jet'
+    return (
+      Math.abs(p.x - a.x) < (jet ? 17 : 14) &&
+      p.y > 150 - (jet ? jetHeight : waveHeight) &&
+      p.y - (p.crouch ? 10 : 22) < 150
+    )
+  }
+  private shutter(b: Bullet) {
+    if (!this.covered || b.hostile) return false
+    if (this.exposed && Math.hypot(b.x - relief.x, b.y - relief.y) <= relief.radius) {
+      this.pressure = undefined
+      this.vented = 26
+      this.valve.timer = 90
+      this.cue('rise')
+      return true
+    }
+    return Math.hypot(b.x - valveX, b.y - this.valve.y) <= 20
+  }
+
   get shieldTop() {
     return this.line - floatHeight
   }
@@ -161,7 +238,7 @@ export class Street {
     }
     if (r.mode === 'land') {
       walk(input)
-      p.x = Math.min(p.x, valveX - 64)
+      p.x = clamp(p.x, this.practice ? 4750 : 10, valveX - 64)
       if (p.y < surface || p.vy < 0) return
       this.cue('splash')
       r.splashX = p.x
@@ -175,7 +252,7 @@ export class Street {
     p.crouch = false
     p.axis = x
     if (x) p.dir = x
-    if (swimming) p.x = clamp(p.x + x * 1.56, 10, valveX - 64)
+    if (swimming) p.x = clamp(p.x + x * 1.56, this.practice ? 4750 : 10, valveX - 64)
     p.angle = y < 0 ? Math.atan2(-1, x) : p.dir === 1 ? 0 : Math.PI
     if (r.submerged !== y > 0) this.cue(y > 0 ? 'dive' : 'rise')
     r.submerged = y > 0
@@ -184,16 +261,17 @@ export class Street {
 
   hazard(r: Channel) {
     const p = r.player
+    if (this.pressureHit(r)) return true
     if (nets.some((x) => Math.abs(x - p.x) < 10 && p.y > this.line - 6)) return true
     for (const [x, y, offset] of vents) {
       if (x < r.camera - 12 || x > r.camera + 492 || heat(y, offset, r.tick) !== 'fire') continue
-      if ((r.tick + offset) % 154 === 36) this.cue('fireball')
       if (Math.abs(p.x - x) < 10 && p.y > y - 52 && p.y - (p.crouch ? 10 : 22) < y) return true
     }
     return false
   }
 
   blocks(b: Bullet) {
+    if (this.shutter(b)) return true
     if (b.hostile && b.y > this.line + 1) return true
     return b.x >= valveX - 46 && b.x <= valveX - 24 && b.y >= this.shieldTop
   }
@@ -204,6 +282,7 @@ export class Street {
     const p = r.player,
       dx = e.x - p.x
     const final = e === this.valve
+    if (final && (this.pressure || this.vented)) return
     // Don't begin a warning that would be cut short by a change of height.
     const shifting =
       final &&

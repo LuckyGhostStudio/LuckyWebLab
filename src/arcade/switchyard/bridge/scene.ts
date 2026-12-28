@@ -9,11 +9,12 @@ import { Rail, type Loadout } from '../station/rail.ts'
 import { finishX } from '../viaduct/fleet.ts'
 import { room, exit } from './stage.ts'
 
-type Route = 'short' | 'yard' | 'stage' | 'boss' | 'station' | 'interlock' | 'viaduct' | 'crane' | 'street'
+type Route = 'short' | 'yard' | 'stage' | 'boss' | 'station' | 'interlock' | 'viaduct' | 'crane' | 'street' | 'valve'
 const standalone = import.meta.env.VITE_STANDALONE_STAGE
 const route = standalone ? 'stage' : new URLSearchParams(location.search).get('route')
 let inherited: Loadout | undefined
 let selection: Route =
+  route === 'valve' ||
   route === 'street' ||
   route === 'crane' ||
   route === 'viaduct' ||
@@ -30,7 +31,7 @@ export class Run extends Channel {
   constructor(cue: (c: Cue) => void) {
     super(
       cue,
-      selection === 'street'
+      selection === 'street' || selection === 'valve'
         ? 'street'
         : selection === 'crane' || selection === 'viaduct'
           ? 'viaduct'
@@ -46,6 +47,7 @@ export class Run extends Channel {
       inherited = undefined
     }
     if (selection === 'crane') this.fleet!.startPractice(this)
+    if (selection === 'valve') this.street!.startPractice(this)
     if (selection === 'boss') {
       this.camera = room
       Object.assign(this.player, { x: room + 150, support: 1 })
@@ -57,6 +59,7 @@ export class Run extends Channel {
 export { makePainter } from './paint.ts'
 const choices = {
   street: '沉箱街',
+  valve: '进水阀练习',
   viaduct: '悬轨桥',
   crane: '检修车练习',
   station: '盐雾车站',
@@ -71,7 +74,7 @@ function setLabels() {
   const stage = selection === 'stage' || selection === 'boss'
   const train = selection === 'station' || selection === 'interlock'
   const viaduct = selection === 'viaduct' || selection === 'crane'
-  const street = selection === 'street'
+  const street = selection === 'street' || selection === 'valve'
   lockX = street
     ? valveX
     : viaduct
@@ -84,7 +87,7 @@ function setLabels() {
             ? yardExit
             : shortExit
   complete = street
-    ? '沉箱街突破'
+    ? selection === 'valve' ? '进水阀击破' : '沉箱街突破'
     : selection === 'crane'
       ? '检修车击破'
       : viaduct
@@ -100,7 +103,7 @@ function setLabels() {
                 : '抵达绞盘室'
   document.title =
     '锈海快线 · ' +
-    (street ? '04 沉箱街' : viaduct ? '03 悬轨桥' : train ? '02 盐雾车站' : '01 拆船滩') +
+    (street ? '04 ' + choices[selection] : viaduct ? '03 悬轨桥' : train ? '02 盐雾车站' : '01 拆船滩') +
     ' | LuckyWebLab'
   document
     .querySelector('canvas')!
@@ -124,7 +127,7 @@ function setLabels() {
   document.getElementById('touchHelp')!.textContent = train
     ? '左右横移，向下趴下，按住射击向前开火'
     : '滑动摇杆移动和瞄准，向下趴下或潜水，斜下可潜行'
-  if (street) selectButton('variant', 'viaduct')
+  if (street) selectButton('variant', selection === 'street' ? 'valve' : 'street')
   else if (viaduct) {
     document.querySelector('#keys span:nth-child(4)')!.innerHTML = '<kbd>下</kbd> 趴下'
     document.getElementById('touchHelp')!.textContent = '滑动摇杆移动和瞄准，向下趴下'
@@ -201,8 +204,8 @@ export function showMenu(mode: Mode, run?: Run) {
           : 'TRAINING CLEAR'
         : 'GAME OVER'
   el('title').textContent = start ? '锈海快线' : paused ? '已暂停' : won ? complete : '行动中断'
-  el('station').textContent = fourth
-    ? '04　沉箱街'
+  el('station').textContent = fourth || selection === 'valve'
+    ? '04　' + name
     : selection === 'crane'
       ? '03　检修车练习'
       : third

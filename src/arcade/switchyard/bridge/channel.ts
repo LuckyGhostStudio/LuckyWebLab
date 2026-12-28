@@ -236,6 +236,7 @@ export class Channel extends Run {
     if (!this.freight && !this.fleet && !this.street) return super.hitFeedback(b, e)
     this.impacts.strike(this.tick, b)
     if (this.fleet && e === this.fleet.core) this.fleet.damage(this)
+    if (this.street && e === this.street.valve) this.street.damaged(this)
     if (e.hp) return
     if (this.fleet && e === this.fleet.core) {
       this.exitX = e.x
@@ -249,6 +250,7 @@ export class Channel extends Run {
   protected override scan() {
     const p = this.player
     if (this.street) {
+      this.street.updatePressure(this)
       for (const e of this.sights.keys()) if (!e.hp) this.sights.delete(e)
       if (p.respawn) return
       if (this.street.hazard(this)) this.hurt()

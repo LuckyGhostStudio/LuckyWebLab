@@ -1,4 +1,4 @@
-import { canalRoute, roofRoute } from './switchyard-street-route.mjs'
+import { canalRoute, roofRoute, valveRoute } from './switchyard-street-route.mjs'
 import { viaductRoute, cabinRoute, craneRoute } from './switchyard-viaduct-route.mjs'
 import { trainRoute } from './switchyard-station-route.mjs'
 import { bridgeRoute, waterRoute, tourJumps } from './switchyard-routes.mjs'
@@ -45,10 +45,11 @@ async function pageFor(width, height, mobile = false, yard = false) {
   const clock = (precise) => {
     // Inspect scheduled sounds in the test page only. The game has no
     // playback or debug API on window.
-    const log = (window.mix = { started: [], stopped: [], decoded: [], reflections: 0, air: [] })
+    const log = (window.mix = { started: [], stopped: [], decoded: [], reflections: 0, air: [], levels: [] })
     const automate = AudioParam.prototype.setTargetAtTime
     AudioParam.prototype.setTargetAtTime = function (value, ...rest) {
       if (this === log.wind) log.air.push(value)
+      if (this === log.wash) log.levels.push(value)
       return automate.call(this, value, ...rest)
     }
     const connect = AudioNode.prototype.connect
@@ -61,6 +62,8 @@ async function pageFor(width, height, mobile = false, yard = false) {
         node instanceof GainNode
       )
         log.wind = node.gain
+      if (this instanceof AudioBufferSourceNode && Math.round(this.buffer?.duration) === 11 && node instanceof GainNode)
+        log.wash = node.gain
       return connect.call(this, node, ...rest)
     }
     const decode = BaseAudioContext.prototype.decodeAudioData
@@ -100,7 +103,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   if (art) url.searchParams.set('art', art)
   if (file) {
     // Managed Chrome blocks file: navigation. Load the exact export without a base URL.
-    await p.evaluate(clock, yard === 'street')
+    await p.evaluate(clock, yard === 'street' || yard === 'valve')
     await p.setContent(await readFile(file, 'utf8'))
     await expect(p.locator('script[src],link[rel=stylesheet]')).toHaveCount(0)
     expect(
@@ -114,7 +117,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   } else {
     await p.addInitScript(
       clock,
-      yard === 'street' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
+      yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
     )
     await p.goto(url.href)
   }
@@ -1288,11 +1291,65 @@ async function touchLayoutChecks() {
     console.log('Slide, drag, save, reset OK', w, h)
   }
 }
+async function valveChecks() {
+  const p = await pageFor(1056, 594, false, file ? 'street' : 'valve')
+  await checkMenu(p)
+  if (file) {
+    await p.locator('#fourth').click()
+    await step(p, 5)
+    await p.locator('#pause').click()
+    await p.locator('#home').click()
+    await expect(p.locator('#variant')).toHaveText('进水阀练习')
+    await p.locator('#variant').click()
+  } else {
+    await expect(p.locator('#station')).toContainText('进水阀练习')
+    await p.locator('#primary').click()
+  }
+  await expect(p).toHaveTitle(/进水阀练习/)
+  await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round))).toContain(8)
+  await step(p, 40)
+  await p.locator('#pause').click()
+  await p.locator('#retry').click()
+  await expect(p.locator('#weapon')).toHaveText('脉冲枪')
+  await p.keyboard.down('j')
+  let prev = 0
+  const commands = new Map(valveRoute)
+  const views = [145, 200, 410, 496]
+  for (const t of [...new Set([...commands.keys(), ...views, 720])].sort((a, b) => a - b)) {
+    await step(p, t - prev)
+    if (views.includes(t)) await shot(p, 'valve-' + t)
+    if (commands.has(t)) {
+      const key = commands.get(t)
+      if (key) await p.keyboard.down(key)
+      else {
+        await p.keyboard.up('k')
+        await p.keyboard.up('s')
+      }
+    }
+    prev = t
+  }
+  await state(p, 'won')
+  await expect(p.locator('#title')).toHaveText('进水阀击破')
+  await expect(p.locator('#remaining')).toHaveText('3')
+  await expect(p.locator('#next')).toBeHidden()
+  await expect(p.locator('#variant')).toHaveText('沉箱街')
+  expect(await p.evaluate(() => window.mix.started.filter(([s]) => s === 8).length)).toBe(2)
+  await p.close()
+}
 async function streetChecks() {
+  await valveChecks()
   const p = await pageFor(1056, 594, false, 'street')
   await checkMenu(p)
   await p.locator(file ? '#fourth' : '#primary').click()
   await expect(p).toHaveTitle(/沉箱街/)
+  await expect.poll(() => p.evaluate(() => window.mix.decoded.map(Math.round).sort())).toEqual([11, 26])
+  await p.locator('#audio').click()
+  await expect.poll(() => p.evaluate(() => window.mix.master.gain.value)).toBeLessThan(0.001)
+  await p.locator('#audio').click()
+  await expect.poll(() => p.evaluate(() => window.mix.master.gain.value)).toBeGreaterThan(0.99)
+  await p.keyboard.press('Escape')
+  await expect.poll(() => p.evaluate(() => window.mix.master.context.state)).toBe('suspended')
+  await p.keyboard.press('Escape')
   await p.keyboard.down('j')
   let prev = 0,
     held = ''
@@ -1309,6 +1366,10 @@ async function streetChecks() {
     }
     prev = frame
   }
+  const tracks = await p.evaluate(() => window.mix.started)
+  expect(tracks.slice(0, 2).sort()).toEqual([[11, true], [26, true]])
+  expect(tracks.slice(2)).toEqual([[8, true], [3, false]])
+  await expect.poll(() => p.evaluate(() => [8, 11, 26].every(n => window.mix.stopped.includes(n)))).toBe(true)
   await shot(p, 'street-end')
   await state(p, 'won')
   await expect(p.locator('#title')).toHaveText('沉箱街突破')
@@ -1328,7 +1389,7 @@ async function streetChecks() {
     await m.locator('#retry').tap()
     await expect(m).toHaveTitle(/沉箱街/)
     const { targets, send } = await touchControls(m)
-    const route = [...canalRoute, [3500, '']]
+    const route = [...canalRoute, [3700, '']]
     if (output) route.push([1240, 'ds'], [3182, ''])
     route.sort(([a], [b]) => a - b)
     await touchReplay(m, targets, send, route, async (frame) => {
@@ -1336,10 +1397,11 @@ async function streetChecks() {
     })
     await state(m, 'won')
     await expect(m.locator('#remaining')).toHaveText('3')
+    expect(await m.evaluate(() => window.mix.levels.includes(0.29))).toBe(true)
     await checkMenu(m)
     await m.close()
   }
-  console.log('Street, rooftop keyboard and both touch canal routes OK')
+  console.log('Street, music, pause, mute, valve practice, roof and both touch canal routes OK')
 }
 try {
   if (process.env.BRIDGE_STREET) await streetChecks()
