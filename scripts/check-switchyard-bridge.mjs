@@ -107,7 +107,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   if (art) url.searchParams.set('art', art)
   if (file) {
     // Managed Chrome blocks file: navigation. Load the exact export without a base URL.
-    await p.evaluate(clock, yard === 'pilot' || yard === 'helm' || yard === 'anchor' || yard === 'drums' || yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve')
+    await p.evaluate(clock, !!process.env.BRIDGE_CAMPAIGN || yard === 'pilot' || yard === 'helm' || yard === 'anchor' || yard === 'drums' || yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve')
     await p.setContent(await readFile(file, 'utf8'))
     await expect(p.locator('script[src],link[rel=stylesheet]')).toHaveCount(0)
     expect(
@@ -121,7 +121,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   } else {
     await p.addInitScript(
       clock,
-      yard === 'pilot' || yard === 'helm' || yard === 'anchor' || yard === 'drums' || yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
+      !!process.env.BRIDGE_CAMPAIGN || yard === 'pilot' || yard === 'helm' || yard === 'anchor' || yard === 'drums' || yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
     )
     await p.goto(url.href)
   }
@@ -1829,6 +1829,56 @@ async function pilotChecks() {
   }
   console.log('Pilot, finale, helm practice, music, retry, keyboard and two touch routes OK')
 }
+async function campaignChecks() {
+  const { campaign } = await import('./switchyard-campaign.mjs')
+  const runs = campaign(process.env.BRIDGE_CAMPAIGN === 'alternate')
+  const p = await pageFor(960, 540, false, 'stage')
+  async function inventory() {
+    return p.evaluate(() => ({
+      lives: document.querySelectorAll('#lives use:not(.empty)').length,
+      weapon: document.querySelector('#weapon').dataset.gun,
+      rapid: document.querySelector('#weapon').hasAttribute('data-rapid'),
+    }))
+  }
+  for (const [i, r] of runs.entries()) {
+    const id = String(i + 1).padStart(2, '0')
+    await p.locator(i ? '#next' : '#primary').click()
+    await state(p, 'playing')
+    await expect(p).toHaveTitle('锈海快线 · ' + id + ' ' + r.name + ' | LuckyWebLab')
+    if (!file) expect(new URL(p.url()).searchParams.get('route')).toBe(r.route)
+    let prev = 0, held = ''
+    await p.keyboard.down('j')
+    const commands = new Map(r.edges)
+    const views = [1, r.boss + 30]
+    for (const t of [...new Set([...commands.keys(), ...views])].sort((a, b) => a - b)) {
+      await step(p, t - prev)
+      if (t === 1) expect(await inventory(), r.name + ' entry').toEqual(r.before)
+      if (views.includes(t)) await shot(p, id + (t === 1 ? '-start' : '-boss'))
+      const keys = commands.get(t)
+      if (keys !== undefined) {
+        for (const k of held) if (!keys.includes(k)) await p.keyboard.up(k)
+        for (const k of keys) if (!held.includes(k)) await p.keyboard.down(k)
+        held = keys
+      }
+      prev = t
+    }
+    await p.keyboard.up('j')
+    await shot(p, id + '-clear')
+    await state(p, 'won')
+    await checkMenu(p)
+    expect(await inventory(), r.name + ' exit').toEqual(r.after)
+    await expect(p.locator('#remaining')).toHaveText(String(r.after.lives))
+    await expect(p.locator('#destroyed')).toHaveText(String(r.kills))
+    await expect(p.locator('#elapsed')).toHaveText((r.frames / 60).toFixed(1) + 's')
+    if (runs[i + 1]) await expect(p.locator('#next')).toContainText(runs[i + 1].name)
+    else {
+      await expect(p.locator('#next')).toBeHidden()
+      await expect(p.locator('#title')).toHaveText('驶向外海')
+    }
+    console.log(id, r.name, r.frames, r.kills, r.after)
+  }
+  await p.close()
+}
 async function orderChecks() {
   const entries = [
     ['primary', 'stage', '拆船滩', 'boss', '碎港机'],
@@ -1880,7 +1930,8 @@ async function orderChecks() {
   console.log('Eight numbered stages, eight practice entries and return to title OK')
 }
 try {
-  if (process.env.BRIDGE_PILOT) await pilotChecks()
+  if (process.env.BRIDGE_CAMPAIGN) await campaignChecks()
+  else if (process.env.BRIDGE_PILOT) await pilotChecks()
   else if (process.env.BRIDGE_ANCHOR) await anchorChecks()
   else if (process.env.BRIDGE_ORDER) await orderChecks()
   else if (process.env.BRIDGE_BOILER) await boilerChecks()
