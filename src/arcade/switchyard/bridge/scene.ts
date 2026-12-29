@@ -153,7 +153,7 @@ function setLabels() {
   document.querySelector('#keys span:nth-child(4)')!.innerHTML =
     train || mill ? '<kbd>下</kbd> 趴下' : '<kbd>下</kbd> 趴下 / 潜水'
   document.getElementById('touchHelp')!.textContent =
-    train || mill ? '左右横移，向下趴下，按住射击向前开火' : '滑动摇杆移动和瞄准，向下趴下或潜水，斜下可潜行'
+    train || mill ? '左右横移，向下趴下，朝前方射击' : '滑动摇杆移动和瞄准，向下趴下或潜水，斜下可潜行'
   if (shaft) {
     document.querySelector('#keys span:nth-child(4)')!.innerHTML = '<kbd>上</kbd> 向上瞄准'
     document.getElementById('touchHelp')!.textContent = '滑动摇杆移动和瞄准，向上推可向上射击'

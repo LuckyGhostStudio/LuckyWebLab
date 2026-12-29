@@ -35,7 +35,12 @@ const result = await build({
           )
           .replace(
             '<div class="actions">',
-            '<div id="station"></div><button hidden id="next">进入第二关　▶</button><div class="actions">',
+            `<div id="station"></div><button hidden id="next">进入第二关　▶</button>
+            <div id="fireMode" role="group" aria-label="射击模式">
+              <button id="autoFire" aria-pressed="true">自动射击</button>
+              <button id="manualFire" aria-pressed="false">手动射击</button>
+            </div>
+            <div class="actions">`,
           )
           .replaceAll('关闭音效', '关闭声音')
           .replace(
@@ -53,10 +58,28 @@ const result = await build({
             '<button id="retry"',
             '<button id="stage">完整第一关</button><button id="variant">货台试战</button><button id="third" hidden>试玩第三关</button><button id="fourth" hidden>试玩第四关</button><button id="fifth" hidden>试玩第五关</button><button id="sixth" hidden>试玩第六关</button><button id="seventh" hidden>试玩第七关</button><button id="eighth" hidden>试玩第八关</button><button id="retry"',
           )
-          .replace('重新开始</button>', `重新开始</button><button id="home">返回标题</button>
-              <button id="autoFire" role="switch" aria-checked="true">
-                自动射击<span aria-hidden="true">开</span>
-              </button>`)
+          .replace('重新开始</button>', '重新开始</button><button id="home">返回标题</button>')
+          .replace(
+            '<button id="fire" class="round">射击</button>',
+            `<button id="fire" class="round" aria-label="射击">
+          <svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor">
+            <path fill="none" stroke="currentColor" stroke-width="4.5"
+              d="M12 26a21 21 0 0 1 14-14m12 0a21 21 0 0 1 14 14m0 12a21 21 0 0 1-14 14m-12 0a21 21 0 0 1-14-14"/>
+            <path d="M30 3h4v17h-4zM30 44h4v17h-4zM3 30h17v4H3zM44 30h17v4H44z"/>
+            <circle cx="32" cy="32" r="4.5"/>
+          </svg>
+        </button>`,
+          )
+          .replace(
+            '<button id="jump" class="round">跳</button>',
+            `<button id="jump" class="round" aria-label="跳跃">
+          <svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor">
+            <circle cx="35" cy="12" r="6.5"/>
+            <path d="M28 19l10 2 7-5 4-12 5 1-3 15-11 9-4 6 12-3 4 3 3 17-6 1-4-12-14 5-8-6 3-14-9 1-7 9-5-3 8-13z"/>
+            <path d="M24 35l9 6-13 13-16-6 2-5 12 2zM9 58h25l-3 3H6z"/>
+          </svg>
+        </button>`,
+          )
           .replace('<span><kbd>下</kbd> 趴下</span>', '<span><kbd>下</kbd> 趴下 / 潜水</span>')
           .replace('<span><kbd>下 + K</kbd> 下层</span>', '<span><kbd>R</kbd> 重试</span>')
           .replaceAll('向下趴下', '向下趴下或潜水')

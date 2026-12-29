@@ -2,10 +2,11 @@ const el = (id: string) => document.getElementById(id)!
 const cabinet = el('cabinet')
 const area = el('touch')
 const autoFire = el('autoFire')
+const manualFire = el('manualFire')
 const fireKey = 'rust-sea.auto-fire.v1'
 function showFireMode(enabled: boolean) {
-  autoFire.setAttribute('aria-checked', String(enabled))
-  autoFire.querySelector('span')!.textContent = enabled ? '开' : '关'
+  autoFire.setAttribute('aria-pressed', String(enabled))
+  manualFire.setAttribute('aria-pressed', String(!enabled))
   area.toggleAttribute('data-auto-fire', enabled)
 }
 let enabled = true
@@ -15,8 +16,7 @@ try {
   // Some file URLs and private browsers do not provide storage.
 }
 showFireMode(enabled)
-autoFire.onclick = () => {
-  enabled = !enabled
+function chooseFireMode(enabled: boolean) {
   showFireMode(enabled)
   try {
     localStorage.setItem(fireKey, enabled ? 'on' : 'off')
@@ -24,6 +24,8 @@ autoFire.onclick = () => {
     // Still retain the choice for this session.
   }
 }
+autoFire.onclick = () => chooseFireMode(true)
+manualFire.onclick = () => chooseFireMode(false)
 
 // Edit the actual controls while paused so the hit targets match the saved layout.
 const buttons = ['pad', 'fire', 'jump'].map(el)
