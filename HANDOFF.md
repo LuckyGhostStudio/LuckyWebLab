@@ -20,7 +20,11 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 81 版**，对应 `studio-paper` 的 `bde8569`，私有站源码 `b9466cb`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)触屏默认自动射击，可在暂停菜单切换，放宽水平推杆和跳跃时机。键盘和关卡难度不变。193 项测试通过，网页和 `RustSea-V81.html` 各用模拟触控和键盘连跑八关。首次回读有一处旧入口和一处样式 404，复查 82 个文件与 17 个路线入口全部一致。匿名抽查均为 401，仍仅本人可访问。详见[游戏交接单](docs/contra-handoff.md)。
+**私有开发站已更新至 Sites 第 84 版**，对应 `studio-paper` 的 `a995712`，私有站源码 `734bf53`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)重做手机摇杆，支持外圈起按和滑入，趴下更稳，金色箭头显示识别方向。保留键盘、固定跑速和关卡难度。197 项逻辑测试通过，网页和 `RustSea-V84.html` 各用模拟触控和键盘跑通八关。部署后首次回读有一处脚本 404、两处入口内容不一致。复查 85 个文件与 17 个路线入口全部一致，匿名抽查均为 401。仅本人可访问，公开站未变。详见[游戏交接单](docs/contra-handoff.md)。
+
+**Sites 第 82、83 版**更新了另一款游戏的 `dist/fox-run/`。第 84 版从第 83 版私有站源码 `bdd253a` 继续，仅替换 `dist/rust-sea-bridge/`，保留其他作品。
+
+**Sites 第 81 版**，对应 `studio-paper` 的 `bde8569`，私有站源码 `b9466cb`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)触屏默认自动射击，可在暂停菜单切换，放宽水平推杆和跳跃时机。键盘和关卡难度不变。193 项测试通过，网页和 `RustSea-V81.html` 各用模拟触控和键盘连跑八关。首次回读有一处旧入口和一处样式 404，复查 82 个文件与 17 个路线入口全部一致。匿名抽查均为 401，仍仅本人可访问。详见[游戏交接单](docs/contra-handoff.md)。
 
 **Sites 第 80 版**，对应 `studio-paper` 的 `86efa55`，私有站源码 `5e7d798`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)恢复一排像素心，八命规则保留。187 项测试通过，网页和 `RustSea-V80.html` 均已断网验证八关接续、逐颗扣命和重试。发布初期部分入口仍返回旧版，复查 82 个文件与 17 个带路线的入口全部一致。匿名访问抽查均为 401，仅本人可见。详见[游戏交接单](docs/contra-handoff.md)。
 
