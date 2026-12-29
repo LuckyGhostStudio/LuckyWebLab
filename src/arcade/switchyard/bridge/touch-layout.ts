@@ -78,7 +78,13 @@ function apply(layout: Layout) {
   }
   return true
 }
+// A quick drag can make Chromium suppress the next tap on Save as a
+// fling stop. Keep editor drags in the pointer handlers only.
+function preventSwipe(e: TouchEvent) {
+  if (e.cancelable) e.preventDefault()
+}
 function finish(save: boolean) {
+  area.removeEventListener('touchstart', preventSwipe)
   if (save && draft) {
     saved.set(key(), draft)
     try {
@@ -94,6 +100,7 @@ function finish(save: boolean) {
   apply(current())
 }
 el('editLayout').onclick = () => {
+  area.addEventListener('touchstart', preventSwipe, { passive: false })
   cabinet.setAttribute('data-editing', '')
   bar.hidden = false
   draft = apply(current()) ? { ...current() } : {}

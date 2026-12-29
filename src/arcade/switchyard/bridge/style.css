@@ -300,6 +300,39 @@
   inset: var(--top) auto auto var(--left);
   translate: calc(-1 * var(--left)) calc(-1 * var(--top));
 }
+/* Highlight the direction the game accepted, including diagonals. */
+#pad[data-direction] {
+  border-color: #86dada;
+}
+#pad[data-direction='1,-1'] { --bearing: 45deg; }
+#pad[data-direction='1,0'] { --bearing: 90deg; }
+#pad[data-direction='1,1'] { --bearing: 135deg; }
+#pad[data-direction='0,1'] { --bearing: 180deg; }
+#pad[data-direction='-1,1'] { --bearing: 225deg; }
+#pad[data-direction='-1,0'] { --bearing: 270deg; }
+#pad[data-direction='-1,-1'] { --bearing: 315deg; }
+#pad[data-direction]::before,
+#pad[data-direction]::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  transform: rotate(var(--bearing, 0deg));
+}
+#pad[data-direction]::before {
+  inset: -4px;
+  border: 5px solid #ffca54;
+  border-radius: 50%;
+  clip-path: polygon(50% 50%, 24% 0, 76% 0);
+}
+#pad[data-direction]::after {
+  inset: 0;
+  background: #ffda70;
+  clip-path: polygon(50% 3%, 58% 13%, 42% 13%);
+}
+#pad[data-direction] #stick {
+  border-color: #bafaf1;
+  background: #327585;
+}
 /* Align both actions with the right thumb. Reserve the whole stack below
    the canvas in portrait, including when the browser toolbar is showing. */
 @media (pointer: coarse), (hover: none) {

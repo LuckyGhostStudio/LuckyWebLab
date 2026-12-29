@@ -1841,6 +1841,103 @@ async function pilotChecks() {
   }
   console.log('Pilot, finale, helm practice, music, retry, keyboard and two touch routes OK')
 }
+async function padChecks() {
+  for (const [width, height] of [[844, 390], [390, 844], [568, 320], [320, 568]]) {
+    const p = await pageFor(width, height, true, 'stage')
+    await p.locator('#primary').tap()
+    await step(p, 4)
+    const { targets: [, jump], send } = await touchControls(p)
+    const pad = p.locator('#pad')
+    const base = await pad.boundingBox()
+    const point = (x, y, rect = base) => ({
+      id: 0,
+      x: rect.x + rect.width * (0.5 + x),
+      y: rect.y + rect.height * (0.5 + y),
+    })
+    const direction = (axes) => expect(pad).toHaveAttribute('data-direction', axes)
+    async function released() {
+      await expect(pad).not.toHaveClass(/held/)
+      await expect(pad).not.toHaveAttribute('data-direction')
+      expect(await pad.boundingBox()).toEqual(base)
+      expect(await p.locator('#stick').evaluate((el) => el.style.transform)).toBe('')
+    }
+
+    // Slide into the extended ring from open screen space. Keep capture
+    // outside the ring and when the other finger taps jump.
+    await send('touchStart', [point(0.8, 0)])
+    await released()
+    await send('touchMove', [point(0.61, 0)])
+    await direction('1,0')
+    const shifted = await pad.boundingBox()
+    expect(shifted.x).toBeGreaterThan(base.x)
+    expect(shifted.x - base.x).toBeLessThanOrEqual(base.width * 0.131)
+    const far = point(0.95, -0.04)
+    await send('touchMove', [far])
+    await send('touchStart', [far, jump])
+    await expect(p.locator('#jump')).toHaveClass(/held/)
+    await send('touchEnd', [jump])
+    await direction('1,0')
+    await step(p, 7)
+    await shot(p, 'outer-' + width)
+    await send('touchMove', [point(0, 0, shifted)])
+    await expect(pad).not.toHaveAttribute('data-direction')
+    await expect(pad).toHaveClass(/held/)
+    await send('touchEnd', [])
+    await released()
+
+    await send('touchStart', [point(0.62, 0)])
+    await direction('1,0')
+    await send('touchCancel', [])
+    await released()
+
+    // After cancellation a new contact must work on the very next press.
+    await p.locator('#pause').tap()
+    await p.locator('#retry').tap()
+    await send('touchStart', [point(0.34, 0)])
+    await direction('1,0')
+    await send('touchMove', [point(0.13, 0.3)])
+    await direction('0,1')
+    await send('touchMove', [point(0.23, 0.3)])
+    await expect.poll(() => p.locator('#stick').evaluate((el) =>
+      Number.parseFloat(el.style.transform.slice('translate('.length)))).toBeGreaterThan(39)
+    await direction('0,1')
+    await step(p, 22)
+    await shot(p, 'prone-' + width)
+    await send('touchMove', [point(0.3, 0.3)])
+    await direction('1,1')
+    await step(p, 6)
+    await shot(p, 'diagonal-' + width)
+    await send('touchMove', [point(-0.34, 0)])
+    await direction('-1,0')
+    await send('touchEnd', [])
+    await released()
+
+    // A temporary shift must leave a custom layout intact, even if the
+    // player pauses without lifting their thumb.
+    await p.locator('#pause').tap()
+    await p.locator('#editLayout').tap()
+    await send('touchStart', [point(0, 0)])
+    await send('touchMove', [point(0.25, 0)])
+    await expect.poll(async () => (await pad.boundingBox()).x).toBeCloseTo(base.x + base.width / 4, 0)
+    await send('touchEnd', [])
+    await p.locator('#saveLayout').tap()
+    await expect(p.locator('#layoutBar')).toBeHidden()
+    await p.locator('#primary').tap()
+    const custom = await pad.boundingBox()
+    expect(custom.x).toBeCloseTo(base.x + base.width / 4, 0)
+    await send('touchStart', [point(0.62, 0, custom)])
+    await direction('1,0')
+    expect((await pad.boundingBox()).x).toBeGreaterThan(custom.x)
+    await p.keyboard.press('Escape')
+    await state(p, 'paused')
+    await expect(pad).not.toHaveAttribute('data-direction')
+    await send('touchEnd', [])
+    await p.locator('#primary').tap()
+    expect(await pad.boundingBox()).toEqual(custom)
+    await p.close()
+    console.log('Outer press, slide-in, jump, cancellation, crouch and diagonal OK', width, height)
+  }
+}
 async function assistChecks() {
   const red = (p) => p.locator('#lives use:not(.empty)')
   const p = await pageFor(390, 844, true, 'stage')
@@ -2107,7 +2204,8 @@ async function orderChecks() {
   console.log('Eight numbered stages, eight practice entries and return to title OK')
 }
 try {
-  if (process.env.BRIDGE_ASSIST) await assistChecks()
+  if (process.env.BRIDGE_PAD) await padChecks()
+  else if (process.env.BRIDGE_ASSIST) await assistChecks()
   else if (process.env.BRIDGE_STOCK) await stockChecks()
   else if (process.env.BRIDGE_CAMPAIGN === 'touch') await autoCampaignChecks()
   else if (process.env.BRIDGE_CAMPAIGN) await campaignChecks()

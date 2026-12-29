@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Run } from '../src/arcade/switchyard/world.ts'
-import { stickAxes } from '../src/arcade/switchyard/controls.ts'
+import { padOffset, stickAxes } from '../src/arcade/switchyard/controls.ts'
 import { createStage } from './switchyard-campaign.mjs'
 
 const idle = { x: 0, y: 0, jump: false, fire: false, touch: true }
@@ -9,22 +9,77 @@ test('Touch stick: horizontal thumb drift, diagonal intent and neutral', () => {
   for (const sx of [-1, 1]) {
     for (const sy of [-1, 1]) {
       const x = sx * 0.32
-      assert.deepEqual(stickAxes(x, sy * 0.18, true, 0), { x: sx, y: 0 })
-      assert.deepEqual(stickAxes(x, sy * 0.18, true, sy), { x: sx, y: sy })
-      assert.deepEqual(stickAxes(x, sy * 0.15, true, sy), { x: sx, y: 0 })
-      assert.deepEqual(stickAxes(x, sy * 0.18, false, 0), { x: sx, y: sy })
-      assert.deepEqual(stickAxes(x, sy * 0.32, true, 0), { x: sx, y: sy })
-      assert.deepEqual(stickAxes(sx * 0.02, sy * 0.3, true, 0), { x: 0, y: sy })
-      assert.deepEqual(stickAxes(0.04, 0.04, true, sy), { x: 0, y: 0 })
+      assert.deepEqual(stickAxes(x, sy * 0.18, true), { x: sx, y: 0 })
+      assert.deepEqual(stickAxes(x, sy * 0.18, true, { x: sx, y: sy }), { x: sx, y: sy })
+      assert.deepEqual(stickAxes(x, sy * 0.15, true, { x: sx, y: sy }), { x: sx, y: 0 })
+      assert.deepEqual(stickAxes(x, sy * 0.18, false), { x: sx, y: sy })
+      assert.deepEqual(stickAxes(x, sy * 0.32, true), { x: sx, y: sy })
+      assert.deepEqual(stickAxes(sx * 0.02, sy * 0.3, true), { x: 0, y: sy })
+      assert.deepEqual(stickAxes(0.04, 0.04, true), { x: 0, y: 0 })
     }
   }
+})
+
+test('Touch stick: the old one-pixel crouch boundary no longer starts a run', () => {
+  const r = createStage('stage')
+  const origin = r.player.x
+  for (const sign of [-1, 1]) {
+    let axes = { x: sign, y: 0 }
+    for (const dx of [12, 13, 19, 23, 24, 22, 13]) {
+      axes = stickAxes(sign * dx / 117, 30 / 117, true, axes)
+      r.step({ ...idle, ...axes })
+      assert.equal(r.player.crouch, true)
+      assert.equal(r.player.x, origin)
+    }
+    axes = stickAxes(sign * 30 / 117, 30 / 117, true, axes)
+    assert.deepEqual(axes, { x: sign, y: 1 })
+    r.step({ ...idle, ...axes })
+    assert.equal(r.player.crouch, false)
+    assert.equal(r.player.x, origin + sign * 2.48)
+    r.player.x = origin
+  }
+})
+
+test('Touch stick: enter at 35 degrees, hold through 40 and release before diagonal', () => {
+  const down = { x: 0, y: 1 }
+  const sample = (angle, last) => stickAxes(Math.tan(angle * Math.PI / 180) * 0.3, 0.3, true, last)
+  for (const sign of [-1, 1]) {
+    const diag = { x: sign, y: 1 }
+    assert.deepEqual(sample(sign * 34, diag), down)
+    assert.deepEqual(sample(sign * 36, diag), diag)
+    assert.deepEqual(sample(sign * 40, down), down)
+    assert.deepEqual(sample(sign * 41, down), diag)
+    assert.deepEqual(sample(sign * 45, down), diag)
+  }
+})
+
+test('Touch stick: small moves engage early, returning to centre always stops', () => {
+  const right = { x: 1, y: 0 }
+  const rest = { x: 0, y: 0 }
+  assert.deepEqual(stickAxes(0.07, 0, false), rest)
+  assert.deepEqual(stickAxes(0.07, 0, true), right)
+  assert.deepEqual(stickAxes(0.045, 0, true, right), right)
+  assert.deepEqual(stickAxes(0.045, 0, true), rest)
+  assert.deepEqual(stickAxes(0.03, 0, true, right), rest)
+  assert.deepEqual(stickAxes(0, 0, true, right), rest)
+  assert.deepEqual(stickAxes(-0.08, 0, true, right), { x: -1, y: 0 })
+})
+
+test('Touch stick: base follows outer presses within screen and layout limits', () => {
+  assert.deepEqual(padOffset(0.34, 0, 0.2), { x: 0, y: 0 })
+  assert.deepEqual(padOffset(0.6, 0, 0.2), { x: 0.13, y: 0 })
+  assert.deepEqual(padOffset(0.6, 0, 0.02), { x: 0.02, y: 0 })
+  assert.deepEqual(padOffset(0.6, 0, -0.02), { x: 0, y: 0 })
+  const { x, y } = padOffset(-0.45, 0.45, 0.2)
+  assert.equal(x, -y)
+  assert.ok(Math.hypot(x, y) <= 0.130001)
 })
 
 test('Touch stick: horizontal jump clears a platform, deliberate down still drops', () => {
   for (const [offset, drop] of [[0.18, false], [0.32, true]]) {
     const r = new Run()
     Object.assign(r.player, { x: 200, y: r.decks[1].y, support: 1 })
-    r.step({ ...idle, ...stickAxes(0.32, offset, true, 0), jump: true })
+    r.step({ ...idle, ...stickAxes(0.32, offset, true), jump: true })
     assert.equal(r.player.vy > 0, drop)
   }
 })

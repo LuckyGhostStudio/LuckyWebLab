@@ -1,5 +1,5 @@
 import './style.css'
-import { stickAxes } from './controls.ts'
+import { padOffset, padReach, stickAxes } from './controls.ts'
 import { clamp, hz, type Cue } from './world.ts'
 import type { Mode } from './effects.ts'
 import { Mixer, Run, makePainter, lockX, message, quickRetry, showMenu, animateMenu } from './scene.ts'
@@ -52,6 +52,7 @@ cabinet.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') keyboard = false
 }, true)
 const sliding = new Set<number>()
+const approaching = new Set<number>()
 const jumpButton = el('jump')
 function showJump() {
   jumpButton.classList.toggle('held', sliding.size > 0 || [...fingers.values()].includes('jump'))
@@ -63,12 +64,16 @@ function overButton(e: PointerEvent, button: HTMLElement) {
 function resetPad() {
   stickX = stickY = 0
   padId = -1
+  pad.classList.remove('held')
+  pad.style.transform = ''
+  delete pad.dataset.direction
   stick.style.transform = ''
 }
 function release() {
   pressed.clear()
   fingers.clear()
   sliding.clear()
+  approaching.clear()
   jump = false
   resetPad()
   el('jump').classList.remove('held')
@@ -187,9 +192,57 @@ function aim(e: PointerEvent) {
   const length = Math.hypot(x, y)
   const scale = 100 * Math.min(0.27 / length, 1)
   stick.style.transform = 'translate(' + (x * scale) / 0.38 + '%,' + (y * scale) / 0.38 + '%)'
-  const axes = stickAxes(x, y, hasAssist, stickY)
+  const axes = stickAxes(x, y, hasAssist, { x: stickX, y: stickY })
+  if (hasAssist && (axes.x !== stickX || axes.y !== stickY)) {
+    if (axes.x || axes.y) pad.dataset.direction = axes.x + ',' + axes.y
+    else delete pad.dataset.direction
+  }
   stickX = axes.x
   stickY = axes.y
+}
+
+// Limit the temporary shift near the screen edge or a custom jump/fire key.
+// CSS translate already stores the player's layout, so only set transform.
+function floatPad(e: PointerEvent) {
+  const r = pad.getBoundingClientRect()
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2
+  let space = Math.min(r.left, r.top, innerWidth - r.right, innerHeight - r.bottom)
+  for (const button of [jumpButton, el('fire')]) {
+    const b = button.getBoundingClientRect()
+    const distance = Math.hypot(cx - b.left - b.width / 2, cy - b.top - b.height / 2)
+    space = Math.min(space, distance - (r.width + b.width) / 2)
+  }
+  const offset = padOffset((e.clientX - cx) / r.width, (e.clientY - cy) / r.height, (space - 2) / r.width)
+  pad.style.transform = 'translate(' + offset.x * 100 + '%, ' + offset.y * 100 + '%)'
+}
+function takePad(e: PointerEvent) {
+  pad.setPointerCapture(e.pointerId)
+  padId = e.pointerId
+  fingers.set(padId, 'pad')
+  approaching.clear()
+  if (hasAssist) floatPad(e)
+  aim(e)
+  pad.classList.add('held')
+}
+
+// A thumb can land outside the visible disc and slide in. Only track
+// contacts that began on empty play space, never a button or menu press.
+if (hasAssist) {
+  const enterPad = (e: PointerEvent) => {
+    if (!approaching.has(e.pointerId)) return
+    const r = pad.getBoundingClientRect()
+    if (Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) <= r.width * padReach)
+      takePad(e)
+  }
+  cabinet.addEventListener('pointerdown', (e) => {
+    if (mode !== 'playing' || padId !== -1 || e.pointerType !== 'touch' || !touchScreen.matches) return
+    if ((e.target as Element).closest('button, #pad, #tools, #menu')) return
+    approaching.add(e.pointerId)
+    enterPad(e)
+  })
+  cabinet.addEventListener('pointermove', enterPad)
+  for (const event of ['pointerup', 'pointercancel'] as const)
+    cabinet.addEventListener(event, (e) => approaching.delete(e.pointerId))
 }
 for (const name of ['pad', 'jump', 'fire']) {
   const control = el(name)
@@ -197,12 +250,9 @@ for (const name of ['pad', 'jump', 'fire']) {
     e.preventDefault()
     if (mode === 'start') start()
     if (mode !== 'playing' || (name === 'pad' && padId !== -1)) return
+    if (name === 'pad') return takePad(e)
     control.setPointerCapture(e.pointerId)
     fingers.set(e.pointerId, name)
-    if (name === 'pad') {
-      padId = e.pointerId
-      aim(e)
-    }
     if (name === 'jump') jump = true
     control.classList.add('held')
   })
