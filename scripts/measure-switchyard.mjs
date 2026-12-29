@@ -122,15 +122,16 @@ for (const offset of [0, -12])
 
 // Shift a single jump without moving any other input. Stop after three seconds
 // to limit the influence of actions later in the recording.
+const touch = process.argv.includes('--touch')
 function timing({ route, edges, before, frames, name }) {
   let j = 0,
     k = ''
   const base = Array.from({ length: frames }, (_, t) => {
     if (edges[j]?.[0] === t) k = edges[j++][1]
-    return controls(k)
+    return { ...controls(k), touch }
   })
   const jumps = base.flatMap((b, t) => (b.jump ? [t] : []))
-  for (const delta of [-6, 6]) {
+  for (const delta of [-6, 6, -9, 9]) {
     const eligible = jumps.filter((t) => t + delta >= 0 && t + delta < frames)
     const loss = []
     for (const at of eligible) {

@@ -235,7 +235,7 @@ export class Fleet {
     if (underBeam(p.x, 14) || underBeam(next, 14)) {
       p.buffer = 0
       const crawl = underBeam(p.x, 14) || p.crouch || input.y > 0
-      move({ x: 0, y: crawl ? 1 : 0, jump: false, fire: input.fire })
+      move({ ...input, x: 0, y: crawl ? 1 : 0, jump: false })
       if (crawl && input.x) {
         p.x += input.x * 1.32
         p.dir = p.axis = input.x

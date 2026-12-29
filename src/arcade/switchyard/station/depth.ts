@@ -1,4 +1,4 @@
-import { clamp, type Cue, type Input, type Run, type Weapon } from '../world.ts'
+import { clamp, touchJumpTicks, type Cue, type Input, type Run, type Weapon } from '../world.ts'
 
 export const range = 340
 export type Pose = { x: number; jump: number; height: number }
@@ -21,11 +21,14 @@ export function lateral(r: Pose, p: Run['player'], input: Input, cue: (id: Cue) 
   p.axis = input.x
   p.crouch = input.y > 0 && !r.jump
   r.x = clamp(r.x + input.x * (p.crouch ? 2.1 : 3.8), -134, 134)
-  if (input.jump && !r.jump) {
+  // Station and boiler use a countdown instead of platform collisions.
+  if (input.touch && input.jump) p.buffer = touchJumpTicks
+  if (!r.jump && (input.jump || p.buffer)) {
+    p.buffer = 0
     r.jump = 46
     p.crouch = false
     cue('jump')
-  }
+  } else if (p.buffer) p.buffer--
   if (r.jump) r.jump--
   r.height = (56 * r.jump * (46 - r.jump)) / 529
 }

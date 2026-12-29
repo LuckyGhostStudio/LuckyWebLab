@@ -1,8 +1,31 @@
-// Only the two-stage build includes the layout editor. Keep the game paused
-// and use the actual controls so the hit targets match the edited positions.
 const el = (id: string) => document.getElementById(id)!
 const cabinet = el('cabinet')
 const area = el('touch')
+const autoFire = el('autoFire')
+const fireKey = 'rust-sea.auto-fire.v1'
+function showFireMode(enabled: boolean) {
+  autoFire.setAttribute('aria-checked', String(enabled))
+  autoFire.querySelector('span')!.textContent = enabled ? '开' : '关'
+  area.toggleAttribute('data-auto-fire', enabled)
+}
+let enabled = true
+try {
+  enabled = localStorage.getItem(fireKey) !== 'off'
+} catch {
+  // Some file URLs and private browsers do not provide storage.
+}
+showFireMode(enabled)
+autoFire.onclick = () => {
+  enabled = !enabled
+  showFireMode(enabled)
+  try {
+    localStorage.setItem(fireKey, enabled ? 'on' : 'off')
+  } catch {
+    // Still retain the choice for this session.
+  }
+}
+
+// Edit the actual controls while paused so the hit targets match the saved layout.
 const buttons = ['pad', 'fire', 'jump'].map(el)
 const bar = el('layoutBar')
 const portrait = matchMedia('(orientation: portrait)')

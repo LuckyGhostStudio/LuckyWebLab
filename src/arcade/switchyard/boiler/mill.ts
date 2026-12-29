@@ -333,6 +333,7 @@ export class Mill {
     if (p.cooldown) p.cooldown--
     if (p.flash) p.flash--
     if (p.respawn) {
+      p.buffer = 0
       if (!--p.respawn) {
         if (!p.lives) {
           r.result = 'lost'

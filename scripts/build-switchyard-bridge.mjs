@@ -53,7 +53,10 @@ const result = await build({
             '<button id="retry"',
             '<button id="stage">完整第一关</button><button id="variant">货台试战</button><button id="third" hidden>试玩第三关</button><button id="fourth" hidden>试玩第四关</button><button id="fifth" hidden>试玩第五关</button><button id="sixth" hidden>试玩第六关</button><button id="seventh" hidden>试玩第七关</button><button id="eighth" hidden>试玩第八关</button><button id="retry"',
           )
-          .replace('重新开始</button>', '重新开始</button><button id="home">返回标题</button>')
+          .replace('重新开始</button>', `重新开始</button><button id="home">返回标题</button>
+              <button id="autoFire" role="switch" aria-checked="true">
+                自动射击<span aria-hidden="true">开</span>
+              </button>`)
           .replace('<span><kbd>下</kbd> 趴下</span>', '<span><kbd>下</kbd> 趴下 / 潜水</span>')
           .replace('<span><kbd>下 + K</kbd> 下层</span>', '<span><kbd>R</kbd> 重试</span>')
           .replaceAll('向下趴下', '向下趴下或潜水')

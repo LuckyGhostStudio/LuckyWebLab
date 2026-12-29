@@ -4,7 +4,9 @@ export const width = 480,
   ground = 221,
   end = 4780
 export const hz = 60
-export type Input = { x: number; y: number; jump: boolean; fire: boolean }
+// Count the current tick as well as nine more ticks (150 ms) of touch leniency.
+export const touchJumpTicks = 1 + Math.round(hz * 0.15)
+export type Input = { x: number; y: number; jump: boolean; fire: boolean; touch?: boolean }
 export type Cue =
   | 'shoot'
   | 'fan'
@@ -230,9 +232,9 @@ export class Run {
     const surface = this.decks[p.support]
     if (surface) {
       p.y = surface.y
-      p.grace = 5
+      p.grace = input.touch ? touchJumpTicks : 5
     } else if (p.grace) p.grace--
-    if (input.jump) p.buffer = 6
+    if (input.jump) p.buffer = input.touch ? touchJumpTicks : 6
     if (p.buffer && p.grace) {
       if (y > 0 && surface && !surface.solid && p.support > 0) {
         p.y += 5

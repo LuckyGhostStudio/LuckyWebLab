@@ -1,4 +1,5 @@
 import './style.css'
+import { stickAxes } from './controls.ts'
 import { clamp, hz, type Cue } from './world.ts'
 import type { Mode } from './effects.ts'
 import { Mixer, Run, makePainter, lockX, message, quickRetry, showMenu, animateMenu } from './scene.ts'
@@ -42,7 +43,14 @@ let jump = false,
   frame = 0
 const pressed = new Set<string>(),
   fingers = new Map<number, string>()
-const slideJump = el('touch').hasAttribute('data-slide-jump')
+const touchArea = el('touch')
+const slideJump = touchArea.hasAttribute('data-slide-jump')
+const touchScreen = matchMedia('(pointer: coarse), (hover: none)')
+const hasAssist = !!document.getElementById('autoFire')
+let keyboard = false
+cabinet.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') keyboard = false
+}, true)
 const sliding = new Set<number>()
 const jumpButton = el('jump')
 function showJump() {
@@ -146,6 +154,7 @@ const controls = [
 const jumpKeys = ['KeyK', 'KeyX', 'Space']
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
+  if (controls.includes(e.code) || e.code === 'Enter' || e.code === 'KeyR') keyboard = true
   if (quickRetry && e.code === 'KeyR' && !e.repeat) {
     start(true)
     return
@@ -178,9 +187,9 @@ function aim(e: PointerEvent) {
   const length = Math.hypot(x, y)
   const scale = 100 * Math.min(0.27 / length, 1)
   stick.style.transform = 'translate(' + (x * scale) / 0.38 + '%,' + (y * scale) / 0.38 + '%)'
-  const angle = (Math.round((Math.atan2(y, x) * 4) / Math.PI) * Math.PI) / 4
-  stickX = length < 0.095 ? 0 : Math.round(Math.cos(angle))
-  stickY = length < 0.095 ? 0 : Math.round(Math.sin(angle))
+  const axes = stickAxes(x, y, hasAssist, stickY)
+  stickX = axes.x
+  stickY = axes.y
 }
 for (const name of ['pad', 'jump', 'fire']) {
   const control = el(name)
@@ -241,7 +250,9 @@ function step() {
   frame++
   const x = stickX || Number(held('KeyD', 'ArrowRight')) - Number(held('KeyA', 'ArrowLeft'))
   const y = stickY || Number(held('KeyS', 'ArrowDown')) - Number(held('KeyW', 'ArrowUp'))
-  run.step({ x, y, jump, fire: held('KeyJ', 'KeyZ') || [...fingers.values()].includes('fire') })
+  const touch = hasAssist && touchScreen.matches && !keyboard
+  const automatic = touch && touchArea.hasAttribute('data-auto-fire')
+  run.step({ x, y, jump, touch, fire: automatic || held('KeyJ', 'KeyZ') || [...fingers.values()].includes('fire') })
   jump = false
   if (!run.result) mixer?.update(run, mode)
   if (run.result) {

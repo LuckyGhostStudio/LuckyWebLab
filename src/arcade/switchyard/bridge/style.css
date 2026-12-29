@@ -251,6 +251,7 @@
 #touchHelp {
   padding-inline: 8px;
 }
+#menu #autoFire,
 #menu #editLayout {
   display: none;
 }
@@ -302,12 +303,46 @@
 /* Align both actions with the right thumb. Reserve the whole stack below
    the canvas in portrait, including when the browser toolbar is showing. */
 @media (pointer: coarse), (hover: none) {
+  #cabinet:not([data-editing]) #touch[data-auto-fire] #fire {
+    /* Keep the manual layout measurable for rotation and the layout editor. */
+    visibility: hidden;
+  }
+  #cabinet[data-mode='paused'] #autoFire {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    padding-inline: max(12px, 2.3cqw);
+  }
+  #autoFire span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.16em 0.28em;
+    width: 3.2em;
+    background: #101e36;
+    color: #c7d3e1;
+    line-height: 1.15;
+  }
+  #autoFire span::before {
+    content: '';
+    width: 1em;
+    height: 1em;
+    background: currentColor;
+  }
+  #autoFire[aria-checked='true'] span {
+    color: #062533;
+    background: #66f0cd;
+  }
+  #autoFire[aria-checked='true'] span::before {
+    order: 1;
+  }
   #cabinet[data-mode='paused'] #editLayout {
     display: flex;
   }
   #cabinet[data-mode='paused'] #menu .actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    min-width: min(210px, 64cqw);
     margin-top: 1.5cqw;
   }
   #cabinet[data-mode='paused'] #menu #station {

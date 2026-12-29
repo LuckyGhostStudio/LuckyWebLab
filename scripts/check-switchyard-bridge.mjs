@@ -672,6 +672,7 @@ async function onlineChecks() {
     await shot(p, 'title-' + w)
     await checkMenu(p)
     await p.locator('#primary').tap()
+    await manualMode(p)
     const touch = await p.context().newCDPSession(p)
     const send = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })
     const targets = []
@@ -815,10 +816,22 @@ async function onlineChecks() {
     console.log('Touch clears and restart OK', w, h)
   }
 }
+async function manualMode(p) {
+  await p.locator('#pause').tap()
+  await state(p, 'paused')
+  await checkMenu(p)
+  const toggle = p.getByRole('switch', { name: '自动射击' })
+  await expect(toggle).toBeChecked()
+  await toggle.tap()
+  await expect(toggle).not.toBeChecked()
+  await p.locator('#primary').tap()
+  await expect(p.locator('#fire')).toBeVisible()
+}
 async function touchControls(m) {
   const touch = await m.context().newCDPSession(m)
+  await expect(m.locator('#fire')).toBeHidden()
   const targets = []
-  for (const [id, name] of ['pad', 'fire', 'jump'].entries()) {
+  for (const [id, name] of ['pad', 'jump'].entries()) {
     const r = await m.locator('#' + name).boundingBox()
     targets.push({ id, x: r.x + r.width * (id ? 0.5 : 0.84), y: r.y + r.height * 0.5 })
   }
@@ -827,24 +840,23 @@ async function touchControls(m) {
   return { send, targets }
 }
 async function touchReplay(m, targets, send, route, inspect) {
-  const [pad, fire, jump] = targets
+  const [pad, jump] = targets
   const box = await m.locator('#pad').boundingBox()
   let prev = 0,
     held = ''
   await send('touchStart', [pad])
-  await send('touchStart', [pad, fire])
   for (const [frame, keys] of route) {
     if (frame > prev) await step(m, frame - prev)
     if (await m.locator('#menu').isVisible()) break
     if (held.includes('k')) {
-      await send('touchMove', [pad, fire])
+      await send('touchEnd', [jump])
       await expect(m.locator('#jump')).not.toHaveClass(/held/)
     }
     const x = Number(keys.includes('d')) - Number(keys.includes('a'))
     pad.x = box.x + box.width * (0.5 + x * 0.34)
     const y = Number(keys.includes('s')) - Number(keys.includes('w'))
     pad.y = box.y + box.height * (0.5 + y * 0.34)
-    await send('touchMove', [pad, fire])
+    await send('touchMove', [pad])
     // The browser may coalesce pointermove until its next real frame.
     // Wait for the requested direction before advancing the game clock.
     const stick = m.locator('#stick')
@@ -854,9 +866,9 @@ async function touchReplay(m, targets, send, route, inspect) {
       )
       .toEqual([x, y])
     if (keys.includes('k')) {
-      await send('touchMove', [pad, { ...jump, id: fire.id }])
+      await send('touchStart', [pad, jump])
       await expect(m.locator('#jump')).toHaveClass(/held/)
-      await expect(m.locator('#fire')).toHaveClass(/held/)
+      await expect(m.locator('#fire')).toBeHidden()
     }
 
     await inspect(frame)
@@ -1147,7 +1159,6 @@ async function stationChecks() {
     await m.locator('#primary').tap()
     const { send, targets } = await touchControls(m)
     await send('touchStart', targets.slice(0, 1))
-    await send('touchStart', targets.slice(0, 2))
     await step(m, 27)
     await send('touchEnd', [targets[0]])
     await step(m, 80)
@@ -1221,6 +1232,7 @@ async function touchLayoutChecks() {
       return { id, x: r.x + r.width / 2, y: r.y + r.height / 2 }
     }
     await tap('primary')
+    await manualMode(p)
     await step(p, 3)
     await checkMenu(p)
     const fire = await center('fire'),
@@ -1829,9 +1841,71 @@ async function pilotChecks() {
   }
   console.log('Pilot, finale, helm practice, music, retry, keyboard and two touch routes OK')
 }
+async function assistChecks() {
+  const red = (p) => p.locator('#lives use:not(.empty)')
+  const p = await pageFor(390, 844, true, 'stage')
+  const tap = (id) => p.locator('#' + id).tap()
+  const toggle = p.getByRole('switch', { name: '自动射击' })
+  await expect(p.locator('#fire')).toBeHidden()
+  await tap('primary')
+  await expect(p.locator('#fire')).toBeHidden()
+  await expect(p.locator('#jump')).toBeVisible()
+  // The first sentry takes one life by tick 180 unless someone fires.
+  await step(p, 180)
+  await expect(red(p)).toHaveCount(8)
+  await shot(p, 'automatic')
+  await tap('pause')
+  await expect(toggle).toBeChecked()
+  await tap('editLayout')
+  await expect(p.locator('#fire')).toBeVisible()
+  await tap('cancelLayout')
+  for (const [width, height] of [[390, 844], [320, 568], [568, 320], [844, 390]]) {
+    await p.setViewportSize({ width, height })
+    await checkMenu(p)
+    await shot(p, 'pause-' + width)
+  }
+  await toggle.tap()
+  await expect(toggle).not.toBeChecked()
+  await shot(p, 'manual-pause')
+  await tap('retry')
+  await expect(p.locator('#fire')).toBeVisible()
+  await step(p, 180)
+  await expect(red(p)).toHaveCount(7)
+  await shot(p, 'manual')
+  if (!file) {
+    await p.reload()
+    await expect(p.locator('#loading')).toHaveCount(0)
+    await tap('primary')
+    await expect(p.locator('#fire')).toBeVisible()
+  }
+  await tap('pause')
+  await expect(toggle).not.toBeChecked()
+  await toggle.tap()
+  await tap('retry')
+  await expect(p.locator('#fire')).toBeHidden()
+  await step(p, 180)
+  await expect(red(p)).toHaveCount(8)
+  await tap('pause')
+  await tap('retry')
+  await p.keyboard.press('ArrowLeft')
+  await step(p, 180)
+  await expect(red(p)).toHaveCount(7)
+  await p.close()
+
+  const pc = await pageFor(960, 540, false, 'stage')
+  await pc.locator('#primary').click()
+  await step(pc, 180)
+  await expect(red(pc)).toHaveCount(7)
+  await pc.locator('#pause').click()
+  await expect(pc.locator('#autoFire')).toBeHidden()
+  await checkMenu(pc)
+  await pc.close()
+  console.log('Automatic, manual, pause, storage and keyboard fallback OK')
+}
 async function stockChecks() {
   const p = await pageFor(390, 844, true, 'stage')
   await p.locator('#primary').tap()
+  await manualMode(p)
   const count = p.locator('#lives use:not(.empty)')
   await expect(p.locator('#lives use')).toHaveCount(8)
   await expect(p.locator('#hud')).not.toContainText('×')
@@ -1891,6 +1965,33 @@ async function stockChecks() {
   }
   await p.close()
   console.log('Eight lives, last life pause, defeat, replay and retry OK')
+}
+// Use the B route, including two deaths and seven hand-offs. This replay
+// only touches the stick, jump and menu buttons. No key or fire events.
+async function autoCampaignChecks() {
+  const { campaign } = await import('./switchyard-campaign.mjs')
+  const p = await pageFor(file ? 390 : 844, file ? 844 : 390, true, 'stage')
+  for (const [i, r] of campaign(true).entries()) {
+    await p.locator(i ? '#next' : '#primary').tap()
+    await state(p, 'playing')
+    await expect(p).toHaveTitle(new RegExp(r.name))
+    const { targets, send } = await touchControls(p)
+    // Some recordings open at rest. Put the stick in neutral until the first edge.
+    const route = r.edges[0][0] ? [[0, ''], ...r.edges] : r.edges
+    await touchReplay(p, targets, send, route, async (t) => {
+      // At tick zero the canvas still holds the previous stage's last frame.
+      if (t === route[1][0]) await shot(p, 'auto-' + r.route)
+    })
+    await state(p, 'won')
+    await expect(p.locator('#remaining')).toHaveText(String(r.after.lives))
+    await expect(p.locator('#destroyed')).toHaveText(String(r.kills))
+    await expect(p.locator('#elapsed')).toHaveText((r.frames / 60).toFixed(1) + 's')
+    await expect(p.locator('#weapon')).toHaveAttribute('data-gun', r.after.weapon)
+    expect(await p.locator('#weapon').evaluate((w) => w.hasAttribute('data-rapid'))).toBe(r.after.rapid)
+    console.log('Touch', r.name, r.frames, r.after)
+  }
+  await expect(p.locator('#title')).toHaveText('驶向外海')
+  await p.close()
 }
 async function campaignChecks() {
   const { campaign } = await import('./switchyard-campaign.mjs')
@@ -2006,7 +2107,9 @@ async function orderChecks() {
   console.log('Eight numbered stages, eight practice entries and return to title OK')
 }
 try {
-  if (process.env.BRIDGE_STOCK) await stockChecks()
+  if (process.env.BRIDGE_ASSIST) await assistChecks()
+  else if (process.env.BRIDGE_STOCK) await stockChecks()
+  else if (process.env.BRIDGE_CAMPAIGN === 'touch') await autoCampaignChecks()
   else if (process.env.BRIDGE_CAMPAIGN) await campaignChecks()
   else if (process.env.BRIDGE_PILOT) await pilotChecks()
   else if (process.env.BRIDGE_ANCHOR) await anchorChecks()
