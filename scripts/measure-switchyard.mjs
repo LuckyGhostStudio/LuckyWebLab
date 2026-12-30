@@ -124,8 +124,9 @@ for (const offset of [0, -12])
 // Shift a single jump without moving any other input. Stop after three seconds
 // to limit the influence of actions later in the recording.
 const compare = process.argv.includes('--compare-modes')
-const touch = compare || process.argv.includes('--touch')
-function timing({ route, edges, before, frames, name }, rules = classic) {
+const compareProtection = process.argv.includes('--compare-protection')
+const touch = compare || compareProtection || process.argv.includes('--touch')
+function recording(edges, frames) {
   let j = 0,
     k = ''
   const base = Array.from({ length: frames }, (_, t) => {
@@ -133,6 +134,41 @@ function timing({ route, edges, before, frames, name }, rules = classic) {
     return { ...controls(k), touch }
   })
   const jumps = base.flatMap((b, t) => (b.jump ? [t] : []))
+  return { base, jumps }
+}
+
+// Keep all other relaxed rules unchanged. Count second losses only until
+// the longer protection would expire, regardless of the timing being tested.
+function recovery({ route, edges, before, frames, name }, protection) {
+  const { base, jumps } = recording(edges, frames)
+  let samples = 0, hits = 0, repeats = 0
+  for (const at of jumps) {
+    for (const delta of [-6, 6, -9, 9]) {
+      if (at + delta < 0 || at + delta >= frames) continue
+      samples++
+      const r = createStage(route)
+      r.rules = { ...relaxed, protection, lifeBoxes: false }
+      Object.assign(r.player, before)
+      let stop = at + 180
+      for (let t = 0; t < Math.min(stop, frames) && !r.result; t++) {
+        const cmd = base[t]
+        const lives = r.player.lives
+        r.step(t === at || t === at + delta ? { ...cmd, jump: t !== at } : cmd)
+        if (r.player.lives === lives) continue
+        if (lives < before.lives) {
+          repeats++
+          break
+        }
+        hits++
+        stop = t + r.player.respawn + relaxed.protection
+      }
+    }
+  }
+  console.log(name, { protection: protection || 'classic', samples, hits, repeats })
+}
+
+function timing({ route, edges, before, frames, name }, rules = classic) {
+  const { base, jumps } = recording(edges, frames)
   for (const delta of compare ? [-6, 6] : [-6, 6, -9, 9]) {
     const eligible = jumps.filter((t) => t + delta >= 0 && t + delta < frames)
     const loss = []
@@ -152,7 +188,12 @@ function timing({ route, edges, before, frames, name }, rules = classic) {
     console.log(name, delta, loss.length + '/' + eligible.length, loss.join(','))
   }
 }
-if (compare) {
+if (compareProtection) {
+  for (const trip of campaign(false, true)) {
+    if (trip.route !== 'street' && trip.route !== 'anchor') continue
+    for (const protection of [classic.protection, relaxed.protection]) recovery(trip, protection)
+  }
+} else if (compare) {
   // Use the same equipment and inputs only where the reference recording
   // survives in both modes. Earlier deaths would distort later jump counts.
   const reference = campaign().filter(({ route }) => route === 'street' || route === 'anchor')

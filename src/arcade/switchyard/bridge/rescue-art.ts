@@ -7,13 +7,13 @@ import { flashTicks } from './rescue.ts'
 const navy = '#081325', mint = '#42f5d3', ivory = '#fff5d4', coral = '#ff594d'
 
 // Same 12 × 11 silhouette as the life counter.
-function heart(b: Ink, x: number, y: number, shine = false) {
+function heart(b: Ink, x: number, y: number, shine = false, color = coral) {
   b.at(x, y)
-  b.block(2, 0, 3, 2, coral)
-  b.block(7, 0, 3, 2, coral)
-  b.block(0, 2, 12, 4, coral)
-  b.block(2, 6, 8, 2, coral)
-  const shade = shine ? '#d82f45' : coral
+  b.block(2, 0, 3, 2, color)
+  b.block(7, 0, 3, 2, color)
+  b.block(0, 2, 12, 4, color)
+  b.block(2, 6, 8, 2, color)
+  const shade = shine ? '#d82f45' : color
   b.block(4, 8, 4, 2, shade)
   b.block(5, 10, 2, 1, shade)
   if (shine) {
@@ -24,7 +24,7 @@ function heart(b: Ink, x: number, y: number, shine = false) {
   b.end()
 }
 
-function crate() {
+function crate(color: string) {
   const b = sheet(24, 20, 1)
   b.block(8, 0, 8, 4, navy)
   b.block(9, 1, 6, 2, mint)
@@ -48,10 +48,24 @@ function crate() {
   b.block(5, 5, 14, 13, ivory)
   b.block(5, 5, 14, 1, '#ffffff')
   b.block(5, 17, 14, 1, '#a2cacc')
-  heart(b, 6, 6, true)
+  heart(b, 6, 6, true, color)
   return b.canvas
 }
-const sprite = crate()
+const sprite = crate(coral)
+const bright = crate('#ff9682')
+
+// Keep the marker above the parachute and clear of the landing shadow.
+function marker(b: Ink, y: number, t: number) {
+  b.at(0, y + sin(t / 6) * 1.5)
+  for (const side of [-1, 1]) {
+    b.bar(0, 0, side * 5, -4, 5, navy)
+  }
+  for (const side of [-1, 1]) {
+    b.bar(0, 0, side * 5, -4, 3, mint)
+    b.bar(0, -1, side * 5, -5, 1, ivory)
+  }
+  b.end()
+}
 
 function sparkle(b: Ink, x: number, y: number, size: number, color: string) {
   b.block(x - size, y, 2 * size + 1, 1, color)
@@ -83,10 +97,12 @@ export function rescueArt(b: Ink, r: Channel) {
     const size = box.kind === 'lane' ? Math.max(0.75, scale(box.z) * 1.38) : 1
     b.oval(x, floor - 1, 12 * size, 1.6 * size, '#08132588')
     b.at(x, y)
-    if (box.kind === 'air' && box.y < box.floor - 13) chute(b, t)
+    const falling = box.kind === 'air' && box.y < box.floor - 13
+    if (falling) chute(b, t)
+    marker(b, falling ? -40 : -10 * size - 6, t)
     b.oval(0, 0, 18 * size, 15 * size, '#63ffd838')
     b.c.imageSmoothingEnabled = false
-    b.c.drawImage(sprite, -12 * size, -10 * size, 24 * size, 20 * size)
+    b.c.drawImage(t % 36 < 12 ? bright : sprite, -12 * size, -10 * size, 24 * size, 20 * size)
     if (t % 46 < 31) sparkle(b, 14 * size, -8 * size - sin(t / 10) * 2, t % 46 < 15 ? 2 : 1, ivory)
     if ((t + 22) % 46 < 28) sparkle(b, -14 * size, 2 * size, 1, mint)
     b.end()

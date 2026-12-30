@@ -6,23 +6,24 @@ import { nearY } from '../viaduct/fleet.ts'
 
 export const startingLives = 8
 export const recoveryLimit = 4
-export const flashTicks = 51
+export const flashTicks = 84
 
 export function chance(lives: number) {
   if (lives <= 0 || lives >= startingLives) return 0
-  if (lives <= 2) return 1
-  if (lives === 3) return 0.5
+  if (lives <= 3) return 1
   return lives <= 5 ? 0.3 : 0.15
 }
 
 // These are world coordinates. Use fixed orange cars, clear roofs and
 // unbroken quays so a late landing never leaves a crate over open water.
-const beach = [[3432, platformY], [6960, platformY]]
-const train = [[2834, nearY], [6900, nearY]]
-const roofs = [[2845, 116], [4480, 150]]
-const quays = [[2210, deckY], [3750, deckY]]
-const cabin = [[1760, cabinY], [3240, cabinY]]
-const rows = [9, 21]
+const beach = [[3432, platformY], [5540, platformY], [6960, platformY]]
+const train = [[2834, nearY], [5980, nearY], [6900, nearY]]
+const roofs = [[1650, 150], [2845, 116], [4480, 150]]
+const quays = [[1360, deckY], [2210, deckY], [3750, deckY]]
+const cabin = [[1760, cabinY], [2420, cabinY], [3240, cabinY]]
+const rows = [9, 13, 21]
+const passages = ['freight', 'light', 'tunnel']
+const machines = [1, 2, 3]
 
 type Drop =
   | { kind: 'air' | 'step' | 'cache'; x: number; floor: number; y: number }
@@ -36,7 +37,7 @@ function atBoss(r: Channel) {
 
 export class Rescue {
   // Only the collected count travels with the loadout. An offer, even a
-  // missed one, closes both windows in this stage.
+  // missed one, closes all further windows in this stage.
   collected = 0
   private next = 0
   box?: Drop
@@ -47,8 +48,8 @@ export class Rescue {
     if (index < this.next) return false
     this.next = index + 1
     const probability = chance(r.player.lives)
-    if (!r.rules.lifeBoxes || !probability || this.roll() >= probability) return false
-    this.next = 2
+    if (!r.rules.lifeBoxes || !probability || (probability < 1 && this.roll() >= probability)) return false
+    this.next = Infinity
     return true
   }
 
@@ -59,9 +60,7 @@ export class Rescue {
       // Unlike the weapon drops, these do not compete with live traffic.
       const shift = rail?.shift ?? mill!.room.shift
       if (shift !== 1) return
-      const index = rail
-        ? ['freight', 'tunnel'].indexOf(rail.section)
-        : [1, 3].indexOf(mill!.room.index)
+      const index = rail ? passages.indexOf(rail.section) : machines.indexOf(mill!.room.index)
       if (index >= 0 && this.offer(r, index)) {
         const lane = Math.round((rail ?? mill!).x / 90) * 90
         this.box = { kind: 'lane', x: lane, z: 312 }
@@ -69,8 +68,9 @@ export class Rescue {
       return
     }
     if (shaft) {
-      const i = shaft.highest >= rows[1] - 1 ? 1 : 0
-      if (shaft.highest < rows[i] - 1 || !this.offer(r, i)) return
+      let i = rows.length - 1
+      while (i >= this.next && shaft.highest < rows[i] - 1) i--
+      if (!this.offer(r, i)) return
       const d = shaft.steps[rows[i]]
       this.box = { kind: 'step', x: d.x + d.w / 2, floor: d.y, y: d.y - 13 }
       return
@@ -78,9 +78,10 @@ export class Rescue {
 
     const sites = r.winch ? beach : r.fleet ? train : r.street ? roofs : r.anchor ? quays : r.pilot ? cabin : null
     if (!sites) return // Short demo and yard.
-    const i = p.x >= sites[1][0] - 200 ? 1 : 0
+    let i = sites.length - 1
+    while (i >= this.next && p.x < sites[i][0] - 200) i--
+    if (!this.offer(r, i)) return
     const [x, floor] = sites[i]
-    if (p.x < x - 200 || !this.offer(r, i)) return
     this.box = { kind: r.pilot ? 'cache' : 'air', x, floor, y: floor - (r.pilot ? 13 : 91) }
   }
 
@@ -91,7 +92,7 @@ export class Rescue {
       this.box = undefined
       return false
     }
-    if (!this.box && this.next < 2) this.approach(r)
+    if (!this.box && this.next !== Infinity) this.approach(r)
     if (!r.rules.lifeBoxes) this.box = undefined
     const box = this.box
     if (!box) return false
@@ -101,7 +102,7 @@ export class Rescue {
         this.box = undefined
         return false
       }
-      box.z = Math.max(0, box.z - 6)
+      box.z = Math.max(0, box.z - 5)
       if (box.z > 42 || Math.abs(box.x - lane.x) > 48 || lane.height > 46) return false
     } else {
       if (box.kind === 'air') box.y = Math.min(box.floor - 13, box.y + 1.5)

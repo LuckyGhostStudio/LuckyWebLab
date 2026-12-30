@@ -18,7 +18,7 @@ function reach(r, x) {
 }
 
 test('roll thresholds use the current life count, including full and last life', () => {
-  const rates = [0, 1, 1, 0.5, 0.3, 0.3, 0.15, 0.15, 0]
+  const rates = [0, 1, 1, 1, 0.3, 0.3, 0.15, 0.15, 0]
   for (const [lives, rate] of rates.entries()) {
     assert.equal(chance(lives), rate)
     for (const roll of [0, 0.149, 0.15, 0.299, 0.3, 0.499, 0.5, 0.999]) {
@@ -46,9 +46,9 @@ test('one failed roll per window, even on backtracking and during pauses', () =>
   let rolls = 0
   r.rescue.roll = () => { rolls++; return 0.99 }
   for (let i = 0; i < 5; i++) {
-    for (const x of [3300, 3100, 3500, 6800, 6500, 6900]) reach(r, x)
+    for (const x of [3300, 3100, 3500, 5550, 5300, 5600, 6800, 6500, 6900]) reach(r, x)
   }
-  assert.equal(rolls, 2)
+  assert.equal(rolls, 3)
   assert.equal(r.rescue.box, undefined)
 })
 
@@ -134,11 +134,53 @@ test('standalone demos and boss practice have no drops', () => {
   }
 })
 
+test('station guarantees the next crossing at three hearts, including after two misses', () => {
+  for (const window of [0, 1, 2]) {
+    const r = start('station', 5)
+    const sections = ['freight', 'light', 'tunnel']
+    for (const [i, section] of sections.entries()) {
+      if (i === window) {
+        r.player.lives = 3
+        r.rescue.roll = () => assert.fail('guaranteed delivery needs no roll')
+      }
+      r.rail.section = section
+      r.rail.x = -98
+      for (let frame = 1; frame <= 71; frame++) {
+        r.rail.shift = frame
+        const picked = r.rescue.step(r)
+        assert.equal(picked, i === window && frame === 54)
+        assert.equal(!!r.rescue.box, i === window && frame < 54)
+      }
+    }
+    assert.equal(r.player.lives, 4)
+    assert.equal(r.rescue.collected, 1)
+  }
+})
+
+test('a missed lane delivery expires and cannot be repeated at the next crossing', () => {
+  const r = start('station', 3)
+  Object.assign(r.rail, { section: 'freight', shift: 1, x: 0 })
+  r.rescue.step(r)
+  assert.ok(r.rescue.box)
+  r.rail.x = 100
+  for (let t = 2; t <= 71; t++) {
+    r.rail.shift = t
+    assert.equal(r.rescue.step(r), false)
+  }
+  r.rail.shift = 0
+  r.rescue.step(r)
+  assert.equal(r.rescue.box, undefined)
+  Object.assign(r.rail, { section: 'light', shift: 1 })
+  r.rescue.step(r)
+  assert.equal(r.rescue.box, undefined)
+  assert.equal(r.rescue.collected, 0)
+})
+
 // Replay the same movement and fire edges as V86, once for each possible
 // delivery. Grant no extra movement, autocollection or protection to the test.
 const recording = campaign(false, true)
 for (const trip of recording) {
-  for (const window of [0, 1]) {
+  for (const window of [0, 1, 2]) {
     test(trip.route + ' delivery ' + (window + 1) + ' is reachable before the boss', () => {
       const r = start(trip.route)
       Object.assign(r.player, trip.before, { lives: 5 })
@@ -189,7 +231,7 @@ for (const draw of [0, 0.999]) {
       if (r.rescue.collected > collected) deliveries.push(i + 1)
       collected = r.rescue.collected
     }
-    assert.deepEqual(deliveries, draw === 0 ? [1, 2, 3, 4] : [5, 6, 7, 8])
+    assert.deepEqual(deliveries, draw === 0 ? [1, 2, 3, 4] : [4, 5, 6, 7])
     assert.equal(lives, 3)
   })
 }
