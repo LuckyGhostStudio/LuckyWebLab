@@ -1,3 +1,4 @@
+import { rescueArt } from './rescue-art.ts'
 import { paintPilot } from '../pilot/paint.ts'
 import { paintAnchor } from '../anchor/paint.ts'
 import { paintBoiler } from '../boiler/paint.ts'
@@ -306,7 +307,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
   const cabinet = document.getElementById('cabinet')!
   const factoryWater = b.shade(water, 58, '#793f39ae', '#3b2438a6', '#10162778')
   loading.remove()
-  return (r: Channel, t: number) => {
+  function scene(r: Channel, t: number) {
     if (r.pilot) {
       if (!cabinet.dataset.pilot)
         for (const name of ['anchor', 'bay', 'row', 'car', 'rail', 'turret', 'bridge', 'phase'])
@@ -497,5 +498,10 @@ export function makePainter(canvas: HTMLCanvasElement) {
     if (cabinet.dataset.turret !== cannon) cabinet.dataset.turret = cannon
     const state = r.broken ? 'open' : r.bridge ? 'warning' : 'intact'
     if (cabinet.dataset.bridge !== state) cabinet.dataset.bridge = state
+  }
+  return (r: Channel, t: number) => {
+    scene(r, t)
+    if (r.rescue.box || r.rescue.flash) rescueArt(b, r)
+    cabinet.toggleAttribute('data-recovered', r.rescue.flash > 0)
   }
 }

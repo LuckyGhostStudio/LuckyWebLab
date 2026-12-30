@@ -1,6 +1,7 @@
 // All times are simulation ticks at 60 Hz. A zero protection override
 // keeps the original revival timing for each stage.
 export const classic = {
+  lifeBoxes: false,
   enemySpeed: 1,
   target: 1,
   pickup: 1,
@@ -12,6 +13,7 @@ export const classic = {
 }
 
 export const relaxed: typeof classic = {
+  lifeBoxes: true,
   enemySpeed: 0.85,
   target: 0.85,
   pickup: 1.3,

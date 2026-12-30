@@ -27,7 +27,7 @@ type Stage = (typeof stages)[number]
 type Route = Stage['route' | 'practice'] | 'short' | 'yard'
 const standalone = import.meta.env.VITE_STANDALONE_STAGE
 const route = standalone ? 'stage' : new URLSearchParams(location.search).get('route')
-let inherited: Loadout | undefined
+let inherited: { gear: Loadout; collected: number } | undefined
 function validRoute(id: string | null): id is Route {
   return id === 'yard' || stages.some((s) => s.route === id || s.practice === id)
 }
@@ -60,7 +60,10 @@ export class Run extends Channel {
     if (selection === 'boiler' || selection === 'furnace') this.mill = new Mill(cue, selection === 'furnace')
     // All eight stages and their practice rooms start fresh unless we just advanced.
     if (scene) this.player.lives = startingLives
-    if (inherited) Object.assign(this.player, inherited)
+    if (inherited) {
+      Object.assign(this.player, inherited.gear)
+      this.rescue.collected = inherited.collected
+    }
     inherited = undefined
     if (selection === 'helm') this.pilot!.startPractice(this)
     if (selection === 'drums') this.anchor!.startPractice(this)
@@ -216,7 +219,7 @@ export function showMenu(mode: Mode, run?: Run) {
     ? null
     : () => {
         const { lives, weapon, rapid } = run.player
-        inherited = { lives, weapon, rapid }
+        inherited = { gear: { lives, weapon, rapid }, collected: run.rescue.collected }
         begin(next.route)
       }
   el('english').textContent = start

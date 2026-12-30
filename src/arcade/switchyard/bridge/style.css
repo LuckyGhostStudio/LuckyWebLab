@@ -621,3 +621,15 @@
     margin-top: 1cqw;
   }
 }
+
+#cabinet[data-recovered] #lives use:not(.empty):is(:last-child, :has(+ .empty)) {
+  color: #fff5d4;
+  filter: drop-shadow(0 0 1.2px #42f5d3);
+  animation: heart-return 0.62s ease-out forwards;
+}
+@keyframes heart-return {
+  to {
+    color: #ff644c;
+    filter: none;
+  }
+}

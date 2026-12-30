@@ -3,6 +3,7 @@ import { Anchor, bow, floor, room as anchorRoom } from '../anchor/deck.ts'
 import { Well } from '../shaft/well.ts'
 import { Street, valveX } from '../street/tide.ts'
 import { Fleet, finishX, farY, nearY } from '../viaduct/fleet.ts'
+import { Rescue } from './rescue.ts'
 import { Impacts } from './impacts.ts'
 import { reinforce, sight, warningTicks, type Sight } from './defense.ts'
 import { advanceRound, volleyFor, supplies, labels, tint } from './arsenal.ts'
@@ -63,7 +64,7 @@ export const warning = 24,
   volley = 58
 export const slope = (x: number) => surface - ((x - foot) / (jetty - foot)) * (surface - pier)
 
-export const startingLives = 8
+export { startingLives } from './rescue.ts'
 
 export class Channel extends Run {
   pilot?: Pilot
@@ -73,6 +74,7 @@ export class Channel extends Run {
   fleet?: Fleet
   mill?: import('../boiler/mill.ts').Mill
   rail?: import('../station/rail.ts').Rail
+  readonly rescue = new Rescue()
   readonly impacts = new Impacts()
   private lastRicochet = -10
   readonly sights = new Map<Bot, Sight>()
@@ -253,6 +255,11 @@ export class Channel extends Run {
   }
 
   override step(input: Input) {
+    this.simulate(input)
+    if (this.rescue.step(this)) this.cue('pickup')
+  }
+
+  private simulate(input: Input) {
     if (this.pilot?.clearing) return this.pilot.ending(this)
     if (this.street && !this.result && !this.finish) this.street.advance(this.tick + 1)
     if (this.mill) return this.mill.step(this, input)

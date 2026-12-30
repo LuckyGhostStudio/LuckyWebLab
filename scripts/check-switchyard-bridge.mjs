@@ -847,13 +847,19 @@ async function touchControls(m) {
 
   return { send, targets }
 }
-async function touchReplay(m, targets, send, route, inspect) {
+async function touchReplay(m, targets, send, route, inspect, checkpoints = []) {
   const [pad, jump] = targets
   const box = await m.locator('#pad').boundingBox()
   let prev = 0,
     held = ''
   await send('touchStart', [pad])
   for (const [frame, keys] of route) {
+    while (checkpoints.length && checkpoints[0] <= frame) {
+      const t = checkpoints.shift()
+      if (t > prev) await step(m, t - prev)
+      await inspect(t)
+      prev = t
+    }
     if (frame > prev) await step(m, frame - prev)
     if (await m.locator('#menu').isVisible()) break
     if (held.includes('k')) {
@@ -2150,17 +2156,30 @@ async function autoCampaignChecks() {
   const p = await pageFor(file ? 390 : 844, file ? 844 : 390, true, 'stage')
   const easy = process.env.BRIDGE_CAMPAIGN === 'easy'
   await checkDifficulty(p, easy)
-  for (const [i, r] of campaign(!easy, easy).entries()) {
+  // The fixed lamp hit in stage two makes the first missing heart. Exercise
+  // a lane delivery in landscape and a rooftop drop in the portrait file.
+  const recoverAt = easy ? (file ? 5 : 1) : -1
+  for (const [i, r] of campaign(!easy, easy, recoverAt).entries()) {
     await p.locator(i ? '#next' : '#primary').tap()
     await state(p, 'playing')
     await expect(p).toHaveTitle(new RegExp(r.name))
     const { targets, send } = await touchControls(p)
+    if (easy) await p.evaluate((value) => { Math.random = () => value }, i === recoverAt ? 0.1 : 0.99)
     // Some recordings open at rest. Put the stick in neutral until the first edge.
     const route = r.edges[0][0] ? [[0, ''], ...r.edges] : r.edges
     await touchReplay(p, targets, send, route, async (t) => {
       // At tick zero the canvas still holds the previous stage's last frame.
       if (t === route[1][0]) await shot(p, 'auto-' + r.route)
-    })
+      if (r.drop && t === r.drop + 23) {
+        await expect(p.locator('#lives use:not(.empty)')).toHaveCount(7)
+        await shot(p, 'rescue-' + r.route)
+      }
+      if (r.pickup && t === r.pickup + 13) {
+        await expect(p.locator('#cabinet')).toHaveAttribute('data-recovered', '')
+        await expect(p.locator('#lives use:not(.empty)')).toHaveCount(8)
+        await shot(p, 'recovered-' + r.route)
+      }
+    }, r.pickup ? [r.drop + 23, r.pickup + 13] : [])
     await state(p, 'won')
     await expect(p.locator('#remaining')).toHaveText(String(r.after.lives))
     await expect(p.locator('#destroyed')).toHaveText(String(r.kills))

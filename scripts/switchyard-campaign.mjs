@@ -122,7 +122,8 @@ export function controls(k) {
   }
 }
 const equipment = (p) => ({ weapon: p.weapon, rapid: p.rapid, lives: p.lives })
-export function campaign(alternate = false, easy = false) {
+export function campaign(alternate = false, easy = false, recoverAt = -1) {
+  let collected = 0
   let kit = { weapon: 'P', rapid: false, lives: startingLives }
   const trip = stages(alternate)
   if (easy) {
@@ -148,6 +149,11 @@ export function campaign(alternate = false, easy = false) {
   return trip.map(([route, name, keys], index) => {
     const r = createStage(route)
     if (easy) r.rules = relaxed
+    // Keep the original no-drop recording repeatable. Optionally replay
+    // an eligible roll on a specific stage to check both kinds of handoff.
+    r.rescue.roll = () => index === recoverAt ? 0.1 : 0.99
+    r.rescue.collected = collected
+    let drop = 0, pickup = 0
     const before = kit
     Object.assign(r.player, before)
     const commands = new Map(keys),
@@ -168,6 +174,8 @@ export function campaign(alternate = false, easy = false) {
       if (k.includes('k')) lastJump = r.tick
       held = k
       r.step({ ...controls(k), touch: easy })
+      if (!drop && r.rescue.box) drop = r.tick
+      if (!pickup && r.rescue.flash) pickup = r.tick
       if (
         !boss &&
         (r.winch?.engaged ||
@@ -184,10 +192,12 @@ export function campaign(alternate = false, easy = false) {
     assert.equal(r.result, 'won', name)
     kit = equipment(r.player)
     const losses = easy ? Number(index > 0) : alternate ? [0, 1, 1, 1, 1, 1, 2, 2][index] : 0
-    assert.equal(kit.lives, startingLives - losses, name)
-    if (easy && index === 1) assert.deepEqual(kit, { weapon: 'S', rapid: false, lives: 7 })
+    collected = r.rescue.collected
+    if (easy && recoverAt >= 0) assert.equal(collected, Number(index >= recoverAt), name)
+    assert.equal(kit.lives, startingLives - losses + collected, name)
+    if (easy && index === 1) assert.deepEqual(kit, { weapon: 'S', rapid: false, lives: 7 + collected })
     edges.push([r.tick, ''])
-    return { route, name, before, after: kit, edges, boss, frames: r.tick, kills: r.kills }
+    return { route, name, before, after: kit, edges, boss, drop, pickup, frames: r.tick, kills: r.kills }
   })
 }
 if (import.meta.main) {
