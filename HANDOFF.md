@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 88 版**，对应 `studio-paper` 的 `7bc8187`，私有站源码 `29cf477`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)轻松模式每关有三个补给点，剩余一至三颗心时下个有效投放点必出。246 项逻辑测试通过。网页和 `RustSea-V88.html` 在断网 Chromium 中通过模拟触屏八关回放，键盘实测第二关三颗心恢复至四颗。仅更换 `dist/rust-sea-bridge/` 下的入口和脚本。首次回读有旧入口及新脚本 404，复查 85 个文件和 17 条路线均与构建一致，匿名抽查返回 401。保持仅本人访问，公开站未变。见[游戏交接单](docs/contra-handoff.md)。
+**私有开发站已更新至 Sites 第 89 版**，对应 `studio-paper` 的 `a9d4ce9`，私有站源码 `5bfc728`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)轻松模式复活后闪烁 1.5 秒，再以淡青色轮廓显示余下 1.5 秒保护。经典保持不变。255 项逻辑测试通过，网页及 `RustSea-V89.html` 已逐帧检查四个场景，模拟触屏跑通轻松八关。仅替换 `dist/rust-sea-bridge/` 下的入口和脚本。前两次回读有旧入口，首次新脚本 404，随后 85 个文件和 17 条路线均与构建一致。匿名抽查返回 401。保持仅本人访问，公开站未变。见[游戏交接单](docs/contra-handoff.md)。
+
+**Sites 第 88 版**，对应 `studio-paper` 的 `7bc8187`，私有站源码 `29cf477`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)轻松模式每关有三个补给点，剩余一至三颗心时下个有效投放点必出。246 项逻辑测试通过。网页和 `RustSea-V88.html` 在断网 Chromium 中通过模拟触屏八关回放，键盘实测第二关三颗心恢复至四颗。仅更换 `dist/rust-sea-bridge/` 下的入口和脚本。首次回读有旧入口及新脚本 404，复查 85 个文件和 17 条路线均与构建一致，匿名抽查返回 401。保持仅本人访问，公开站未变。见[游戏交接单](docs/contra-handoff.md)。
 
 **Sites 第 87 版**，对应 `studio-paper` 的 `d5f34d7`，私有站源码 `5b6f72d`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)轻松模式增加红心补给箱，每关最多一箱，整局最多补四颗心。236 项逻辑测试通过。网页版和 `RustSea-V87.html` 均在断网 Chromium 模拟触屏通关轻松，经典键盘回放也已通关。只更新 `dist/rust-sea-bridge/`，回读 85 个文件和 17 条路线均与构建一致，匿名抽查返回 401，保持仅本人访问。公开站未变。见[游戏交接单](docs/contra-handoff.md)。
 
