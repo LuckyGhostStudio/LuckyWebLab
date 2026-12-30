@@ -13,6 +13,7 @@ export class Interlock {
   unlocked = -1
   time = -1
   aim = 0
+  warningLead = 0
 
   get open() {
     return this.time >= 0
@@ -21,7 +22,7 @@ export class Interlock {
     return this.time < 0 ? -1 : this.time % cycle
   }
   get locking() {
-    return this.phase >= 20 && this.phase < 68
+    return this.phase >= 20 - this.warningLead && this.phase < 68
   }
 
   destroy(x: number, age: number) {
@@ -64,7 +65,7 @@ export class Interlock {
     const k = clamp((t - 74) / 66, 0, 1)
     eye.x = from + (side * 96 - from) * k * k * (3 - 2 * k)
     if (t === 0) cue('rise')
-    if (t === 20) {
+    if (t === 20 - this.warningLead) {
       this.aim = x
       cue('laser')
     }

@@ -305,6 +305,7 @@ export class Channel extends Run {
 
   protected override scan() {
     const p = this.player
+    const pickup = this.rules.pickup
     if (this.shaft) {
       this.camera = 0
       if (p.respawn) return
@@ -316,7 +317,7 @@ export class Channel extends Run {
       if (p.respawn) return
       if (this.street?.hazard(this) || this.anchor?.scan(this) || this.pilot?.scan(this)) this.hurt()
       for (const box of (this.shaft ?? this.pilot ?? this.anchor ?? this.street!).boxes) {
-        if (!p.respawn && !box.taken && Math.abs(p.x - box.x) < 14 && Math.abs(p.y - 13 - box.y) < 17) {
+        if (!p.respawn && !box.taken && Math.abs(p.x - box.x) < 14 * pickup && Math.abs(p.y - 13 - box.y) < 17 * pickup) {
           box.taken = true
           this.equip(box.code, box, tint[box.code])
         }
@@ -334,13 +335,13 @@ export class Channel extends Run {
         return
       }
       if (f.shock(this) || f.press?.hits(p.x, p.y, farY)) this.hurt()
-      if (f.roller && Math.abs(p.x - f.roller.x) < 13 && p.y >= f.roller.y - 5 && p.y <= f.roller.y + 25)
+      if (f.roller && Math.abs(p.x - f.roller.x) < 13 * this.rules.target && p.y >= f.roller.y - 5 && p.y <= f.roller.y + 25)
         this.hurt()
       if (p.respawn) return
       for (const gift of f.boxes) {
         const d = f.decks[gift.car],
           x = d.x + gift.at
-        if (!gift.taken && Math.abs(x - p.x) < 15 && Math.abs(d.y - p.y) < 18) {
+        if (!gift.taken && Math.abs(x - p.x) < 15 * pickup && Math.abs(d.y - p.y) < 18 * pickup) {
           this.equip(gift.code, { x, y: d.y - 14 }, tint[gift.code])
           gift.taken = true
         }
@@ -356,7 +357,7 @@ export class Channel extends Run {
         w.resetCycle()
         this.cue('snap')
       }
-      const struck = w.advance(p)
+      const struck = w.advance(p, this.rules.warningLead)
       if (w.age === 0 && (w.phase === 'roll' || w.phase === 'wire')) this.cue('snap')
       if (w.age === 0 && w.phase === 'mark') this.cue('snap')
       if (w.age === 0 && w.phase === 'flight') this.cue('bolt')
@@ -384,7 +385,7 @@ export class Channel extends Run {
     }
     for (const e of this.sights.keys()) if (!e.hp) this.sights.delete(e)
     for (const carrier of this.carriers) {
-      const code = carrier.update(p, this.decks)
+      const code = carrier.update(p, this.decks, pickup)
       if (code) this.equip(code, carrier, tint[code])
     }
     if (this.freight && !p.respawn)
@@ -701,7 +702,7 @@ export class Channel extends Run {
       return
     }
     if (!this.sights.has(e)) e.dir = p.x > e.x ? 1 : -1
-    if (Math.abs(p.x - e.x) < 14 && Math.abs(p.y - (p.crouch ? 5 : 13) - e.y) < (p.crouch ? 12 : 17))
+    if (Math.abs(p.x - e.x) < 14 * this.rules.target && Math.abs(p.y - (p.crouch ? 5 : 13) - e.y) < (p.crouch ? 12 : 17) * this.rules.target)
       this.hurt()
     if (--e.timer === warningTicks) this.acquire(e)
     if (e.timer === 0) {
@@ -762,7 +763,7 @@ export class Channel extends Run {
     }
     const bottom = e.kind === 'saw' ? e.y + 5 : e.y + 13
     const top = e.kind === 'saw' ? e.y - 5 : e.y - 13
-    if (Math.abs(p.x - e.x) < 13 && p.y > top && p.y - (p.crouch ? 10 : 23) < bottom) this.hurt()
+    if (Math.abs(p.x - e.x) < 13 * this.rules.target && p.y > top && p.y - (p.crouch ? 10 : 23) * this.rules.target < bottom) this.hurt()
   }
 
   protected override hurt() {
@@ -831,7 +832,7 @@ export class Channel extends Run {
         spin: 0,
         grace: 5,
         crouch: false,
-        invincible: 62,
+        invincible: this.rules.protection || 62,
       })
       this.bullets = []
       return

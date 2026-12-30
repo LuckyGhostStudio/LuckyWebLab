@@ -161,7 +161,7 @@ export class Street {
     }
     if (this.stage >= seals.length || this.valve.hp > seals[this.stage]) return
     const kind = this.stage++ === 0 ? 'jet' : 'wave'
-    this.pressure = { kind, age: 0, x: kind === 'jet' ? this.drain(run) : valveX - 48 }
+    this.pressure = { kind, age: -run.rules.warningLead, x: kind === 'jet' ? this.drain(run) : valveX - 48 }
     this.valve.timer = 62
     this.cue('charge')
   }
@@ -189,7 +189,7 @@ export class Street {
     const p = r.player
     const jet = a.kind === 'jet'
     return (
-      Math.abs(p.x - a.x) < (jet ? 17 : 14) &&
+      Math.abs(p.x - a.x) < (jet ? 17 : 14) * r.rules.target &&
       p.y > 150 - (jet ? jetHeight : waveHeight) &&
       p.y - (p.crouch ? 10 : 22) < 150
     )
@@ -265,7 +265,7 @@ export class Street {
     if (nets.some((x) => Math.abs(x - p.x) < 10 && p.y > this.line - 6)) return true
     for (const [x, y, offset] of vents) {
       if (x < r.camera - 12 || x > r.camera + 492 || heat(y, offset, r.tick) !== 'fire') continue
-      if (Math.abs(p.x - x) < 10 && p.y > y - 52 && p.y - (p.crouch ? 10 : 22) < y) return true
+      if (Math.abs(p.x - x) < 10 * r.rules.target && p.y > y - 52 && p.y - (p.crouch ? 10 : 22) < y) return true
     }
     return false
   }

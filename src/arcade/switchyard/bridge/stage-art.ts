@@ -264,9 +264,9 @@ export function winchArt(b: Ink, w: Winch, t: number, sky?: HTMLCanvasElement) {
     bombardment(b, w)
   }
   if (phase === 'tension' || phase === 'wire')
-    hazard(b, true, launcher, launcher, age, phase === 'tension' ? tensionTicks : 0)
+    hazard(b, true, launcher, launcher, age, phase === 'tension' ? tensionTicks + w.warningLead : 0)
   if (phase === 'wind' || phase === 'roll')
-    hazard(b, false, launcher, launcher, age, phase === 'wind' ? windTicks : 0)
+    hazard(b, false, launcher, launcher, age, phase === 'wind' ? windTicks + w.warningLead : 0)
   if (depart) {
     for (let j = 0; j < 16; j++) {
       const s = age - 3 * j

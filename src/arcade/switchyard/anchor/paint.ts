@@ -5,7 +5,7 @@ import { tint } from '../bridge/arsenal.ts'
 import { impactArt } from '../bridge/feedback.ts'
 import { defenseArt } from '../bridge/enemies.ts'
 import type { Channel } from '../bridge/channel.ts'
-import { type Anchor, floor, room, warning, tension } from './deck.ts'
+import { type Anchor, floor, room, warning } from './deck.ts'
 
 const dark = '#0c172c',
   slate = '#243350',
@@ -174,9 +174,9 @@ function platform(b: Ink, x: number, y: number, w: number, main: boolean, cart =
   }
   b.end()
 }
-function cable(b: Ink, x: number, end: number, high: boolean, age: number, t: number) {
-  const active = age >= warning && age < warning + tension
-  const lit = age >= 0 && age < warning
+function cable(b: Ink, x: number, end: number, high: boolean, age: number, t: number, duration: number, lead = warning) {
+  const active = age >= lead && age < lead + duration
+  const lit = age >= 0 && age < lead
   const y = floor - (high ? 18 : 6)
   const color = active ? red : lit ? hot : steel
   for (const u of [x, end]) {
@@ -190,7 +190,7 @@ function cable(b: Ink, x: number, end: number, high: boolean, age: number, t: nu
     b.block(x, y, end - x, 1, bone)
     for (let i = 0; i < 7; i++) b.block(x + ((i * 35 + t * 3) % (end - x)), y - 3 - (i % 4), 2, 2, hot)
   } else {
-    const sag = lit ? 1 - age / warning : 1
+    const sag = lit ? 1 - age / lead : 1
     for (let i = 0; i < end - x; i += 5) {
       const v = y + sin((i * Math.PI) / (end - x)) * sag * (high ? 16 : 7)
       b.block(x + i, v - 1, 5, 3, dark)
@@ -198,7 +198,7 @@ function cable(b: Ink, x: number, end: number, high: boolean, age: number, t: nu
     }
     if (lit) {
       for (let j = 0; j < 5; j++)
-        b.block((x + end) / 2 - 14 + j * 6, y - 12, 5, 3, (j * warning) / 5 <= age ? hot : slate)
+        b.block((x + end) / 2 - 14 + j * 6, y - 12, 5, 3, (j * lead) / 5 <= age ? hot : slate)
       for (const d of [-1, 1]) {
         const u = (x + end) / 2 + d * (23 + 4 * sin(t / 5))
         for (const k of [-1, 1]) b.bar(u, y - 10, u + 4 * d, y - 10 + k * 4, 2, bone)
@@ -279,8 +279,10 @@ function engines(b: Ink, a: Anchor, t: number) {
         i ? room + 235 : e.x + 34,
         i ? e.x - 34 : room + 235,
         a.raised,
-        a.phase < 16 ? -1 : a.phase - 16,
+        a.phase - a.warningStart,
         t,
+        a.pullTicks,
+        64 - a.warningStart,
       )
   }
 }
@@ -311,7 +313,7 @@ export function paintAnchor(b: Ink, r: Channel, a: Anchor, ammo: Parameters<type
     if (d.x > x + 480 || d.x + d.w < x || a.carts.some((c) => c.platform === d)) continue
     platform(b, d.x, d.y, d.w, !!d.solid)
   }
-  for (const c of a.chains) if (c.x > x - 50 && c.x < x + 530) cable(b, c.x - 35, c.x + 35, c.high, c.age, t)
+  for (const c of a.chains) if (c.x > x - 50 && c.x < x + 530) cable(b, c.x - 35, c.x + 35, c.high, c.age, t, a.pullTicks)
   const gate = a.barrier
   if (Math.abs(gate.x - x - 240) < 274) {
     b.at(gate.x, 0)

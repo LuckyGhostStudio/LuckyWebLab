@@ -272,7 +272,7 @@ export class Rail {
           run.result = 'lost'
           return
         }
-        p.invincible = 115
+        p.invincible = run.rules.protection || 115
         this.x = 0
       }
     } else {
@@ -289,6 +289,7 @@ export class Rail {
       this.shots = this.shots.filter((s) => this.resolve(s))
       this.advance(run)
     } else {
+      this.interlock.warningLead = run.rules.warningLead
       this.schedule()
       const alive = this.units.filter((u) => u.hp).length
       this.shots = this.shots.filter((s) => this.resolve(s))
@@ -296,21 +297,19 @@ export class Rail {
       if (this.passage) this.convoy.finish(run, this.x, this.height, this.incoming)
       this.incoming = this.incoming.filter((o) => {
         const before = o.z
-        o.z -= o.speed
-        o.x += o.vx
+        const speed = o.kind === 'bolt' || o.kind === 'shell' ? run.rules.enemySpeed : 1
+        o.z -= o.speed * speed
+        o.x += o.vx * speed
         if (
           before > 0 &&
           o.z <= 0 &&
           !p.invincible &&
           !p.respawn &&
-          Math.abs(o.x - this.x) < o.radius + 9 &&
-          this.height < o.h + 4 &&
+          Math.abs(o.x - this.x) < o.radius + 9 * run.rules.target &&
+          this.height < o.h + 4 * run.rules.target &&
           !(p.crouch && o.kind === 'bolt')
         ) {
-          p.lives--
-          p.weapon = 'P'
-          p.rapid = false
-          p.respawn = 45
+          run.loseLife(45)
           this.jump = this.height = 0
           this.shots = []
           this.bursts.push({ x: this.x, z: 0, h: 24, age: 0, size: 26 })

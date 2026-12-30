@@ -1,31 +1,37 @@
 const el = (id: string) => document.getElementById(id)!
 const cabinet = el('cabinet')
 const area = el('touch')
-const autoFire = el('autoFire')
-const manualFire = el('manualFire')
-const fireKey = 'rust-sea.auto-fire.v1'
-function showFireMode(enabled: boolean) {
-  autoFire.setAttribute('aria-pressed', String(enabled))
-  manualFire.setAttribute('aria-pressed', String(!enabled))
-  area.toggleAttribute('data-auto-fire', enabled)
-}
-let enabled = true
-try {
-  enabled = localStorage.getItem(fireKey) !== 'off'
-} catch {
-  // Some file URLs and private browsers do not provide storage.
-}
-showFireMode(enabled)
-function chooseFireMode(enabled: boolean) {
-  showFireMode(enabled)
-  try {
-    localStorage.setItem(fireKey, enabled ? 'on' : 'off')
-  } catch {
-    // Still retain the choice for this session.
+// Keep the two choices independent. V81's firing preference still applies.
+function choice(key: string, first: string, second: string, fallback: boolean, values: [string, string]) {
+  const a = el(first), b = el(second)
+  function show(selected: boolean) {
+    a.setAttribute('aria-pressed', String(selected))
+    b.setAttribute('aria-pressed', String(!selected))
+    if (first === 'autoFire') area.toggleAttribute('data-auto-fire', selected)
   }
+  let selected = fallback
+  try {
+    const stored = localStorage.getItem(key)
+    if (stored === values[0] || stored === values[1]) selected = stored === values[0]
+  } catch {
+    // Some file URLs and private browsers do not provide storage.
+  }
+  show(selected)
+  function choose(value: boolean) {
+    show(value)
+    try {
+      localStorage.setItem(key, values[value ? 0 : 1])
+    } catch {
+      // The menu still retains this choice for the session.
+    }
+  }
+  a.onclick = () => choose(true)
+  b.onclick = () => choose(false)
 }
-autoFire.onclick = () => chooseFireMode(true)
-manualFire.onclick = () => chooseFireMode(false)
+
+choice('rust-sea.auto-fire.v1', 'autoFire', 'manualFire', true, ['on', 'off'])
+const touchDefault = matchMedia('(pointer: coarse), (hover: none)').matches
+choice('rust-sea.difficulty.v1', 'easy', 'classic', touchDefault, ['easy', 'classic'])
 
 // Edit the actual controls while paused so the hit targets match the saved layout.
 const buttons = ['pad', 'fire', 'jump'].map(el)

@@ -1,3 +1,5 @@
+import { classic } from './difficulty.ts'
+
 // One unit is one pixel in a 480 × 270 viewport. Physics always runs at 60 Hz.
 export const width = 480,
   height = 270,
@@ -172,6 +174,7 @@ export class Run {
   camera = 0
   kills = 0
   shake = 0
+  rules = classic
   pickup = 0
   bonus?: Supply
   finish = 0
@@ -211,7 +214,7 @@ export class Run {
     if (input.fire && !p.cooldown && this.canFire()) this.shoot()
     this.camera = clamp(Math.round(p.x - 150), 0, this.exitX + 67 - width)
     for (const i of this.items) {
-      if (Math.abs(i.x - p.x) < 15 && Math.abs(i.y - (p.y - 13)) < 21) {
+      if (Math.abs(i.x - p.x) < 15 * this.rules.pickup && Math.abs(i.y - (p.y - 13)) < 21 * this.rules.pickup) {
         this.equip('S', i, '#38ffe5')
         i.x = -500
       }
@@ -303,17 +306,24 @@ export class Run {
     return { x: p.x + Math.cos(p.angle) * 15, y: p.y - (p.crouch ? 5 : 13) + Math.sin(p.angle) * 15 }
   }
 
+  loseLife(respawn: number) {
+    const p = this.player
+    p.lives--
+    p.respawn = respawn
+    if (!this.rules.keepGun) p.weapon = 'P'
+    p.rapid = false
+    p.buffer = 0
+  }
+
   protected hurt() {
     const p = this.player
     if (p.invincible || this.finish) return
     this.burst(p.x, p.y - 10, '#ff7855', 19)
-    p.lives--
-    p.invincible = 146
-    p.respawn = 29
-    p.weapon = 'P'
+    this.loseLife(29)
+    // Side-view invulnerability starts at impact, before control returns.
+    p.invincible = this.rules.protection ? p.respawn + this.rules.protection : 146
     this.bonus = undefined
-    p.rapid = false
-    p.buffer = this.pickup = 0
+    this.pickup = 0
     this.shake = 7
     this.cue('hurt')
   }
@@ -356,8 +366,9 @@ export class Run {
   }
 
   protected tickShot(b: Bullet) {
-    b.x += b.vx
-    b.y += b.vy
+    const speed = b.hostile ? this.rules.enemySpeed : 1
+    b.x += b.vx * speed
+    b.y += b.vy * speed
     return this.resolveShot(b)
   }
 
@@ -378,7 +389,12 @@ export class Run {
     if (b.hostile) {
       // Descending enemy rounds stop at the pier. The water gun fires horizontally below it.
       if (b.vy > 0 && b.y > this.floorY + 3) return false
-      if (Math.abs(b.x - p.x) < (p.crouch ? 10 : 6) && b.y > p.y - (p.crouch ? 10 : 23) && b.y < p.y + 1) {
+      const height = p.crouch ? 10 : 23
+      const inset = (height + 1) * (1 - this.rules.target) / 2
+      if (
+        Math.abs(b.x - p.x) < (p.crouch ? 10 : 6) * this.rules.target &&
+        b.y > p.y - height + inset && b.y < p.y + 1 - inset
+      ) {
         this.hurt()
         return false
       }

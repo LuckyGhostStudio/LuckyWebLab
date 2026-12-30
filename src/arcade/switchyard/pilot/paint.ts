@@ -354,7 +354,7 @@ function steering(b: Ink, h: Pilot, t: number) {
   const { x, y } = a
   if (a.warning) {
     for (let u = room + 4; u < x; u += 12) b.block(u, y - 1, 8, 2, t % 12 < 6 ? red : hot)
-    for (let j = 0; j < 5; j++) b.block(x - 43 + j * 8, y - 4, 6, 8, h.phase >= 28 + j * 12 ? red : steel)
+    for (let j = 0; j < 5; j++) b.block(x - 43 + j * 8, y - 4, 6, 8, h.phase >= h.warningStart + j * (88 - h.warningStart) / 5 ? red : steel)
     const sign = a.high ? 1 : -1
     for (const d of [-1, 1])
       for (let j = 0; j < 2; j++)

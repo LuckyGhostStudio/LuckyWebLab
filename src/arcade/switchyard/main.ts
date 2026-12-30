@@ -1,4 +1,5 @@
 import './style.css'
+import { classic, relaxed } from './difficulty.ts'
 import { padOffset, padReach, stickAxes } from './controls.ts'
 import { clamp, hz, type Cue } from './world.ts'
 import type { Mode } from './effects.ts'
@@ -99,6 +100,7 @@ function start(fresh = false) {
   if (mode === 'paused' && mixer) void mixer.audio.resume().catch(() => {})
   else unlockSound()
   if (fresh || mode !== 'paused') run = new Run(cue)
+  run.rules = el('easy')?.getAttribute('aria-pressed') === 'true' ? relaxed : classic
   setMode('playing')
 }
 function togglePause() {

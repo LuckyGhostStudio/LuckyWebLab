@@ -146,12 +146,13 @@ export class Fleet {
   get pulse() {
     return this.age % (this.brake ? 300 : 312)
   }
+  warningLead = 0
   get warning() {
     return (
       this.coupled &&
       !this.shifting &&
       !this.roller &&
-      this.pulse >= this.launch - 36 &&
+      this.pulse >= this.launch - 36 - this.warningLead &&
       this.pulse < this.launch
     )
   }
@@ -257,12 +258,13 @@ export class Fleet {
     for (const [i, c] of coils.entries()) {
       const cycle = phase(run.tick, i)
       if (cycle === 74 && Math.abs(c.x - p.x) < 265) this.cue('charge')
-      if (charged(cycle) && Math.abs(c.x - p.x) < 27 && p.y > c.y - 18 && p.y <= c.y + 12) return true
+      if (charged(cycle) && Math.abs(c.x - p.x) < 27 * run.rules.target && p.y > c.y - 18 && p.y <= c.y + 12) return true
     }
     return false
   }
 
   land(run: Run) {
+    this.warningLead = run.rules.warningLead
     const p = run.player
     if (p.support >= 0) {
       this.lastCar = p.support
@@ -285,7 +287,7 @@ export class Fleet {
     }
     if (!this.shifting) {
       this.age++
-      if (this.pulse === this.launch - 36) this.cue('charge')
+      if (this.pulse === this.launch - 36 - this.warningLead) this.cue('charge')
       if (this.pulse === this.launch) {
         this.roller = { x: this.core.x - 15, y: farY - 5 }
         this.cue('snap')
@@ -357,6 +359,6 @@ export class Fleet {
       e.timer = flyer ? 145 : 119
       this.cue('bolt')
     }
-    return Math.abs(p.x - e.x) < 13 && Math.abs(p.y - (p.crouch ? 5 : 13) - e.y) < (p.crouch ? 12 : 17)
+    return Math.abs(p.x - e.x) < 13 * run.rules.target && Math.abs(p.y - (p.crouch ? 5 : 13) - e.y) < (p.crouch ? 12 : 17) * run.rules.target
   }
 }

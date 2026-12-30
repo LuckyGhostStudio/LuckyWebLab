@@ -167,7 +167,9 @@ export class Winch {
       this.target = this.frontShot ? frontTarget : Math.round(x)
     }
   }
-  advance(p: Run['player']) {
+  warningLead = 0
+  advance(p: Run['player'], lead = 0) {
+    this.warningLead = lead
     if (p.respawn || !p.lives || this.phase === 'idle') return false
     if (this.flash) this.flash--
     if (this.mortarFlash) this.mortarFlash--
@@ -176,7 +178,9 @@ export class Winch {
     if (this.phase === 'depart') return false
     this.rotation +=
       this.phase === 'roll' || this.phase === 'wire' ? 0.073 : this.phase === 'wind' ? 0.034 : 0.011
-    const [duration, next] = attacks[this.phase]
+    const [ticks, next] = attacks[this.phase]
+    const charging = this.phase === 'mark' || this.phase === 'tension' || this.phase === 'wind'
+    const duration = ticks + (charging ? lead : 0)
     if (this.phase === 'mark' && !this.mortar) this.enter('cool', p)
     else if (this.phase === 'tension' && !this.cable) this.enter('mark', p)
     else if (this.age >= duration) this.enter(next, p)

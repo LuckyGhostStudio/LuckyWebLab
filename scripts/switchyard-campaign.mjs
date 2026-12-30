@@ -2,6 +2,7 @@
 // key events and clicks the real next button, without access to this state.
 import assert from 'node:assert/strict'
 import { Channel, startingLives } from '../src/arcade/switchyard/bridge/channel.ts'
+import { relaxed } from '../src/arcade/switchyard/difficulty.ts'
 import { Rail } from '../src/arcade/switchyard/station/rail.ts'
 import { Mill } from '../src/arcade/switchyard/boiler/mill.ts'
 import { waterRoute, bridgeRoute, fight } from './switchyard-routes.mjs'
@@ -121,10 +122,32 @@ export function controls(k) {
   }
 }
 const equipment = (p) => ({ weapon: p.weapon, rapid: p.rapid, lives: p.lives })
-export function campaign(alternate = false) {
+export function campaign(alternate = false, easy = false) {
   let kit = { weapon: 'P', rapid: false, lives: startingLives }
-  return stages(alternate).map(([route, name, keys], index) => {
+  const trip = stages(alternate)
+  if (easy) {
+    // Retaining spread after the lamp changes the tunnel and press timings.
+    trip[1][2] = [
+      ...spreadStation.filter(([t]) => t < 2316),
+      ...section(2477, 3453, -155).filter(([t]) => ![2455, 2456, 2628, 2629].includes(t)),
+      [2600, 'sk'], [2601, 's'], [3194, 'sk'], [3195, 's'],
+      [3297, 'a'], [3354, 's'], [3440, 'sk'], [3441, 's'],
+      [3630, 'd'], [3650, 'dk'], [3651, 'd'], [3690, 's'],
+      [3860, 'sk'], [3861, 's'], [3920, 'a'], [3950, 's'],
+      [4048, 'd'], [4073, 's'], [4236, 'sk'], [4237, 's'],
+      [4348, 'a'], [4398, 's'], [4536, 'sk'], [4537, 's'],
+    ]
+    trip[2][2] = shaftRoute(true)
+    // Jump before the slower diagonal shots and duck the high sweep.
+    trip[3][2] = boilerRoute.map(([t, k]) => [t === 1983 || t === 1984 ? t - 6 : t, k])
+    trip[7][2] = [
+      ...pilotRoute.filter(([t]) => t < 2090).map(([t, k]) => [t === 1031 || t === 1032 ? t + 1 : t, k]),
+      [2094, 's'], [2130, ''], [2304, 'k'], [2305, ''],
+    ]
+  }
+  return trip.map(([route, name, keys], index) => {
     const r = createStage(route)
+    if (easy) r.rules = relaxed
     const before = kit
     Object.assign(r.player, before)
     const commands = new Map(keys),
@@ -139,12 +162,12 @@ export function campaign(alternate = false) {
       const frame = room ? [0, 231, 595, 1180, 1605][room.index] + room.age : r.tick
       const k =
         route === 'stage'
-          ? shore(r, lastJump, alternate ? bridgeRoute : waterRoute)
+          ? shore(r, lastJump, alternate || easy ? bridgeRoute : waterRoute)
           : (commands.get(frame) ?? held)
       if (k !== held) edges.push([r.tick, k])
       if (k.includes('k')) lastJump = r.tick
       held = k
-      r.step(controls(k))
+      r.step({ ...controls(k), touch: easy })
       if (
         !boss &&
         (r.winch?.engaged ||
@@ -160,13 +183,15 @@ export function campaign(alternate = false) {
     }
     assert.equal(r.result, 'won', name)
     kit = equipment(r.player)
-    assert.equal(kit.lives, startingLives - (alternate ? [0, 1, 1, 1, 1, 1, 2, 2][index] : 0), name)
+    const losses = easy ? Number(index > 0) : alternate ? [0, 1, 1, 1, 1, 1, 2, 2][index] : 0
+    assert.equal(kit.lives, startingLives - losses, name)
+    if (easy && index === 1) assert.deepEqual(kit, { weapon: 'S', rapid: false, lives: 7 })
     edges.push([r.tick, ''])
     return { route, name, before, after: kit, edges, boss, frames: r.tick, kills: r.kills }
   })
 }
 if (import.meta.main) {
-  const runs = campaign(process.argv.includes('--alternate'))
+  const runs = campaign(process.argv.includes('--alternate'), process.argv.includes('--easy'))
   for (const { name, before, after, boss, frames, kills } of runs)
     console.log(name, before, after, boss, frames, kills)
   console.log(

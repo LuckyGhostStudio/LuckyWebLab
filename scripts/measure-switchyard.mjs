@@ -1,6 +1,7 @@
 // Diagnostic runs. These compare particular tactics, not optimal times or player success rates.
 import assert from 'node:assert/strict'
 import { campaign, controls, createStage, stages } from './switchyard-campaign.mjs'
+import { classic, relaxed } from '../src/arcade/switchyard/difficulty.ts'
 import { fight } from './switchyard-routes.mjs'
 import { room } from '../src/arcade/switchyard/bridge/stage.ts'
 import { room as deck } from '../src/arcade/switchyard/anchor/deck.ts'
@@ -122,8 +123,9 @@ for (const offset of [0, -12])
 
 // Shift a single jump without moving any other input. Stop after three seconds
 // to limit the influence of actions later in the recording.
-const touch = process.argv.includes('--touch')
-function timing({ route, edges, before, frames, name }) {
+const compare = process.argv.includes('--compare-modes')
+const touch = compare || process.argv.includes('--touch')
+function timing({ route, edges, before, frames, name }, rules = classic) {
   let j = 0,
     k = ''
   const base = Array.from({ length: frames }, (_, t) => {
@@ -131,11 +133,12 @@ function timing({ route, edges, before, frames, name }) {
     return { ...controls(k), touch }
   })
   const jumps = base.flatMap((b, t) => (b.jump ? [t] : []))
-  for (const delta of [-6, 6, -9, 9]) {
+  for (const delta of compare ? [-6, 6] : [-6, 6, -9, 9]) {
     const eligible = jumps.filter((t) => t + delta >= 0 && t + delta < frames)
     const loss = []
     for (const at of eligible) {
       const r = createStage(route)
+      r.rules = rules
       Object.assign(r.player, before)
       for (let t = 0; t < Math.min(frames, at + 180) && !r.result; t++) {
         const cmd = base[t]
@@ -149,7 +152,15 @@ function timing({ route, edges, before, frames, name }) {
     console.log(name, delta, loss.length + '/' + eligible.length, loss.join(','))
   }
 }
-if (process.argv.includes('--jumps')) {
+if (compare) {
+  // Use the same equipment and inputs only where the reference recording
+  // survives in both modes. Earlier deaths would distort later jump counts.
+  const reference = campaign().filter(({ route }) => route === 'street' || route === 'anchor')
+  for (const rules of [classic, relaxed]) {
+    console.log(rules === classic ? 'Classic' : 'Relaxed')
+    for (const stage of reference) timing(stage, rules)
+  }
+} else if (process.argv.includes('--jumps')) {
   for (const r of campaign()) timing(r)
   timing(campaign(true).find((r) => r.route === 'street'))
 }

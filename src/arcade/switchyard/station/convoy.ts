@@ -226,12 +226,13 @@ export class Convoy {
   }
   finish(run: Run, x: number, height: number, shots: Obstacle[]) {
     const p = run.player
+    const reach = run.rules.pickup
     for (const a of this.actors) {
       if (!a.hp) continue
       if (a.kind === 'ram' && a.z <= 0 && a.z > -2.65)
         shots.push({ kind: 'ram', x: a.x, z: 1, speed: 1, h: 50, radius: a.radius, vx: 0 })
-      if (a.z < 0 || p.respawn || Math.abs(a.x - x) > a.radius + 9) continue
-      if (a.kind === 'drop' && a.z < 38 && height < 38 && a.code) {
+      if (a.z < 0 || p.respawn || Math.abs(a.x - x) > (a.radius + 9) * reach) continue
+      if (a.kind === 'drop' && a.z < 38 * reach && height < 38 * reach && a.code) {
         if (a.code === 'R') p.rapid = true
         else p.weapon = a.code
         this.pickup = { code: a.code, age: 0 }

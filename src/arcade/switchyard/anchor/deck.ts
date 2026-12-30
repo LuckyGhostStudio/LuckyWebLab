@@ -120,8 +120,10 @@ export class Anchor {
   get raised() {
     return this.single && Math.floor(this.age / 112) % 2 === 1
   }
+  warningStart = 16
+  pullTicks = tension
   get canRelease() {
-    return this.engaged && this.side >= 0 && !this.released && this.phase >= 16 && this.phase < 64
+    return this.engaged && this.side >= 0 && !this.released && this.phase >= this.warningStart && this.phase < 64
   }
   release(b: Vector) {
     if (!this.canRelease) return false
@@ -230,6 +232,8 @@ export class Anchor {
     }
   }
   scan(r: Channel) {
+    this.warningStart = 16 - r.rules.warningLead
+    this.pullTicks = tension - r.rules.cableGrace
     const p = r.player
     if (!this.engaged && p.x >= room + 150) this.engage(r)
     if (this.engaged) {
@@ -244,11 +248,11 @@ export class Anchor {
       e.y = e.base - 64 * up
       if (t === 0) this.released = false
       if (this.released) return false
-      if (t === 16) this.cue('charge')
+      if (t === this.warningStart) this.cue('charge')
       if (t === 64) this.cue('snap')
       return (
         t >= 64 &&
-        t < 64 + tension &&
+        t < 64 + this.pullTicks &&
         (i === 0 ? p.x <= room + 235 : p.x >= room + 235) &&
         this.touches(r, this.raised ? floor - 18 : floor - 6)
       )
@@ -271,7 +275,7 @@ export class Anchor {
       if (c.age === warning) this.cue('snap')
       if (
         c.age >= warning &&
-        c.age < warning + tension &&
+        c.age < warning + this.pullTicks &&
         Math.abs(c.x - p.x) < 39 &&
         this.touches(r, floor - (c.high ? 18 : 6))
       )

@@ -87,7 +87,7 @@ export class Carrier {
     this.vx = this.kind === 'drone' ? -0.5 : 0.44
     return true
   }
-  update(p: Run['player'], decks: Deck[]) {
+  update(p: Run['player'], decks: Deck[], pickup = 1) {
     if (this.mode === 'gone') return
     if (this.mode === 'waiting') {
       if (this.home - p.x > (this.kind === 'box' ? 344 : 312)) return
@@ -118,7 +118,7 @@ export class Carrier {
       }
     }
     if (this.support) this.y = this.support.y - 10
-    if (!p.respawn && Math.abs(p.x - this.x) < 14 && Math.abs(p.y - 13 - this.y) < 17) {
+    if (!p.respawn && Math.abs(p.x - this.x) < 14 * pickup && Math.abs(p.y - 13 - this.y) < 17 * pickup) {
       this.mode = 'gone'
       return this.code
     }

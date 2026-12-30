@@ -93,14 +93,15 @@ export class Well {
   get valveX() {
     return this.jetX < 240 ? 162 : 318
   }
+  warningLead = 0
   get jetStart() {
-    return this.rings === 1 ? 80 : 55
+    return (this.rings === 1 ? 80 : 55) + this.warningLead
   }
   get warning() {
     return (
       this.running &&
       !this.diverted &&
-      (this.phase < this.jetStart || (this.rings === 2 && this.phase >= 77 && this.phase < secondPulse))
+      (this.phase < this.jetStart || (this.rings === 2 && this.phase >= 77 && this.phase < secondPulse + this.warningLead))
     )
   }
   get blasting() {
@@ -146,10 +147,10 @@ export class Well {
       r.bullets.push({ x: this.pump.x, y: this.pump.y, vx: 0, vy: 0, hostile: false, damage: 5 })
       this.cue('break')
     }
-    if (this.blasting && (this.phase === this.jetStart || (this.rings === 2 && this.phase === secondPulse)))
+    if (this.blasting && (this.phase === this.jetStart || (this.rings === 2 && this.phase === secondPulse + this.warningLead)))
       this.cue('splash')
     const p = r.player
-    return this.blasting && Math.abs(p.x - this.jetX) < 16 && p.y >= lip - 84 && p.y <= lip + 14
+    return this.blasting && Math.abs(p.x - this.jetX) < 16 * r.rules.target && p.y >= lip - 84 && p.y <= lip + 14
   }
   damaged() {
     if (this.pump.hp > (this.rings - 1) * 9) return
@@ -200,6 +201,7 @@ export class Well {
     }
   }
   scan(r: Channel) {
+    this.warningLead = r.rules.warningLead
     const p = r.player
     if (this.vent) {
       if (!--this.vent) this.age += pumpPeriod - this.phase
@@ -273,7 +275,7 @@ export class Well {
       }
       e.y += Math.min(4.5, 1.1 + (e.y - e.base) * 0.036)
       if (e.y + this.rise > 256) e.hp = 0
-      return Math.abs(p.x - e.x) < 13 && Math.abs(p.y - 12 - e.y) < 18
+      return Math.abs(p.x - e.x) < 13 * r.rules.target && Math.abs(p.y - 12 - e.y) < 18 * r.rules.target
     }
     if (!r.sights.has(e)) {
       e.dir = p.x > e.x ? 1 : -1

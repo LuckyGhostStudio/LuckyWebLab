@@ -108,13 +108,14 @@ export class Pilot {
   get high() {
     return this.broken === 1 || (this.broken === 2 && this.cycle % 2 === 1)
   }
+  warningStart = 28
   get canStop() {
     return (
       this.broken < 3 &&
       this.engaged &&
       !this.clearing &&
       !this.stopped &&
-      this.phase >= 28 &&
+      this.phase >= this.warningStart &&
       this.phase < 88
     )
   }
@@ -140,7 +141,7 @@ export class Pilot {
   }
   get arm(): Sweep | undefined {
     const t = this.phase
-    if (this.broken === 3 || !this.engaged || this.stopped || this.clearing || t < 28 || t >= 164) return
+    if (this.broken === 3 || !this.engaged || this.stopped || this.clearing || t < this.warningStart || t >= 164) return
     return {
       x: hub - 57 - Math.max(0, t - 88) * 4.14,
       y: floor - (this.high ? 20 : 6),
@@ -235,9 +236,10 @@ export class Pilot {
       return false
     }
     const p = r.player
-    return Math.abs(e.x - p.x) < 13 && p.y > floor - 23
+    return Math.abs(e.x - p.x) < 13 * r.rules.target && p.y > floor - 23
   }
   scan(r: Channel) {
+    this.warningStart = 28 - r.rules.warningLead
     const p = r.player
     if (!this.engaged && p.x >= room + 150) this.engage(r)
     if (this.engaged) {
@@ -250,7 +252,7 @@ export class Pilot {
         r.bots = r.bots.filter((e) => e.hp)
       }
       if (t === 1) this.launch(r, hub - 42)
-      if (t === 28) this.cue('charge')
+      if (t === this.warningStart) this.cue('charge')
       if (t === 88 && !this.stopped) this.cue('snap')
       if (t === 134 && !this.stopped) this.cue('rise')
       if (this.broken === 2 && t === 155) this.launch(r, hub - 35)
@@ -258,7 +260,7 @@ export class Pilot {
       return (
         !!a &&
         !a.warning &&
-        Math.abs(a.x - p.x) < 15 &&
+        Math.abs(a.x - p.x) < 15 * r.rules.target &&
         p.y >= a.y - 5 &&
         p.y - (p.crouch ? 10 : 23) <= a.y + 5
       )
@@ -280,7 +282,7 @@ export class Pilot {
       if (Math.abs(v.x - p.x) > 192) continue
       if (v.age === 6) this.cue('charge')
       if (v.age === 52) this.cue('snap')
-      if (v.age >= 52 && v.age < 86 && Math.abs(p.x - v.x) < 24) {
+      if (v.age >= 52 && v.age < 86 && Math.abs(p.x - v.x) < 24 * r.rules.target) {
         if (v.high ? p.y - (p.crouch ? 10 : 23) < floor - 13 : p.y > floor - 36) return true
       }
     }

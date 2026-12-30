@@ -128,6 +128,9 @@ async function pageFor(width, height, mobile = false, yard = false) {
   await expect(p.locator('#loading')).toHaveCount(0)
   await expect(p.locator('canvas')).toHaveAttribute('width', fine ? '960' : '480')
   await expect(p.locator('canvas')).toHaveAttribute('height', fine ? '540' : '270')
+  // Older recordings use classic projectile and warning timings.
+  if (mobile && !process.env.BRIDGE_ASSIST && process.env.BRIDGE_CAMPAIGN !== 'easy')
+    await p.locator('#classic').tap()
   return p
 }
 const step = (p, n) => p.evaluate((n) => window.advance(n), n)
@@ -1943,6 +1946,11 @@ async function padChecks() {
     console.log('Outer press, slide-in, jump, cancellation, crouch and diagonal OK', width, height)
   }
 }
+async function checkDifficulty(p, easy) {
+  await expect(p.locator('#difficulty')).toBeVisible()
+  await expect(p.locator('#easy')).toHaveAttribute('aria-pressed', String(easy))
+  await expect(p.locator('#classic')).toHaveAttribute('aria-pressed', String(!easy))
+}
 async function assistChecks() {
   const red = (p) => p.locator('#lives use:not(.empty)')
   const p = await pageFor(390, 844, true, 'stage')
@@ -1951,13 +1959,18 @@ async function assistChecks() {
     await p.setViewportSize({ width, height })
     await checkMenu(p)
     await checkFireMode(p, true)
-    const modes = await p.locator('#fireMode').boundingBox()
+    await checkDifficulty(p, true)
+    const modes = await p.locator('#options').boundingBox()
     const stages = await p.locator('.actions').boundingBox()
     expect(modes.y + modes.height <= stages.y || modes.x >= stages.x + stages.width).toBe(true)
     await shot(p, 'title-' + width)
   }
+  await tap('classic')
+  await checkDifficulty(p, false)
+  await checkFireMode(p, true)
   await tap('manualFire')
   await tap('manualFire')
+  await checkDifficulty(p, false)
   await checkFireMode(p, false)
   await expect(p.locator('#fire')).toBeVisible()
   await tap('primary')
@@ -1985,7 +1998,10 @@ async function assistChecks() {
   await expect(fire).not.toHaveClass(/held/)
   await tap('pause')
   await checkFireMode(p, false)
+  await tap('easy')
+  await checkDifficulty(p, true)
   await tap('home')
+  await checkDifficulty(p, true)
   await checkFireMode(p, false)
   await tap('autoFire')
   await checkFireMode(p, true)
@@ -2009,6 +2025,8 @@ async function assistChecks() {
   }
   await tap('manualFire')
   await checkFireMode(p, false)
+  await tap('classic')
+  await checkDifficulty(p, false)
   await shot(p, 'manual-pause')
   await tap('retry')
   await expect(p.locator('#fire')).toBeVisible()
@@ -2019,6 +2037,7 @@ async function assistChecks() {
     await p.reload()
     await expect(p.locator('#loading')).toHaveCount(0)
     await checkFireMode(p, false)
+    await checkDifficulty(p, false)
     await tap('primary')
     await expect(p.locator('#fire')).toBeVisible()
   }
@@ -2039,6 +2058,18 @@ async function assistChecks() {
 
   const pc = await pageFor(960, 540, false, 'stage')
   await expect(pc.locator('#fireMode')).toBeHidden()
+  await checkDifficulty(pc, false)
+  await checkMenu(pc)
+  await shot(pc, 'desktop-title')
+  await pc.locator('#easy').click()
+  if (!file) await pc.reload()
+  await checkDifficulty(pc, true)
+  await pc.locator('#primary').click()
+  await expect(pc.locator('#difficulty')).toBeHidden()
+  await pc.locator('#pause').click()
+  await pc.locator('#classic').click()
+  await checkDifficulty(pc, false)
+  await shot(pc, 'desktop-pause')
   await pc.locator('#primary').click()
   await step(pc, 180)
   await expect(red(pc)).toHaveCount(7)
@@ -2117,7 +2148,9 @@ async function stockChecks() {
 async function autoCampaignChecks() {
   const { campaign } = await import('./switchyard-campaign.mjs')
   const p = await pageFor(file ? 390 : 844, file ? 844 : 390, true, 'stage')
-  for (const [i, r] of campaign(true).entries()) {
+  const easy = process.env.BRIDGE_CAMPAIGN === 'easy'
+  await checkDifficulty(p, easy)
+  for (const [i, r] of campaign(!easy, easy).entries()) {
     await p.locator(i ? '#next' : '#primary').tap()
     await state(p, 'playing')
     await expect(p).toHaveTitle(new RegExp(r.name))
@@ -2256,7 +2289,7 @@ try {
   if (process.env.BRIDGE_PAD) await padChecks()
   else if (process.env.BRIDGE_ASSIST) await assistChecks()
   else if (process.env.BRIDGE_STOCK) await stockChecks()
-  else if (process.env.BRIDGE_CAMPAIGN === 'touch') await autoCampaignChecks()
+  else if (['touch', 'easy'].includes(process.env.BRIDGE_CAMPAIGN)) await autoCampaignChecks()
   else if (process.env.BRIDGE_CAMPAIGN) await campaignChecks()
   else if (process.env.BRIDGE_PILOT) await pilotChecks()
   else if (process.env.BRIDGE_ANCHOR) await anchorChecks()

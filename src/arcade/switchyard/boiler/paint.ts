@@ -12,7 +12,6 @@ import {
   ventZ,
   rodH,
   hopperZ,
-  warning,
   spray,
 } from './mill.ts'
 
@@ -390,7 +389,7 @@ function machinery(b: Ink, m: Bay, t: number, offset = 0) {
   }
   for (const v of m.vents) {
     const phase = m.pressure(v),
-      marked = phase >= 0 && phase < warning + spray
+      marked = phase >= 0 && phase < m.steamStart + spray
     place(b, v.x, ventZ + offset)
     b.c.scale(1, 1 - retreat)
     if (v.hp) {
@@ -411,9 +410,9 @@ function machinery(b: Ink, m: Bay, t: number, offset = 0) {
     b.end()
     if (!marked) continue
     const stop = v.stopped ? hopperZ : 0
-    const steam = phase >= warning
+    const steam = phase >= m.steamStart
     // Preview interception at ignition, even when the cart is still approaching.
-    const protectedLane = m.covered(m.beam(v, hopperZ), Math.max(0, warning - phase))
+    const protectedLane = m.covered(m.beam(v, hopperZ), Math.max(0, m.steamStart - phase))
     const color = protectedLane ? cold : red
     if (!steam || !v.stopped) {
       b.block(240 + v.aim - 23, 221, 46, 4, color)

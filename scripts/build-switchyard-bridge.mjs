@@ -36,9 +36,15 @@ const result = await build({
           .replace(
             '<div class="actions">',
             `<div id="station"></div><button hidden id="next">进入第二关　▶</button>
-            <div id="fireMode" role="group" aria-label="射击模式">
-              <button id="autoFire" aria-pressed="true">自动射击</button>
-              <button id="manualFire" aria-pressed="false">手动射击</button>
+            <div id="options">
+              <div id="difficulty" role="group" aria-label="游戏难度">
+                <button id="easy" aria-pressed="false">轻松<span>模式</span></button>
+                <button id="classic" aria-pressed="true">经典<span>模式</span></button>
+              </div>
+              <div id="fireMode" role="group" aria-label="射击模式">
+                <button id="autoFire" aria-pressed="true">自动射击</button>
+                <button id="manualFire" aria-pressed="false">手动射击</button>
+              </div>
             </div>
             <div class="actions">`,
           )

@@ -251,6 +251,7 @@
 #touchHelp {
   padding-inline: 8px;
 }
+#options,
 #menu #fireMode,
 #menu #editLayout {
   display: none;
@@ -333,6 +334,63 @@
   border-color: #bafaf1;
   background: #327585;
 }
+/* Only the title and pause menus own these preferences. */
+#cabinet:is([data-mode='start'], [data-mode='paused']) #options {
+  display: flex;
+  gap: 5px;
+}
+#cabinet[data-mode='start'] #options {
+  position: absolute;
+  right: calc(100% - 98cqw);
+  bottom: 11cqw;
+  flex-direction: column;
+}
+#cabinet[data-mode='paused'] #options {
+  order: 1;
+  margin-top: 1.2cqw;
+  flex-direction: column;
+}
+#options > div {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  background: #0a172ef5;
+  border: 1px solid #7596aa;
+  box-shadow: 0 3px #0712249c;
+}
+#options button {
+  flex: 1;
+  white-space: nowrap;
+  height: clamp(32px, 5.4cqw, 48px);
+  padding-inline: clamp(7px, 1.5cqw, 20px);
+  font-size: clamp(12px, 2cqw, 17px);
+  color: #e3ebf4;
+  background: #20344e;
+}
+#options button[aria-pressed='true'] {
+  color: #062533;
+  background: #66f0cd;
+  box-shadow: inset 0 2px #b4ffe8, inset 0 -3px #249b98;
+}
+#difficulty button[aria-pressed='true'] {
+  color: #311c10;
+  background: #ffc652;
+  box-shadow: inset 0 2px #fff1ad, inset 0 -3px #e26b2c;
+}
+@container (max-width: 535px) {
+  #cabinet[data-mode='paused'] #menu #options {
+    width: auto;
+    flex-direction: row;
+  }
+  #cabinet[data-mode='start'] #difficulty span {
+    display: none;
+  }
+}
+@container (max-width: 350px) {
+  #cabinet[data-mode='start'] #options button {
+    padding-inline: 5px;
+  }
+}
 /* Align both actions with the right thumb. Reserve the whole stack below
    the canvas in portrait, including when the browser toolbar is showing. */
 @media (pointer: coarse), (hover: none) {
@@ -340,38 +398,13 @@
     /* Keep the manual layout measurable for rotation and the layout editor. */
     visibility: hidden;
   }
-  #cabinet:is([data-mode='start'], [data-mode='paused']) #fireMode {
+  #cabinet #fireMode {
     display: flex;
-    padding: 3px;
-    gap: 3px;
-    background: #0a172ef5;
-    border: 1px solid #7596aa;
-    box-shadow: 0 3px #0712249c;
   }
-  #fireMode button {
-    flex: 1;
-    white-space: nowrap;
-    height: clamp(32px, 5.4cqw, 48px);
-    padding-inline: clamp(7px, 1.5cqw, 20px);
-    font-size: clamp(12px, 2cqw, 17px);
-    color: #e3ebf4;
-    background: #20344e;
-  }
-  #fireMode button[aria-pressed='true'] {
-    color: #062533;
-    background: #66f0cd;
-    box-shadow: inset 0 2px #b4ffe8, inset 0 -3px #249b98;
-  }
-  #cabinet[data-mode='start'] #fireMode {
-    position: absolute;
-    right: calc(100% - 98cqw);
+  #cabinet[data-mode='start'] #options {
     bottom: 2cqw;
   }
-  #cabinet[data-mode='paused'] #fireMode {
-    order: 1;
-    margin-top: 1.2cqw;
-  }
-  #cabinet[data-mode='paused'] :is(#fireMode, .actions) {
+  #cabinet[data-mode='paused'] :is(#options, .actions) {
     width: max(35cqw, min(210px, 64cqw));
   }
   #touch .round {
@@ -440,7 +473,8 @@
     padding-top: 52px;
     gap: min(3dvh, 30px);
   }
-  #cabinet[data-mode='start'] #fireMode {
+  #cabinet[data-mode='start'] #options {
+    flex-direction: row;
     left: 2cqw;
     right: auto;
     bottom: calc(100% + 10px);

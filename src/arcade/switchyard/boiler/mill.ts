@@ -94,8 +94,13 @@ export class Bay {
     const cart = this.cartAt(this.age + ahead)
     return cart !== undefined && Math.abs(x - cart) <= 46
   }
+  warningLead = 0
+  get steamStart() {
+    return warning + this.warningLead
+  }
   pressure(v: Nozzle) {
-    return !v.hp || this.shift || this.age < v.offset ? -1 : (this.age + period - v.offset) % period
+    const elapsed = this.age - v.offset + this.warningLead
+    return !v.hp || this.shift || elapsed < 0 ? -1 : elapsed % period
   }
   beam(v: Nozzle, z: number) {
     return v.aim + ((v.x - v.aim) * z) / ventZ
@@ -233,10 +238,7 @@ export class Mill {
   private hurt(r: Run) {
     const p = r.player
     if (p.respawn || p.invincible || this.room.shift) return
-    p.lives--
-    p.rapid = false
-    p.weapon = 'P'
-    p.respawn = 45
+    r.loseLife(45)
     this.height = this.jump = 0
     this.shots = []
     this.pickup = undefined
@@ -245,21 +247,24 @@ export class Mill {
   }
   private steam(r: Run, v: Nozzle) {
     const t = this.room.pressure(v)
-    if (t < 0 || t >= warning + spray) return
+    const start = this.room.steamStart
+    if (t < 0 || t >= start + spray) return
+    // Pre-warn earlier, then lock the steam lane on the original beat.
+    if (t <= this.room.warningLead) v.aim = this.x
     if (t === 0) {
-      v.aim = this.x
       v.stopped = false
       this.cue('charge')
     }
-    if (t < warning) return
-    if (t === warning) this.cue('splash')
+    if (t < start) return
+    if (t === start) this.cue('splash')
     // A bucket intercepting the stream vents the remainder of this pulse upwards.
     if (!v.stopped && this.room.covered(this.room.beam(v, hopperZ))) {
       v.stopped = true
       this.burst(this.room.beam(v, hopperZ), hopperZ, 40, 18)
       this.cue('snap')
     }
-    if (!v.stopped && Math.abs(v.aim - this.x) < 24 && this.height < 27) this.hurt(r)
+    if (!v.stopped && t >= start + r.rules.steamGrace &&
+        Math.abs(v.aim - this.x) < 24 * r.rules.target && this.height < 27) this.hurt(r)
   }
   private hazards(r: Run) {
     const a = this.room.age
@@ -275,7 +280,7 @@ export class Mill {
       this.gifts = this.gifts.filter((g) => {
         g.z -= 3
         if (g.z > 0) return true
-        if (!r.player.respawn && Math.abs(this.x - g.x) < 36) {
+        if (!r.player.respawn && Math.abs(this.x - g.x) < 36 * r.rules.pickup) {
           if (g.code === 'R') r.player.rapid = true
           else r.player.weapon = g.code
           this.pickup = { code: g.code, age: 0 }
@@ -303,17 +308,17 @@ export class Mill {
         return false
       }
       const old = o.z
-      o.z -= o.speed
-      o.x += o.vx
-
       const bolt = o.kind === 'bolt'
+      const speed = bolt ? r.rules.enemySpeed : 1
+      o.z -= o.speed * speed
+      o.x += o.vx * speed
       if (bolt && old > hopperZ && o.z <= hopperZ && this.room.covered(o.x)) {
         this.burst(o.x, hopperZ, 34, 16)
         return false
       }
       if (o.z > 0) return true
       if (o.kind === 'bar' && !o.lock.hp && Math.abs(o.lock.x - this.x) < gapHalf) return false
-      if (bolt ? Math.abs(o.x - this.x) < 18 && !r.player.crouch && this.height < 36 : this.height < 19)
+      if (bolt ? Math.abs(o.x - this.x) < 18 * r.rules.target && !r.player.crouch && this.height < 36 : this.height < 19)
         this.hurt(r)
       return false
     })
@@ -339,7 +344,7 @@ export class Mill {
           r.result = 'lost'
           return
         }
-        p.invincible = 115
+        p.invincible = r.rules.protection || 115
         this.x = 0
       }
     } else {
@@ -362,6 +367,7 @@ export class Mill {
       return
     }
     const wasOpen = this.room.open
+    this.room.warningLead = this.room.boss ? r.rules.warningLead : 0
     this.room.age++
     if (this.room.seal) this.room.seal--
     for (const bar of this.room.bars) if (bar.lock.flash) bar.lock.flash--

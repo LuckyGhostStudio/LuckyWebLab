@@ -229,7 +229,7 @@ export function bombardment(b: Ink, w: Winch) {
     }
     b.oval(x, 161, blastRadius, 9, bone)
   } else if (phase === 'mark' || phase === 'flight') {
-    const rem = phase === 'mark' ? aimTicks + flightTicks - age : flightTicks - age
+    const rem = phase === 'mark' ? aimTicks + w.warningLead + flightTicks - age : flightTicks - age
     const color = rem % 12 < 6 ? hot : red
     b.block(x - blastRadius, 69, blastRadius * 2, 101, '#f724234a')
     for (const side of [-1, 1]) {
@@ -239,7 +239,7 @@ export function bombardment(b: Ink, w: Winch) {
     }
     b.block(x - blastRadius, 169, blastRadius * 2, 2, red)
     b.block(x - blastRadius - 1, 60, 2 * blastRadius + 2, 6, dark)
-    b.block(x - blastRadius, 61, (2 * blastRadius * rem) / (aimTicks + flightTicks), 4, color)
+    b.block(x - blastRadius, 61, (2 * blastRadius * rem) / (aimTicks + w.warningLead + flightTicks), 4, color)
     for (let j = 0; j < 2; j++)
       for (const side of [-1, 1]) b.bar(x + 8 * side, 69 + j * 8, x, 75 + j * 8, 3, bone)
     if (phase === 'flight') {
