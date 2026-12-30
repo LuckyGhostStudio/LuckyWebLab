@@ -58,7 +58,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
     b.at(-run.camera, 0)
     for (const e of run.bots)
       if (e.hp && e.x > run.camera - 28 && e.x < run.camera + width + 28) machine(b, e, t, atlas)
-    operator(b, run.player, t)
+    operator(b, run, t)
     ordnance(b, run, t)
     b.end()
     c.restore()

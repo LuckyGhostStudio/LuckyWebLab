@@ -6,7 +6,8 @@ import { tint } from './arsenal.ts'
 
 // A tracking shot after the final simulation tick. Only the scenery and
 // wheels advance. Use the actual weapon and pose from the departure.
-export function ride(b: Ink, sky: HTMLCanvasElement, docks: HTMLCanvasElement, p: Run['player'], t: number) {
+export function ride(b: Ink, sky: HTMLCanvasElement, docks: HTMLCanvasElement, run: Run, t: number) {
+  const p = run.player
   const c = b.c
   b.at(480, 0)
   c.scale(-1, 1)
@@ -46,7 +47,7 @@ export function ride(b: Ink, sky: HTMLCanvasElement, docks: HTMLCanvasElement, p
   b.at(355 + sin(t * 0.017) * 5, 211)
   c.scale(1.5, 1.5)
   carriage(b, t, distance / 1.5, false)
-  operator(b, { ...p, x: 0, y: -18 }, t, tint[p.weapon])
+  operator(b, run, t, tint[p.weapon], { ...p, x: 0, y: -18 })
   b.end()
   for (let x = -((t * 5) % 174); x <= 480; x += 174) {
     b.block(x, 248, 174, 5, '#0b1022')

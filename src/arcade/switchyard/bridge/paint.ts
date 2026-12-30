@@ -1,3 +1,4 @@
+import { figure, revival } from '../trial/revival.ts'
 import { rescueArt } from './rescue-art.ts'
 import { paintPilot } from '../pilot/paint.ts'
 import { paintAnchor } from '../anchor/paint.ts'
@@ -249,11 +250,23 @@ function spray(b: Ink, x: number, age: number) {
 // at the surface uses the same muzzle origin as shots in the simulator.
 function swimmer(b: Ink, r: Channel, t: number) {
   const p = r.player
-  if (p.respawn || (p.invincible && (p.invincible >> 2) % 2)) return
+  const view = revival(r)
+  if (view === 'hidden') return
   const deep = p.y > (r.street?.line ?? water) + 15
-  const kick = sin(t * 0.24) * 3
   b.at(p.x, p.y - 11 + sin(t * 0.09))
   b.c.scale(p.dir, 1)
+  figure(b, view === 'outline', (layer) => swimPose(layer, r, t, deep))
+  b.end()
+  if (deep)
+    for (let i = 0; i < 5; i++) {
+      const v = (t + i * 7) % 35
+      b.block(p.x - p.dir * v * 0.53 + sin(v * 0.25) * 2, p.y - 13 - v * 0.75, 1 + (i % 2), 1, foam)
+    }
+}
+
+function swimPose(b: Ink, r: Channel, t: number, deep: boolean) {
+  const p = r.player
+  const kick = sin(t * 0.24) * 3
   for (const side of [-1, 1]) {
     b.bar(-4, 3, -10, 4 + side * kick, 5, ink)
     b.bar(-4, 3, -10, 4 + side * kick, 3, '#657484')
@@ -281,12 +294,6 @@ function swimmer(b: Ink, r: Channel, t: number) {
   b.bar(0, 0, 5, 3 + kick, 4, ink)
   b.bar(0, 0, 5, 3 + kick, 2, '#f5893d')
   b.bar(5, 3 + kick, deep ? 11 : 8, deep ? 1 : 0, 2, '#efb075')
-  b.end()
-  if (deep)
-    for (let i = 0; i < 5; i++) {
-      const v = (t + i * 7) % 35
-      b.block(p.x - p.dir * v * 0.53 + sin(v * 0.25) * 2, p.y - 13 - v * 0.75, 1 + (i % 2), 1, foam)
-    }
 }
 
 export function makePainter(canvas: HTMLCanvasElement) {
@@ -390,7 +397,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
     }
     if (cabinet.dataset.rail) delete cabinet.dataset.rail
     if (r.result === 'won' && r.winch) {
-      ride(b, sky.canvas, layer, r.player, t)
+      ride(b, sky.canvas, layer, r, t)
       return
     }
     const p = r.player,
@@ -469,8 +476,8 @@ export function makePainter(canvas: HTMLCanvasElement) {
       if (r.bonus && r.pickup > 65) pickupArt(b, p.x, p.y - (p.crouch ? 5 : 13), r.bonus, 85 - r.pickup)
     }
     if (r.mode === 'swim') swimmer(b, r, t)
-    else if (r.mode === 'ramp') operator(b, { ...p, support: 1, angle: p.dir === 1 ? 0 : Math.PI }, t, accent)
-    else operator(b, p, t, accent)
+    else if (r.mode === 'ramp') operator(b, r, t, accent, { ...p, support: 1, angle: p.dir === 1 ? 0 : Math.PI })
+    else operator(b, r, t, accent)
     b.block(x - 5, water, 490, 1, '#88e5d9ab')
     b.block(x - 5, water + 1, 490, 52, '#06547025')
     if (r.mode === 'swim' && p.y < water + 16 && !p.respawn) {

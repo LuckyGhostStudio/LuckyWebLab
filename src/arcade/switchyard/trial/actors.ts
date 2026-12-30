@@ -1,3 +1,4 @@
+import { figure, revival } from './revival.ts'
 import { Ink, ink, bone, hot, cold, sin, cos, PI, round } from './ink.ts'
 import type { Run, Bot } from '../world.ts'
 
@@ -16,8 +17,17 @@ const orange = '#ff731f',
   rust = '#a33117',
   skin = '#e9965c'
 const kick = { P: 0.24, S: 0.46, M: 0.2, L: 0.4, F: 0.36 }
-export function operator(b: Ink, p: Run['player'], t: number, accent?: string) {
-  if (p.respawn || (p.invincible > 0 && (p.invincible >> 2) % 2)) return
+export function operator(b: Ink, run: Run, t: number, accent?: string, p = run.player) {
+  const view = revival(run)
+  if (view === 'hidden') return
+  b.at(p.x, p.y)
+  b.c.scale(p.dir, 1)
+  if (p.support >= 0) b.oval(-0.8, 0.15, p.crouch ? 14 : 10, 1.25, '#080f1bbd')
+  figure(b, view === 'outline', (layer) => pose(layer, p, t, accent))
+  b.end()
+}
+
+function pose(b: Ink, p: Run['player'], t: number, accent?: string) {
   const c = b.c,
     air = p.support < 0,
     low = p.crouch,
@@ -27,9 +37,6 @@ export function operator(b: Ink, p: Run['player'], t: number, accent?: string) {
   const roll = turn > 0 && turn < 1
   const phase = Math.floor((p.stride / PI) * 4) % 8
   const bob = air ? 0 : running ? [-0.6, 0.3, 1, 0.25][phase % 4] : sin(t * 0.071) * 0.37
-  b.at(p.x, p.y)
-  c.scale(p.dir, 1)
-  if (!air) b.oval(-0.8, 0.15, low ? 14 : 10, 1.25, '#080f1bbd')
   c.lineCap = 'round'
   const limb = (x: number, y: number, x2: number, y2: number, w: number, color: string, light: string) => {
     b.bar(x, y, x2, y2, w + 1.25, ink)
@@ -172,7 +179,6 @@ export function operator(b: Ink, p: Run['player'], t: number, accent?: string) {
     b.poly(accent ?? (p.spread ? cold : hot), [14, -1, 20, -4, 19, -1.3, tip + 2, 0, 19, 1, 20, 3.4, 14, 1])
     b.poly('white', [14, -0.7, 17, -1.6, tip, 0, 17, 1.6, 14, 0.6])
   }
-  b.end()
   b.end()
 }
 

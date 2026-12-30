@@ -1,3 +1,4 @@
+import { figure, revival } from '../trial/revival.ts'
 import type { Pose, Shot, Burst } from './depth.ts'
 import { Ink, bone, hot, cold, sin, cos, sheet } from '../trial/ink.ts'
 import { tint } from '../bridge/arsenal.ts'
@@ -363,15 +364,21 @@ function actor(b: Ink, a: Actor) {
   }
   b.end()
 }
-export function hero(b: Ink, r: Pose, { player: p, tick }: Run) {
+export function hero(b: Ink, r: Pose, run: Run) {
+  const { player: p } = run
   if (p.respawn) return
   b.at(240 + r.x, 225)
   b.oval(0, 0, 21 - r.height * 0.12, 4, '#060a19b0')
-  if (p.invincible && p.invincible % 8 < 3) {
+  const view = revival(run, true)
+  if (view !== 'hidden') {
+    b.at(0, -r.height)
+    figure(b, view === 'outline', (layer) => rearPose(layer, r, run))
     b.end()
-    return
   }
-  b.at(0, -r.height)
+  b.end()
+}
+
+function rearPose(b: Ink, r: Pose, { player: p, tick }: Run) {
   const tuck = p.crouch ? 15 : 0
   const step = p.axis ? sin(tick * 0.36) * 5 : 0
   const lean = p.axis * 3
@@ -421,8 +428,6 @@ export function hero(b: Ink, r: Pose, { player: p, tick }: Run) {
   b.block(-8, -25, 16, 3, '#845444')
   b.block(-7, -25, 4, 2, hot)
   b.block(-4, -20, 8, 2, '#b56848')
-  b.end()
-  b.end()
   b.end()
 }
 const environment = (s: Section) => (s === 'freight' || s === 'locks' ? 'containers' : s)

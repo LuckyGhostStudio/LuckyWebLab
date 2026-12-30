@@ -589,7 +589,7 @@ export function paintViaduct(b: Ink, r: Channel, f: Fleet) {
   }
   impactArt(b, r.impacts, t)
   if (r.bonus && r.pickup > 65) pickupArt(b, p.x, p.y - 16, r.bonus, 85 - r.pickup)
-  operator(b, p, t, tint[p.weapon])
+  operator(b, r, t, tint[p.weapon])
   ordnance(b, r, t, {
     spread: (b, x, y, t) => capsule(b, x, y, 'S', t),
     round: roundArt,

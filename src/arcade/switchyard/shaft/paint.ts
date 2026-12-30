@@ -404,7 +404,7 @@ export function paintShaft(b: Ink, r: Channel, s: Well, ammo: Parameters<typeof 
       defenseArt(b, e, r.sights.get(e), t, [])
     }
   impactArt(b, r.impacts, t)
-  operator(b, p, t, tint[p.weapon])
+  operator(b, r, t, tint[p.weapon])
   if (r.bonus && r.pickup > 65) pickupArt(b, p.x, p.y - 13, r.bonus, 85 - r.pickup)
   ordnance(b, r, t, ammo)
   b.end()

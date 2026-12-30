@@ -107,7 +107,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   if (art) url.searchParams.set('art', art)
   if (file) {
     // Managed Chrome blocks file: navigation. Load the exact export without a base URL.
-    await p.evaluate(clock, !!process.env.BRIDGE_CAMPAIGN || yard === 'pilot' || yard === 'helm' || yard === 'anchor' || yard === 'drums' || yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve')
+    await p.evaluate(clock, !!process.env.BRIDGE_CAMPAIGN || !!process.env.BRIDGE_REVIVAL || yard === 'pilot' || yard === 'helm' || yard === 'anchor' || yard === 'drums' || yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve')
     await p.setContent(await readFile(file, 'utf8'), { timeout: 30000 })
     await expect(p.locator('script[src],link[rel=stylesheet]')).toHaveCount(0)
     expect(
@@ -121,7 +121,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
   } else {
     await p.addInitScript(
       clock,
-      !!process.env.BRIDGE_CAMPAIGN || yard === 'pilot' || yard === 'helm' || yard === 'anchor' || yard === 'drums' || yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
+      !!process.env.BRIDGE_CAMPAIGN || !!process.env.BRIDGE_REVIVAL || yard === 'pilot' || yard === 'helm' || yard === 'anchor' || yard === 'drums' || yard === 'boiler' || yard === 'furnace' || yard === 'pump' || yard === 'shaft' || yard === 'street' || yard === 'valve' || yard === 'station' || yard === 'viaduct' || yard === 'crane',
     )
     await p.goto(url.href)
   }
@@ -2085,6 +2085,44 @@ async function assistChecks() {
   await pc.close()
   console.log('Automatic, manual, pause, storage and keyboard fallback OK')
 }
+// Let a real hit start each countdown. Read the rendered silhouette, not
+// a debug flag, through the exact transition frames in both build formats.
+async function revivalChecks() {
+  for (const [button, route, first] of [
+    ['primary', 'stage', 279],
+    ['variant', 'station', 280],
+    ['fourth', 'boiler', 427],
+    ['sixth', 'street', 181],
+  ]) {
+    const p = await pageFor(960, 540, false, 'stage')
+    await p.locator('#easy').click()
+    await p.locator('#' + button).click()
+    if (route === 'street') await p.keyboard.down('d')
+    await step(p, first - 1)
+    await expect(p.locator('#lives use:not(.empty)')).toHaveCount(7)
+    const pixels = (frames) => p.locator('canvas').evaluate((canvas, count) => {
+      const c = canvas.getContext('2d')
+      return Array.from({ length: count }, (_, i) => {
+        if (i) window.advance(1)
+        const data = c.getImageData(0, 0, canvas.width, canvas.height).data
+        let edges = 0
+        for (let j = 0; j < data.length; j += 4)
+          if (data[j] === 145 && data[j + 1] === 255 && data[j + 2] === 245) edges++
+        return edges
+      })
+    }, frames)
+    expect(await pixels(1)).toEqual([0])
+    await step(p, 1)
+    await shot(p, 'outline-' + route)
+    const samples = await pixels(91)
+    expect(Math.min(...samples.slice(0, 90)), route).toBeGreaterThan(10)
+    expect(samples[90]).toBe(0)
+    await shot(p, 'unprotected-' + route)
+    await p.close()
+    console.log(route, '90 consecutive outlined frames, clear on expiry')
+  }
+}
+
 async function stockChecks() {
   const p = await pageFor(390, 844, true, 'stage')
   await p.locator('#primary').tap()
@@ -2307,6 +2345,7 @@ async function orderChecks() {
 try {
   if (process.env.BRIDGE_PAD) await padChecks()
   else if (process.env.BRIDGE_ASSIST) await assistChecks()
+  else if (process.env.BRIDGE_REVIVAL) await revivalChecks()
   else if (process.env.BRIDGE_STOCK) await stockChecks()
   else if (['touch', 'easy'].includes(process.env.BRIDGE_CAMPAIGN)) await autoCampaignChecks()
   else if (process.env.BRIDGE_CAMPAIGN) await campaignChecks()

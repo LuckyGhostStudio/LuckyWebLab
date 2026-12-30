@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { classic, relaxed } from '../src/arcade/switchyard/difficulty.ts'
+import { classic, relaxed, revival } from '../src/arcade/switchyard/difficulty.ts'
 import { warning } from '../src/arcade/switchyard/boiler/mill.ts'
 import { createStage, stages } from './switchyard-campaign.mjs'
 
@@ -32,6 +32,44 @@ for (const [route] of stages(false)) {
     }
   })
 }
+
+for (const [route] of stages(false)) {
+  test(route + ' switches from blinking to a steady silhouette for the last 90 protected ticks', () => {
+    const r = createStage(route)
+    const depth = !!(r.rail || r.mill)
+    for (const rules of [classic, relaxed]) {
+      r.rules = rules
+      const p = r.player
+      p.respawn = 1
+      assert.equal(revival(r, depth), 'hidden')
+      p.respawn = 0
+      const duration = rules === relaxed ? 180 : depth ? 115 : 117
+      for (let left = duration; left >= 0; left--) {
+        p.invincible = left
+        const blink = depth ? left % 8 < 3 : (left >> 2) % 2
+        const outlined = rules === relaxed && left > 0 && left <= 90
+        assert.equal(revival(r, depth), outlined ? 'outline' : left && blink ? 'hidden' : 'normal')
+        assert.equal(p.invincible, left)
+      }
+    }
+  })
+}
+
+test('changing difficulty during protection only changes the visual cue', () => {
+  const r = createStage('stage')
+  r.player.invincible = 60
+  for (const rules of [relaxed, classic, relaxed]) {
+    r.rules = rules
+    assert.equal(revival(r), rules === relaxed ? 'outline' : 'hidden')
+    r.hurt()
+    assert.equal(r.player.invincible, 60)
+    assert.equal(r.player.lives, 3)
+  }
+  for (let i = 0; i < 60; i++) r.step(idle)
+  assert.equal(revival(r), 'normal')
+  r.hurt()
+  assert.equal(r.player.lives, 2)
+})
 
 test('slow hostile fire on both axes without slowing friendly rounds or jumping', () => {
   const paths = [classic, relaxed].map((rules) => {

@@ -397,7 +397,7 @@ export function paintStreet(b: Ink, r: Channel, s: Street, swimmer: (b: Ink, r: 
   pressureArt(b, s, t)
   impactArt(b, r.impacts, t)
   if (r.mode === 'swim') swimmer(b, r, t)
-  else operator(b, p, t, tint[p.weapon])
+  else operator(b, r, t, tint[p.weapon])
   if (r.bonus && r.pickup > 65) pickupArt(b, p.x, p.y - 13, r.bonus, 85 - r.pickup)
   if (r.splashTime) {
     const age = 22 - r.splashTime
