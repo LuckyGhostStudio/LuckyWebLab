@@ -20,7 +20,11 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 90 版**，网站[收录评审](docs/design/studio-rust/README.md)为 `9b74db7`，私有站源码 `76a5126`。仅新增 `dist/arcade-review/`，后续部署请保留。[首页 A](https://luckyweblab-dev.peachybaron512.chatgpt.site/arcade-review/) · [双游戏厅](https://luckyweblab-dev.peachybaron512.chatgpt.site/arcade-review/#/arcade) · [站内全屏试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/arcade-review/#/arcade/rust-sea)。秦线线已选首页 A 和站内通用全屏，网站会话负责，待评审通过再接入常规网站。引用原 V89 游戏目录，不改游戏、独立入口或单文件版本。六种尺寸离线检查通过。Sites 发布成功，仅本人访问，根路径和评审路径匿名请求均为 401，尚待真机确认。正式站未变。
+**私有开发站已更新至 Sites 第 91 版**，功能提交 `e5c3d50`，私有站源码 `934ac59`。秦线线确认第 90 版评审后，[常规首页](https://luckyweblab-dev.peachybaron512.chatgpt.site/)主打《锈海快线》和《水庭》。[童年游戏厅](https://luckyweblab-dev.peachybaron512.chatgpt.site/#/arcade)收录[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/#/arcade/rust-sea)和[《退潮以后》](https://luckyweblab-dev.peachybaron512.chatgpt.site/#/arcade/low-tide)。站内全屏、手动横屏和换边由网站维护。新入口和评审页共用 `/rust-sea-bridge/?route=stage`。游戏仍为 V89，独立入口和 HTML 版本均未变。更新时保留其他会话目录与评审页，见[构建和复核](docs/studio.md#私有开发站)。
+
+本轮只更新私有站首页和五个资源文件。桌面浅色和手机暗色首页、游戏厅截图与选稿一致。六种尺寸全屏与焦点检查、主题和站内路线通过。52 项相关测试首次通过 47 项，修正暗色预期及日历测试定位后单独复跑 5 项通过，含一次未再复现的出钩等待超时。Sites 返回成功，访问名单仅所有者，匿名抽查首页、脚本、游戏和评审入口均为 401。未在登录态真机复核。公开站与备用站未变。
+
+**Sites 第 90 版**，网站[收录评审](docs/design/studio-rust/README.md)为 `9b74db7`，私有站源码 `76a5126`。仅新增 `dist/arcade-review/`，后续部署请保留。[首页 A](https://luckyweblab-dev.peachybaron512.chatgpt.site/arcade-review/) · [双游戏厅](https://luckyweblab-dev.peachybaron512.chatgpt.site/arcade-review/#/arcade) · [站内全屏试玩](https://luckyweblab-dev.peachybaron512.chatgpt.site/arcade-review/#/arcade/rust-sea)。秦线线已选首页 A 和站内通用全屏，网站会话负责，待评审通过再接入常规网站。引用原 V89 游戏目录，不改游戏、独立入口或单文件版本。六种尺寸离线检查通过。Sites 发布成功，仅本人访问，根路径和评审路径匿名请求均为 401，尚待真机确认。正式站未变。
 
 **Sites 第 89 版**，对应 `studio-paper` 的 `a9d4ce9`，私有站源码 `5bfc728`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)轻松模式复活后闪烁 1.5 秒，再以淡青色轮廓显示余下 1.5 秒保护。经典保持不变。255 项逻辑测试通过，网页及 `RustSea-V89.html` 已逐帧检查四个场景，模拟触屏跑通轻松八关。仅替换 `dist/rust-sea-bridge/` 下的入口和脚本。前两次回读有旧入口，首次新脚本 404，随后 85 个文件和 17 条路线均与构建一致。匿名抽查返回 401。保持仅本人访问，公开站未变。见[游戏交接单](docs/contra-handoff.md)。
 
