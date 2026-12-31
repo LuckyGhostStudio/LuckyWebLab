@@ -144,7 +144,7 @@ try {
     await page.locator('.ws-close').click()
     await expect(paused).toBeVisible()
     await page.locator('.arcade-trail a').click()
-    await expect(page.locator('.spotlight')).toBeVisible()
+    await expect(page.locator('.spotlight')).toHaveCount(2)
     await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
       get() { throw new DOMException('Unavailable', 'SecurityError') },
     }))

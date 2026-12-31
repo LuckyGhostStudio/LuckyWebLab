@@ -1,12 +1,12 @@
-// Offline build checks following scripts/check-studio.mjs. Run from a patched worktree.
+// Offline build checks following scripts/check-studio.mjs. Pass --review only when testing the archived review build.
 import { existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
 
 const host = 'https://studio.test'
-const root = host + '/arcade-review/'
+const root = host + (process.argv.includes('--review') ? '/arcade-review/' : '/')
 const game = host + '/rust-sea-bridge/?route=stage'
-const bridge = process.argv[2] || 'offline/rust-sea-bridge/'
+const bridge = process.argv.slice(2).find(arg => !arg.startsWith('--')) || 'offline/rust-sea-bridge/'
 const browser = await chromium.launch(existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {})
 try {
   for (const [width, height, mobile, theme] of [
@@ -21,7 +21,7 @@ try {
     page.on('pageerror', e => errors.push(e.message))
     await page.route('**/*', async r => {
       const url = new URL(r.request().url())
-      const match = url.pathname.match(/^\/(arcade-review|rust-sea-bridge)\/(assets\/[\w.-]+)?$/)
+      const match = url.pathname.match(/^\/(?:(arcade-review|rust-sea-bridge)\/)?(assets\/[\w.-]+)?$/)
       if (url.origin !== host || !match) { errors.push(url.href); return r.abort() }
       const rust = match[1] === 'rust-sea-bridge'
       if (rust && !match[2]) loads++
@@ -47,6 +47,8 @@ try {
     await expect(page).toHaveURL(root + '#/arcade/rust-sea')
     const frame = page.frameLocator('.rust-play iframe')
     await expect(frame.locator('#primary')).toBeVisible()
+    await expect(frame.locator('#station')).toContainText('拆船滩')
+    await expect(frame.locator('#primary')).toContainText('开始游戏')
     await expect(frame.locator('#screen')).toBeHidden()
     await expect(page.locator('.ws-open')).toBeVisible()
     await inspect('title')

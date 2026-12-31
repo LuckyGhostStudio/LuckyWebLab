@@ -109,36 +109,39 @@ test('外层预览设为深色后，首页和三个栏目仍自带不透明纸�
     await page.goto('/studio.html#/' + route)
     await expect(page.getByRole('navigation', { name: '主导航', includeHidden: true })
       .locator('a[aria-current="page"]')).toHaveAttribute('href', '#/' + route)
-    await expect(page.locator('#root')).toHaveCSS('background-color', 'rgb(255, 251, 239)')
-    await expect(page.locator('footer.shell')).toHaveCSS('color', 'rgb(78, 89, 112)')
+    await expect(page.locator('#root')).toHaveCSS('background-color', 'rgb(19, 28, 48)')
+    await expect(page.locator('footer.shell')).toHaveCSS('color', 'rgb(183, 196, 222)')
   }
 })
 
 test('首页主打卡直达作品，分区卡进入游戏厅，游戏卡不会自动开局', async ({ page, isMobile }) => {
   await page.goto('/')
   const cards = page.getByRole('region', { name: '推荐作品' })
-  const game = cards.getByRole('link', { name: /退潮以后.*开始试玩/ })
+  const game = cards.getByRole('link', { name: /锈海快线.*开始游戏/ })
   const pond = cards.getByRole('link', { name: /水庭.*去喂鱼/ })
   for (const card of [game, pond]) await expect(card).toBeInViewport({ ratio: .99 })
-  await expect(game.locator('img')).toHaveAttribute('src', /pier\.webp/)
+  await expect(game.locator('img')).toHaveAttribute('src', /sunset\.webp/)
   expect(await page.locator('.sky').evaluate((img: HTMLImageElement) => img.currentSrc))
     .toMatch(isMobile ? /breeze\.webp/ : /wind\.webp/)
   await game.click()
-  await expect(page).toHaveURL(/#\/arcade\/low-tide$/)
-  await expect(page.getByRole('button', { name: '开始游戏' })).toBeVisible()
-  await expect(page.locator('.tide-stage canvas')).toHaveCount(0)
+  await expect(page).toHaveURL(/#\/arcade\/rust-sea$/)
+  const frame = page.frameLocator('.rust-play iframe')
+  await expect(frame.locator('#primary')).toBeVisible()
+  await expect(frame.locator('#screen')).toBeHidden()
+  await expect(frame.locator('#cabinet')).toHaveAttribute('data-mode', 'start')
   await page.getByRole('link', { name: '返回童年游戏厅' }).click()
-  await expect(page.locator('.spotlight img')).toHaveAttribute('src', /catch\.webp/)
+  await expect(page.locator('.spotlight h2')).toHaveText(['锈海快线', '退潮以后'])
+  await expect(page.locator('[data-game="low-tide"] img')).toHaveAttribute('src', /catch\.webp/)
   await page.locator('header .brand').click()
   await page.getByRole('navigation', { name: '探索分区' }).getByText('童年游戏厅').click()
   await expect(page).toHaveURL(/#\/arcade$/)
-  await expect(page.locator('.spotlight')).toContainText('第一关有半分钟')
+  await expect(page.locator('[data-game="low-tide"]')).toContainText('第一关有半分钟')
   await page.goBack()
   await pond.click()
   await expect(page.frameLocator('iframe').locator('canvas').first()).toBeVisible()
 })
 
-test('首页主图到齐才自动预取游戏，主动聚焦可优先加载', async ({ page, isMobile }) => {
+test('首页等待插图时不下载游戏，游戏厅聚焦作品才预取标题', async ({ page, isMobile }) => {
   let release!: () => void
   const gate = new Promise<void>(resolve => { release = resolve })
   let requests = 0
@@ -158,28 +161,29 @@ test('首页主图到齐才自动预取游戏，主动聚焦可优先加载', as
     .evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()))
   const before = await layout()
   expect(requests).toBe(0)
-  if (isMobile) release()
-  else await page.locator('.feature.arcade').focus()
-  await expect.poll(() => requests).toBe(1)
   release()
   await page.waitForLoadState('load')
   await page.locator('.sky').evaluate((img: HTMLImageElement) => img.decode())
   expect(await layout()).toEqual(before)
-  await page.locator('.feature.arcade').click()
+  expect(requests).toBe(0)
+  await page.locator('.portal.arcade').click()
+  const tide = page.locator('[data-game="low-tide"] .action')
+  await tide.focus()
+  await expect.poll(() => requests).toBe(1)
+  await tide.click()
   await expect(page.locator('.tide-start')).toBeVisible()
   expect(requests).toBe(1)
 })
 
-test('首图缺失不阻塞标题预取，游戏图片失败后可原地重试并用页头返回', async ({ page, isMobile }) => {
+test('首图缺失不阻塞游戏厅，游戏图片失败后可原地重试并用页头返回', async ({ page, isMobile }) => {
   await page.route(isMobile ? '**/breeze.webp' : '**/wind.webp', route => route.abort(), { times: 1 })
   let fail = true
   await page.route('**/art/title.webp', route => fail ? route.abort() : route.continue())
-  const prefetch = page.waitForRequest('**/art/title.webp')
   await page.goto('/')
-  await prefetch
   expect(await page.locator('.sky').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(0)
   const activate = (selector: string) => isMobile ? page.locator(selector).tap() : page.locator(selector).click()
-  await activate('.feature.arcade')
+  await activate('.portal.arcade')
+  await activate('[data-game="low-tide"] .action')
   const retry = page.getByRole('button', { name: '加载失败，点此重试' })
   await expect(retry).toBeVisible()
   await expect(page.locator('header .brand')).toBeInViewport()
@@ -208,7 +212,7 @@ test('窄屏用 Tab 进入导航，反向和 Esc 返回开关，选中栏目关�
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
-  await expect(page.locator('.spotlight')).toBeVisible()
+  await expect(page.locator('.spotlight')).toHaveCount(2)
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
 })
 
@@ -220,12 +224,12 @@ test('后退按本次访问恢复作品位置，重新点击首页从头浏览',
   const top = await page.evaluate(() => scrollY)
   expect(top).toBeGreaterThan(0)
   await game.press('Enter')
-  await expect(page.locator('.tide-start')).toBeVisible()
+  await expect(page.locator('.rust-play iframe')).toBeVisible()
   await page.goBack()
   await expect(game).toBeFocused()
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(top)
   await page.goForward()
-  await expect(page.locator('.tide-start')).toBeVisible()
+  await expect(page.locator('.rust-play iframe')).toBeVisible()
   await page.locator('header .brand').click()
   await expect(game).toBeVisible()
   expect(await page.evaluate(() => scrollY)).toBe(0)
@@ -274,11 +278,11 @@ test('页头、分区和随机入口只指向可用内容，后退能再次掷�
   if (isMobile) await page.keyboard.press('Escape')
   expect(await page.locator('.portal').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')))).toEqual(paths)
   const dice = page.getByRole('button', { name: '随便逛逛' })
-  for (const [i, path] of ['#/arcade/low-tide', '#/wallpapers', '#/tools'].entries()) {
-    await page.evaluate(value => { Math.random = () => value }, [0, .5, .99999][i])
+  for (const [i, path] of ['#/arcade/rust-sea', '#/arcade/low-tide', '#/wallpapers', '#/tools'].entries()) {
+    await page.evaluate(value => { Math.random = () => value }, [0, .25, .5, .99999][i])
     await dice.press('Enter')
     await expect(page).toHaveURL(new URL('/' + path, page.url()).href)
-    await expect(page.locator('main h1')).toHaveText(['退潮以后', '动态壁纸馆', '奇妙工具箱'][i])
+    await expect(page.locator('main h1')).toHaveText(['锈海快线', '退潮以后', '动态壁纸馆', '奇妙工具箱'][i])
     await page.goBack()
     await expect(dice).toBeFocused()
   }
@@ -304,11 +308,11 @@ test('旧画册、研究和实验书签替换为有效页面，刷新与前进�
   await page.reload()
   await expect(page.getByRole('combobox')).toHaveValue('sky')
   await page.goto(base + 'arcade/gold/E')
-  await expect(page.locator('.spotlight')).toBeVisible()
+  await expect(page.locator('.spotlight')).toHaveCount(2)
   await page.goBack()
   await expect(page.getByRole('combobox')).toHaveValue('sky')
   await page.goForward()
-  await expect(page.locator('.spotlight')).toBeVisible()
+  await expect(page.locator('.spotlight')).toHaveCount(2)
   await expect(page).toHaveTitle('童年游戏厅 · LuckyWebLab')
   expect(requests).toEqual([])
 })
@@ -340,8 +344,10 @@ test('两个入口指向同一作品时，后退仍聚焦实际使用的入口',
   for (const [origin, selector, target] of [
     ['#/', '.portal.wallpapers', 'iframe'],
     ['#/', '.feature.wallpapers', 'iframe'],
-    ['#/arcade', '.spotlight .action', '.tide-start'],
-    ['#/arcade', '.spotlight > a', '.tide-start'],
+    ['#/arcade', '[data-game="rust-sea"] .action', '.rust-play iframe'],
+    ['#/arcade', '[data-game="rust-sea"] > a', '.rust-play iframe'],
+    ['#/arcade', '[data-game="low-tide"] .action', '.tide-start'],
+    ['#/arcade', '[data-game="low-tide"] > a', '.tide-start'],
   ]) {
     await page.goto('/' + origin)
     const link = page.locator(selector)
@@ -356,7 +362,7 @@ test('两个入口指向同一作品时，后退仍聚焦实际使用的入口',
 test('从关于弹窗后退不会遮住上页，缩回窄屏不会重开菜单', async ({ page }) => {
   await page.goto('/#/')
   await page.locator('.feature.arcade').click()
-  await expect(page.locator('.tide-start')).toBeVisible()
+  await expect(page.locator('.rust-play iframe')).toBeVisible()
   await page.locator('.about').click()
   await expect(page.locator('.bio')).toBeVisible()
   await page.goBack()

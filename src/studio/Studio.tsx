@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { warmTitle } from '../arcade/low-tide/assets'
+import sunset from '../arcade/switchyard/bridge/sunset.webp'
 import LowTide from '../arcade/low-tide/LowTide'
 import {
   ArrowLeft, ArrowRight, ArrowUp, ChevronRight, CircleHelp, Dices,
@@ -8,9 +8,9 @@ import {
 import Gallery from '../wallpapers/Gallery'
 import { Statistics } from '../wallpapers/Statistics'
 import { available } from '../wallpapers/analytics'
-import { areas, pier, pond as pondCover, route, visitorPath } from './catalog'
+import { areas, games, works, pier, pond as pondCover, route, visitorPath, rustSeaEntry } from './catalog'
 import { ThemeOptions, useAppearance, type Appearance } from './Appearance'
-import { Arcade } from './Arcade'
+import { Arcade, RustSea } from './Arcade'
 import { Palette } from './Palette'
 import { usePage } from './usePage'
 import { WorkScreen } from './WorkScreen'
@@ -122,34 +122,14 @@ function Header({ appearance, section, pond, visit }: HeaderProps) {
 }
 
 function Home({ dark }: { dark: boolean }) {
-  const skyImage = useRef<HTMLImageElement>(null)
-  const picks = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const network = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-    const game = picks.current?.querySelector('.arcade')
-    const hero = skyImage.current
-    if (!game || !hero || !picks.current || !window.IntersectionObserver || network?.saveData) return
-    const images = [hero, ...picks.current.querySelectorAll('img')]
-    let active = true
-    const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return
-      observer.disconnect()
-      // Don't compete with the hero and both covers. Explicit input can skip the wait.
-      Promise.allSettled(images.map(image => image.decode())).then(() => {
-        if (active && !document.hidden) warmTitle()
-      })
-    })
-    observer.observe(game)
-    return () => { active = false; observer.disconnect() }
-  }, [])
   function surprise() {
-    location.hash = '/' + areas[Math.floor(Math.random() * areas.length)].work
+    location.hash = '/' + works[Math.floor(Math.random() * works.length)]
   }
   return <>
     <section className="welcome">
       <picture>
         <source media="(max-width:670px)" srcSet={dark ? breezeNight : breeze}/>
-        <img className="sky" ref={skyImage} src={dark ? windNight : wind} alt="" fetchPriority="high"/>
+        <img className="sky" src={dark ? windNight : wind} alt="" fetchPriority="high"/>
       </picture>
       <div className="shell">
         <div className="hello">
@@ -161,12 +141,14 @@ function Home({ dark }: { dark: boolean }) {
       </div>
     </section>
     <div className="shell">
-      <section className="picks" ref={picks} aria-label="推荐作品">
-        <a href="#/arcade/low-tide" className="feature arcade"
-          onFocus={warmTitle} onPointerEnter={warmTitle} onPointerDown={warmTitle}>
+      <section className="picks" aria-label="推荐作品">
+        {rustSeaEntry ? <a href="#/arcade/rust-sea" className="feature arcade">
+          <img src={sunset} style={{ objectPosition: 'right center' }} alt="" fetchPriority="low"/>
+          <div><small><Gamepad2/>单人八关</small><h2>锈海快线</h2><b>开始游戏<ArrowRight/></b></div>
+        </a> : <a href="#/arcade/low-tide" className="feature arcade">
           <img src={pier} alt="" fetchPriority="low"/>
           <div><small><Gamepad2/>两天十六关</small><h2>退潮以后</h2><b>开始试玩<ArrowRight/></b></div>
-        </a>
+        </a>}
         <a href="#/wallpapers" className="feature wallpapers">
           <img src={pondCover} alt="" fetchPriority="low"/>
           <div><small><Images/>互动壁纸</small><h2>水庭</h2><b>去喂鱼<ArrowRight/></b></div>
@@ -212,7 +194,7 @@ export default function Studio() {
     if (target !== path) history.replaceState(history.state, '', '#/' + target)
   }, [path, target, visit])
   useEffect(() => {
-    const name = section === 'arcade' && child === 'low-tide' ? '退潮以后'
+    const name = section === 'arcade' && child ? games.find(game => game.id === child)?.name
       : areas.find(item => item.route === section)?.title
     document.title = name ? name + ' · LuckyWebLab' : 'LuckyWebLab · 秦线线的创意网页实验室'
   }, [section, child])
@@ -220,7 +202,8 @@ export default function Studio() {
   switch (section) {
     case '': content = <Home dark={appearance.dark}/>; break
     case 'arcade':
-      content = child === 'low-tide' ? <div className="ws-host"><ArcadePlay/></div> : <Arcade/>
+      content = child === 'rust-sea' ? <div className="ws-host"><RustSea/></div>
+        : child === 'low-tide' ? <div className="ws-host"><ArcadePlay/></div> : <Arcade/>
       break
     case 'wallpapers':
       content = <Gallery frame={pond} renderScreen={(stage, onNativeEnter) =>

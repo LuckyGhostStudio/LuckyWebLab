@@ -606,7 +606,7 @@ test('游戏厅能进入试玩，触摸或键盘均可暂停、重来和返回',
   expect(existsSync('dist/tide.html')).toBe(false)
   expect(readFileSync('dist/index.html', 'utf8')).not.toContain('退潮以后')
   await page.goto('/studio.html#/arcade')
-  await page.getByRole('link', { name: '开始试玩' }).click()
+  await page.locator('[data-game="low-tide"]').getByRole('link', { name: '开始游戏' }).click()
   await expect(page).toHaveTitle(/退潮以后/)
   await expect(page.locator('.masthead')).toBeVisible()
   await expect(page.locator('canvas')).toHaveCount(0)
@@ -644,7 +644,7 @@ test('游戏厅能进入试玩，触摸或键盘均可暂停、重来和返回',
   await page.getByRole('button', { name: '回标题' }).click()
   await expect(page.getByRole('button', { name: '开始游戏' })).toBeVisible()
   await page.getByRole('link', { name: '返回童年游戏厅' }).click()
-  await expect(page.getByRole('link', { name: '开始试玩' })).toBeVisible()
+  await expect(page.locator('[data-game="low-tide"]').getByRole('link', { name: '开始游戏' })).toBeVisible()
 })
 
 test('独立页首钩计时，时间耗尽后可以一键重试', async ({ page }) => {
@@ -704,7 +704,7 @@ test('小卖部只在游戏框内打开，站点返回链接可用', async ({ pa
     return board.left <= box.left && board.top <= box.top && board.right >= box.right && board.bottom >= box.bottom
   })).toBe(true)
   await page.getByRole('link', { name: '返回童年游戏厅' }).click()
-  await expect(page.getByRole('link', { name: '开始试玩' })).toBeVisible()
+  await expect(page.locator('[data-game="low-tide"]').getByRole('link', { name: '开始游戏' })).toBeVisible()
 })
 
 test('商店扣款一次，重试沿用本关开局，失败可重选道具', async ({ page }) => {
@@ -754,7 +754,7 @@ test('站点弹窗独占按键，关闭后继续本局，不会误发一钩', as
   await page.getByRole('button', { name: '继续' }).click()
   await expect(page.locator('canvas')).toBeFocused()
   await page.getByRole('link', { name: '返回童年游戏厅' }).click()
-  await expect(page.getByRole('link', { name: '开始试玩' })).toBeVisible()
+  await expect(page.locator('[data-game="low-tide"]').getByRole('link', { name: '开始游戏' })).toBeVisible()
 })
 
 async function castRoute(page: Page, route: number[]) {

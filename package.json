@@ -8,7 +8,7 @@
   },
   "scripts": {
     "wallpapers": "node scripts/wallpapers.mjs",
-    "dev": "npm run wallpapers && vite",
+    "dev": "npm run wallpapers && node scripts/build-switchyard-bridge.mjs && vite",
     "build": "npm run wallpapers && tsc --noEmit && vite build",
     "build:studio": "npm run wallpapers && tsc --noEmit && node scripts/studio-site.mjs",
     "build:rehearsal": "node scripts/wallpapers.mjs --rehearsal && tsc --noEmit && node scripts/studio-site.mjs --rehearsal",

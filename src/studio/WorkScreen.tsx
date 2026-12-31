@@ -11,6 +11,8 @@ type ScreenProps = {
   back: { href: string; label: string }
   /** Width / height. Leave unset for a fluid work. */
   ratio?: number
+  /** A running keyboard game pauses when focus leaves its browsing context. */
+  keepFrameFocus?: boolean
 }
 
 function isolate(stage: HTMLElement) {
@@ -49,7 +51,7 @@ function fit(area: HTMLElement, stage: HTMLElement, ratio: number) {
 
 /** Mount the trigger in the site's toolbar. The keyboard and sound inside
  * the work stay with its existing DOM nodes throughout a mode change. */
-export function WorkScreen({ stage: frame, surface: work, back, ratio, onNativeEnter }: ScreenProps) {
+export function WorkScreen({ stage: frame, surface: work, back, ratio, onNativeEnter, keepFrameFocus }: ScreenProps) {
   const [open, setOpen] = useState<{ host: HTMLElement; stage: HTMLElement; surface: HTMLElement } | null>(null)
   const [turn, setTurn] = useState<0 | 1 | -1>(0)
   const enter = useRef<HTMLButtonElement>(null)
@@ -121,7 +123,7 @@ export function WorkScreen({ stage: frame, surface: work, back, ratio, onNativeE
     window.addEventListener('popstate', dismiss)
     const current = focus.current
     const target = current && surface.contains(current) && current.getClientRects().length ? current : leave.current
-    target?.focus({ preventScroll: true })
+    if (!keepFrameFocus || document.activeElement !== surface) target?.focus({ preventScroll: true })
     return () => {
       active.current = false
       document.removeEventListener('fullscreenchange', changed)
@@ -140,10 +142,10 @@ export function WorkScreen({ stage: frame, surface: work, back, ratio, onNativeE
         window.scrollTo(...scroll)
         const last = focus.current
         const target = last && surface.contains(last) && last.getClientRects().length ? last : trigger
-        target.focus({ preventScroll: true })
+        if (!keepFrameFocus || document.activeElement !== surface) target.focus({ preventScroll: true })
       }
     }
-  }, [open, ratio])
+  }, [open, ratio, keepFrameFocus])
 
   useLayoutEffect(() => {
     if (!open || !turn) return

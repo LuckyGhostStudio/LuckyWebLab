@@ -12,7 +12,10 @@ const outDir = rehearsal ? 'dist-rehearsal' : 'dist-studio'
 await build({
   configFile: false,
   plugins: [react(), rehearsal && inlineEntry()],
-  define: { 'import.meta.env.STUDIO_RELEASE': JSON.stringify(rehearsal) },
+  define: {
+    'import.meta.env.STUDIO_RELEASE': JSON.stringify(rehearsal),
+    'import.meta.env.STUDIO_PRIVATE': JSON.stringify(!rehearsal),
+  },
   base: './',
   publicDir: false,
   build: {

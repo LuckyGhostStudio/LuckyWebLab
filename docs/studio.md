@@ -2,7 +2,7 @@
 
 ## 本地查看
 
-在仓库根目录运行 `npm run dev`。本地开发服务的首页打开新版，也可以直接访问 `/studio.html`。原壁纸馆在 `/index.html`，六个早期原型保留在开发入口 `/archive.html`，也能[单独导出](standalone.md)。
+在仓库根目录运行 `npm run dev`。启动时先构建《锈海快线》的独立网页，本地服务的首页打开新版，也可以直接访问 `/studio.html`。原壁纸馆在 `/index.html`，六个早期原型保留在开发入口 `/archive.html`，也能[单独导出](standalone.md)。
 
 运行 `npm run offline:studio` 会把工作室、《退潮以后》试玩版、作品封面、字体、壁纸预览和 Lively 包打包为 `offline/LuckyWebLab-Studio.html`。若需要内嵌 Windows 下载文件，先按[仓库说明](../README.md#动态壁纸馆)取回已发布的 EXE，否则使用线上下载链接。本地预览不加载统计服务。常规 `npm run build` 和 `npm run offline` 继续使用原有壁纸馆。
 
@@ -10,18 +10,20 @@
 
 | 入口 | 用途 | 访问范围 |
 | --- | --- | --- |
-| ChatGPT Sites 里的「LuckyWebLab · 私有开发站」 | 新版工作室和《退潮以后》两天十六关 | 仅站点所有者 |
+| ChatGPT Sites 里的「LuckyWebLab · 私有开发站」 | 《锈海快线》《退潮以后》《水庭》和图片取色器 | 仅站点所有者 |
 | [GitHub Pages](https://luckyghoststudio.github.io/LuckyWebLab/) | 工作室主站，含《退潮以后》、《水庭》和图片取色器 | 公开 |
 | [Cloudflare Pages](https://luckyweblab.pages.dev/) | 备用正式站，展示《水庭》 | 公开 |
 | [Umami Cloud](https://cloud.umami.is/) → LuckyWebLab | 查看 GitHub Pages 主动开启统计的样本，详见[统计口径](koi-analytics.md) | 需登录统计账号 |
 
 使用 Node.js 24，在 `studio-paper` 执行 `npm ci` 和 `npm run build:studio`。[构建脚本](../scripts/studio-site.mjs)从 `studio.html` 生成 `dist-studio/index.html` 和带内容哈希的资源。插画、字体和下载包单独加载。执行 `node scripts/check-studio.mjs` 可验证这份静态构建。工作室不注册正式站的 Service Worker，也不向 Umami 上报。
 
-每轮功能改动验证通过后直接更新私有开发站，提供首页和相关作品直达链接。《锈海快线》每次同步交付[离线 HTML](standalone.md#锈海快线)，其他作品按需提供。更新前在 Sites 核对已有项目和仅所有者访问的设置。把本次 `dist-studio/` 的内容同步到该项目的静态目录 `dist/`，保留项目自己的托管配置。只更新私有版本，核对部署状态、匿名访问限制、登录后的首页和 `/#/arcade/low-tide`。私有站网址只在交付时提供。仓库里的 `dist/` 仍属于公开壁纸馆，两个构建目录分开使用。
+每轮功能改动验证通过后直接更新私有开发站，提供首页和相关作品直达链接。《锈海快线》每次同步交付[离线 HTML](standalone.md#锈海快线)，其他作品按需提供。更新前在 Sites 核对已有项目和仅所有者访问的设置。将 `dist-studio/` 的文件叠加到最新站点的 `dist/`，只更新网站资源。保留现有作品目录和托管配置，避免整站清空。只更新私有版本，核对部署状态、匿名访问限制、登录后的首页、`/#/arcade/rust-sea` 和 `/#/arcade/low-tide`。私有站网址只在交付时提供。仓库里的 `dist/` 仍属于公开壁纸馆，两个构建目录分开使用。
+
+`npm run build:studio` 生成的网站需要同级独立游戏目录。首次组装时先执行 `node scripts/build-switchyard-bridge.mjs`，将 `offline/rust-sea-bridge/` 复制到 `dist-studio/rust-sea-bridge/`。日常网站部署沿用私有站已有游戏文件。执行 `node docs/design/studio-rust/check.mjs` 检查站内和独立入口，默认读取本地游戏构建，也可传入私有站中游戏目录的路径（含末尾斜杠）。`npm run offline:studio` 和正式站迁移演练保留原单游戏范围，未引入外部游戏依赖。各游戏仍可分别导出。
 
 ## 并行开发与私有试玩
 
-目前有四个独立试玩目录和一个选稿目录。每次更新私有站都保留它们。需要重建时在 `studio-paper` 运行下表命令，将对应输出目录连同里面的 `index.html` 和全部资源放入私有站的静态目录。下列入口均未接入工作室和公开构建。
+私有站保留独立试玩、选稿和历史评审目录，包括 `/fox-run/`、`/arcade-review/` 和下表各项。需要重建时在 `studio-paper` 运行下表命令，将对应输出目录连同里面的 `index.html` 和全部资源放入私有站的静态目录。游戏厅内的《锈海快线》直接使用现有的 `/rust-sea-bridge/?route=stage`（省略查询参数会进入断桥短段）。其他试玩和选稿链接保持独立。
 
 | 作品 | 命令 | 输出 | 私有站入口 |
 | --- | --- | --- | --- |
@@ -29,7 +31,7 @@
 | [第二作单人试玩](design/switchyard/README.md) | `node scripts/build-switchyard.mjs` | `offline/switchyard/` | `/switchyard/` |
 | [第二作世界与画风初选](design/switchyard/worlds/README.md) | `node scripts/build-switchyard-art.mjs` | `offline/switchyard-art/` | `/switchyard-art/` |
 | [锈海快线 A1 与 A2 试玩](design/switchyard/trial/README.md) | `node scripts/build-switchyard-trial.mjs` | `offline/rust-sea/` | `/rust-sea/` |
-| [锈海快线拆船滩断桥试玩](design/switchyard/bridge/README.md) | `node scripts/build-switchyard-bridge.mjs` | `offline/rust-sea-bridge/` | `/rust-sea-bridge/` |
+| [锈海快线单人八关](contra-handoff.md) | `node scripts/build-switchyard-bridge.mjs` | `offline/rust-sea-bridge/` | `/rust-sea-bridge/?route=stage` |
 
 [《一刀两半》](scale-cut-handoff.md)和[童年游戏厅第二作](contra-handoff.md)可以同时开发。优先使用各自的工作区，分别维护源码、素材、构建输出和专项记录。共用同一份检出时要注意 Git 暂存区也共享。涉及依赖、构建脚本等公共文件，提交前同步并核对双方改动。
 
@@ -43,13 +45,14 @@
 
 | 位置 | 内容 | 当前可用范围 |
 | --- | --- | --- |
-| `#/` | 首页 | [B 双主打](design/studio-entry/README.md)、三个分区和随机入口 |
-| `#/arcade` | 童年游戏厅 | 《退潮以后》实机封面、玩法介绍和试玩入口 |
+| `#/` | 首页 | [双主打布局](design/studio-entry/README.md)，私有站选 [A《锈海快线》与《水庭》](design/studio-rust/README.md)，三个分区和随机入口 |
+| `#/arcade` | 童年游戏厅 | 私有站两款游戏并排展示，手机单列，封面和按钮可直达标题页 |
+| `#/arcade/rust-sea` | 《锈海快线》 | 私有站单人八关，键盘和触屏，共用网站全屏 |
 | `#/arcade/low-tide` | 《退潮以后》 | 单人，两章十六关，支持触摸、鼠标和键盘 |
 | `#/wallpapers` | 动态壁纸馆 | 《水庭》在线互动、Windows 和 Lively 两种壁纸 |
 | `#/tools` | 奇妙工具箱 | 本机图片和示例图取色，支持复制 HEX 和 RGB 值 |
 
-分区和「随便逛逛」共用[可用内容清单](../src/studio/catalog.ts)。随机入口等概率打开游戏标题页、鱼池或取色器。保留四区规划，「创意实验室」有独立成品后再接入。旧 `#/lab` 和子路径回首页，`#/arcade/gold/*`、`#/arcade/recess` 和 `#/arcade/archive` 回游戏厅，旧 `#/tools/A` 至 `#/tools/G` 转到 `#/tools/sky`。替换当前地址，保留站点路径和查询参数，不额外增加历史记录。见[清理记录](reviews/studio-cleanup/README.md)和[纸团与风接入实测](reviews/studio-wind/README.md)。
+分区和「随便逛逛」共用[可用内容清单](../src/studio/catalog.ts)。私有站随机入口等概率打开《锈海快线》《退潮以后》《水庭》或取色器。保留四区规划，「创意实验室」有独立成品后再接入。旧 `#/lab` 和子路径回首页，`#/arcade/gold/*`、`#/arcade/recess` 和 `#/arcade/archive` 回游戏厅，旧 `#/tools/A` 至 `#/tools/G` 转到 `#/tools/sky`。替换当前地址，保留站点路径和查询参数，不额外增加历史记录。见[清理记录](reviews/studio-cleanup/README.md)和[纸团与风接入实测](reviews/studio-wind/README.md)。
 
 主导航和「浏览分区」进入栏目，主打作品卡整张直达。浏览器前进、后退尽量恢复本次访问的滚动位置、正文链接和随机按钮焦点，主动换栏目从顶部开始。同一作品有多个入口时，按本次使用的链接恢复焦点。取色示例加载中若页面暂时不够高，等布局撑开再恢复位置，用户开始触控、滚轮操作或按键后停止等待。首页的页脚标志和「回到顶部」会把焦点送回页头。前进、后退时收起「关于」和导航菜单，切换宽窄屏也会收起菜单。见[第五阶段复测](reviews/studio-journeys/README.md)。
 

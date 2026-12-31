@@ -47,7 +47,7 @@ try {
     await expect(page.locator('.portal')).toHaveCount(3)
     await expect(page).toHaveURL(origin + '#/')
     await inspect('home')
-    await expect(page.locator('.feature.arcade small')).toHaveText('两天十六关')
+    await expect(page.locator('.feature.arcade small')).toHaveText('单人八关')
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('DOM.enable')
     await cdp.send('CSS.enable')
@@ -77,15 +77,17 @@ try {
         assert.ok(fits, 'Check section cards at ' + w)
       }
     }
-    await page.locator('.feature.arcade').click()
+    await expect(page.locator('.feature.arcade')).toHaveAttribute('href', '#/arcade/rust-sea')
+    await page.locator('.portal.arcade').click()
+    await page.locator('[data-game="low-tide"] .action').click()
     await page.getByRole('button', { name: '开始游戏' }).click()
     await page.locator('canvas').click()
     await expect(page.locator('canvas')).not.toHaveAttribute('data-phase', 'aim')
     await page.keyboard.press('p')
     await expect(page.getByRole('dialog', { name: '暂停' })).toBeVisible()
     await page.getByRole('link', { name: '返回童年游戏厅' }).click()
-    await expect(page.locator('.spotlight')).toBeVisible()
-    await expect(page.locator('.spotlight .label')).toHaveText('单人 · 两章十六关')
+    await expect(page.locator('.spotlight')).toHaveCount(2)
+    await expect(page.locator('.spotlight .label')).toHaveText(['单人 · 八关', '单人 · 两章十六关'])
     await inspect('arcade')
     await checkFonts('.spotlight .label')
     await cdp.detach()
@@ -100,7 +102,7 @@ try {
     await expect(page.frameLocator('iframe').locator('canvas').first()).toBeVisible()
     await page.getByRole('button', { name: '月夜' }).click()
     await expect(page.getByRole('button', { name: '月夜' })).toHaveAttribute('aria-pressed', 'true')
-    for (const prefix of ['pier', 'pond', 'catch', 'sections', 'sky-wind', width === 375 ? 'breeze' : 'wind']) {
+    for (const prefix of ['sunset', 'flyby-keys', 'pond', 'catch', 'sections', 'sky-wind', width === 375 ? 'breeze' : 'wind']) {
       assert.ok([...requests].some(path => path.startsWith('assets/' + prefix + '-')), prefix)
     }
     assert.deepEqual([...requests].filter(path => /^assets\/[A-G]-|\.(zip|exe)$/.test(path)), [])
