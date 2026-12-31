@@ -4,9 +4,9 @@
 
 **V74 关序**　秦线线希望保留插卡版熟悉的视角节奏。先横向跑跳，转入纵深射击，再沿水幕攀登，第二次进入纵深段后回到横版。V78 已接通单人八关及各关练习。继续采用 A1 像素风和原创地图、机关、角色与声音。短段和关底练习不占关数。
 
-[从第一关开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) · [选关与接续代码](../../../../src/arcade/switchyard/bridge/scene.ts) · [单文件说明](../../../standalone.md#锈海快线)
+[从第一关开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage) · [关卡接续代码](../../../../src/arcade/switchyard/bridge/scene.ts) · [单文件说明](../../../standalone.md#锈海快线)
 
-![V78 选关，按钮显示当前编号和关名](order.png)
+![V92 标题页，从拆船滩开始](campaign-title.png)
 
 ## 从岸边一路追进船坞
 
@@ -39,9 +39,16 @@ V77 修复第一、三、五、六、七关的屏外命中。横版用当前镜�
 
 [V78 八关连续回放、起跳容错和五枪对照](campaign-v78.md)
 
-V73 及以前的《悬轨桥》《沉箱街》《排水井》《锅炉腹地》分别是第三、四、五、六关。在 V74 中分别调整为第五、六、三、四关。旧版离线文件保留原顺序，私有站直达链接始终指向同一地点。
+V73 及以前的《悬轨桥》《沉箱街》《排水井》《锅炉腹地》分别是第三、四、五、六关。在 V74 中分别调整为第五、六、三、四关。旧版离线文件保留原顺序，[V78 的选关画面](order.png)保留作开发记录。
 
-构建后用 `BRIDGE_ORDER=1 node scripts/check-switchyard-bridge.mjs` 检查网页的八关选关、练习和返回标题。加上 `BRIDGE_FILE=offline/RustSea-01.html` 检查单文件。各关的通关脚本还会核对结算去向。连玩时重点观察带着上一关的武器换视角是否顺手。
+## V92 正式闯关入口
+
+游戏厅、独立网页和离线 HTML 共用同一套入口。标题显示「01 拆船滩」，保留难度和射击设置。开始游戏固定进入第一关。旧的关卡、练习、短段和美术对照参数均不能改变开局。
+
+前七关结算显示下一站，点击金色按钮或按回车继续，继承剩余生命、武器、快速弹与已拾取的补给数量。第八关结局可「从头再玩」。暂停或失败可以「重试本关」，恢复八颗心和脉冲枪。返回标题或刷新会结束本局，不记录关卡进度。
+
+- 玩家版用 `node scripts/build-switchyard-bridge.mjs` 和 `npm run offline:rust-sea` 构建。用 `node scripts/check-switchyard-bridge.mjs` 复核入口，分别加 `BRIDGE_CAMPAIGN=1` 和 `BRIDGE_CAMPAIGN=easy` 回放键盘经典与触屏轻松八关。加 `BRIDGE_FILE=offline/RustSea-01.html` 检查单文件。
+- 开发选关单独用 `node scripts/build-switchyard-bridge.mjs --review` 构建至 `offline/rust-sea-review/`。运行 `BRIDGE_REVIEW=1 BRIDGE_ORDER=1 node scripts/check-switchyard-bridge.mjs` 检查八关和八个关底练习。下文依赖直接选关的旧测试同样要加 `BRIDGE_REVIEW=1`。需要开发单文件时再加构建参数 `--offline`，测试文件改用 `offline/RustSea-Review.html`。开发版不部署、不交付。
 
 ## V89 复活轮廓
 

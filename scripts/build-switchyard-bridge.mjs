@@ -1,12 +1,17 @@
-// Dedicated stage preview. Reuse the cabinet, input loop and HUD without shipping A2.
+// Stage shortcuts are available only in a separate local review build.
 import { build } from 'vite'
 import { cp, rename, mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { inlineEntry } from './entry.ts'
 const single = process.argv.includes('--offline')
-const outDir = 'offline/rust-sea-bridge'
+const review = process.argv.includes('--review')
+const outDir = review ? 'offline/rust-sea-review' : 'offline/rust-sea-bridge'
+const exportPath = review ? 'offline/RustSea-Review.html' : 'offline/RustSea-01.html'
 const result = await build({
-  define: { 'import.meta.env.VITE_STANDALONE_STAGE': JSON.stringify(single) },
+  define: {
+    'import.meta.env.VITE_STANDALONE_STAGE': JSON.stringify(single),
+    'import.meta.env.VITE_RUST_REVIEW': JSON.stringify(review),
+  },
   configFile: false,
   publicDir: false,
   base: './',
@@ -23,7 +28,7 @@ const result = await build({
           .replace('落日货场，向右前进，击破出口的红色闸锁', '拆船滩，向右过桥或潜水，击破绞盘室闸锁')
           .replace('SWITCHYARD', 'RUST SEA EXPRESS')
           .replace('落日货场', '锈海快线')
-          .replace('开始试玩', '断桥试玩')
+          .replace('开始试玩', review ? '断桥试玩' : '开始游戏')
           .replace(
             '<p id="summary" hidden></p>',
             `
@@ -35,7 +40,7 @@ const result = await build({
           )
           .replace(
             '<div class="actions">',
-            `<div id="station"></div><button hidden id="next">进入第二关　▶</button>
+            `<div id="station"></div>${review ? '<button hidden id="next"></button>' : ''}
             <div id="options">
               <div id="difficulty" role="group" aria-label="游戏难度">
                 <button id="easy" aria-pressed="false">轻松<span>模式</span></button>
@@ -46,7 +51,7 @@ const result = await build({
                 <button id="manualFire" aria-pressed="false">手动射击</button>
               </div>
             </div>
-            <div class="actions">`,
+            <div class="actions">${review ? '' : '<button hidden id="next"></button>'}`,
           )
           .replaceAll('关闭音效', '关闭声音')
           .replace(
@@ -62,9 +67,9 @@ const result = await build({
           .replace('<button id="retry"', '<button id="editLayout">调整按键</button><button id="retry"')
           .replace(
             '<button id="retry"',
-            '<button id="stage">完整第一关</button><button id="variant">货台试战</button><button id="third" hidden>试玩第三关</button><button id="fourth" hidden>试玩第四关</button><button id="fifth" hidden>试玩第五关</button><button id="sixth" hidden>试玩第六关</button><button id="seventh" hidden>试玩第七关</button><button id="eighth" hidden>试玩第八关</button><button id="retry"',
+            review ? '<button id="stage">完整第一关</button><button id="variant">货台试战</button><button id="third" hidden>试玩第三关</button><button id="fourth" hidden>试玩第四关</button><button id="fifth" hidden>试玩第五关</button><button id="sixth" hidden>试玩第六关</button><button id="seventh" hidden>试玩第七关</button><button id="eighth" hidden>试玩第八关</button><button id="retry"' : '<button id="retry"',
           )
-          .replace('重新开始</button>', '重新开始</button><button id="home">返回标题</button>')
+          .replace('重新开始</button>', (review ? '重新开始' : '重试本关') + '</button><button id="home">返回标题</button>')
           .replace(
             '<button id="fire" class="round">射击</button>',
             `<button id="fire" class="round" aria-label="射击">
@@ -92,7 +97,7 @@ const result = await build({
           .replace('，向下加跳可到下层', '，斜下可潜行')
           .replace(
             '<main id="cabinet"',
-            '<div id="loading" role="status">正在进入拆船滩…</div><main id="cabinet"',
+            `<div id="loading" role="status">正在进入拆船滩…</div><main id="cabinet" ${review ? 'data-review' : 'data-campaign'}`,
           )
       },
     },
@@ -112,10 +117,10 @@ if (single) {
   if (files.length !== 1 || files[0].fileName !== 'switchyard.html')
     throw new Error('Expected one self-contained HTML file')
   await mkdir('offline', { recursive: true })
-  await writeFile('offline/RustSea-01.html', files[0].source)
-  console.log('offline/RustSea-01.html')
+  await writeFile(exportPath, files[0].source)
+  console.log(exportPath)
 } else {
   await rename(outDir + '/switchyard.html', outDir + '/index.html')
   // Standalone review page. Gameplay never requests these comparison frames.
-  await cp('docs/design/switchyard/bridge/looks', outDir + '/looks', { recursive: true })
+  if (review) await cp('docs/design/switchyard/bridge/looks', outDir + '/looks', { recursive: true })
 }

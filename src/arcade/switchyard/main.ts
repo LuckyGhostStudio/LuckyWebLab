@@ -162,7 +162,7 @@ const jumpKeys = ['KeyK', 'KeyX', 'Space']
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
   if (controls.includes(e.code) || e.code === 'Enter' || e.code === 'KeyR') keyboard = true
-  if (quickRetry && e.code === 'KeyR' && !e.repeat) {
+  if (quickRetry && e.code === 'KeyR' && !e.repeat && !(mode === 'won' && primary.hidden)) {
     start(true)
     return
   }
@@ -173,7 +173,8 @@ window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLButtonElement && ['Enter', 'Space'].includes(e.code)) return
   if (e.code === 'Enter' && mode !== 'playing' && !e.repeat) {
     e.preventDefault()
-    start()
+    if (mode === 'won' && primary.hidden) el('next').click()
+    else start()
     return
   }
   if (!controls.includes(e.code)) return

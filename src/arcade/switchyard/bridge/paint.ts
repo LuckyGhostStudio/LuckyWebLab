@@ -297,7 +297,7 @@ function swimPose(b: Ink, r: Channel, t: number, deep: boolean) {
 }
 
 export function makePainter(canvas: HTMLCanvasElement) {
-  const art = new URLSearchParams(location.search).get('art')
+  const art = import.meta.env.VITE_RUST_REVIEW ? new URLSearchParams(location.search).get('art') : null
   const scale = art === 'fine' || art === 'depth' ? 2 : 1
   canvas.width = width * scale
   canvas.height = height * scale

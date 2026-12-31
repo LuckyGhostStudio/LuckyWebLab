@@ -16,6 +16,7 @@ const browser = await chromium.launch(
   existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : {},
 )
 const file = process.env.BRIDGE_FILE
+const review = process.env.BRIDGE_REVIEW === '1'
 const host = 'https://trial.localhost/rust-sea-bridge/'
 const errors = []
 const output = process.env.BRIDGE_SHOTS
@@ -44,7 +45,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
       return route.abort()
     }
     const asset = url.slice(host.length).split(/[?#]/)[0] || 'index.html'
-    return route.fulfill({ path: join('offline/rust-sea-bridge', asset) })
+    return route.fulfill({ path: join(review ? 'offline/rust-sea-review' : 'offline/rust-sea-bridge', asset) })
   })
   const clock = (precise) => {
     // Inspect scheduled sounds in the test page only. The game has no
@@ -1968,7 +1969,7 @@ async function assistChecks() {
     await checkDifficulty(p, true)
     const modes = await p.locator('#options').boundingBox()
     const stages = await p.locator('.actions').boundingBox()
-    expect(modes.y + modes.height <= stages.y || modes.x >= stages.x + stages.width).toBe(true)
+    expect(modes.y + modes.height <= stages.y || modes.y >= stages.y + stages.height || modes.x >= stages.x + stages.width).toBe(true)
     await shot(p, 'title-' + width)
   }
   await tap('classic')
@@ -2227,6 +2228,14 @@ async function autoCampaignChecks() {
     console.log('Touch', r.name, r.frames, r.after)
   }
   await expect(p.locator('#title')).toHaveText('驶向外海')
+  if (!review) {
+    await p.locator('#home').tap()
+    await state(p, 'start')
+    await expect(p.locator('#station')).toHaveText('01 拆船滩')
+    await checkDifficulty(p, easy)
+    await p.locator('#primary').tap()
+    await expect(p).toHaveTitle(/01 拆船滩/)
+  }
   await p.close()
 }
 async function campaignChecks() {
@@ -2242,10 +2251,11 @@ async function campaignChecks() {
   }
   for (const [i, r] of runs.entries()) {
     const id = String(i + 1).padStart(2, '0')
-    await p.locator(i ? '#next' : '#primary').click()
+    if (!review && i === 1) await p.keyboard.press('Enter')
+    else await p.locator(i ? '#next' : '#primary').click()
     await state(p, 'playing')
     await expect(p).toHaveTitle('锈海快线 · ' + id + ' ' + r.name + ' | LuckyWebLab')
-    if (!file) expect(new URL(p.url()).searchParams.get('route')).toBe(r.route)
+    if (!file) expect(new URL(p.url()).searchParams.get('route')).toBe(review ? r.route : 'stage')
     let prev = 0, held = ''
     await p.keyboard.down('j')
     const commands = new Map(r.edges)
@@ -2270,26 +2280,74 @@ async function campaignChecks() {
     await expect(p.locator('#remaining')).toHaveText(String(r.after.lives))
     await expect(p.locator('#destroyed')).toHaveText(String(r.kills))
     await expect(p.locator('#elapsed')).toHaveText((r.frames / 60).toFixed(1) + 's')
-    if (runs[i + 1]) await expect(p.locator('#next')).toContainText(runs[i + 1].name)
+    if (runs[i + 1]) await expect(p.locator(review ? '#next' : '#station')).toContainText(runs[i + 1].name)
     else {
-      await expect(p.locator('#next')).toBeHidden()
+      if (review) await expect(p.locator('#next')).toBeHidden()
+      else await expect(p.locator('#next')).toHaveText('从头再玩')
       await expect(p.locator('#title')).toHaveText('驶向外海')
     }
     console.log(id, r.name, r.frames, r.kills, r.after)
   }
+  if (!review) {
+    await p.locator('#next').click()
+    await state(p, 'playing')
+    await step(p, 1)
+    await expect(p).toHaveTitle(/01 拆船滩/)
+    expect(await inventory()).toEqual(runs[0].before)
+  }
   await p.close()
 }
+const entries = [
+  ['primary', 'stage', '拆船滩', 'boss', '碎港机'],
+  ['variant', 'station', '盐雾车站', 'interlock', '封轨机'],
+  ['third', 'shaft', '排水井', 'pump', '双泵轮'],
+  ['fourth', 'boiler', '锅炉腹地', 'furnace', '炉门'],
+  ['fifth', 'viaduct', '悬轨桥', 'crane', '检修车'],
+  ['sixth', 'street', '沉箱街', 'valve', '进水阀'],
+  ['seventh', 'anchor', '走锚甲板', 'drums', '双卷扬机'],
+  ['eighth', 'pilot', '领航室', 'helm', '转向舵轮'],
+]
+async function releaseChecks() {
+  for (const [w, h, route] of [
+    [960, 540, false], [375, 812, 'helm'], [844, 390, 'pilot'], [320, 568, 'yard'],
+    [568, 320, 'station'], [640, 360, 'unknown'],
+  ]) {
+    const mobile = w !== 960
+    const p = await pageFor(w, h, mobile, route)
+    await state(p, 'start')
+    await expect(p.locator('#station')).toHaveText('01 拆船滩')
+    await expect(p.locator('#stage,#variant,#third,#fourth,#fifth,#sixth,#seventh,#eighth')).toHaveCount(0)
+    await expect(p.locator('.actions button:visible')).toHaveText(['开始游戏'])
+    await checkMenu(p)
+    await shot(p, 'release-' + w)
+    await p.locator('#primary').click()
+    await step(p, 2)
+    await state(p, 'playing')
+    await expect(p).toHaveTitle(/01 拆船滩/)
+    await expect(p.locator('#lives use:not(.empty)')).toHaveCount(8)
+    await p.locator('#pause').click()
+    await checkMenu(p)
+    await p.locator('#home').click()
+    await state(p, 'start')
+    await expect(p.locator('#station')).toHaveText('01 拆船滩')
+    await p.close()
+  }
+  if (!file) {
+    const p = await pageFor(960, 540)
+    for (const [, route, , practice] of entries) {
+      for (const id of [route, practice]) {
+        await p.goto(host + '?route=' + id + '&art=fine')
+        await expect(p.locator('#loading')).toHaveCount(0)
+        await expect(p.locator('canvas')).toHaveAttribute('width', '480')
+        await expect(p.locator('#station')).toHaveText('01 拆船滩')
+        await expect(p.locator('.actions button:visible')).toHaveText(['开始游戏'])
+      }
+    }
+    await p.close()
+  }
+  console.log('Campaign title, first stage and legacy links OK')
+}
 async function orderChecks() {
-  const entries = [
-    ['primary', 'stage', '拆船滩', 'boss', '碎港机'],
-    ['variant', 'station', '盐雾车站', 'interlock', '封轨机'],
-    ['third', 'shaft', '排水井', 'pump', '双泵轮'],
-    ['fourth', 'boiler', '锅炉腹地', 'furnace', '炉门'],
-    ['fifth', 'viaduct', '悬轨桥', 'crane', '检修车'],
-    ['sixth', 'street', '沉箱街', 'valve', '进水阀'],
-    ['seventh', 'anchor', '走锚甲板', 'drums', '双卷扬机'],
-    ['eighth', 'pilot', '领航室', 'helm', '转向舵轮'],
-  ]
   for (const [w, h] of [
     [1056, 594],
     [320, 568],
@@ -2359,6 +2417,7 @@ try {
   else if (process.env.BRIDGE_TOUCH) await touchLayoutChecks()
   else if (process.env.BRIDGE_VIADUCT) await viaductChecks()
   else if (process.env.BRIDGE_STATION) await stationChecks()
+  else if (!review) await releaseChecks()
   else if (file) {
     await keyboardStage()
     const mobile = await pageFor(844, 390, true, 'stage')

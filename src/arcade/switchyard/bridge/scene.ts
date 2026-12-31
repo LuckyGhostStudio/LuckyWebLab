@@ -12,7 +12,7 @@ import { Rail, type Loadout } from '../station/rail.ts'
 import { finishX } from '../viaduct/fleet.ts'
 import { room, exit } from './stage.ts'
 
-// Route IDs stay stable for saved links. Only full stages advance the campaign.
+// Keep route IDs stable in review builds. Release builds always open the first stage.
 const stages = [
   { route: 'stage', practice: 'boss', name: '拆船滩', boss: '碎港机' },
   { route: 'station', practice: 'interlock', name: '盐雾车站', boss: '封轨机' },
@@ -26,7 +26,8 @@ const stages = [
 type Stage = (typeof stages)[number]
 type Route = Stage['route' | 'practice'] | 'short' | 'yard'
 const standalone = import.meta.env.VITE_STANDALONE_STAGE
-const route = standalone ? 'stage' : new URLSearchParams(location.search).get('route')
+const review = import.meta.env.VITE_RUST_REVIEW
+const route = !review || standalone ? 'stage' : new URLSearchParams(location.search).get('route')
 let inherited: { gear: Loadout; collected: number } | undefined
 function validRoute(id: string | null): id is Route {
   return id === 'yard' || stages.some((s) => s.route === id || s.practice === id)
@@ -164,6 +165,7 @@ function setLabels() {
     document.querySelector('#keys span:nth-child(4)')!.innerHTML = '<kbd>下</kbd> 趴下'
     document.getElementById('touchHelp')!.textContent = '滑动摇杆移动和瞄准，向下趴下'
   }
+  if (!review) return
   if (selection === 'stage') shortcut('variant', stages[1])
   else if (current && current !== stages[0])
     selectButton('variant', selection === current.route ? current.practice : current.route)
@@ -183,11 +185,20 @@ function shortcut(id: string, stage: Stage) {
   document.getElementById(id)!.prepend(number, ' ')
 }
 const shortcuts = ['third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth']
-for (const [i, id] of shortcuts.entries()) shortcut(id, stages[i + 2])
+if (review) {
+  for (const [i, id] of shortcuts.entries()) shortcut(id, stages[i + 2])
+} else {
+  // The shared cabinet constructs the title scene in its home click handler.
+  document.getElementById('home')!.addEventListener('click', () => {
+    selection = 'stage'
+    inherited = undefined
+    setLabels()
+  }, { capture: true })
+}
 function begin(next: Route) {
   selection = next
   // A file URL may have an opaque origin. Route changes only need local state here.
-  if (!standalone) {
+  if (review && !standalone) {
     const url = new URL(location.href)
     if (next === 'short') url.searchParams.delete('route')
     else url.searchParams.set('route', next)
@@ -208,20 +219,29 @@ export function showMenu(mode: Mode, run?: Run) {
   const name = label(selection)
   const current = stages.findIndex((s) => s.route === selection)
   const next = stages[current + 1]
-  for (const [i, id] of shortcuts.entries()) {
+  if (review) for (const [i, id] of shortcuts.entries()) {
     el(id).hidden = !start || current < 0 || current >= i + 2
   }
   const onward = won && current >= 0 && !!next && !!run
-  if (onward) el('next').textContent = '进入第' + '一二三四五六七八'[current + 1] + '关　' + next.name + ' ▶'
-  el('next').hidden = !onward
-  el('station').hidden = onward
-  el('next').onclick = !onward
-    ? null
-    : () => {
-        const { lives, weapon, rapid } = run.player
-        inherited = { gear: { lives, weapon, rapid }, collected: run.rescue.collected }
-        begin(next.route)
-      }
+  const replay = !review && won && selection === 'pilot'
+  const advance = el('next')
+  primary.hidden = !review && won
+  advance.hidden = !onward && !replay
+  el('station').hidden = review && onward
+  if (onward) {
+    const destination = '进入第' + '一二三四五六七八'[current + 1] + '关'
+    advance.textContent = review ? destination + '　' + next.name + ' ▶' : destination
+    advance.onclick = () => {
+      const { lives, weapon, rapid } = run.player
+      inherited = { gear: { lives, weapon, rapid }, collected: run.rescue.collected }
+      begin(next.route)
+    }
+  } else if (replay) {
+    advance.textContent = '从头再玩'
+    advance.onclick = () => begin('stage')
+  } else {
+    advance.onclick = null
+  }
   el('english').textContent = start
     ? 'RUST SEA EXPRESS'
     : paused
@@ -234,7 +254,9 @@ export function showMenu(mode: Mode, run?: Run) {
             : 'TRAINING CLEAR'
         : 'GAME OVER'
   el('title').textContent = start ? '锈海快线' : paused ? '已暂停' : won ? complete : '行动中断'
-  el('station').textContent = won && selection === 'pilot' ? '08　领航室突破' : heading()
+  el('station').textContent = !review && onward
+    ? '下一站　' + next.name
+    : won && selection === 'pilot' ? '08　领航室突破' : heading()
   primary.querySelector('span')!.textContent = start
     ? current >= 0
       ? '开始游戏'
@@ -243,7 +265,7 @@ export function showMenu(mode: Mode, run?: Run) {
       ? '继续游戏'
       : won
         ? '再玩一次'
-        : '再试一次'
+        : review ? '再试一次' : '重试本关'
   el('summary').hidden = start || paused
   if (run && !start && !paused) {
     el('elapsed').textContent = (run.tick / hz).toFixed(1) + 's'
