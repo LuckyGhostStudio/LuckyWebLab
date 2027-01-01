@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 96 版**，功能提交 `f005f0d`，私有站源码 `f3a273b`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/#/arcade/rust-sea)新增[整局统计和本机最佳战绩](docs/design/switchyard/plan/README.md#v96-整局战绩)，经典和轻松分别保存。仅更新游戏目录，保留其余作品和仅所有者访问设置。交付 `RustSea-V96.html`，公开站未变。
+**私有开发站已更新至 Sites 第 97 版**，功能提交 `55f00f2`，私有站源码 `98e07cb`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/#/arcade/rust-sea)调整[战斗音乐与射击声](docs/design/switchyard/bridge/README.md#v97-战斗混音)，保留声音设置。仅更新游戏入口页和脚本，其余作品和仅所有者访问设置不变。同版单文件 `RustSea-V97.html`，公开站未变。
+
+**Sites 第 96 版**，功能提交 `f005f0d`，私有站源码 `f3a273b`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/#/arcade/rust-sea)新增[整局统计和本机最佳战绩](docs/design/switchyard/plan/README.md#v96-整局战绩)，经典和轻松分别保存。仅更新游戏目录，保留其余作品和仅所有者访问设置。交付 `RustSea-V96.html`，公开站未变。
 
 **Sites 第 95 版**，功能提交 `2e9d43e`，私有站源码 `78716d1`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/#/arcade/rust-sea)采用[整局续关规则](docs/design/switchyard/plan/README.md#v95-整局续关)。八颗心耗尽后，经典整局允许续关两次，每次三颗心，轻松不限次，每次四颗心。难度仅标题可选，返回标题需确认。仅更新游戏目录，保留其余作品和仅所有者访问设置。同版单文件 `RustSea-V95.html`。公开站未变。
 
