@@ -20,7 +20,9 @@
 
 **GitHub Pages 主站已发布手动横屏**，功能源码 `4c396b9`，正式提交 `cc01f62`，上一版 `65a1e62`。[工作室首页](https://luckyghoststudio.github.io/LuckyWebLab/) · [《退潮以后》直接试玩](https://luckyghoststudio.github.io/LuckyWebLab/low-tide.html) · [《水庭》](https://luckyghoststudio.github.io/LuckyWebLab/koi.html)。见[发布核对和回退](docs/studio-migration.md#主站更新与回退)。Cloudflare 和 `main` 保持原样。公众号「阅读原文」链接可沿用。本次授权已执行完毕，后续正式更新仍需单独确认。
 
-**私有开发站已更新至 Sites 第 93 版**，功能提交 `aeaa698`，私有站源码 `0747abd`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/#/arcade/rust-sea)加入原创标题曲《落日发车》和[声音设置](docs/design/switchyard/bridge/README.md#v93-标题曲与声音设置)。已导出 `RustSea-V93.html`。仅更新 `dist/rust-sea-bridge/`，保留工作室首页、其他作品和评审页。私有站仅限本人，未更新公开站。
+**私有开发站已更新至 Sites 第 94 版**，功能提交 `1373090`，私有站源码 `e957b42`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/#/arcade/rust-sea)的[声音设置](docs/design/switchyard/bridge/README.md#v94-音量滑块)改为可拖动滑块和加减按钮。已导出 `RustSea-V94.html`。只替换 `dist/rust-sea-bridge/` 内的入口、脚本和样式。私有站仅限本人，公开站未变。
+
+**Sites 第 93 版**，功能提交 `aeaa698`，私有站源码 `0747abd`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/#/arcade/rust-sea)加入原创标题曲《落日发车》和[声音设置](docs/design/switchyard/bridge/README.md#v93-标题曲与声音设置)。已导出 `RustSea-V93.html`。仅更新 `dist/rust-sea-bridge/`，保留工作室首页、其他作品和评审页。私有站仅限本人，未更新公开站。
 
 **Sites 第 92 版**，功能提交 `2008468`，私有站源码 `ac09d85`。[《锈海快线》](https://luckyweblab-dev.peachybaron512.chatgpt.site/#/arcade/rust-sea)改为从《拆船滩》开始的单人八关。游戏标题与旧链接均无法跳关。结算继续下一关，暂停或失败可重试本关，通关后可以从头再玩。已同步导出 `RustSea-V92.html`。详见[游戏交接](docs/contra-handoff.md)。本轮只替换 `dist/rust-sea-bridge/` 内的入口、脚本和样式，保留网站首页、评审页及其他作品。私有站仍仅所有者访问，未更新公开站。
 
