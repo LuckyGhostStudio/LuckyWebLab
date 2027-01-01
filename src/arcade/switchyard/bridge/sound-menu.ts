@@ -36,14 +36,16 @@ export function soundMenu(button: HTMLElement, pause: () => void, activate: () =
     </header>
     <div class="soundLevels">
       ${channels.map(([id, label, path]) => `
-        <label>
+        <div class="soundRow">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>
-          <span>${label}</span>
+          <label for="${id}Volume">${label}</label>
+          <button class="quieter" aria-label="降低${label}">−</button>
           <span class="soundMeter">
             <input type="range" id="${id}Volume" aria-label="${label}" min="0" max="100" step="10">
           </span>
+          <button class="louder" aria-label="提高${label}">+</button>
           <b aria-hidden="true"></b>
-        </label>`).join('')}
+        </div>`).join('')}
       <button id="muteAll" role="switch">全部静音<span aria-hidden="true"></span></button>
     </div>
     <footer><button id="soundReset">恢复默认</button><button id="soundDone">完成</button></footer>`
@@ -52,17 +54,31 @@ export function soundMenu(button: HTMLElement, pause: () => void, activate: () =
   const rows = channels.map(([id]) => {
     const input = dialog.querySelector<HTMLInputElement>('#' + id + 'Volume')!
     const meter = input.parentElement!
-    const label = meter.nextElementSibling!
-    input.oninput = () => {
+    const row = meter.parentElement!
+    const level = row.querySelector('b')!
+    const down = row.querySelector<HTMLButtonElement>('.quieter')!
+    const up = row.querySelector<HTMLButtonElement>('.louder')!
+    function update() {
       values[id] = input.valueAsNumber
       save()
+    }
+    input.oninput = update
+    down.onclick = () => {
+      input.stepDown()
+      update()
+    }
+    up.onclick = () => {
+      input.stepUp()
+      update()
     }
     return () => {
       const value = String(values[id])
       input.value = value
       input.setAttribute('aria-valuetext', value + '%')
       meter.style.setProperty('--level', value + '%')
-      label.textContent = value + '%'
+      level.textContent = value + '%'
+      down.disabled = value === input.min
+      up.disabled = value === input.max
     }
   })
   function render() {

@@ -2329,7 +2329,20 @@ async function soundChecks() {
   await expect.poll(() => p.evaluate(() => window.mix.loopStart)).toBe(2.5)
   await expect.poll(() => p.evaluate(() => window.mix.started)).toContainEqual([8, true])
   await shot(p, 'audio-desktop')
-  await p.locator('#musicVolume').press('End')
+  const slider = p.getByRole('slider', { name: '背景音乐' })
+  const musicBar = await slider.boundingBox()
+  const y = musicBar.y + musicBar.height / 2
+  await p.mouse.move(musicBar.x + musicBar.width * 0.6, y)
+  await p.mouse.down()
+  await p.mouse.move(musicBar.x + 2, y, { steps: 5 })
+  await p.mouse.up()
+  await expect.poll(mix).toEqual([100, 0, 80, 40])
+  await expect(p.getByRole('button', { name: '降低背景音乐' })).toBeDisabled()
+  await p.getByRole('button', { name: '提高背景音乐' }).click()
+  await expect(slider).toHaveAttribute('aria-valuetext', '10%')
+  await expect.poll(mix).toEqual([100, 10, 80, 40])
+  await slider.press('End')
+  await expect(p.getByRole('button', { name: '提高背景音乐' })).toBeDisabled()
   await p.locator('#effectsVolume').press('Home')
   await p.locator('#ambienceVolume').press('ArrowRight')
   await expect.poll(mix).toEqual([100, 100, 0, 50])
@@ -2409,16 +2422,34 @@ async function soundChecks() {
   }
   const phone = await pageFor(375, 812, true)
   await phone.locator('#audio').tap()
-  for (const [width, height] of [[375,812], [844,390], [568,320], [320,568], [667,230], [430,280]]) {
+  for (const [width, height] of [[375,812], [844,390], [568,320], [470,401], [390,366], [360,460], [320,568], [667,230], [430,280]]) {
     await phone.setViewportSize({width, height})
     await shot(phone, 'audio-' + width)
     expect(await phone.locator('#soundPanel').evaluate((d) => d.scrollHeight - d.clientHeight)).toBeLessThanOrEqual(1)
     for (const locator of ['#musicVolume', '#soundDone', '#soundClose', '#muteAll'])
       await phone.locator(locator).tap({trial:true})
+    for (const name of ['背景音乐', '游戏音效', '环境声音']) {
+      const volume = phone.getByRole('slider', { name })
+      const current = await volume.inputValue()
+      await phone.getByRole('button', { name: '降低' + name }).tap()
+      await expect(volume).toHaveValue(String(Number(current) - 10))
+      await phone.getByRole('button', { name: '提高' + name }).tap()
+      await expect(volume).toHaveValue(current)
+    }
   }
   const rect = await phone.locator('#musicVolume').boundingBox()
   await phone.touchscreen.tap(rect.x + 3, rect.y + rect.height/2)
   await expect(phone.locator('#musicVolume')).toHaveValue('0')
+  const finger = await phone.context().newCDPSession(phone)
+  const drag = (type, x) => finger.send('Input.dispatchTouchEvent', {
+    type, touchPoints: x === undefined ? [] : [{ x: rect.x + x, y: rect.y + rect.height / 2 }],
+  })
+  await drag('touchStart', 8)
+  await drag('touchMove', rect.width / 2)
+  await drag('touchMove', rect.width - 3)
+  await drag('touchEnd')
+  await expect(phone.locator('#musicVolume')).toHaveValue('100')
+  await finger.detach()
   await phone.locator('#soundDone').tap()
   await phone.locator('#manualFire').tap()
   await phone.locator('#primary').tap()
