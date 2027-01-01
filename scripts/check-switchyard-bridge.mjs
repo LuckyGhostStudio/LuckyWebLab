@@ -57,6 +57,12 @@ async function pageFor(width, height, mobile = false, yard = false) {
       if (this === log.wash) log.levels.push(value)
       return automate.call(this, value, ...rest)
     }
+    const ramps = new WeakMap()
+    const ramp = AudioParam.prototype.linearRampToValueAtTime
+    AudioParam.prototype.linearRampToValueAtTime = function (value, ...rest) {
+      ramps.set(this, value)
+      return ramp.call(this, value, ...rest)
+    }
     const connect = AudioNode.prototype.connect
     AudioNode.prototype.connect = function (node, ...rest) {
       if (node === this.context.destination) log.master = this
@@ -65,6 +71,9 @@ async function pageFor(width, height, mobile = false, yard = false) {
         if (!log.music) log.music = this
         else if (!log.ambient) log.ambient = this
       }
+      if (this instanceof GainNode && node === log.music) log.trackGain = ramps.get(this.gain)
+      if (this instanceof GainNode && node === log.effects && log.shotGains)
+        log.shotGains.push(ramps.get(this.gain))
       if (node instanceof DelayNode) log.reflections++
       if (
         this instanceof AudioBufferSourceNode &&
@@ -2473,6 +2482,14 @@ async function soundChecks() {
   await expect.poll(() => p.evaluate(() => window.mix.stopped)).toContain(47)
   expect(await p.evaluate(() => window.mix.started.filter(([n]) => n === 47))).toHaveLength(1)
   expect(await p.evaluate(() => window.mix.started)).toContainEqual([26, true])
+  // A volume slider check alone misses imbalances before the music and FX buses.
+  expect(await p.evaluate(() => window.mix.trackGain)).toBeCloseTo(0.30)
+  await p.evaluate(() => { window.mix.shotGains = [] })
+  await p.keyboard.down('j')
+  await step(p, 15)
+  await p.keyboard.up('j')
+  const shots = await p.evaluate(() => window.mix.shotGains)
+  for (const gain of [0.036, 0.108]) expect(shots.filter(v => v === gain)).toHaveLength(3)
   await click('audio')
   await state(p, 'paused')
   await expect.poll(playing).toBe('suspended')

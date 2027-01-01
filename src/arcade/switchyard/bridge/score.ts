@@ -56,29 +56,31 @@ const assets = {
   piston,
 }
 type Track = keyof typeof assets
+// Match the 16 combat loops by measured loudness at the default 60%
+// music setting. Title, clear stings and ambience keep their own levels.
 const levels = {
   sunset: 0.215,
-  compass: 0.25,
-  helm: 0.25,
+  compass: 0.325,
+  helm: 0.31,
   horizon: 0.34,
-  hawser: 0.24,
-  capstan: 0.25,
-  pier: 0.245,
-  winch: 0.26,
+  hawser: 0.305,
+  capstan: 0.27,
+  pier: 0.3,
+  winch: 0.32,
   exit: 0.43,
   tide: 0.115,
-  trains: 0.226,
-  siege: 0.25,
-  skyway: 0.242,
-  ratchet: 0.247,
+  trains: 0.32,
+  siege: 0.32,
+  skyway: 0.34,
+  ratchet: 0.33,
   wind: 0.126,
-  canals: 0.24,
-  sluice: 0.242,
+  canals: 0.46,
+  sluice: 0.46,
   wash: 0.155,
-  riser: 0.245,
-  impeller: 0.255,
-  stoker: 0.248,
-  piston: 0.24,
+  riser: 0.375,
+  impeller: 0.38,
+  stoker: 0.395,
+  piston: 0.39,
 }
 type Voice = { source: AudioBufferSourceNode; gain: GainNode }
 
@@ -583,18 +585,20 @@ export class StageSound extends Effects {
         this.lastHit = run.tick
         this.burst(2800, 750, 0.048, 0.072)
         break
+      // Balance sustained fire at the actual firing cadence. Laser and
+      // fireball are quieter already and double as enemy cues in the station.
       case 'shoot':
-        this.sweep('square', 702, 108, 0.073, 0.039)
-        this.burst(5600, 920, 0.06, 0.117)
+        this.sweep('square', 702, 108, 0.073, 0.036)
+        this.burst(5600, 920, 0.06, 0.108)
         return
       case 'machine':
-        this.burst(4200, 450, 0.057, 0.17)
-        this.sweep('triangle', 356, 67, 0.07, 0.092)
+        this.burst(4200, 450, 0.057, 0.12)
+        this.sweep('triangle', 356, 67, 0.07, 0.065)
         return
       case 'fan':
-        this.burst(4900, 280, 0.145, 0.207)
-        this.sweep('sawtooth', 343, 65, 0.119, 0.081)
-        this.sweep('triangle', 169, 43, 0.178, 0.105)
+        this.burst(4900, 280, 0.145, 0.132)
+        this.sweep('sawtooth', 343, 65, 0.119, 0.052)
+        this.sweep('triangle', 169, 43, 0.178, 0.067)
         return
       case 'charge':
         // Rising relay buzz, distinct from the player's falling laser chirp.
