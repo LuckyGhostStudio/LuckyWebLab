@@ -41,11 +41,28 @@ V77 修复第一、三、五、六、七关的屏外命中。横版用当前镜�
 
 V73 及以前的《悬轨桥》《沉箱街》《排水井》《锅炉腹地》分别是第三、四、五、六关。在 V74 中分别调整为第五、六、三、四关。旧版离线文件保留原顺序，[V78 的选关画面](order.png)保留作开发记录。
 
+## V95 整局续关
+
+八关共用八颗心。掉一颗心仍按原规则复活，过关继续带着剩余生命、枪和快速弹。**最后一颗心耗尽**才显示续关选择。点击「继续挑战」或按回车，从本关起点拿脉冲枪重新出发，失去快速弹和本关推进进度。
+
+| 模式 | 整局可续关 | 每次续关 | 红心补给 |
+| --- | --- | --- | --- |
+| 经典 | 两次，过关不补次数 | 三颗心 | 无 |
+| 轻松 | 不限 | 四颗心 | 每关最多捡一颗，整局最多四颗 |
+
+经典用完两次后仍可正常过关，再次耗尽才显示「从头再玩」。轻松模式漏捡的箱子不占额度，续关后可以再次遇到。已经捡过的关卡不能反复取心。续关不会把整局补给数清零。
+
+![轻松模式的续关选择](campaign-continue.png)
+
+难度只在标题页选择。暂停显示本局难度和剩余续关，触屏仍可改射击方式和键位，声音设置保留。玩家版取消暂停重试和 R 键。游戏内「返回标题」需确认，取消后留在原界面。刷新或离开游戏不保存本局。
+
+[续关逻辑](../../../../src/arcade/switchyard/bridge/campaign.ts)由 `node --test scripts/test-switchyard-campaign.mjs` 检查。用 `BRIDGE_STOCK=1 node scripts/check-switchyard-bridge.mjs` 复测实际扣命、经典两次续关与重开、轻松连续三次续关。网页与单文件的构建和八关回放命令见下节。
+
 ## V92 正式闯关入口
 
 游戏厅、独立网页和离线 HTML 共用同一套入口。标题显示「01 拆船滩」，保留难度和射击设置。开始游戏固定进入第一关。旧的关卡、练习、短段和美术对照参数均不能改变开局。
 
-前七关结算显示下一站，点击金色按钮或按回车继续，继承剩余生命、武器、快速弹与已拾取的补给数量。第八关结局可「从头再玩」。暂停或失败可以「重试本关」，恢复八颗心和脉冲枪。返回标题或刷新会结束本局，不记录关卡进度。
+前七关结算显示下一站，点击金色按钮或按回车继续，继承剩余生命、武器、快速弹与已拾取的补给数量。第八关结局可「从头再玩」。V92 的「重试本关」从 V95 起仅保留在开发版。返回标题或刷新会结束本局，不记录关卡进度。
 
 - 玩家版用 `node scripts/build-switchyard-bridge.mjs` 和 `npm run offline:rust-sea` 构建。用 `node scripts/check-switchyard-bridge.mjs` 复核入口，分别加 `BRIDGE_CAMPAIGN=1` 和 `BRIDGE_CAMPAIGN=easy` 回放键盘经典与触屏轻松八关。加 `BRIDGE_FILE=offline/RustSea-01.html` 检查单文件。
 - 开发选关单独用 `node scripts/build-switchyard-bridge.mjs --review` 构建至 `offline/rust-sea-review/`。运行 `BRIDGE_REVIEW=1 BRIDGE_ORDER=1 node scripts/check-switchyard-bridge.mjs` 检查八关和八个关底练习。下文依赖直接选关的旧测试同样要加 `BRIDGE_REVIEW=1`。需要开发单文件时再加构建参数 `--offline`，测试文件改用 `offline/RustSea-Review.html`。开发版不部署、不交付。
@@ -121,7 +138,7 @@ V88 保持原有复活效果。按每秒 60 帧，从角色重新出现算起，
 
 ## V86 轻松和经典
 
-[标题页和暂停菜单](../bridge/README.md#手机键位)允许随时切换。八关共用八颗心，保留玩家跑速、跳跃、射速、武器伤害、敌人数量、关底血量和招式。触屏预按与补跳在两种难度都生效。
+V86 曾允许在暂停时切换，V95 起只在[标题页](../bridge/README.md#手机键位)选择。八关共用八颗心，保留玩家跑速、跳跃、射速、武器伤害、敌人数量、关底血量和招式。触屏预按与补跳在两种难度都生效。
 
 | 项目 | 经典 | 轻松 |
 | --- | --- | --- |
@@ -156,7 +173,7 @@ V88 保持原有复活效果。按每秒 60 帧，从角色重新出现算起，
 
 ## V79 八命试玩
 
-[从第一关开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)时有八条命，含当前这一条。过关带走剩余生命、枪和快速弹。直接选关、单练、重试均从八命脉冲枪开始。断桥短段和货台试战保留三命。V79 曾用红心旁的数字表示剩余生命，V80 已恢复横排显示。[竖屏模拟触控截图](stock.png)
+[从第一关开始](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)时有八条命，含当前这一条。过关带走剩余生命、枪和快速弹。开发版直接选关、单练、重试均从八命脉冲枪开始。断桥短段和货台试战保留三命。V79 曾用红心旁的数字表示剩余生命，V80 已恢复横排显示。[竖屏模拟触控截图](stock.png)
 
 网页版和单文件各从标题连玩两次，沿用 [V78 的路线与测量方法](campaign-v78.md)，更新第二关输入。两版均通过七次关间接续，到达「驶向外海」。
 
@@ -169,4 +186,4 @@ V88 保持原有复活效果。按每秒 60 帧，从角色重新出现算起，
 - 第三关按火球半径多算 4 个逻辑单位，限亮起的黄阀和蓄水球。对准黄阀向上开一枪，五种武器带或不带快速弹均命中。各枪伤害、关底耐久和攻击节奏不变。
 - 第六关错开三处喷口的时间，推迟五名敌人首发。逐一把起跳提前或推迟 6 帧，屋顶掉命次数分别从 16、14 降为 7、5，各测 34 次。水路仍为 5、4，各测 12 次。固定输入无法推算实际通关率。
 
-运行 `node scripts/measure-switchyard.mjs --jumps` 复查起跳和武器。用 `BRIDGE_STOCK=1 node scripts/check-switchyard-bridge.mjs` 验证八命逐次扣减、最后一命暂停再继续、归零、重新开始和重试。用 `BRIDGE_CAMPAIGN=1` 和 `BRIDGE_CAMPAIGN=alternate` 分别回放 A、B。加 `BRIDGE_FILE=offline/RustSea-01.html` 可复查单文件。
+运行 `node scripts/measure-switchyard.mjs --jumps` 复查起跳和武器。用 `BRIDGE_STOCK=1 node scripts/check-switchyard-bridge.mjs` 验证八命逐次扣减、最后一命暂停再继续、归零、续关和重新开始。用 `BRIDGE_CAMPAIGN=1` 和 `BRIDGE_CAMPAIGN=alternate` 分别回放 A、B。加 `BRIDGE_FILE=offline/RustSea-01.html` 可复查单文件。

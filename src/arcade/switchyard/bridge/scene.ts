@@ -8,7 +8,9 @@ import { Channel, startingLives, lockX as shortExit, yardExit } from './channel.
 import { type Cue, hz } from '../world.ts'
 import type { Mode } from '../effects.ts'
 
-import { Rail, type Loadout } from '../station/rail.ts'
+import { offer, passage } from './campaign.ts'
+import { classic, relaxed } from '../difficulty.ts'
+import { Rail } from '../station/rail.ts'
 import { finishX } from '../viaduct/fleet.ts'
 import { room, exit } from './stage.ts'
 
@@ -28,7 +30,7 @@ type Route = Stage['route' | 'practice'] | 'short' | 'yard'
 const standalone = import.meta.env.VITE_STANDALONE_STAGE
 const review = import.meta.env.VITE_RUST_REVIEW
 const route = !review || standalone ? 'stage' : new URLSearchParams(location.search).get('route')
-let inherited: { gear: Loadout; collected: number } | undefined
+let inherited: ReturnType<typeof passage>
 function validRoute(id: string | null): id is Route {
   return id === 'yard' || stages.some((s) => s.route === id || s.practice === id)
 }
@@ -52,6 +54,7 @@ function heading() {
 export let lockX: number
 let complete: string
 export class Run extends Channel {
+  continuesUsed = 0
   constructor(cue: (c: Cue) => void) {
     const scene = stages.find((s) => s.route === selection || s.practice === selection)?.route
     super(cue, scene && scene !== 'station' && scene !== 'boiler' ? scene : selection === 'yard')
@@ -59,11 +62,15 @@ export class Run extends Channel {
       this.rail = new Rail(cue, selection === 'interlock')
     }
     if (selection === 'boiler' || selection === 'furnace') this.mill = new Mill(cue, selection === 'furnace')
-    // All eight stages and their practice rooms start fresh unless we just advanced.
+    // The title chooses the rules once. A stage transition carries them forward.
+    if (!review) this.rules = inherited?.rules ??
+      (document.getElementById('easy')!.getAttribute('aria-pressed') === 'true' ? relaxed : classic)
     if (scene) this.player.lives = startingLives
     if (inherited) {
       Object.assign(this.player, inherited.gear)
       this.rescue.collected = inherited.collected
+      this.rescue.takenHere = inherited.takenHere
+      this.continuesUsed = inherited.continuesUsed
     }
     inherited = undefined
     if (selection === 'helm') this.pilot!.startPractice(this)
@@ -189,7 +196,7 @@ if (review) {
   for (const [i, id] of shortcuts.entries()) shortcut(id, stages[i + 2])
 } else {
   // The shared cabinet constructs the title scene in its home click handler.
-  document.getElementById('home')!.addEventListener('click', () => {
+  document.getElementById('confirmHome')!.addEventListener('click', () => {
     selection = 'stage'
     inherited = undefined
     setLabels()
@@ -223,18 +230,20 @@ export function showMenu(mode: Mode, run?: Run) {
     el(id).hidden = !start || current < 0 || current >= i + 2
   }
   const onward = won && current >= 0 && !!next && !!run
-  const replay = !review && won && selection === 'pilot'
+  const lost = !review && mode === 'lost' && !!run
+  const credit = run && offer(run)
+  const canContinue = lost && !!credit?.remaining
+  const replay = !review && ((won && selection === 'pilot') || (lost && !canContinue))
   const advance = el('next')
-  primary.hidden = !review && won
-  advance.hidden = !onward && !replay
+  primary.hidden = (!review && won) || lost
+  advance.hidden = !onward && !replay && !canContinue
   el('station').hidden = review && onward
-  if (onward) {
-    const destination = '进入第' + '一二三四五六七八'[current + 1] + '关'
+  if ((onward || canContinue) && run) {
+    const destination = canContinue ? '继续挑战' : '进入第' + '一二三四五六七八'[current + 1] + '关'
     advance.textContent = review ? destination + '　' + next.name + ' ▶' : destination
     advance.onclick = () => {
-      const { lives, weapon, rapid } = run.player
-      inherited = { gear: { lives, weapon, rapid }, collected: run.rescue.collected }
-      begin(next.route)
+      inherited = passage(run)
+      if (inherited) begin(canContinue ? selection : next.route)
     }
   } else if (replay) {
     advance.textContent = '从头再玩'
@@ -265,7 +274,27 @@ export function showMenu(mode: Mode, run?: Run) {
       ? '继续游戏'
       : won
         ? '再玩一次'
-        : review ? '再试一次' : '重试本关'
+        : '再试一次'
+  if (!review) {
+    el('difficulty').hidden = !start
+    const info = el('continueInfo')
+    info.hidden = !lost
+    if (credit && run) {
+      const easy = run.rules === relaxed
+      const left = easy ? '无限续关' : '剩余续关 ' + credit.remaining + ' 次'
+      if (paused) el('station').textContent = (easy ? '轻松模式' : '经典模式') + '　·　' + left
+      if (lost) {
+        el('english').textContent = canContinue ? 'CONTINUE' : 'GAME OVER'
+        el('creditCount').textContent = easy ? '不限' : String(credit.remaining)
+        el('continueLabel').textContent = canContinue ? '本关起点' : '续关已用完，重新从第一关出发'
+        const hearts = el('continueLives')
+        hearts.hidden = !canContinue
+        hearts.setAttribute('aria-label', '续关生命 ' + credit.lives)
+        hearts.innerHTML = '<svg viewBox="0 0 12 11"><use href="#heart"/></svg>'.repeat(credit.lives)
+      }
+      el('leaveNote').textContent = replay ? '将回到游戏标题。' : '本局进度将丢失，下次从第一关开始。'
+    }
+  }
   el('summary').hidden = start || paused
   if (run && !start && !paused) {
     el('elapsed').textContent = (run.tick / hz).toFixed(1) + 's'
@@ -275,7 +304,7 @@ export function showMenu(mode: Mode, run?: Run) {
 }
 setLabels()
 showMenu('start')
-export const quickRetry = true
+export const quickRetry = review
 
 // The shared cabinet also hosts earlier prototypes with a live tutorial.
 export function message() {

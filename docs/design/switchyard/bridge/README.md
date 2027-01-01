@@ -2,11 +2,11 @@
 
 [专项交接](../../../contra-handoff.md) · [第一关设计](../first-stage.md) · [八关结构稿](../plan/README.md) · [源码](../../../../src/arcade/switchyard/bridge/)
 
-**[从头玩完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)**　先走高台抢散射枪，再试从断桥落水，用脉冲枪打到登车。可单独进入[关底练习](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=boss)。此前的两处短线练习为[货台试战](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=yard)和[断桥短段](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/)。这两个练习入口在红色闸锁处结束。[A1 / A2 练习场](../trial/README.md)保持独立。
+**[从头玩完整第一关](https://luckyweblab-dev.peachybaron512.chatgpt.site/rust-sea-bridge/?route=stage)**　先走高台抢散射枪，再试从断桥落水，用脉冲枪打到登车。关底、货台和断桥练习仅在[本地开发版](../plan/README.md#v92-正式闯关入口)开放。[A1 / A2 练习场](../trial/README.md)保持独立。
 
 ## 手机键位
 
-**V86 轻松和经典**　标题页与暂停菜单用金色标出难度。手机首次默认轻松，电脑首次默认经典，依据浏览器主指针类型和悬停能力判断。暂停时可以切换，继续游戏后按新难度运行，已有的生命和装备不变。自动或手动射击独立选择，换方向、切键盘和调整键位都不改难度。难度单独保存在 `rust-sea.difficulty.v1`，本地存储受限时只在本次打开期间保留。[两种难度的参数和回放](../plan/README.md#v86-轻松和经典)
+**轻松和经典**　标题页用金色标出难度。手机首次默认轻松，电脑首次默认经典，依据浏览器主指针类型和悬停能力判断。[V95](../plan/README.md#v95-整局续关) 起本局难度固定，暂停显示当前模式和剩余续关。自动或手动射击独立选择，换方向、切键盘和调整键位都不改难度。难度单独保存在 `rust-sea.difficulty.v1`，本地存储受限时只在本次打开期间保留。[两种难度的参数和回放](../plan/README.md#v86-轻松和经典)
 
 ![手机横屏默认轻松模式和自动射击](modes-v86.png)
 

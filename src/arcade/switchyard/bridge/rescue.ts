@@ -36,8 +36,8 @@ function atBoss(r: Channel) {
 }
 
 export class Rescue {
-  // Only the collected count travels with the loadout. An offer, even a
-  // missed one, closes all further windows in this stage.
+  // A missed offer closes this attempt. A pickup closes the whole stage.
+  takenHere = false
   collected = 0
   private next = 0
   box?: Drop
@@ -88,7 +88,7 @@ export class Rescue {
   step(r: Channel) {
     const p = r.player
     if (this.flash) this.flash = p.respawn || !r.rules.lifeBoxes ? 0 : this.flash - 1
-    if (!p.lives || r.finish || r.result || this.collected >= recoveryLimit || atBoss(r)) {
+    if (!p.lives || r.finish || r.result || this.takenHere || this.collected >= recoveryLimit || atBoss(r)) {
       this.box = undefined
       return false
     }
@@ -110,6 +110,7 @@ export class Rescue {
     }
     if (p.respawn || p.lives >= startingLives) return false
     this.box = undefined
+    this.takenHere = true
     this.collected++
     p.lives++
     this.flash = flashTicks

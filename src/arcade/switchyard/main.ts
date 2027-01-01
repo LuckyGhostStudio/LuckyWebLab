@@ -11,6 +11,8 @@ const cabinet = el('cabinet'),
   menu = el('menu'),
   primary = el('primary'),
   notice = el('notice')
+const retry = document.getElementById('retry')
+const leaveGame = document.querySelector<HTMLDialogElement>('#leaveGame')
 const paint = makePainter(document.querySelector('canvas')!)
 const lives = document.querySelector<SVGSVGElement>('#lives')!
 const hearts = lives.getElementsByTagName('use')
@@ -98,7 +100,7 @@ function setMode(next: Mode) {
   el('hud').hidden = mode === 'start'
   notice.textContent = ''
   el('pause').hidden = mode !== 'playing'
-  el('retry').hidden = mode !== 'paused'
+  if (retry) retry.hidden = mode !== 'paused'
   if (mode !== 'playing') showMenu(mode, run)
   if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
 }
@@ -106,7 +108,8 @@ function start(fresh = false) {
   if (mode === 'paused' && mixer) void mixer.audio.resume().catch(() => {})
   else unlockSound()
   if (fresh || mode !== 'paused') run = new Run(cue)
-  run.rules = el('easy')?.getAttribute('aria-pressed') === 'true' ? relaxed : classic
+  if (!cabinet.hasAttribute('data-campaign'))
+    run.rules = el('easy')?.getAttribute('aria-pressed') === 'true' ? relaxed : classic
   setMode('playing')
 }
 function togglePause() {
@@ -114,13 +117,20 @@ function togglePause() {
   else if (mode === 'paused') start()
 }
 primary.onclick = () => start()
-document.getElementById('home')?.addEventListener('click', () => {
+const home = document.getElementById('home')
+if (home && leaveGame) home.onclick = () => {
+  // Do not restore focus to the exit button when cancelling with Escape.
+  home.blur()
+  leaveGame.showModal()
+}
+const returnButton = leaveGame ? el('confirmHome') : home
+returnButton?.addEventListener('click', () => {
   run = new Run(cue)
   setMode('start')
   if (panel) unlockSound()
   render()
 })
-el('retry').onclick = () => start(true)
+if (retry) retry.onclick = () => start(true)
 el('pause').onclick = togglePause
 const panel = import.meta.env.VITE_RUST_AUDIO
   ? soundMenu(audioButton, () => {
@@ -201,8 +211,8 @@ const controls = [
 ]
 const jumpKeys = ['KeyK', 'KeyX', 'Space']
 window.addEventListener('keydown', (e) => {
-  if (panel?.dialog.open || e.metaKey || e.ctrlKey || e.altKey) return
-  if (controls.includes(e.code) || e.code === 'Enter' || e.code === 'KeyR') keyboard = true
+  if (leaveGame?.open || panel?.dialog.open || e.metaKey || e.ctrlKey || e.altKey) return
+  if (controls.includes(e.code) || e.code === 'Enter' || (quickRetry && e.code === 'KeyR')) keyboard = true
   if (quickRetry && e.code === 'KeyR' && !e.repeat && !(mode === 'won' && primary.hidden)) {
     start(true)
     return
@@ -214,7 +224,7 @@ window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLButtonElement && ['Enter', 'Space'].includes(e.code)) return
   if (e.code === 'Enter' && mode !== 'playing' && !e.repeat) {
     e.preventDefault()
-    if (mode === 'won' && primary.hidden) el('next').click()
+    if (primary.hidden && (mode === 'won' || mode === 'lost')) el('next').click()
     else start()
     return
   }
