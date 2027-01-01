@@ -51,6 +51,13 @@ try {
     await expect(frame.locator('#primary')).toContainText('开始游戏')
     await expect(frame.locator('#screen')).toBeHidden()
     await expect(page.locator('.ws-open')).toBeVisible()
+    const records = frame.locator('#records')
+    if (await records.count()) {
+      await records.click()
+      await expect(frame.locator('#recordBook')).toBeVisible()
+      await inspect('records')
+      await frame.locator('#recordBook button').click()
+    }
     await inspect('title')
     await page.locator('.ws-open').click()
     await expect(page.locator('.ws-close')).toBeVisible()

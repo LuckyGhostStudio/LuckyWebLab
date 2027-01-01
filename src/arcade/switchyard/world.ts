@@ -173,6 +173,7 @@ export class Run {
   tick = 0
   camera = 0
   kills = 0
+  deaths = 0
   shake = 0
   rules = classic
   pickup = 0
@@ -308,6 +309,7 @@ export class Run {
 
   loseLife(respawn: number) {
     const p = this.player
+    this.deaths++
     p.lives--
     p.respawn = respawn
     if (!this.rules.keepGun) p.weapon = 'P'

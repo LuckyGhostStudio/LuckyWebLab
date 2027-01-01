@@ -1,0 +1,127 @@
+#cabinet[data-mode='playing'] #records { display: none; }
+#tools #records {
+  width: max-content;
+  white-space: nowrap;
+  display: flex;
+  gap: .35em;
+  aspect-ratio: auto;
+  padding: 0 .65em;
+  font-size: clamp(12px, 1.55cqw, 22px);
+  color: #ffda85;
+  border-radius: 4px;
+}
+#records svg, #recordBook svg, .recordNote svg {
+  width: 1.3em;
+  height: 1.3em;
+  stroke: none;
+  fill: #ffc451;
+  flex: none;
+}
+@media (pointer: coarse) and (max-aspect-ratio: 1/1), (pointer: coarse) and (max-width: 480px) {
+  #cabinet[data-mode='start'] #records {
+    position: absolute;
+    top: calc(100% + 16px);
+    right: 0;
+    height: 32px;
+  }
+}
+#recordBook {
+  width: min(480px, 94vw);
+  max-width: none;
+  max-height: calc(100dvh - 12px);
+  padding: 2px;
+  color: #fff2cf;
+  background: #14233c;
+  border: 3px solid #080f22;
+  box-shadow: inset 0 0 0 2px #587699, 0 5px #080f22;
+  font-size: clamp(14px, 3.6vw, 17px);
+  touch-action: pan-y;
+}
+#recordBook::backdrop { background: #060d21c9; }
+#recordBook header {
+  padding: 0 8px 0 5%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #243d61;
+  border-bottom: 3px solid #080f22;
+}
+#recordBook h2 { margin: 0; font-size: 1.28em; text-shadow: 0 2px #071224; }
+#recordBook button {
+  width: 42px;
+  height: 44px;
+  margin-left: auto;
+  font: 700 28px Arial, sans-serif;
+}
+#recordBook section {
+  margin: 0 5%;
+  padding-block: clamp(10px, 2.1vh, 18px);
+  border-bottom: 1px solid #54718d;
+  min-height: 6em;
+}
+#recordBook h3 {
+  color: #ffcd63;
+  margin: 0 0 .5em;
+  font-size: 1em;
+  border-left: 5px solid;
+  padding-left: 8px;
+  line-height: 1.1;
+}
+#recordBook section + section h3 { color: #70ebd2; }
+#recordBook p { margin: 1em 0; text-align: center; color: #acbed3; }
+#recordBook footer {
+  margin: 12px 5%;
+  color: #b9cce4;
+  line-height: 1.65;
+  font-size: .9em;
+}
+.totals {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  text-align: center;
+  font-weight: 700;
+  color: #bbcee3;
+}
+.totals span + span { border-left: 1px solid #4b627d; }
+.totals b {
+  display: block;
+  margin-top: .25em;
+  font: 700 1.35em/1.15 'Rust Sea Results', monospace;
+  color: #fff1c6;
+}
+#debrief {
+  width: 39cqw;
+  font-size: max(11px, 1.65cqw);
+  text-align: center;
+}
+#debrief strong { color: #ffd687; }
+#debrief .totals {
+  border-block: 1px solid #4b627d;
+  padding-block: 1.55cqw;
+  margin: 1.4cqw 0;
+}
+.recordNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4em;
+  color: #72efd3;
+  font-weight: 700;
+}
+#cabinet[data-mode='lost'] .recordNote { color: #ffd4bb; }
+@container (max-width: 530px) {
+  #debrief { width: 44cqw; }
+  #debrief .totals b { font-size: 3.05cqw; }
+}
+@media (max-aspect-ratio: 3/4) {
+  #debrief { width: 88cqw; font-size: 3.6cqw; }
+  #cabinet #debrief .totals b { font-size: 5cqw; }
+  #debrief .totals { margin: 2.25cqw 0; padding-block: 2.4cqw; }
+  #cabinet[data-debrief] #menu #title { margin: 1cqw 0; }
+}
+@media (max-height: 380px) {
+  #recordBook { font-size: 14px; }
+  #recordBook section { min-height: 0; padding-block: 7px; }
+  #recordBook footer { margin-block: 6px; }
+  #recordBook p { margin: .35em 0; }
+}

@@ -211,7 +211,7 @@ const controls = [
 ]
 const jumpKeys = ['KeyK', 'KeyX', 'Space']
 window.addEventListener('keydown', (e) => {
-  if (leaveGame?.open || panel?.dialog.open || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
   if (controls.includes(e.code) || e.code === 'Enter' || (quickRetry && e.code === 'KeyR')) keyboard = true
   if (quickRetry && e.code === 'KeyR' && !e.repeat && !(mode === 'won' && primary.hidden)) {
     start(true)

@@ -8,7 +8,8 @@ import { Channel, startingLives, lockX as shortExit, yardExit } from './channel.
 import { type Cue, hz } from '../world.ts'
 import type { Mode } from '../effects.ts'
 
-import { offer, passage } from './campaign.ts'
+import { recordsPanel } from './records-panel.ts'
+import { offer, passage, totals } from './campaign.ts'
 import { classic, relaxed } from '../difficulty.ts'
 import { Rail } from '../station/rail.ts'
 import { finishX } from '../viaduct/fleet.ts'
@@ -55,6 +56,7 @@ export let lockX: number
 let complete: string
 export class Run extends Channel {
   continuesUsed = 0
+  previous = { ticks: 0, kills: 0, deaths: 0 }
   constructor(cue: (c: Cue) => void) {
     const scene = stages.find((s) => s.route === selection || s.practice === selection)?.route
     super(cue, scene && scene !== 'station' && scene !== 'boiler' ? scene : selection === 'yard')
@@ -71,6 +73,7 @@ export class Run extends Channel {
       this.rescue.collected = inherited.collected
       this.rescue.takenHere = inherited.takenHere
       this.continuesUsed = inherited.continuesUsed
+      this.previous = inherited.previous
     }
     inherited = undefined
     if (selection === 'helm') this.pilot!.startPractice(this)
@@ -219,6 +222,7 @@ export function animateMenu(mode: Mode) {
   return mode === 'won' && (selection === 'stage' || selection === 'boss') && !reducedMotion.matches
 }
 const el = (id: string) => document.getElementById(id)!
+const records = review ? undefined : recordsPanel()
 export function showMenu(mode: Mode, run?: Run) {
   const start = mode === 'start',
     paused = mode === 'paused',
@@ -276,9 +280,13 @@ export function showMenu(mode: Mode, run?: Run) {
         ? '再玩一次'
         : '再试一次'
   if (!review) {
+    records?.show(start, replay && run ? {
+      score: totals(run), easy: run.rules === relaxed, won,
+    } : undefined)
+    el('station').hidden = replay
     el('difficulty').hidden = !start
     const info = el('continueInfo')
-    info.hidden = !lost
+    info.hidden = !canContinue
     if (credit && run) {
       const easy = run.rules === relaxed
       const left = easy ? '无限续关' : '剩余续关 ' + credit.remaining + ' 次'
@@ -286,7 +294,7 @@ export function showMenu(mode: Mode, run?: Run) {
       if (lost) {
         el('english').textContent = canContinue ? 'CONTINUE' : 'GAME OVER'
         el('creditCount').textContent = easy ? '不限' : String(credit.remaining)
-        el('continueLabel').textContent = canContinue ? '本关起点' : '续关已用完，重新从第一关出发'
+        el('continueLabel').textContent = '本关起点'
         const hearts = el('continueLives')
         hearts.hidden = !canContinue
         hearts.setAttribute('aria-label', '续关生命 ' + credit.lives)
@@ -295,7 +303,7 @@ export function showMenu(mode: Mode, run?: Run) {
       el('leaveNote').textContent = replay ? '将回到游戏标题。' : '本局进度将丢失，下次从第一关开始。'
     }
   }
-  el('summary').hidden = start || paused
+  el('summary').hidden = start || paused || replay
   if (run && !start && !paused) {
     el('elapsed').textContent = (run.tick / hz).toFixed(1) + 's'
     el('destroyed').textContent = String(run.kills)

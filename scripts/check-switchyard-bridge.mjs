@@ -2209,7 +2209,12 @@ async function stockChecks() {
     await expect(count).toHaveCount(3)
     await step(p, 660)
     await state(p, 'lost')
-    await expect(p.locator('#creditCount')).toHaveText('0')
+    await expect(p.locator('#debrief')).toBeVisible()
+    await expect(p.locator('#debrief b')).toHaveText(['00:39.50', '0', '14', '2'])
+    await p.locator('#records').tap()
+    await expect(p.locator('#recordBook p')).toHaveCount(2)
+    await p.keyboard.press('Escape')
+    await state(p, 'lost')
     await expect(p.locator('#continueLives')).toBeHidden()
     await expect(p.locator('#next')).toHaveText('从头再玩')
     await shot(p, 'over')
@@ -2271,7 +2276,8 @@ async function autoCampaignChecks() {
   // The fixed lamp hit in stage two makes the first missing heart. Exercise
   // a lane delivery in landscape and a rooftop drop in the portrait file.
   const recoverAt = easy ? (file ? 5 : 1) : -1
-  for (const [i, r] of campaign(!easy, easy, recoverAt).entries()) {
+  const runs = campaign(!easy, easy, recoverAt)
+  for (const [i, r] of runs.entries()) {
     await p.locator(i ? '#next' : '#primary').tap()
     await state(p, 'playing')
     await expect(p).toHaveTitle(new RegExp(r.name))
@@ -2302,6 +2308,7 @@ async function autoCampaignChecks() {
   }
   await expect(p.locator('#title')).toHaveText('驶向外海')
   if (!review) {
+    await checkDebrief(p, runs, easy)
     await leave(p)
     await expect(p.locator('#station')).toHaveText('01 拆船滩')
     await checkDifficulty(p, easy)
@@ -2309,6 +2316,28 @@ async function autoCampaignChecks() {
     await expect(p).toHaveTitle(/01 拆船滩/)
   }
   await p.close()
+}
+async function checkDebrief(p, runs, easy) {
+  const { duration } = await import('../src/arcade/switchyard/bridge/records.ts')
+  const sum = (key) => runs.reduce((n, r) => n + r[key], 0)
+  const deaths = 8 - runs.at(-1).after.lives + runs.filter(r => r.pickup).length
+  const expected = [duration(sum('frames')), String(sum('kills')), String(deaths), '0']
+  await expect(p.locator('#summary')).toBeHidden()
+  await expect(p.locator('#debrief b')).toHaveText(expected)
+  await expect(p.locator('#debrief strong')).toContainText('零续关通关')
+  await expect(p.locator('.recordNote')).toContainText(file ? '仅本次打开有效' : '首次通关')
+  await shot(p, 'final')
+  await p.locator('#records').click()
+  await expect(p.locator('#recordBook section').nth(Number(easy)).locator('b')).toHaveText(expected)
+  await expect(p.locator('#recordBook p')).toHaveCount(1)
+  await shot(p, 'records')
+  await p.keyboard.press('Escape')
+  await state(p, 'won')
+  if (!file) {
+    const saved = await p.evaluate((easy) => JSON.parse(localStorage.getItem(
+      'rust-sea.best.v1.' + (easy ? 'easy' : 'classic'))), easy)
+    expect(saved).toEqual({ ticks: sum('frames'), kills: sum('kills'), deaths, continuesUsed: 0 })
+  }
 }
 async function campaignChecks() {
   const { campaign } = await import('./switchyard-campaign.mjs')
@@ -2361,8 +2390,10 @@ async function campaignChecks() {
     console.log(id, r.name, r.frames, r.kills, r.after)
   }
   if (!review) {
+    await checkDebrief(p, runs, false)
     await p.locator('#next').click()
     await state(p, 'playing')
+    await expect(p.locator('#records')).toBeHidden()
     await step(p, 1)
     await expect(p).toHaveTitle(/01 拆船滩/)
     expect(await inventory()).toEqual(runs[0].before)
@@ -2550,6 +2581,12 @@ async function releaseChecks() {
     await expect(p.locator('.actions button:visible')).toHaveText(['开始游戏'])
     await checkMenu(p)
     await shot(p, 'release-' + w)
+    await p.locator('#records').click()
+    await expect(p.locator('#recordBook p')).toHaveCount(2)
+    await p.keyboard.press('j')
+    await state(p, 'start')
+    await p.locator('#recordBook button').click()
+    await expect(p.locator('#recordBook')).toBeHidden()
     await p.locator('#primary').click()
     await step(p, 2)
     await state(p, 'playing')

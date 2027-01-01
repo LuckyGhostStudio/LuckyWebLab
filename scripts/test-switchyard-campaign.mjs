@@ -1,11 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { classic, relaxed } from '../src/arcade/switchyard/difficulty.ts'
-import { offer, passage } from '../src/arcade/switchyard/bridge/campaign.ts'
+import { offer, passage, totals } from '../src/arcade/switchyard/bridge/campaign.ts'
 import { createStage } from './switchyard-campaign.mjs'
 
 function enter(rules, previous) {
   const r = createStage('pilot')
+  r.previous = previous?.previous ?? { ticks: 0, kills: 0, deaths: 0 }
   r.rules = previous?.rules ?? rules
   r.continuesUsed = previous?.continuesUsed ?? 0
   if (previous) {
@@ -79,4 +80,29 @@ test('a missed relaxed crate costs nothing and can be offered after a continue',
   assert.equal(r.rescue.step(r), false)
   assert.ok(r.rescue.box)
   assert.ok(collect(enter(classic, lose(r))))
+})
+
+test('totals count each attempt once, including a death followed by a heart', () => {
+  let r = enter(relaxed)
+  r.player.lives = 3
+  r.loseLife(45)
+  r.player.respawn = 0
+  assert.ok(collect(r))
+  assert.equal(r.player.lives, 3)
+  r.tick = 120
+  r.kills = 4
+  r.result = 'won'
+  const next = passage(r)
+  assert.deepEqual(passage(r), next)
+  r = enter(relaxed, next)
+  for (let i = 0; i < 3; i++) r.loseLife(45)
+  r.tick = 240
+  r.kills = 10
+  r = enter(relaxed, lose(r))
+  r.tick = 59
+  r.kills = 3
+  const score = { ticks: 419, kills: 17, deaths: 4, continuesUsed: 1 }
+  assert.deepEqual(totals(r), score)
+  assert.deepEqual(totals(r), score)
+  assert.deepEqual(totals(enter(relaxed)), { ticks: 0, kills: 0, deaths: 0, continuesUsed: 0 })
 })
