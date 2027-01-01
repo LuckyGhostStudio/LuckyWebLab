@@ -10,6 +10,7 @@ const exportPath = review ? 'offline/RustSea-Review.html' : 'offline/RustSea-01.
 const result = await build({
   define: {
     'import.meta.env.VITE_STANDALONE_STAGE': JSON.stringify(single),
+    'import.meta.env.VITE_RUST_AUDIO': JSON.stringify(!review),
     'import.meta.env.VITE_RUST_REVIEW': JSON.stringify(review),
   },
   configFile: false,

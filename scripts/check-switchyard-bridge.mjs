@@ -60,6 +60,11 @@ async function pageFor(width, height, mobile = false, yard = false) {
     const connect = AudioNode.prototype.connect
     AudioNode.prototype.connect = function (node, ...rest) {
       if (node === this.context.destination) log.master = this
+      if (this instanceof GainNode && node === log.master && !log.effects) log.effects = this
+      if (this instanceof GainNode && node instanceof BiquadFilterNode) {
+        if (!log.music) log.music = this
+        else if (!log.ambient) log.ambient = this
+      }
       if (node instanceof DelayNode) log.reflections++
       if (
         this instanceof AudioBufferSourceNode &&
@@ -79,6 +84,7 @@ async function pageFor(width, height, mobile = false, yard = false) {
     }
     const play = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
+      if (Math.round(this.buffer.duration) === 47) log.loopStart = this.loopStart
       if (this.buffer.duration > 2) {
         const length = Math.round(this.buffer.duration)
         log.started.push([length, this.loop])
@@ -2307,6 +2313,133 @@ const entries = [
   ['seventh', 'anchor', '走锚甲板', 'drums', '双卷扬机'],
   ['eighth', 'pilot', '领航室', 'helm', '转向舵轮'],
 ]
+async function soundChecks() {
+  const p = await pageFor(960, 540)
+  const click = (id) => p.locator('#' + id).click()
+  const panel = p.locator('#soundPanel')
+  const playing = () => p.evaluate(() => window.mix.master.context.state)
+  const mix = () => p.evaluate(() => {
+    const { master, music, effects, ambient } = window.mix
+    return [master, music, effects, ambient].map((node) => Math.round(node.gain.value * 100))
+  })
+  await click('audio')
+  await expect(panel).toBeVisible()
+  await expect.poll(playing).toBe('running')
+  await expect.poll(mix).toEqual([100, 60, 80, 40])
+  await expect.poll(() => p.evaluate(() => window.mix.loopStart)).toBe(2.5)
+  await expect.poll(() => p.evaluate(() => window.mix.started)).toContainEqual([8, true])
+  await shot(p, 'audio-desktop')
+  await p.locator('#musicVolume').press('End')
+  await p.locator('#effectsVolume').press('Home')
+  await p.locator('#ambienceVolume').press('ArrowRight')
+  await expect.poll(mix).toEqual([100, 100, 0, 50])
+  await click('muteAll')
+  await expect.poll(mix).toEqual([0, 100, 0, 50])
+  await click('soundDone')
+  await expect(p.locator('#audio')).toHaveClass(/silent/)
+  if (!file) {
+    await p.reload()
+    await expect(p.locator('#loading')).toHaveCount(0)
+    expect(await p.evaluate(() => !!window.mix.master)).toBe(false)
+  }
+  await click('audio')
+  await expect(p.locator('#musicVolume')).toHaveValue('100')
+  await expect(p.locator('#muteAll')).toHaveAttribute('aria-checked', 'true')
+  await click('muteAll')
+  await expect.poll(mix).toEqual([100, 100, 0, 50])
+  await click('soundReset')
+  await expect.poll(mix).toEqual([100, 60, 80, 40])
+  await p.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+  await state(p, 'start')
+  await p.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+  await expect.poll(playing).toBe('suspended')
+  await p.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+  await expect.poll(playing).toBe('running')
+  await expect.poll(() => p.evaluate(() => window.mix.started)).toContainEqual([47, true])
+  await click('primary')
+  await expect.poll(() => p.evaluate(() => window.mix.decoded.some((n) => Math.round(n) === 26))).toBe(true)
+  await step(p, 5)
+  await expect.poll(() => p.evaluate(() => window.mix.stopped)).toContain(47)
+  expect(await p.evaluate(() => window.mix.started.filter(([n]) => n === 47))).toHaveLength(1)
+  expect(await p.evaluate(() => window.mix.started)).toContainEqual([26, true])
+  await click('audio')
+  await state(p, 'paused')
+  await expect.poll(playing).toBe('suspended')
+  await p.keyboard.press('r')
+  await p.keyboard.press('p')
+  await p.locator('#musicVolume').press('Home')
+  await click('soundClose')
+  await state(p, 'paused')
+  await click('primary')
+  await expect.poll(playing).toBe('running')
+  await expect.poll(mix).toEqual([100, 0, 80, 40])
+  await click('pause')
+  await click('home')
+  await expect.poll(playing).toBe('running')
+  await expect.poll(() => p.evaluate(() => window.mix.started.filter(([n]) => n === 47).length)).toBe(2)
+  await p.close()
+  if (!file) {
+    // Hold the initial audio context until an actual interaction. A direct
+    // start must not queue the title track behind the first stage.
+    const blocked = await pageFor(960, 540)
+    await blocked.addInitScript(() => {
+      let interacted = false
+      document.addEventListener('click', () => { interacted = true }, { capture: true })
+      const Native = window.AudioContext
+      window.AudioContext = class extends Native {
+        constructor() {
+          super()
+          this.suspend()
+        }
+        resume() {
+          return interacted ? super.resume() : Promise.resolve()
+        }
+      }
+    })
+    await blocked.reload()
+    await expect(blocked.locator('#loading')).toHaveCount(0)
+    await expect.poll(() => blocked.evaluate(() => window.mix.master.context.state)).toBe('suspended')
+    await blocked.locator('#primary').click()
+    await expect.poll(() => blocked.evaluate(() => window.mix.master.context.state)).toBe('running')
+    await expect.poll(() => blocked.evaluate(() => window.mix.decoded.length)).toBe(2)
+    await step(blocked, 3)
+    expect(await blocked.evaluate(() => window.mix.started)).toEqual([[26, true], [8, true]])
+    await blocked.close()
+  }
+  const phone = await pageFor(375, 812, true)
+  await phone.locator('#audio').tap()
+  for (const [width, height] of [[375,812], [844,390], [568,320], [320,568], [667,230], [430,280]]) {
+    await phone.setViewportSize({width, height})
+    await shot(phone, 'audio-' + width)
+    expect(await phone.locator('#soundPanel').evaluate((d) => d.scrollHeight - d.clientHeight)).toBeLessThanOrEqual(1)
+    for (const locator of ['#musicVolume', '#soundDone', '#soundClose', '#muteAll'])
+      await phone.locator(locator).tap({trial:true})
+  }
+  const rect = await phone.locator('#musicVolume').boundingBox()
+  await phone.touchscreen.tap(rect.x + 3, rect.y + rect.height/2)
+  await expect(phone.locator('#musicVolume')).toHaveValue('0')
+  await phone.locator('#soundDone').tap()
+  await phone.locator('#manualFire').tap()
+  await phone.locator('#primary').tap()
+  await phone.evaluate(() => {
+    const start = OscillatorNode.prototype.start
+    window.mix.tones = 0
+    OscillatorNode.prototype.start = function (...args) {
+      window.mix.tones++
+      return start.apply(this, args)
+    }
+  })
+  await phone.locator('#jump').tap()
+  await phone.locator('#fire').tap()
+  expect(await phone.evaluate(() => window.mix.tones)).toBe(0)
+  await phone.locator('#audio').tap()
+  await state(phone, 'paused')
+  await phone.locator('#soundDone').tap()
+  await state(phone, 'paused')
+  await phone.close()
+  console.log('Title loop, audio levels, mute, pause, background, return and touch OK')
+}
 async function releaseChecks() {
   for (const [w, h, route] of [
     [960, 540, false], [375, 812, 'helm'], [844, 390, 'pilot'], [320, 568, 'yard'],
@@ -2401,7 +2534,8 @@ async function orderChecks() {
   console.log('Eight numbered stages, eight practice entries and return to title OK')
 }
 try {
-  if (process.env.BRIDGE_PAD) await padChecks()
+  if (process.env.BRIDGE_SOUND) await soundChecks()
+  else if (process.env.BRIDGE_PAD) await padChecks()
   else if (process.env.BRIDGE_ASSIST) await assistChecks()
   else if (process.env.BRIDGE_REVIVAL) await revivalChecks()
   else if (process.env.BRIDGE_STOCK) await stockChecks()

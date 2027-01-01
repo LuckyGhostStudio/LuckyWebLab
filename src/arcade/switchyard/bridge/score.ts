@@ -7,6 +7,7 @@ import { cabin, nearY, coils, charged, phase, type Fleet } from '../viaduct/flee
 import { heat, releaseAt, vents } from '../street/tide.ts'
 import { warningTicks } from './defense.ts'
 import { warning as steamWarning } from '../boiler/mill.ts'
+import sunset from './music/sunset.mp3'
 import compass from './music/compass.mp3'
 import helm from './music/helm.mp3'
 import horizon from './music/horizon.mp3'
@@ -31,6 +32,7 @@ import exit from './music/exit.mp3'
 import tide from './music/tide.mp3'
 
 const assets = {
+  sunset,
   compass,
   helm,
   horizon,
@@ -55,6 +57,7 @@ const assets = {
 }
 type Track = keyof typeof assets
 const levels = {
+  sunset: 0.215,
   compass: 0.25,
   helm: 0.25,
   horizon: 0.34,
@@ -96,11 +99,17 @@ export class StageSound extends Effects {
   private underwater = false
   private wasTwin = false
   private filter: BiquadFilterNode
+  private portHorn?: GainNode
   constructor(audio: AudioContext) {
     super(audio)
     this.filter = audio.createBiquadFilter()
     this.filter.frequency.value = 16000
     this.filter.connect(this.master)
+    // Keep the underwater filter after the two independent volume controls.
+    for (const bus of [this.musicLevel, this.ambience]) {
+      bus.disconnect()
+      bus.connect(this.filter)
+    }
   }
   private load(key: Track) {
     if (this.buffers.has(key)) return
@@ -111,12 +120,16 @@ export class StageSound extends Effects {
         return response.arrayBuffer()
       })
       .then((bytes) => this.audio.decodeAudioData(bytes))
-      .then((buffer) => this.buffers.set(key, buffer))
+      .then((buffer) => {
+        this.buffers.set(key, buffer)
+        // The title has no simulation ticks. Never resume a stale title request.
+        if (this.current === 'sunset') this.title()
+      })
       .catch(() => {
         /* Missing music must not block controls or synthesized effects. */
       })
   }
-  private play(key: Track): Voice | undefined {
+  private play(key: Track, level = levels[key]): Voice | undefined {
     const buffer = this.buffers.get(key)
     if (!buffer) return
     const t = this.audio.currentTime,
@@ -124,19 +137,45 @@ export class StageSound extends Effects {
       gain = this.audio.createGain()
     source.buffer = buffer
     source.loop = key !== 'exit' && key !== 'horizon'
+    // The drum pickup plays once, then 24 bars at 130 BPM repeat.
+    if (key === 'sunset') source.loopStart = 2.5
     gain.gain.setValueAtTime(0, t)
-    gain.gain.linearRampToValueAtTime(levels[key], t + (source.loop ? 0.09 : 0.008))
-    source.connect(gain).connect(this.filter)
+    gain.gain.linearRampToValueAtTime(level, t + (key === 'sunset' ? 0.35 : source.loop ? 0.09 : 0.008))
+    const ambient = key === 'tide' || key === 'wind' || key === 'wash'
+    source.connect(gain).connect(ambient ? this.ambience : this.musicLevel)
     source.start(t)
     return { source, gain }
+  }
+  private title() {
+    this.load('sunset')
+    this.load('tide')
+    this.select('sunset')
+    this.shore ??= this.play('tide', 0.072)
+    if (!this.music || this.portHorn) return
+    // A single distant ship horn. Its envelope is independent of the score.
+    const t = this.audio.currentTime
+    const horn = (this.portHorn = this.audio.createGain())
+    horn.connect(this.ambience)
+    horn.gain.setValueAtTime(0, t)
+    horn.gain.linearRampToValueAtTime(0.03, t + 0.28)
+    horn.gain.exponentialRampToValueAtTime(0.0001, t + 1.8)
+    for (const hz of [146, 219]) {
+      const osc = this.audio.createOscillator()
+      osc.type = 'triangle'
+      osc.frequency.value = hz
+      osc.connect(horn)
+      osc.start(t)
+      osc.stop(t + 1.8)
+    }
   }
   private stop(voice?: Voice) {
     if (!voice) return
     const t = this.audio.currentTime
     const g = voice.gain.gain
     g.cancelScheduledValues(t)
-    g.setTargetAtTime(0, t, 0.012)
-    voice.source.stop(t + 0.08)
+    const tail = this.current === 'sunset' ? 0.32 : 0.08
+    g.setTargetAtTime(0, t, tail / 6)
+    voice.source.stop(t + tail)
   }
   private select(next?: Track) {
     if (next !== this.current) {
@@ -153,6 +192,12 @@ export class StageSound extends Effects {
   }
   override update(run: Run, mode: Mode) {
     if (run !== this.session) {
+      if (this.portHorn) {
+        const t = this.audio.currentTime
+        this.portHorn.gain.cancelScheduledValues(t)
+        this.portHorn.gain.setTargetAtTime(0, t, 0.025)
+        this.portHorn = undefined
+      }
       this.select()
       this.stop(this.shore)
       this.shore = undefined
@@ -165,6 +210,7 @@ export class StageSound extends Effects {
       this.lastHit = -4
       this.session = run
     }
+    if (import.meta.env.VITE_RUST_AUDIO && mode === 'start') return this.title()
     if (mode === 'paused') return
     if (mode === 'playing' && run instanceof Channel && run.fleet) {
       const f = run.fleet
@@ -204,8 +250,8 @@ export class StageSound extends Effects {
       if (a.engaged) this.load('exit')
       this.select(track)
       if (this.lastTick !== run.tick && a.riding && run.tick % 14 === 0) {
-        this.burst(950, 120, 0.08, 0.047)
-        this.sweep('triangle', 160, 54, 0.09, 0.068)
+        this.burst(950, 120, 0.08, 0.047, 0, this.ambience)
+        this.sweep('triangle', 160, 54, 0.09, 0.068, 0, this.ambience)
       }
       this.lastTick = run.tick
       return
@@ -221,8 +267,8 @@ export class StageSound extends Effects {
         this.lastTick = run.tick
         if (run.mill.travel - this.lastTravel >= 52) {
           this.lastTravel = run.mill.travel
-          this.sweep('triangle', 126, 59, 0.092, 0.048)
-          this.burst(940, 350, 0.064, 0.052)
+          this.sweep('triangle', 126, 59, 0.092, 0.048, 0, this.ambience)
+          this.burst(940, 350, 0.064, 0.052, 0, this.ambience)
         }
         for (const v of m.vents) if (m.pressure(v) === steamWarning) this.burst(5200, 630, 0.46, 0.18)
       }
@@ -380,7 +426,7 @@ export class StageSound extends Effects {
       steel.frequency.value = 3100
       const amount = this.audio.createGain()
       amount.gain.value = 0.215
-      tap.connect(steel).connect(amount).connect(this.master)
+      tap.connect(steel).connect(amount).connect(this.effects)
     }
     return this.echo
   }
@@ -402,9 +448,9 @@ export class StageSound extends Effects {
     const travel = this.lastTravel + speed
     if (Math.floor(travel / 64) > Math.floor(this.lastTravel / 64)) {
       const level = f.encounter ? 0.026 : inside ? 0.065 : 0.044
-      this.burst(inside ? 1950 : 1250, 154, 0.13, level)
-      this.sweep('triangle', 158, 67, 0.085, level * 0.8)
-      this.burst(970, 188, 0.09, level * 0.78, 0.21 / speed)
+      this.burst(inside ? 1950 : 1250, 154, 0.13, level, 0, this.ambience)
+      this.sweep('triangle', 158, 67, 0.085, level * 0.8, 0, this.ambience)
+      this.burst(970, 188, 0.09, level * 0.78, 0.21 / speed, this.ambience)
     }
     this.lastTravel = travel
     if (p.support >= 0 && this.lastSupport < 0 && !p.respawn) {
@@ -453,13 +499,13 @@ export class StageSound extends Effects {
     // still triggers one pair even when the simulation skips its exact z.
     const passed = (spacing: number) => Math.floor(travel / spacing) > Math.floor(this.lastTravel / spacing)
     if (passed(78)) {
-      this.burst(tunnel ? 1900 : 1150, 145, 0.1, 0.047)
-      this.sweep('triangle', 145, 54, 0.09, 0.034)
-      this.burst(980, 160, 0.086, 0.032, shift ? 0.046 : 0.079)
-      if (tunnel) this.burst(900, 190, 0.2, 0.024, 0.159)
+      this.burst(tunnel ? 1900 : 1150, 145, 0.1, 0.047, 0, this.ambience)
+      this.sweep('triangle', 145, 54, 0.09, 0.034, 0, this.ambience)
+      this.burst(980, 160, 0.086, 0.032, shift ? 0.046 : 0.079, this.ambience)
+      if (tunnel) this.burst(900, 190, 0.2, 0.024, 0.159, this.ambience)
     }
-    if (tunnel && passed(460)) this.burst(1700, 240, 0.55, 0.067)
-    if (section === 'siding' && passed(340)) this.burst(6200, 750, 0.51, 0.048)
+    if (tunnel && passed(460)) this.burst(1700, 240, 0.55, 0.067, 0, this.ambience)
+    if (section === 'siding' && passed(340)) this.burst(6200, 750, 0.51, 0.048, 0, this.ambience)
     if (section === 'fork' && shift === 1) {
       this.sweep('triangle', 278, 78, 0.13, 0.083)
       this.burst(2450, 110, 0.19, 0.12, 0.085)
@@ -489,11 +535,11 @@ export class StageSound extends Effects {
         const edge = yardEdge(x)
         for (const u of valves) {
           if (u > edge + 48 && u < edge + 432 && valveTime(u, run.tick) === 0)
-            this.burst(7900, 1150, 0.68, 0.051)
+            this.burst(7900, 1150, 0.68, 0.051, 0, this.ambience)
         }
       } else if (x > 3300 && run.tick % 42 === 0) {
-        this.sweep('triangle', 165, 84, 0.23, 0.034)
-        this.burst(1300, 270, 0.18, 0.05)
+        this.sweep('triangle', 165, 84, 0.23, 0.034, 0, this.ambience)
+        this.burst(1300, 270, 0.18, 0.05, 0, this.ambience)
       }
       return
     }

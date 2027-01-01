@@ -1,4 +1,5 @@
 import './style.css'
+import { soundMenu } from './bridge/sound-menu.ts'
 import { classic, relaxed } from './difficulty.ts'
 import { padOffset, padReach, stickAxes } from './controls.ts'
 import { clamp, hz, type Cue } from './world.ts'
@@ -25,8 +26,13 @@ let mixer: Mixer | undefined
 function unlockSound() {
   if (!sound || !window.AudioContext) return
   try {
-    mixer ??= new Mixer(new AudioContext())
-    if (mode !== 'paused') void mixer.audio.resume().catch(() => {})
+    if (!mixer) {
+      mixer = new Mixer(new AudioContext())
+      panel?.apply(mixer, true)
+      if (panel) mixer.audio.addEventListener('statechange', playTitle)
+    }
+    if (mode !== 'paused' && mixer.audio.state !== 'running' && !document.hidden)
+      void mixer.audio.resume().catch(() => {})
   } catch {
     // Audio may be disabled by the host. Input and rendering remain available.
     return
@@ -111,11 +117,46 @@ primary.onclick = () => start()
 document.getElementById('home')?.addEventListener('click', () => {
   run = new Run(cue)
   setMode('start')
+  if (panel) unlockSound()
   render()
 })
 el('retry').onclick = () => start(true)
 el('pause').onclick = togglePause
-audioButton.onclick = () => {
+const panel = import.meta.env.VITE_RUST_AUDIO
+  ? soundMenu(audioButton, () => {
+      if (mode === 'playing') setMode('paused')
+    }, () => {
+      if (mode !== 'paused') unlockSound()
+      if (mixer) panel?.apply(mixer)
+      playTitle()
+    })
+  : undefined
+
+function playTitle() {
+  if (mode === 'start' && !document.hidden && mixer?.audio.state === 'running')
+    mixer.update(run, mode)
+}
+function titleSound() {
+  if (!panel || mode !== 'start' || document.hidden || panel.values.muted) return
+  unlockSound()
+  playTitle()
+}
+if (panel) {
+  // Do not queue the title music in a suspended context. The first
+  // interaction may already be a request to play stage one.
+  cabinet.addEventListener('click', (event) => {
+    titleSound()
+    const button = event.target instanceof Element &&
+      event.target.closest('#menu button, #soundPanel button, #tools button')
+    if (button && mode !== 'paused' && mixer && !panel.values.muted && button.id !== 'next')
+      mixer.menuClick(button === primary || button.id === 'soundDone')
+  })
+  panel.dialog.addEventListener('change', (event) => {
+    if (mode !== 'paused' && (event.target as Element).id === 'effectsVolume')
+      mixer?.menuClick()
+  })
+  titleSound()
+} else audioButton.onclick = () => {
   sound = !sound
   audioButton.classList.toggle('silent', !sound)
   audioButton.title = (sound ? '关闭' : '开启') + audioLabel
@@ -160,7 +201,7 @@ const controls = [
 ]
 const jumpKeys = ['KeyK', 'KeyX', 'Space']
 window.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return
+  if (panel?.dialog.open || e.metaKey || e.ctrlKey || e.altKey) return
   if (controls.includes(e.code) || e.code === 'Enter' || e.code === 'KeyR') keyboard = true
   if (quickRetry && e.code === 'KeyR' && !e.repeat && !(mode === 'won' && primary.hidden)) {
     start(true)
@@ -290,9 +331,19 @@ function background() {
   release()
 }
 window.addEventListener('blur', background)
-window.addEventListener('pagehide', background)
+function hidePage() {
+  background()
+  if (panel && mixer && mode !== 'paused') void mixer.audio.suspend().catch(() => {})
+}
+function showPage() {
+  if (mode === 'start') titleSound()
+  else if (panel && mixer && mode !== 'paused') unlockSound()
+}
+window.addEventListener('pagehide', hidePage)
+window.addEventListener('pageshow', showPage)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) background()
+  if (document.hidden) hidePage()
+  else showPage()
 })
 
 function step() {

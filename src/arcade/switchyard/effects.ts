@@ -26,12 +26,21 @@ const fx: Record<Cue, [number, number, number, number, OscillatorType]> = {
 export class Effects {
   readonly audio: AudioContext
   readonly master: GainNode
+  readonly effects: GainNode
+  readonly ambience: GainNode
+  readonly musicLevel: GainNode
   private noise?: AudioBuffer
   protected reflection?: AudioNode
   constructor(audio: AudioContext) {
     this.audio = audio
     this.master = audio.createGain()
     this.master.connect(audio.destination)
+    this.effects = audio.createGain()
+    this.ambience = audio.createGain()
+    this.musicLevel = audio.createGain()
+    this.effects.connect(this.master)
+    this.ambience.connect(this.master)
+    this.musicLevel.connect(this.master)
   }
   update(_run: Run, _mode: Mode) {}
   mute(muted: boolean) {
@@ -40,6 +49,9 @@ export class Effects {
     gain.cancelScheduledValues(t)
     gain.setTargetAtTime(muted ? 0 : 1, t, 0.005)
   }
+  menuClick(confirm = false) {
+    this.sweep('triangle', confirm ? 620 : 910, confirm ? 1080 : 630, confirm ? 0.105 : 0.055, 0.072)
+  }
   protected sweep(
     wave: OscillatorType,
     start: number,
@@ -47,6 +59,7 @@ export class Effects {
     duration: number,
     volume: number,
     delay = 0,
+    bus = this.effects,
   ) {
     const audio = this.audio,
       osc = audio.createOscillator(),
@@ -54,19 +67,19 @@ export class Effects {
     osc.type = wave
     osc.frequency.setValueAtTime(start, t)
     osc.frequency.exponentialRampToValueAtTime(stop, t + duration)
-    this.envelope(osc, t, duration, volume)
+    this.envelope(osc, t, duration, volume, bus)
     osc.start(t)
     osc.stop(t + duration)
   }
-  private envelope(source: AudioNode, t: number, duration: number, volume: number) {
+  private envelope(source: AudioNode, t: number, duration: number, volume: number, bus: GainNode) {
     const g = this.audio.createGain()
     g.gain.setValueAtTime(0, t)
     g.gain.linearRampToValueAtTime(volume, t + 0.002)
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-    source.connect(g).connect(this.master)
-    if (this.reflection) g.connect(this.reflection)
+    source.connect(g).connect(bus)
+    if (bus === this.effects && this.reflection) g.connect(this.reflection)
   }
-  protected burst(start: number, stop: number, duration: number, volume: number, delay = 0) {
+  protected burst(start: number, stop: number, duration: number, volume: number, delay = 0, bus = this.effects) {
     const audio = this.audio,
       t = audio.currentTime + delay
     if (!this.noise) {
@@ -80,7 +93,7 @@ export class Effects {
     filter.frequency.setValueAtTime(start, t)
     filter.frequency.exponentialRampToValueAtTime(stop, t + duration)
     noise.connect(filter)
-    this.envelope(filter, t, duration, volume)
+    this.envelope(filter, t, duration, volume, bus)
     noise.start(t, Math.random() * 0.9, duration)
   }
   cue(id: Cue) {
